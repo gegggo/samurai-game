@@ -1,3 +1,10 @@
+## Version 0.52.4 – Portal und Siegelaltar am geöffneten Tor (28.11.2026)
+- Der Fünf-Siegel-Altar wurde direkt neben den Eingang des Vergessenen Tores verlegt; der Endportal-Punkt liegt nun exakt auf der tatsächlich platzierten Torposition.
+- Nach der Abgabe der fünf Edelsteine ersetzt das violette Endportal die alte Tor-Grafik an derselben Stelle. Der Altar verschwindet nach der Abgabe.
+- Die Interaktionsaktion prüft Portal und Altar vor NPCs, Glyphen und anderen Zielen. Der Portalradius wurde auf 14 Welteinheiten erweitert.
+- Regression prüft die Portal-/Gate-Ausrichtung, den Abstand von Altar und Portal, Priorität des Interaktionsbuttons sowie den Austausch der Tor-Grafik.
+- GitHub Actions und iPhone-Test stehen noch aus.
+
 ## Version 0.52.3 – Endportal-Interaktion (28.11.2026)
 - Die Portal-Interaktion funktioniert wie bei Schreinen über den normalen Interaktionsbutton.
 - Der Zugang hängt nur noch davon ab, dass alle fünf Edelsteine am Altar eingesetzt wurden; ein inkonsistenter Queststatus `main_final` blockiert das bereits geöffnete Portal nicht mehr.
