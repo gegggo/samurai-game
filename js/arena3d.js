@@ -326,7 +326,7 @@ SW.Arena = (function () {
   function drawBoss(c, cw, ch, time) {
     const f = S.boss, q = proj(f.x, f.y, 0); if (!q) return;
     const u = FOC / q.f, sd = S.def;
-    const w = { st: f.st, t: f.t, dur: f.dur, atk: f.atk, flash: f.flash, guarding: f.guarding, sw: S.fswing, dir: 1, hp: S.hp, max: S.max };
+    const w = { st: f.st, t: f.t, dur: f.dur, atk: f.atk, flash: f.flash, guarding: f.guarding, sw: S.fswing, dir: 1 };
     c.save(); if (S.state === 'win') c.globalAlpha = clamp(1 - S.t / 1.4, 0, 1);
     K.drawWorld(c, q.x, q.y + Math.sin(time * 2.2) * u * .02, u, time, { type: S.spot.type, x: f.x, y: f.y, w });
     c.restore();
