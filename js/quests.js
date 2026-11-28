@@ -93,7 +93,7 @@ SW.Quests = (function () {
       const s = Q.status(q.id);
       if (s === 'ready') { const n = npc(q.giver); if (n && SW.Shop.on(n)) out.push({ x: n.x, y: n.y }); }
       else if (s === 'active') {
-        const o = q.obj, t = o.type === 'kill' ? spot(o.spot) : o.type === 'shrine' ? SW.Shrines.get(o.shrine) : null;
+        const o = q.obj, t = q.id === 'main_final' && SW.Seals && SW.Seals.isOpen() ? SW.Seals.portal : o.type === 'kill' ? spot(o.spot) : o.type === 'shrine' ? SW.Shrines.get(o.shrine) : null;
         if (t) out.push({ x: t.x, y: t.y });
         if (o.type === 'seals' && SW.Seals) SW.Seals.targets().forEach(p => out.push(p));
         if (o.type === 'altar' && SW.Seals) out.push({ x: SW.Seals.altar.x, y: SW.Seals.altar.y });
