@@ -125,7 +125,7 @@ SW.Menus = (function () {
     const tree = el('div', 'skill-branch-tree');
     add(tree, el('h4','',T('br_'+br)));
     const lines = [];
-    for (let line=1; line<=5; line++) {
+    for (let line=1; line<=6; line++) {
       const row=el('div','skill-line');
       const nodes=branchNodes.filter(n=>n.type==='passive' && n.line===line).sort((a,b)=>a.rank-b.rank);
       nodes.forEach(n=>{
