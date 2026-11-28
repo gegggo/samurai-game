@@ -1,3 +1,10 @@
+## Version 0.52.0 – Endboss-Portal, Boss-HUD und Lebensfluss (28.11.2026)
+- Das Tor zum Endboss wurde als monumentales Fuenf-Siegel-Tor neu gestaltet: Basaltpfeiler, Torii-Dach, Runen, Bodensiegel und animierter violetter Energieriss mit den fuenf Edelsteinfarben.
+- Die separate Lebensleiste ueber dem Bossmodell ist in der Boss-Arena entfernt; die zentrale Boss-Leiste oben bleibt bestehen. Weltgegner behalten ihre eigenen Lebensbalken.
+- Im Verteidiger-Zweig des Skilltrees gibt es drei passive Lebensfluss-Stufen (0,2 / 0,3 / 0,4 % der maximalen Lebenspunkte pro Sekunde). Regeneration wirkt nur im Kampf und setzt erst nach fuenf Sekunden ohne Treffer ein; jeder Treffer startet die Wartezeit neu.
+- Skilltree-Ansicht um die sechste passive Reihe erweitert.
+- Regressionstests fuer Portal-Rendering, Boss-HP-Anzeige und Regenerationslogik ergaenzt. Geraetetest auf iPhone steht nach erfolgreicher CI aus.
+
 ## Phase 0.51 – Kartenübersicht und Lesbarkeit (28.11.2026)
 - Kartenbeschriftungen verwenden eine gemeinsame Kollisionsprüfung und werden außerhalb des sichtbaren Kartenbereichs nicht gezeichnet.
 - Der ausgewählte Schrein reserviert sein Label vor Regions- und Ortsnamen und wird farblich hervorgehoben.
