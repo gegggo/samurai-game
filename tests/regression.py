@@ -919,6 +919,30 @@ try:
         'S.regenWait <= 0' in arena_src and 'P.regenWait <= 0' in worldcombat_src,
         'arena and world combat regen hooks')
 
+    # Phase 0.52.2: Miniboss-Edelsteine sind Inventargegenstaende; Portal ist direkt betretbar
+    seal_data = json.load(open('data/items.json', encoding='utf-8'))
+    gem_ids = ['seal_gem_ruby','seal_gem_emerald','seal_gem_onyx','seal_gem_sapphire','seal_gem_amethyst']
+    gem_defs = [x for x in seal_data['items'] if x['id'] in gem_ids]
+    inv_src = open('js/inventory.js', encoding='utf-8').read()
+    shop_src = open('js/shops.js', encoding='utf-8').read()
+    quest_src = open('js/quests.js', encoding='utf-8').read()
+    rec('Phase 0.52.2: Alle fuenf Siegel-Edelsteine sind als Ressourcen im Inventar definiert und erhalten farbige Symbole',
+        len(gem_defs)==5 and all(x['type']=='res' and x['slot'] is None for x in gem_defs) and
+        'seal-gem-icon' in inv_src and all(('it_'+g) in open('js/lang-de.js',encoding='utf-8').read() for g in gem_ids),
+        'five inventory resources and localized labels')
+    rec('Phase 0.52.2: Miniboss-Sieg gibt den passenden Edelstein; alte Spielstaende werden synchronisiert',
+        "SW.Inv.add('seal_gem_' + spot.seal, 1)" in seal_src and
+        "if (found.has(s.seal) && !deposited && !SW.Inv.bag[id]) SW.Inv.add(id, 1)" in seal_src,
+        'boss reward and legacy save reconciliation')
+    rec('Phase 0.52.2: Edelsteine werden am Altar verbraucht und Portal-Interaktion startet den Endboss',
+        "SW.Inv.remove(id, 1)" in seal_src and 'S.nearPortal' in seal_src and
+        'S.enterPortal' in seal_src and 'SW.Combat.start(boss)' in seal_src and
+        "SW.Seals.enterPortal()" in shop_src and 'enter_final_portal' in shop_src,
+        'altar consumption and portal entry action')
+    rec('Phase 0.52.2: Hauptquest-Marker zeigt bei aktivem Endboss-Abschnitt auf das Portal',
+        "q.id === 'main_final' && SW.Seals && SW.Seals.isOpen() ? SW.Seals.portal" in quest_src,
+        'final quest marker targets portal')
+
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:
