@@ -285,7 +285,7 @@ SW.UI = (function () {
     c.font = (11 * d) + 'px sans-serif'; c.textAlign = 'center';
     // Namen: alle Regionen und Orte stehen auf der Karte, noch nicht besuchte gedämpft. Schreine bleiben an Entdeckung gebunden (Schnellreise).
     const used = []; // belegte Textfelder: überlappende Namen entfallen (beim Hineinzoomen erscheinen sie)
-    const lab = (s, x, y, a, big) => { c.font = '700 ' + ((big ? 14 : 11) * d) + 'px sans-serif'; const tw = c.measureText(s).width / 2 + 3 * d, th = (big ? 14 : 11) * d; if (used.some(u => Math.abs(u[0] - x) < u[2] + tw && Math.abs(u[1] - y) < u[3] + th)) return; used.push([x, y, tw, th / 2]); c.globalAlpha = a; c.lineJoin = 'round'; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(15,20,30,.85)'; c.strokeText(s, x, y); c.fillStyle = '#fff'; c.fillText(s, x, y); c.globalAlpha = 1; };
+    const lab = (s, x, y, a, big) => { c.font = '700 ' + ((big ? 14 : 9) * d) + 'px sans-serif'; const tw = c.measureText(s).width / 2 + 3 * d, th = (big ? 14 : 9) * d; if (used.some(u => Math.abs(u[0] - x) < u[2] + tw && Math.abs(u[1] - y) < u[3] + th)) return; used.push([x, y, tw, th / 2]); c.globalAlpha = a; c.lineJoin = 'round'; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(15,20,30,.85)'; c.strokeText(s, x, y); c.fillStyle = '#fff'; c.fillText(s, x, y); c.globalAlpha = 1; };
     const poiNames = W.POI.map(o => SW.t('poi_' + o.id));
     for (let r = 0; r < W.CEN.length; r++) { const n = SW.t('reg_' + r), m = W.CEN[r]; if (m && (v.z < 1.35 || poiNames.indexOf(n) < 0)) lab(n, X(m[0]), Y(m[1]) - 14 * d, U.seen.has(r) ? 1 : .75, 1); } // gleichnamige Orte nicht doppelt beschriften
     // Orte: Symbol je Art (Dorf = Haus, Tempel/Ruine/Höhle = Tor, Lager = Zelt, sonst Raute). Alle immer sichtbar, unentdeckte gedämpft.
@@ -307,7 +307,8 @@ SW.UI = (function () {
       const x = X(o.x), y = Y(o.y), r = 6 * d, on = SW.Shrines.isOn(o.id);
       c.fillStyle = on ? '#e0452f' : '#8a8f9c'; c.strokeStyle = '#fff'; c.lineWidth = 1.5 * d; c.fillRect(x - r, y - r, r * 2, r * 2); c.strokeRect(x - r, y - r, r * 2, r * 2);
       if (U.sel === o.id) { c.strokeStyle = '#f2c14e'; c.lineWidth = 3 * d; c.beginPath(); c.arc(x, y, r * 2, 0, 6.2832); c.stroke(); }
-      if (U.sel === o.id || on) { c.fillStyle = '#fff'; c.fillText(SW.Shrines.name(o.id), x, y + 32 * d); }
+      const nearCenter = Math.abs(x - s / 2) <= s * .32 && Math.abs(y - hh / 2) <= hh * .32;
+      if (U.sel === o.id || v.z >= 3.5 || (v.z >= 2.5 && nearCenter)) lab(SW.Shrines.name(o.id), x, y + 18 * d, 1, 0);
     });
     if(SW.Inscriptions&&SW.Inscriptions.gateVisible()){const g=SW.Inscriptions.gate,x=X(g.x),y=Y(g.y),r=8*d;c.strokeStyle='#e2c47e';c.lineWidth=2.2*d;c.strokeRect(x-r,y-r,r*2,r*2);c.fillStyle='#e2c47e';c.fillRect(x-r*.58,y-r*.8,r*.2,r*1.6);c.fillRect(x+r*.38,y-r*.8,r*.2,r*1.6);c.fillRect(x-r*.7,y-r*.96,r*1.4,r*.2);if(v.z>=1.35){const s=SW.t('gate_title');c.font='700 '+(11*d)+'px sans-serif';c.lineJoin='round';c.lineWidth=3*d;c.strokeStyle='rgba(15,20,30,.85)';c.strokeText(s,x,y+25*d);c.fillStyle='#fff';c.fillText(s,x,y+25*d);}}
     if (SW.Quests) SW.Quests.targets().forEach(o => {
