@@ -888,6 +888,10 @@ try:
         'const x = X(o.x), y = Y(o.y), r = 3 * d, on = SW.Shrines.isOn(o.id);' in ui_src,
         'shrine marker radius 3*d')
 
+    menu_src = open('js/menus.js', encoding='utf-8').read()
+    rec('Skilltree: verschachtelte DOM-Elemente werden als Elemente eingefuegt, nicht als [object HTMLSpanElement]',
+        'txt instanceof Node' in menu_src and 'e.appendChild(txt)' in menu_src,
+        'DOM nodes preserved')
     # Phase 0.52: Endboss-Portal, Boss-HUD und passive Lebensregeneration
     seal_src = open('js/seals.js', encoding='utf-8').read()
     combat_src = open('js/combat.js', encoding='utf-8').read()
@@ -899,7 +903,7 @@ try:
     skill_data = json.load(open('data/skills.json', encoding='utf-8'))
     regen = [n for n in skill_data['skills'] if n['id'] in ('df_p6_1','df_p6_2','df_p6_3')]
     rec('Phase 0.52: Endboss-Portal hat Torii-Rahmen, Runen, Bodensiegel und animierten Energieriss',
-        all(x in seal_src for x in ['Monumentales Fuenf-Siegel-Tor','createRadialGradient','shadowBlur','for (let i = 0; i < 5; i++)']),
+        all(x in seal_src for x in ['Torii-Dach mit deutlich sichtbaren Querbalken','createRadialGradient','shadowBlur','Fünf große Edelsteine direkt am Torbogen']),
         'portal visual effects')
     rec('Phase 0.52: Boss-Arena zeigt nur die zentrale Boss-HP-Leiste',
         'if (w.hp !== undefined && w.max !== undefined)' in combat_src and
