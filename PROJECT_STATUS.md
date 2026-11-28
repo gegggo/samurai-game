@@ -1,3 +1,11 @@
+## Phase 0.51 – Kartenübersicht und Lesbarkeit (28.11.2026)
+- Kartenbeschriftungen verwenden eine gemeinsame Kollisionsprüfung und werden außerhalb des sichtbaren Kartenbereichs nicht gezeichnet.
+- Der ausgewählte Schrein reserviert sein Label vor Regions- und Ortsnamen und wird farblich hervorgehoben.
+- Bei hoher Zoomstufe werden Schreinlabels nach Nähe zur Kartenmitte priorisiert; überlappende Namen werden ausgelassen. Bei mittlerem Zoom erscheinen nur Labels im zentralen Kartenbereich.
+- Markierungen bleiben unabhängig von der Beschriftung sichtbar; die Schnellreise-Symbole bleiben auf halber Größe.
+- Schnellreise-Auswahl bleibt auf den nächstgelegenen entdeckten Schrein innerhalb des Tippbereichs ausgerichtet.
+- Regression erweitert um Priorität, Kollisionsprüfung, sichtbare Grenzen, Zoomlogik und Markergröße. iPhone-Gerätetest folgt nach CI.
+
 ## Version 0.39.1 – Hauptquest: Vergessene Schriftzeichen und verborgenes Tor (28.11.2026)
 - Die Hauptquest startet nach dem Sieg über den Banditenanführer. Der Meister im Steingarten gibt die Spur zu einer alten Schrift frei.
 - Zwölf erfundene Zeichen aus Stein liegen in zwölf Regionen. Sie sind eigens gezeichnet und keine echten chinesischen oder japanischen Schriftzeichen. Jedes Zeichen wird beim Lesen einem lateinischen Buchstaben zugeordnet und im Wörterbuch gespeichert.
