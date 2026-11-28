@@ -1,3 +1,8 @@
+## Version 0.52.1 – Portal- und Skilltree-Korrektur (28.11.2026)
+- Skilltree-DOM-Fix: verschachtelte Namens- und Beschreibungselemente werden korrekt als DOM-Knoten eingesetzt; behebt sichtbare `[object HTMLSpanElement]`-Texte.
+- Endboss-Tor erneut überarbeitet: deutlich größerer Torii-Rahmen, breite Dachbalken, fünf große Edelsteine, Runen und klar unterscheidbare geschlossene/offene Zustände. Der offene Zustand zeigt den violetten Energieriss.
+- Regressionstest ergänzt. CI und anschließender Gerätetest stehen noch aus.
+
 ## Version 0.52.0 – Endboss-Portal, Boss-HUD und Lebensfluss (28.11.2026)
 - Das Tor zum Endboss wurde als monumentales Fuenf-Siegel-Tor neu gestaltet: Basaltpfeiler, Torii-Dach, Runen, Bodensiegel und animierter violetter Energieriss mit den fuenf Edelsteinfarben.
 - Die separate Lebensleiste ueber dem Bossmodell ist in der Boss-Arena entfernt; die zentrale Boss-Leiste oben bleibt bestehen. Weltgegner behalten ihre eigenen Lebensbalken.
