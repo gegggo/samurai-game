@@ -3,7 +3,7 @@
 SW.Menus = (function () {
   const M = {}, T = (k, n) => SW.t(k, n);
   let br = 'sm', sel = null, mapScale = 1, mapX = 0, mapY = 0;
-  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) { if (txt instanceof Node) e.appendChild(txt); else e.textContent = txt; } return e; };
   const add = (p, ...c) => { c.forEach(x => { if (x) p.appendChild(x); }); return p; };
   const refresh = () => SW.UI.refresh();
   const bar = (r, col) => { const b = el('div', 'bar'), i = el('i'); i.style.width = Math.max(0, Math.min(100, r * 100)) + '%'; i.style.background = col; return add(b, i); };
