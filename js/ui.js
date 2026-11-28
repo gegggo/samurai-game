@@ -284,32 +284,44 @@ SW.UI = (function () {
     c.strokeStyle = 'rgba(232,224,208,.6)'; c.lineWidth = 2; c.strokeRect(1, 1, s - 2, hh - 2);
     c.font = (11 * d) + 'px sans-serif'; c.textAlign = 'center';
     // Namen: alle Regionen und Orte stehen auf der Karte, noch nicht besuchte gedämpft. Schreine bleiben an Entdeckung gebunden (Schnellreise).
-    const used = []; // belegte Textfelder: überlappende Namen entfallen (beim Hineinzoomen erscheinen sie)
-    const lab = (s, x, y, a, big) => { c.font = '700 ' + ((big ? 14 : 9) * d) + 'px sans-serif'; const tw = c.measureText(s).width / 2 + 3 * d, th = (big ? 14 : 9) * d; if (used.some(u => Math.abs(u[0] - x) < u[2] + tw && Math.abs(u[1] - y) < u[3] + th)) return; used.push([x, y, tw, th / 2]); c.globalAlpha = a; c.lineJoin = 'round'; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(15,20,30,.85)'; c.strokeText(s, x, y); c.fillStyle = '#fff'; c.fillText(s, x, y); c.globalAlpha = 1; };
+    const used = []; // Textfelder mit Kollisionspruefung; wichtige/ausgewaehlte Ziele zuerst reservieren
+    const lab = (text, x, y, alpha, big, force = false, size = 0) => {
+      const fs = (size || (big ? 14 : 9)) * d;
+      c.font = '700 ' + fs + 'px sans-serif';
+      const tw = c.measureText(text).width / 2 + 4 * d, th = fs * .65 + 2 * d;
+      if (x + tw < 0 || x - tw > s || y + th < 0 || y - th > hh) return false;
+      if (!force && used.some(u => Math.abs(u[0] - x) < u[2] + tw && Math.abs(u[1] - y) < u[3] + th)) return false;
+      used.push([x, y, tw, th]);
+      c.globalAlpha = alpha; c.lineJoin = 'round'; c.lineWidth = 3 * d;
+      c.strokeStyle = 'rgba(15,20,30,.88)'; c.strokeText(text, x, y);
+      c.fillStyle = force ? '#f2c14e' : '#fff'; c.fillText(text, x, y); c.globalAlpha = 1;
+      return true;
+    };
+    const selectedShrine = U.sel && SW.Shrines.list.find(o => o.id === U.sel && SW.Shrines.isFound(o.id));
+    if (selectedShrine) lab(SW.Shrines.name(selectedShrine.id), X(selectedShrine.x), Y(selectedShrine.y) + 18 * d, 1, 0, true);
     const poiNames = W.POI.map(o => SW.t('poi_' + o.id));
     for (let r = 0; r < W.CEN.length; r++) { const n = SW.t('reg_' + r), m = W.CEN[r]; if (m && (v.z < 1.35 || poiNames.indexOf(n) < 0)) lab(n, X(m[0]), Y(m[1]) - 14 * d, U.seen.has(r) ? 1 : .75, 1); } // gleichnamige Orte nicht doppelt beschriften
-    // Orte: Symbol je Art (Dorf = Haus, Tempel/Ruine/Höhle = Tor, Lager = Zelt, sonst Raute). Alle immer sichtbar, unentdeckte gedämpft.
+    // Orte: Symbole bleiben sichtbar; Beschriftungen erscheinen erst ab mittlerem Zoom.
     const pois = W.POI.slice().sort((a, b) => (KIND[b.id] ? 1 : 0) - (KIND[a.id] ? 1 : 0) || U.disc.has(b.id) - U.disc.has(a.id));
-    pois.slice().reverse().forEach(o => poiIcon(c, KIND[o.id] || 'n', X(o.x), Y(o.y), 7 * d, U.disc.has(o.id), d)); // wichtige Symbole zuletzt = obenauf
-    if (v.z >= 1.35) pois.forEach(o => { // POI-Namen erst beim Hineinzoomen: Uebersicht bleibt lesbar
-      const x = X(o.x), y = Y(o.y), got = U.disc.has(o.id), s = SW.t('poi_' + o.id);
-      const dys = KIND[o.id] ? [17, -13, 31, -27] : [16, -12];
-      c.font = '700 ' + (11 * d) + 'px sans-serif';
-      const tw = c.measureText(s).width / 2 + 3 * d, th = 11 * d;
-      for (const dy of dys) {
-        const ly = y + dy * d;
-        if (used.some(u => Math.abs(u[0] - x) < u[2] + tw && Math.abs(u[1] - ly) < u[3] + th)) continue;
-        used.push([x, ly, tw, th / 2]); c.globalAlpha = got ? 1 : .8; c.lineJoin = 'round'; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(15,20,30,.85)'; c.strokeText(s, x, ly); c.fillStyle = '#fff'; c.fillText(s, x, ly); c.globalAlpha = 1; break;
-      }
+    pois.slice().reverse().forEach(o => poiIcon(c, KIND[o.id] || 'n', X(o.x), Y(o.y), 7 * d, U.disc.has(o.id), d));
+    if (v.z >= 1.35) pois.forEach(o => {
+      const x = X(o.x), y = Y(o.y), got = U.disc.has(o.id), name = SW.t('poi_' + o.id);
+      const offsets = KIND[o.id] ? [17, -13, 31, -27] : [16, -12];
+      for (const dy of offsets) if (lab(name, x, y + dy * d, got ? 1 : .8, 0, false, 11)) break;
     });
+    const shrineLabels = [];
     SW.Shrines.list.forEach(o => {
       if (!SW.Shrines.isFound(o.id)) return;
       const x = X(o.x), y = Y(o.y), r = 3 * d, on = SW.Shrines.isOn(o.id);
-      c.fillStyle = on ? '#e0452f' : '#8a8f9c'; c.strokeStyle = '#fff'; c.lineWidth = 1.5 * d; c.fillRect(x - r, y - r, r * 2, r * 2); c.strokeRect(x - r, y - r, r * 2, r * 2);
+      c.fillStyle = on ? '#e0452f' : '#8a8f9c'; c.strokeStyle = '#fff'; c.lineWidth = 1.5 * d;
+      c.fillRect(x - r, y - r, r * 2, r * 2); c.strokeRect(x - r, y - r, r * 2, r * 2);
       if (U.sel === o.id) { c.strokeStyle = '#f2c14e'; c.lineWidth = 3 * d; c.beginPath(); c.arc(x, y, r * 2, 0, 6.2832); c.stroke(); }
       const nearCenter = Math.abs(x - s / 2) <= s * .32 && Math.abs(y - hh / 2) <= hh * .32;
-      if (U.sel === o.id || v.z >= 3.5 || (v.z >= 2.5 && nearCenter)) lab(SW.Shrines.name(o.id), x, y + 18 * d, 1, 0);
+      if (v.z >= 3.5 || (v.z >= 2.5 && nearCenter)) shrineLabels.push({ o, x, y, center: Math.hypot(x - s / 2, y - hh / 2) });
     });
+    // Bei dicht liegenden Schreinen zuerst den Bildschirmmittelpunkt beschriften; Kollisionen werden ausgelassen.
+    shrineLabels.sort((a, b) => a.center - b.center);
+    shrineLabels.forEach(q => lab(SW.Shrines.name(q.o.id), q.x, q.y + 18 * d, 1, 0));
     if(SW.Inscriptions&&SW.Inscriptions.gateVisible()){const g=SW.Inscriptions.gate,x=X(g.x),y=Y(g.y),r=8*d;c.strokeStyle='#e2c47e';c.lineWidth=2.2*d;c.strokeRect(x-r,y-r,r*2,r*2);c.fillStyle='#e2c47e';c.fillRect(x-r*.58,y-r*.8,r*.2,r*1.6);c.fillRect(x+r*.38,y-r*.8,r*.2,r*1.6);c.fillRect(x-r*.7,y-r*.96,r*1.4,r*.2);if(v.z>=1.35){const s=SW.t('gate_title');c.font='700 '+(11*d)+'px sans-serif';c.lineJoin='round';c.lineWidth=3*d;c.strokeStyle='rgba(15,20,30,.85)';c.strokeText(s,x,y+25*d);c.fillStyle='#fff';c.fillText(s,x,y+25*d);}}
     if (SW.Quests) SW.Quests.targets().forEach(o => {
       c.fillStyle = '#6fd36f'; c.strokeStyle = '#000'; c.lineWidth = 1.5 * d; c.beginPath(); c.arc(X(o.x), Y(o.y), 6 * d, 0, 6.2832); c.fill(); c.stroke();
