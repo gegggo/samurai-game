@@ -404,9 +404,11 @@ SW.Combat = (function () {
     body(c, def, w && w.st !== 'dead' ? foePose(w, w.sw, def) : { ang: def.weapon === 'spear' ? -.35 : -.9, hx: 17, hy: -38, len: def.weapon === 'spear' ? 64 : 44, flash: false, glow: null });
     c.restore();
     const by = sy - u * 1.75 * (def.phases ? 1.2 : 1) + Math.sin(time * 3 + spot.x) * u * .05, r = u * .12;
-    if (w) { // Weltkampf: Lebensbalken, Angriffswarnung
-      const bw = u * 1.0; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(sx - bw / 2 - 1, by - u * .1 - 1, bw + 2, u * .12 + 2);
-      c.fillStyle = '#d6453a'; c.fillRect(sx - bw / 2, by - u * .1, bw * Math.max(0, Math.min(1, w.hp / w.max)), u * .12);
+    if (w) { // Weltkampf-HP-Balken nur bei Gegnern mit eigener Welt-HP
+      if (w.hp !== undefined && w.max !== undefined) {
+        const bw = u * 1.0; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(sx - bw / 2 - 1, by - u * .1 - 1, bw + 2, u * .12 + 2);
+        c.fillStyle = '#d6453a'; c.fillRect(sx - bw / 2, by - u * .1, bw * Math.max(0, Math.min(1, w.hp / w.max)), u * .12);
+      }
       if (w.st === 'wind') { c.fillStyle = w.atk && w.atk.unblock ? '#b06cff' : '#ff4a2e'; c.font = '700 ' + Math.round(u * .6) + 'px sans-serif'; c.textAlign = 'center'; c.fillText('!', sx, by - u * .22); }
       return;
     }
