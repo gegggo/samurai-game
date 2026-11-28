@@ -55,7 +55,7 @@ SW.Skills = (function () {
 
   // Summe aller Passiv-Effekte
   S.fx = function () {
-    const f = { dmg: 0, rec: 0, crit: 0, dodgeCd: 0, ambush: 0, breath: 0, hpFlat: 0, kiFlat: 0, kiRegen: 0, kiCost: 0, blockMul: .2, parry: 0, counter: 0, range: 0, move: 0, healWin: 0, kiDodge: 0, dodgeWindow: 0, knockback: 0, damageReduction: 0, kiDamage: 0 };
+    const f = { dmg: 0, rec: 0, crit: 0, dodgeCd: 0, ambush: 0, breath: 0, hpFlat: 0, kiFlat: 0, kiRegen: 0, kiCost: 0, blockMul: .2, parry: 0, counter: 0, range: 0, move: 0, healWin: 0, kiDodge: 0, dodgeWindow: 0, knockback: 0, damageReduction: 0, kiDamage: 0, hpRegen: 0 };
     S.nodes.forEach(n => {
       if (n.type !== 'passive' || !S.learned[n.id]) return;
       for (const k in n.fx) { if (k === 'blockMul') f.blockMul = Math.min(f.blockMul, n.fx[k]); else f[k] += n.fx[k]; }
