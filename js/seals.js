@@ -37,42 +37,45 @@ SW.Seals = (function () {
     for(let i=0;i<5;i++){const xx=x+(i-2)*u*.22, yy=y-u*(.72+Math.sin(time*2+i)*.025);c.fillStyle=colors[i];c.beginPath();c.moveTo(xx,yy-u*.18);c.lineTo(xx+u*.12,yy);c.lineTo(xx,yy+u*.16);c.lineTo(xx-u*.12,yy);c.closePath();c.fill();}
     c.strokeStyle=deposited?'#f8e6a2':'#9a927f';c.lineWidth=Math.max(1,u*.045);c.strokeRect(x-u*.62,y-u*.48,u*1.24,u*.4);c.restore();
   };
-  S.drawPortal = function (c, x, y, u, time) { // Monumentales Fuenf-Siegel-Tor mit animiertem Riss
-
-    const pulse = .5 + .5 * Math.sin(time * 2.4), glow = portalOpen;
+  S.drawPortal = function (c, x, y, u, time) {
+    const pulse = .5 + .5 * Math.sin(time * 2.4), colors = ['#e85a66','#62cf8a','#8994b8','#65c9f2','#c18aff'];
     c.save(); c.translate(x, y);
-    c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, u * .04, u * 1.65, u * .34, 0, 0, TAU); c.fill();
-    c.strokeStyle = glow ? 'rgba(176,126,235,' + (.3 + pulse * .3) + ')' : 'rgba(165,145,112,.38)'; c.lineWidth = Math.max(1, u * .035);
-    for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(0, u * .02, u * (1.25 - i * .2), u * (.24 - i * .035), 0, 0, TAU); c.stroke(); }
-    c.fillStyle = '#292735'; c.fillRect(-u * 1.18, -u * .12, u * 2.36, u * .2);
-    c.fillStyle = '#55515d'; c.fillRect(-u * 1.08, -u * .3, u * 2.16, u * .18);
-    for (const side of [-1, 1]) {
-      const px = side * u * .82;
-      c.fillStyle = '#282631'; c.fillRect(px - u * .25, -u * 2.72, u * .5, u * 2.55);
-      c.fillStyle = '#625d68'; c.fillRect(px - u * .2, -u * 2.68, u * .13, u * 2.48);
-      c.fillStyle = '#827b82'; c.fillRect(px - u * .34, -u * 2.78, u * .68, u * .16);
-      c.fillStyle = '#24222d'; c.fillRect(px - u * .31, -u * .5, u * .62, u * .22);
-      c.strokeStyle = glow ? '#bd8af0' : '#9a8769'; c.globalAlpha = glow ? .85 : .45; c.lineWidth = Math.max(1, u * .035);
-      c.beginPath(); c.moveTo(px, -u * 2.35); c.lineTo(px - side * u * .07, -u * 1.95); c.lineTo(px, -u * 1.55); c.lineTo(px + side * u * .07, -u * 1.15); c.stroke(); c.globalAlpha = 1;
-    }
-    c.fillStyle = '#34313c'; c.beginPath(); c.moveTo(-u * 1.28, -u * 2.68); c.lineTo(-u * 1.48, -u * 2.94); c.quadraticCurveTo(0, -u * 3.36, u * 1.48, -u * 2.94); c.lineTo(u * 1.28, -u * 2.68); c.quadraticCurveTo(0, -u * 3.02, -u * 1.28, -u * 2.68); c.closePath(); c.fill();
-    c.fillStyle = '#817989'; c.fillRect(-u * 1.12, -u * 2.76, u * 2.24, u * .12); c.fillStyle = '#b89b63'; c.fillRect(-u * 1.02, -u * 2.59, u * 2.04, u * .07);
-    c.fillStyle = '#100d1b'; c.beginPath(); c.moveTo(-u * .62, -u * .28); c.lineTo(-u * .62, -u * 2.25); c.quadraticCurveTo(0, -u * 2.9, u * .62, -u * 2.25); c.lineTo(u * .62, -u * .28); c.closePath(); c.fill();
-    if (glow) {
-      const g = c.createRadialGradient(0, -u * 1.55, u * .08, 0, -u * 1.55, u * 1.0);
-      g.addColorStop(0, 'rgba(239,215,255,.98)'); g.addColorStop(.28, 'rgba(173,91,225,.86)'); g.addColorStop(.68, 'rgba(83,48,150,.7)'); g.addColorStop(1, 'rgba(22,16,42,.12)');
-      c.fillStyle = g; c.beginPath(); c.ellipse(0, -u * 1.52, u * .57, u * 1.12, 0, 0, TAU); c.fill();
-      c.save(); c.globalAlpha = .5 + pulse * .35; c.strokeStyle = '#e7c4ff'; c.lineWidth = u * .055; c.beginPath(); c.ellipse(0, -u * 1.52, u * (.38 + pulse * .08), u * 1.0, time * .35, 0, TAU); c.stroke();
-      c.strokeStyle = '#9b6bd2'; c.lineWidth = u * .035; c.beginPath(); c.ellipse(0, -u * 1.52, u * .48, u * .88, -time * .5, 0, TAU); c.stroke(); c.restore();
-      const colors = ['#e85a66','#62cf8a','#777f9b','#65c9f2','#c18aff'];
-      for (let i = 0; i < 5; i++) { const a = time * .55 + i * TAU / 5, rr = u * (1.02 + .08 * Math.sin(time * 2 + i)), sx = Math.cos(a) * rr, sy = -u * 1.55 + Math.sin(a) * u * .72; c.save(); c.translate(sx, sy); c.rotate(a + time); c.fillStyle = colors[i]; c.shadowColor = colors[i]; c.shadowBlur = u * .22; c.beginPath(); c.moveTo(0, -u * .17); c.lineTo(u * .11, 0); c.lineTo(0, u * .17); c.lineTo(-u * .11, 0); c.closePath(); c.fill(); c.restore(); }
-      c.globalAlpha = .5 + pulse * .35; c.strokeStyle = '#d7b4ff'; c.lineWidth = u * .045; c.beginPath(); c.moveTo(-u * .46, -u * 1.12); c.quadraticCurveTo(0, -u * 1.55 + Math.sin(time * 3) * u * .16, u * .46, -u * 1.9); c.stroke(); c.globalAlpha = 1;
+    // Großer, eigenständiger Fünf-Siegel-Schrein: Sockel und Stufen
+    c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(0, u*.08, u*2.15, u*.42, 0, 0, TAU); c.fill();
+    c.fillStyle = '#24232e'; c.fillRect(-u*1.72,-u*.16,u*3.44,u*.34);
+    c.fillStyle = '#77717b'; c.fillRect(-u*1.55,-u*.34,u*3.1,u*.18);
+    c.fillStyle = '#393541'; c.fillRect(-u*1.34,-u*2.95,u*2.68,u*2.62);
+    c.fillStyle = '#827b88'; c.fillRect(-u*1.24,-u*2.88,u*.16,u*2.48); c.fillRect(u*1.08,-u*2.88,u*.16,u*2.48);
+    c.fillStyle = '#24212e'; c.fillRect(-u*1.1,-u*2.78,u*2.2,u*2.34);
+    // Torii-Dach mit deutlich sichtbaren Querbalken
+    c.fillStyle = '#27232f'; c.beginPath(); c.moveTo(-u*1.78,-u*2.72); c.lineTo(-u*1.48,-u*3.08); c.quadraticCurveTo(0,-u*3.38,u*1.48,-u*3.08); c.lineTo(u*1.78,-u*2.72); c.lineTo(u*1.58,-u*2.62); c.quadraticCurveTo(0,-u*2.98,-u*1.58,-u*2.62); c.closePath(); c.fill();
+    c.fillStyle = '#a18c6b'; c.fillRect(-u*1.62,-u*2.66,u*3.24,u*.13);
+    c.fillStyle = '#51475f'; c.fillRect(-u*1.2,-u*2.48,u*2.4,u*.12);
+    // Innenraum bleibt als geschlossenes Tor erkennbar, wird beim Öffnen zum Energieriss
+    if (portalOpen) {
+      const g = c.createRadialGradient(0,-u*1.55,u*.05,0,-u*1.55,u*1.3);
+      g.addColorStop(0,'rgba(250,229,255,.98)'); g.addColorStop(.24,'rgba(191,111,245,.94)'); g.addColorStop(.62,'rgba(102,55,176,.84)'); g.addColorStop(1,'rgba(23,14,43,.08)');
+      c.fillStyle = g; c.fillRect(-u*.96,-u*2.42,u*1.92,u*2.18);
+      c.save(); c.globalAlpha=.72+pulse*.22; c.strokeStyle='#e7c4ff'; c.lineWidth=u*.065;
+      c.beginPath(); c.moveTo(-u*.68,-u*.35); c.quadraticCurveTo(-u*.12,-u*1.05,u*.2,-u*1.45); c.quadraticCurveTo(u*.75,-u*2.02,u*.42,-u*2.36); c.stroke();
+      c.strokeStyle='#a56be5'; c.lineWidth=u*.035; c.beginPath(); c.ellipse(0,-u*1.42,u*.78,u*1.02,time*.3,0,TAU); c.stroke(); c.restore();
     } else {
-      c.strokeStyle = '#8b795e'; c.lineWidth = u * .07; c.stroke();
-      for (let i = 0; i < 5; i++) { const xx = (i - 2) * u * .22; c.fillStyle = ['#8c4545','#477d59','#686d80','#477c9a','#80609a'][i]; c.beginPath(); c.arc(xx, -u * .28, u * .075, 0, TAU); c.fill(); }
-      c.globalAlpha = .35 + pulse * .2; c.strokeStyle = '#b49a65'; c.lineWidth = u * .025; c.beginPath(); c.arc(0, -u * 1.45, u * .38, time, time + Math.PI * 1.5); c.stroke(); c.globalAlpha = 1;
+      c.fillStyle = '#11101a'; c.fillRect(-u*.96,-u*2.42,u*1.92,u*2.18);
+      c.strokeStyle = '#7f6a91'; c.lineWidth=u*.045; c.strokeRect(-u*.96,-u*2.42,u*1.92,u*2.18);
+      c.globalAlpha=.55+pulse*.18; c.fillStyle='#54405f'; c.fillRect(-u*.08,-u*2.32,u*.16,u*1.98); c.globalAlpha=1;
     }
-    c.restore();
+    // Fünf große Edelsteine direkt am Torbogen
+    for(let i=0;i<5;i++){
+      const xx=(i-2)*u*.43, yy=-u*2.58-Math.sin(time*1.7+i)*u*.035;
+      c.save(); c.translate(xx,yy); c.rotate(Math.PI/4); c.fillStyle=colors[i]; c.shadowColor=colors[i]; c.shadowBlur=u*(portalOpen?.3:.12);
+      c.fillRect(-u*.12,-u*.12,u*.24,u*.24); c.restore();
+    }
+    // Leuchtende Runen auf beiden Pfeilern
+    for(let side of [-1,1]) for(let i=0;i<3;i++){
+      c.globalAlpha=.5+pulse*.25; c.strokeStyle=colors[(i+(side>0?2:0))%5]; c.lineWidth=u*.035;
+      c.beginPath(); c.moveTo(side*u*1.16,-u*(.72+i*.58)); c.lineTo(side*u*1.02,-u*(.82+i*.58)); c.lineTo(side*u*1.16,-u*(.94+i*.58)); c.stroke();
+    }
+    c.globalAlpha=1; c.restore();
   };
   S.dump = () => ({ found: Array.from(found), deposited, portalOpen });
   S.load = function (d) {
