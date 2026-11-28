@@ -20,13 +20,20 @@ SW.Seals = (function () {
     if (SW.Save) SW.Save.touch(); return spot.seal;
   };
   S.nearAltar = p => S.altarVisible() && SW.Quests && SW.Quests.status('main_altar') === 'active' && Math.hypot(p.x - altar.x, p.y - altar.y) < 4.2 ? altar : null;
-  S.nearPortal = p => portalOpen && SW.Quests && SW.Quests.status('main_final') === 'active' && Math.hypot(p.x - portal.x, p.y - portal.y) < 4.2 ? portal : null;
+  // Portalzugang wie bei Schreinen: Nähe blendet den Interaktionsknopf ein.
+  // Die fünf eingesetzten Edelsteine sind die Freischaltbedingung; ein abweichender
+  // Queststatus darf den bereits geöffneten Durchgang nicht erneut sperren.
+  S.PORTAL_RANGE = 8.5;
+  S.nearPortal = p => portalOpen && Math.hypot(p.x - portal.x, p.y - portal.y) < S.PORTAL_RANGE ? portal : null;
   S.enterPortal = function () {
-    if (!portalOpen || !SW.Quests || SW.Quests.status('main_final') !== 'active') return false;
+    if (!portalOpen) return false;
+    if (SW.Quests && SW.Quests.status('main_final') !== 'active' && SW.Quests.status('main_final') !== 'done') SW.Quests.accept('main_final');
     const boss = SW.Combat && SW.Combat.spot('e_final_boss');
     if (!boss || boss.dead || SW.Combat.active) return false;
     SW.Combat.start(boss); return true;
   };
+  // Einheitlicher Interaktionspfad wie SW.Shrines.interact().
+  S.interactPortal = () => S.enterPortal();
   S.deposit = function () {
     if (deposited || found.size !== list.length || !SW.Quests || SW.Quests.status('main_altar') !== 'active') return false;
     deposited = true; portalOpen = true;
