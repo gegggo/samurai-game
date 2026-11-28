@@ -37,7 +37,8 @@ SW.Seals = (function () {
     for(let i=0;i<5;i++){const xx=x+(i-2)*u*.22, yy=y-u*(.72+Math.sin(time*2+i)*.025);c.fillStyle=colors[i];c.beginPath();c.moveTo(xx,yy-u*.18);c.lineTo(xx+u*.12,yy);c.lineTo(xx,yy+u*.16);c.lineTo(xx-u*.12,yy);c.closePath();c.fill();}
     c.strokeStyle=deposited?'#f8e6a2':'#9a927f';c.lineWidth=Math.max(1,u*.045);c.strokeRect(x-u*.62,y-u*.48,u*1.24,u*.4);c.restore();
   };
-  S.drawPortal = function (c, x, y, u, time) {
+  S.drawPortal = function (c, x, y, u, time) { // Monumentales Fuenf-Siegel-Tor mit animiertem Riss
+
     const pulse = .5 + .5 * Math.sin(time * 2.4), glow = portalOpen;
     c.save(); c.translate(x, y);
     c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, u * .04, u * 1.65, u * .34, 0, 0, TAU); c.fill();
