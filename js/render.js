@@ -304,8 +304,15 @@ SW.Render = (function () {
     for (let i = 0; i < np.length; i++) { const e = np[i]; if (SW.Shop.on(e) && e.x > x0 - 1 && e.x < x1 + 1 && e.y > y0 - 1 && e.y < y1 + 2) items.push({ k: -5, s: e, key: e.y + .3 }); }
     const shr = SW.Shrines.list;
     for (let i = 0; i < shr.length; i++) { const e = shr[i]; if (e.x > x0 - 1 && e.x < x1 + 1 && e.y > y0 - 1 && e.y < y1 + 2) { items.push({ k: -6, s: e, key: e.y + .3 }); glows.push(e.x, e.y - .7, SW.Shrines.isOn(e.id) ? 5 : 2.2); } }
-    if(SW.Seals&&SW.Seals.altarVisible()){items.push({k:-9,s:SW.Seals.altar,key:SW.Seals.altar.y+.3});items.push({k:-10,s:SW.Seals.portal,key:SW.Seals.portal.y+.3});}
-    if(SW.Inscriptions){SW.Inscriptions.list.forEach(e=>{if(!SW.Inscriptions.isFound(e.id)&&e.x>x0-1&&e.x<x1+1&&e.y>y0-1&&e.y<y1+2){items.push({k:-7,s:e,key:e.y+.3});glows.push(e.x,e.y-.45,1.15);}});if(SW.Inscriptions.gateVisible()){const e=SW.Inscriptions.gate;if(e.x>x0-2&&e.x<x1+2&&e.y>y0-2&&e.y<y1+2){items.push({k:-8,s:e,key:e.y+.3});glows.push(e.x,e.y-1,SW.Inscriptions.isGateOpened()?4:1.6);}}}
+    if (SW.Seals && SW.Seals.altarVisible()) {
+      if (!SW.Seals.isDeposited()) { items.push({ k: -9, s: SW.Seals.altar, key: SW.Seals.altar.y + .3 }); glows.push(SW.Seals.altar.x, SW.Seals.altar.y - .35, 2.4); }
+      if (SW.Seals.isOpen()) { items.push({ k: -10, s: SW.Seals.portal, key: SW.Seals.portal.y + .3 }); glows.push(SW.Seals.portal.x, SW.Seals.portal.y - 1, 5.2); }
+    }
+    if (SW.Inscriptions) {
+      SW.Inscriptions.list.forEach(e => { if (!SW.Inscriptions.isFound(e.id) && e.x > x0 - 1 && e.x < x1 + 1 && e.y > y0 - 1 && e.y < y1 + 2) { items.push({ k: -7, s: e, key: e.y + .3 }); glows.push(e.x, e.y - .45, 1.15); } });
+      // Nach dem Einsetzen der fünf Edelsteine ersetzt das Endportal das alte Tor an exakt derselben Stelle.
+      if (SW.Inscriptions.gateVisible() && !(SW.Seals && SW.Seals.isOpen())) { const e = SW.Inscriptions.gate; if (e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 2) { items.push({ k: -8, s: e, key: e.y + .3 }); glows.push(e.x, e.y - 1, SW.Inscriptions.isGateOpened() ? 4 : 1.6); } }
+    }
     items.push({ k: -2, key: p.y + .3 });
     items.sort((a, b) => a.key - b.key);
     for (let i = 0; i < items.length; i++) {
