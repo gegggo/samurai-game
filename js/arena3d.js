@@ -27,7 +27,7 @@ SW.Arena = (function () {
     const name = def.arena || D.regionArena[reg] || 'clearing';
     S = {
       spot, def, ps, ar: D.arenas[name] || D.arenas.clearing, state: 'intro', t: 0, phase: 0, hp: Math.round(def.hp * K.tm(spot).hp * (def.phases ? 1.5 : 1)), max: Math.round(def.hp * K.tm(spot).hp * (def.phases ? 1.5 : 1)),
-      php: ps.hp, pmax: ps.hp, ki: ps.ki, kmax: ps.ki, px: -6, py: 0, yaw: 0, lockOn: true, charging: false, chargeT: 0, pm: null, buf: null, chain: 0, chainT: 0, counterT: 0,
+      php: ps.hp, pmax: ps.hp, ki: ps.ki, kmax: ps.ki, regenWait: 0, px: -6, py: 0, yaw: 0, lockOn: true, charging: false, chargeT: 0, pm: null, buf: null, chain: 0, chainT: 0, counterT: 0,
       block: false, blockT: 0, noBlockT: 1, parryOk: false, bl: 0, dodgeT: 0, dodgeCd: 0, dvx: 1, dvy: 0, invT: 0, hurt: 0, shake: 0, spark: 0,
       breath: false, msg: '', msgT: 0, msgCol: '#fff', floats: [], rew: null, fswing: 0, bob: 0,
       st: { heavy: 0, special: 0, counter: 0, parry: 0, dodge: 0, block: 0, breath: 0 },
@@ -160,7 +160,7 @@ SW.Arena = (function () {
     }
   }
   function hurtPlayer(dmg, blocked) {
-    dmg *= 1 - S.ps.dmgRed; S.php -= dmg; flt('-' + Math.max(1, Math.round(dmg)), blocked ? '#9cf' : '#ff6a5a');
+    dmg *= 1 - S.ps.dmgRed; S.php -= dmg; S.regenWait = 5; flt('-' + Math.max(1, Math.round(dmg)), blocked ? '#9cf' : '#ff6a5a');
     if (blocked) S.shake = Math.max(S.shake, .12);
     else { S.hurt = .3; S.shake = .3; if (S.pm && !S.pm.hitN) S.pm = null; S.buf = null; S.breath = false; }
     if (S.php <= 0) { S.php = 0; S.state = 'lose'; S.t = 0; S.pm = null; }
@@ -210,6 +210,8 @@ SW.Arena = (function () {
     S.breath = !want && !S.pm && !S.charging && S.dodgeT <= 0 && S.hurt <= 0 && Math.hypot(SW.Input.vec.x, SW.Input.vec.y) <= .15; // Atem automatisch bei Stillstand
     if (S.breath) S.st.breath += dt;
     S.ki = Math.min(S.kmax, S.ki + (ps.kiRegen + (S.breath ? 22 * ps.breathMul : 0)) * dt);
+    S.regenWait = Math.max(0, S.regenWait - dt);
+    if (ps.hpRegen > 0 && S.regenWait <= 0) S.php = Math.min(S.pmax, S.php + S.pmax * ps.hpRegen * dt);
 
     // --- Spielerbewegung (relativ zur Blickrichtung zum Boss) ---
     SW.Input.update();
