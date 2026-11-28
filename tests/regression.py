@@ -791,9 +791,12 @@ try:
         const altarQuest=Q.accept('main_altar'),altarReady=S.nearAltar({x:S.altar.x,y:S.altar.y})!==null;
         const deposit=S.deposit(),altarComplete=Q.complete('main_altar'),finalQuest=Q.accept('main_final');
         const portal=S.isOpen()&&!S.blocks(Math.floor(S.portal.x),Math.floor(S.portal.y));
+        const savedFinal=Q.st.main_final;delete Q.st.main_final;
+        const portalNearWithoutQuest=S.nearPortal({x:S.portal.x+6,y:S.portal.y})===S.portal;
+        Q.st.main_final=savedFinal;
         const finalVisible=C.on(C.spot('e_final_boss')),save=Q.dump();Q.load(save);
         const restored=S.count()===5&&S.isDeposited()&&S.isOpen()&&Q.status('main_final')==='active';
-        out={start,visible,markers,five,ready,report,altarQuest,altarReady,deposit,altarComplete,finalQuest,portal,finalVisible,restored};
+        out={start,visible,markers,five,ready,report,altarQuest,altarReady,deposit,altarComplete,finalQuest,portal,portalNearWithoutQuest,finalVisible,restored};
       } finally {
         Object.keys(Q.st).forEach(k=>delete Q.st[k]);Object.assign(Q.st,old.st);
         Object.keys(Q.ch).forEach(k=>delete Q.ch[k]);Object.assign(Q.ch,old.ch);
@@ -802,7 +805,7 @@ try:
       return out;
     }""")
     rec('Phase 0.46: Alle fuenf Edelsteine muessen gesammelt und am Altar eingesetzt werden; Endboss und Tor werden danach freigeschaltet und gespeichert',
-        all(r[k] for k in ['start','visible','five','ready','report','altarQuest','altarReady','deposit','altarComplete','finalQuest','portal','finalVisible','restored']) and r['markers']>=5, json.dumps(r))
+        all(r[k] for k in ['start','visible','five','ready','report','altarQuest','altarReady','deposit','altarComplete','finalQuest','portal','portalNearWithoutQuest','finalVisible','restored']) and r['markers']>=5, json.dumps(r))
     # 49 Bewegung: Spieler darf nicht durch benachbarte feste Tiles laufen
     r = ev(pg, """() => {
       const W=SW.World,P=SW.Player,I=SW.Input,old={x:P.x,y:P.y,stamina:P.stamina,paused:SW.paused,sprint:I.sprint};
