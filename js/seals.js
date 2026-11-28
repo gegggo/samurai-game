@@ -1,6 +1,6 @@
 'use strict';
 SW.Seals = (function () {
-  const D = SW.Data, T = (k, n) => SW.t(k, n), found = new Set();
+  const D = SW.Data, T = (k, n) => SW.t(k, n), TAU = 6.2832, found = new Set();
   const list = (D.spots || []).filter(s => s.seal && s.seal !== 'final');
   const altar = Object.assign({ id: 'five_seals_altar', region: 6, x: 800, y: 2320 }, D.sealAltar || {});
   const portal = Object.assign({ id: 'final_boss_portal', region: 6, x: 850, y: 2320 }, D.sealPortal || {});
