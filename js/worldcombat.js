@@ -8,7 +8,7 @@ SW.WCombat = (function () {
   const AGGRO = 5.5, LEASH = 13, GRACE = 2.5; // Tiefen in Kacheln; GRACE = Sekunden, die die Kampfbuttons nach dem letzten Gegner bleiben
   const X = { active: false };
   const held = { block: false, breath: false };
-  const P = { ps: null, php: 1, pmax: 1, ki: 1, kmax: 1, pm: null, buf: null, chain: 0, chainT: 0, counterT: 0, block: false, blockT: 0, noBlockT: 1, parryOk: false,
+  const P = { ps: null, php: 1, pmax: 1, ki: 1, kmax: 1, regenWait: 0, pm: null, buf: null, chain: 0, chainT: 0, counterT: 0, block: false, blockT: 0, noBlockT: 1, parryOk: false,
     dodgeT: 0, dodgeCd: 0, invT: 0, hurt: 0, dx: 1, dy: 0, fa: 0, swing: 0, spark: 0, msg: '', msgT: 0, msgCol: '#fff', refT: 0, idle: 99, st: { heavy: 0, special: 0, counter: 0, parry: 0, dodge: 0, block: 0, breath: 0 } };
   const floats = [];
   const T = (k, n) => SW.t(k, n), $ = id => document.getElementById(id);
@@ -151,7 +151,7 @@ SW.WCombat = (function () {
     w.guarding = Math.random() < d.guard; if (w.guarding) w.wait = Math.max(w.wait, 1.1);
   }
   function hurtPlayer(dmg, blocked, s) {
-    dmg *= 1 - P.ps.dmgRed; P.php -= dmg; flt(SW.Player.x, SW.Player.y - 1, '-' + Math.max(1, Math.round(dmg)), blocked ? '#9cf' : '#ff6a5a');
+    dmg *= 1 - P.ps.dmgRed; P.php -= dmg; P.regenWait = 5; flt(SW.Player.x, SW.Player.y - 1, '-' + Math.max(1, Math.round(dmg)), blocked ? '#9cf' : '#ff6a5a');
     if (!blocked) { P.hurt = .3; if (P.pm && !P.pm.hitN) P.pm = null; P.buf = null; const p = SW.Player, dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy) || 1; p.push(dx / d * .35, dy / d * .35); }
     if (P.php <= 0) die();
   }
@@ -272,6 +272,8 @@ SW.WCombat = (function () {
       p.mul = 1; return;
     }
     const ps = P.ps;
+    P.regenWait = Math.max(0, P.regenWait - dt);
+    if (ps.hpRegen > 0 && P.regenWait <= 0) P.php = Math.min(P.pmax, P.php + P.pmax * ps.hpRegen * dt);
     P.invT = Math.max(0, P.invT - dt); P.dodgeCd = Math.max(0, P.dodgeCd - dt); P.dodgeT = Math.max(0, P.dodgeT - dt); P.hurt = Math.max(0, P.hurt - dt);
     P.chainT = Math.max(0, P.chainT - dt); P.counterT = Math.max(0, P.counterT - dt); P.swing = Math.max(0, P.swing - dt); P.spark = Math.max(0, P.spark - dt); P.msgT = Math.max(0, P.msgT - dt);
     if (P.buf) { P.buf.t -= dt; if (P.buf.t <= 0) P.buf = null; }
