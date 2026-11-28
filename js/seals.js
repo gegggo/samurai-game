@@ -2,8 +2,13 @@
 SW.Seals = (function () {
   const D = SW.Data, T = (k, n) => SW.t(k, n), TAU = 6.2832, found = new Set();
   const list = (D.spots || []).filter(s => s.seal && s.seal !== 'final');
-  const altar = Object.assign({ id: 'five_seals_altar', region: 6, x: 800, y: 2320 }, D.sealAltar || {});
-  const portal = Object.assign({ id: 'final_boss_portal', region: 6, x: 850, y: 2320 }, D.sealPortal || {});
+  // Das Endportal ersetzt nach dem Fuenf-Siegel-Ritual das bereits geoeffnete Vergessene Tor.
+  // Der Altar steht direkt daneben, statt 40-90 Welteinheiten entfernt.
+  const gatePoint = SW.Inscriptions && SW.Inscriptions.gate ? SW.Inscriptions.gate : (D.forgottenGate || { x: 760, y: 2320 });
+  const portal = Object.assign({ id: 'final_boss_portal', region: 6, x: gatePoint.x, y: gatePoint.y }, D.sealPortal || {});
+  portal.x = gatePoint.x; portal.y = gatePoint.y;
+  const altar = Object.assign({ id: 'five_seals_altar', region: 6, x: portal.x + 3.4, y: portal.y }, D.sealAltar || {});
+  altar.x = portal.x + 3.4; altar.y = portal.y;
   let deposited = false, portalOpen = false;
   const S = { list, altar, portal };
   S.count = () => found.size;
@@ -19,11 +24,11 @@ SW.Seals = (function () {
     if (SW.Inv && !SW.Inv.bag['seal_gem_' + spot.seal]) SW.Inv.add('seal_gem_' + spot.seal, 1);
     if (SW.Save) SW.Save.touch(); return spot.seal;
   };
-  S.nearAltar = p => S.altarVisible() && SW.Quests && SW.Quests.status('main_altar') === 'active' && Math.hypot(p.x - altar.x, p.y - altar.y) < 4.2 ? altar : null;
-  // Portalzugang wie bei Schreinen: Nähe blendet den Interaktionsknopf ein.
-  // Die fünf eingesetzten Edelsteine sind die Freischaltbedingung; ein abweichender
-  // Queststatus darf den bereits geöffneten Durchgang nicht erneut sperren.
-  S.PORTAL_RANGE = 8.5;
+  S.ALTAR_RANGE = 8.5;
+  S.nearAltar = p => S.altarVisible() && !deposited && SW.Quests &&
+    SW.Quests.status('main_altar') === 'active' && Math.hypot(p.x - altar.x, p.y - altar.y) < S.ALTAR_RANGE ? altar : null;
+  // Wie bei Schreinen wird die Aktion schon im Nahbereich des Eingangs angeboten.
+  S.PORTAL_RANGE = 14;
   S.nearPortal = p => portalOpen && Math.hypot(p.x - portal.x, p.y - portal.y) < S.PORTAL_RANGE ? portal : null;
   S.enterPortal = function () {
     if (!portalOpen) return false;
