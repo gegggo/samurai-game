@@ -1,3 +1,10 @@
+## Version 0.52.2 – Edelstein-Inventar und Endportal-Zugang (28.11.2026)
+- Die fünf Miniboss-Edelsteine werden als eigene Quest-Gegenstände im Ressourcen-Inventar angezeigt, mit farbigen Symbolen und deutschen Namen.
+- Alte Spielstände werden beim Laden abgeglichen: bereits gefundene, noch nicht abgegebene Edelsteine erscheinen nachträglich im Inventar; nach der Abgabe werden sie daraus entfernt.
+- Nach dem Einsetzen am Altar erscheint am Portal eine eigene Interaktion „Portal betreten“ und startet den finalen Bosskampf direkt.
+- Der Questmarker der finalen Hauptquest zeigt auf die Portalöffnung statt auf den dahinterliegenden Boss-Spawnpunkt. Der Altar-Interaktionsradius wurde leicht vergrößert.
+- Regression und GitHub Actions stehen noch aus; ein iPhone-Gerätetest ist erforderlich.
+
 ## Version 0.52.1 – Portal- und Skilltree-Korrektur (28.11.2026)
 - Skilltree-DOM-Fix: verschachtelte Namens- und Beschreibungselemente werden korrekt als DOM-Knoten eingesetzt; behebt sichtbare `[object HTMLSpanElement]`-Texte.
 - Endboss-Tor erneut überarbeitet: deutlich größerer Torii-Rahmen, breite Dachbalken, fünf große Edelsteine, Runen und klar unterscheidbare geschlossene/offene Zustände. Der offene Zustand zeigt den violetten Energieriss.
