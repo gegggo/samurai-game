@@ -849,14 +849,14 @@ try:
     r = ev(pg, """() => {
       const C=SW.Combat,D=SW.Data,E=D.enemies.boss_oni,s=C.spot('e_final_boss'),tier=C.tm(s);
       const rage=D.attacks.rage,storm=D.attacks.storm,last=E.phases[3];
-      return {tierHp:tier.hp,tierDmg:tier.dmg,arenaHp:Math.round(E.hp*tier.hp*1.5),
+      return {tierHp:tier.hp,tierDmg:tier.dmg,arenaHp:Math.round(E.hp*tier.hp),
         rageDamage:rage.dmg*E.dmg*tier.dmg*1.5, rageWind:rage.wind/last.speed,
         stormHit:storm.dmg*E.dmg*tier.dmg*1.5,stormHits:storm.hits,
         lastGuardLock:last.guardLock, allBosses:Object.keys(D.enemies).filter(k=>D.enemies[k].phases)
           .every(k=>D.enemies[k].phases.every(p=>p.combo&&p.combo.every(a=>!!D.attacks[a])))};
     }""")
-    rec('Phase 0.49: Oni hat 22.950 Arena-HP; Endphasen-Angriffe besitzen berechenbare Telegraphe und Schadenswerte',
-        r['tierHp']==1.7 and r['tierDmg']==1.5 and r['arenaHp']==22950 and
+    rec('Phase 0.49: Oni hat 15.300 effektive HP; Endphasen-Angriffe besitzen berechenbare Telegraphe und Schadenswerte',
+        r['tierHp']==1.7 and r['tierDmg']==1.5 and r['arenaHp']==15300 and
         abs(r['rageDamage']-99.36)<.001 and abs(r['rageWind']-(1.4/1.81))<.001 and
         abs(r['stormHit']-20.7)<.001 and r['stormHits']==5 and abs(r['lastGuardLock']-4.6)<.001 and r['allBosses'], json.dumps(r))
 
@@ -866,6 +866,27 @@ try:
         arena_src.count('f.staggerLock = guardLock();') == 2 and
         'const guardLock = () => S.def.phases ? (ph().guardLock || 2.2) : 0;' in arena_src,
         'beide Unterbrechungspfade synchronisiert')
+
+    # Phase 0.51: Kartenlabels priorisieren Auswahl, vermeiden Ueberlappung und bleiben im sichtbaren Kartenbereich
+    ui_src = open('js/ui.js', encoding='utf-8').read()
+    selected_at = ui_src.find("if (selectedShrine) lab(")
+    regions_at = ui_src.find("for (let r = 0; r < W.CEN.length")
+    poi_at = ui_src.find("if (v.z >= 1.35) pois.forEach")
+    shrine_at = ui_src.find("const shrineLabels = []")
+    rec('Phase 0.51: Ausgewaehlter Schrein reserviert sein Label vor Regions- und Ortsnamen',
+        selected_at >= 0 and regions_at > selected_at and poi_at > regions_at and shrine_at > poi_at,
+        'selected label priority')
+    rec('Phase 0.51: Kartenlabels pruefen Kollisionen und sichtbare Canvas-Grenzen',
+        'used.some(u => Math.abs(u[0] - x) < u[2] + tw' in ui_src and
+        'x + tw < 0 || x - tw > s || y + th < 0 || y - th > hh' in ui_src,
+        'collision and viewport bounds')
+    rec('Phase 0.51: Schreinlabels werden nach Naehe zur Kartenmitte priorisiert',
+        'shrineLabels.sort((a, b) => a.center - b.center)' in ui_src and
+        'v.z >= 3.5 || (v.z >= 2.5 && nearCenter)' in ui_src,
+        'zoom threshold and center priority')
+    rec('Phase 0.51: Schnellreise-Markierungen bleiben auf halber Groesse',
+        'const x = X(o.x), y = Y(o.y), r = 3 * d, on = SW.Shrines.isOn(o.id);' in ui_src,
+        'shrine marker radius 3*d')
 
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
