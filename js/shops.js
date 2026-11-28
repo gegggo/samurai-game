@@ -253,7 +253,7 @@ SW.Shop = (function () {
         const glyph = SW.Inscriptions && SW.Inscriptions.near(SW.Player); if (glyph) { SW.Inscriptions.read(glyph); return; }
         const gate = SW.Inscriptions && SW.Inscriptions.nearGate(SW.Player); if (gate) { SW.Inscriptions.interactGate(); return; }
         const altar = SW.Seals && SW.Seals.nearAltar(SW.Player); if (altar) { SW.Seals.interactAltar(); return; }
-        const portal = SW.Seals && SW.Seals.nearPortal(SW.Player); if (portal) { SW.Seals.enterPortal(); return; }
+        const portal = SW.Seals && SW.Seals.nearPortal(SW.Player); if (portal) { SW.Seals.interactPortal(); return; }
         const sh = SW.Shrines && SW.Shrines.near(SW.Player); if (sh) SW.Shrines.interact(sh);
       });
       document.body.appendChild(act);
