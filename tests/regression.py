@@ -888,6 +888,33 @@ try:
         'const x = X(o.x), y = Y(o.y), r = 3 * d, on = SW.Shrines.isOn(o.id);' in ui_src,
         'shrine marker radius 3*d')
 
+    # Phase 0.52: Endboss-Portal, Boss-HUD und passive Lebensregeneration
+    seal_src = open('js/seals.js', encoding='utf-8').read()
+    combat_src = open('js/combat.js', encoding='utf-8').read()
+    arena_src = open('js/arena3d.js', encoding='utf-8').read()
+    worldcombat_src = open('js/worldcombat.js', encoding='utf-8').read()
+    skill_src = open('js/skills.js', encoding='utf-8').read()
+    progress_src = open('js/progress.js', encoding='utf-8').read()
+    menu_src = open('js/menus.js', encoding='utf-8').read()
+    skill_data = json.load(open('data/skills.json', encoding='utf-8'))
+    regen = [n for n in skill_data['skills'] if n['id'] in ('df_p6_1','df_p6_2','df_p6_3')]
+    rec('Phase 0.52: Endboss-Portal hat Torii-Rahmen, Runen, Bodensiegel und animierten Energieriss',
+        all(x in seal_src for x in ['Monumentales Fuenf-Siegel-Tor','createRadialGradient','shadowBlur','for (let i = 0; i < 5; i++)']),
+        'portal visual effects')
+    rec('Phase 0.52: Boss-Arena zeigt nur die zentrale Boss-HP-Leiste',
+        'if (w.hp !== undefined && w.max !== undefined)' in combat_src and
+        'dir: 1 };' in arena_src and 'hp: S.hp, max: S.max' not in arena_src,
+        'no duplicate enemy health bar')
+    rec('Phase 0.52: Drei Lebensfluss-Passivstufen sind im Verteidiger-Ast angelegt',
+        len(regen) == 3 and [n['fx']['hpRegen'] for n in regen] == [.002,.003,.004] and
+        [n['line'] for n in regen] == [6,6,6] and 'line<=6' in menu_src,
+        json.dumps(regen, ensure_ascii=False))
+    rec('Phase 0.52: Lebensfluss regeneriert nur im Kampf und stoppt fuer 5 Sekunden nach Treffern',
+        'hpRegen: 0' in skill_src and 'hpRegen: f.hpRegen' in progress_src and
+        'S.regenWait = 5' in arena_src and 'P.regenWait = 5' in worldcombat_src and
+        'S.regenWait <= 0' in arena_src and 'P.regenWait <= 0' in worldcombat_src,
+        'arena and world combat regen hooks')
+
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:
