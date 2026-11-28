@@ -304,7 +304,7 @@ SW.UI = (function () {
     });
     SW.Shrines.list.forEach(o => {
       if (!SW.Shrines.isFound(o.id)) return;
-      const x = X(o.x), y = Y(o.y), r = 6 * d, on = SW.Shrines.isOn(o.id);
+      const x = X(o.x), y = Y(o.y), r = 3 * d, on = SW.Shrines.isOn(o.id);
       c.fillStyle = on ? '#e0452f' : '#8a8f9c'; c.strokeStyle = '#fff'; c.lineWidth = 1.5 * d; c.fillRect(x - r, y - r, r * 2, r * 2); c.strokeRect(x - r, y - r, r * 2, r * 2);
       if (U.sel === o.id) { c.strokeStyle = '#f2c14e'; c.lineWidth = 3 * d; c.beginPath(); c.arc(x, y, r * 2, 0, 6.2832); c.stroke(); }
       const nearCenter = Math.abs(x - s / 2) <= s * .32 && Math.abs(y - hh / 2) <= hh * .32;
