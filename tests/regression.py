@@ -789,14 +789,18 @@ try:
         S.list.forEach(s=>{const p=C.spot(s.id);p.dead=true;S.bossDefeated(p);});
         const five=S.count()===5,ready=Q.status('main_seals')==='ready',report=Q.complete('main_seals');
         const altarQuest=Q.accept('main_altar'),altarReady=S.nearAltar({x:S.altar.x,y:S.altar.y})!==null;
+        const altarNearPortal=S.nearAltar({x:S.portal.x,y:S.portal.y})===S.altar;
+        const altarBesidePortal=Math.hypot(S.altar.x-S.portal.x,S.altar.y-S.portal.y)<=4;
+        const portalAtGate=Math.hypot(S.portal.x-I.gate.x,S.portal.y-I.gate.y)<.01;
         const deposit=S.deposit(),altarComplete=Q.complete('main_altar'),finalQuest=Q.accept('main_final');
         const portal=S.isOpen()&&!S.blocks(Math.floor(S.portal.x),Math.floor(S.portal.y));
+        const portalNearAfterDeposit=S.nearPortal({x:I.gate.x,y:I.gate.y})===S.portal;
         const savedFinal=Q.st.main_final;delete Q.st.main_final;
         const portalNearWithoutQuest=S.nearPortal({x:S.portal.x+6,y:S.portal.y})===S.portal;
         Q.st.main_final=savedFinal;
         const finalVisible=C.on(C.spot('e_final_boss')),save=Q.dump();Q.load(save);
         const restored=S.count()===5&&S.isDeposited()&&S.isOpen()&&Q.status('main_final')==='active';
-        out={start,visible,markers,five,ready,report,altarQuest,altarReady,deposit,altarComplete,finalQuest,portal,portalNearWithoutQuest,finalVisible,restored};
+        out={start,visible,markers,five,ready,report,altarQuest,altarReady,altarNearPortal,altarBesidePortal,portalAtGate,deposit,altarComplete,finalQuest,portal,portalNearAfterDeposit,portalNearWithoutQuest,finalVisible,restored};
       } finally {
         Object.keys(Q.st).forEach(k=>delete Q.st[k]);Object.assign(Q.st,old.st);
         Object.keys(Q.ch).forEach(k=>delete Q.ch[k]);Object.assign(Q.ch,old.ch);
@@ -805,7 +809,7 @@ try:
       return out;
     }""")
     rec('Phase 0.46: Alle fuenf Edelsteine muessen gesammelt und am Altar eingesetzt werden; Endboss und Tor werden danach freigeschaltet und gespeichert',
-        all(r[k] for k in ['start','visible','five','ready','report','altarQuest','altarReady','deposit','altarComplete','finalQuest','portal','portalNearWithoutQuest','finalVisible','restored']) and r['markers']>=5, json.dumps(r))
+        all(r[k] for k in ['start','visible','five','ready','report','altarQuest','altarReady','altarNearPortal','altarBesidePortal','portalAtGate','deposit','altarComplete','finalQuest','portal','portalNearAfterDeposit','portalNearWithoutQuest','finalVisible','restored']) and r['markers']>=5, json.dumps(r))
     # 49 Bewegung: Spieler darf nicht durch benachbarte feste Tiles laufen
     r = ev(pg, """() => {
       const W=SW.World,P=SW.Player,I=SW.Input,old={x:P.x,y:P.y,stamina:P.stamina,paused:SW.paused,sprint:I.sprint};
@@ -940,11 +944,26 @@ try:
     rec('Phase 0.52.2: Edelsteine werden am Altar verbraucht und Portal-Interaktion startet den Endboss',
         "SW.Inv.remove(id, 1)" in seal_src and 'S.nearPortal' in seal_src and
         'S.enterPortal' in seal_src and 'SW.Combat.start(boss)' in seal_src and
-        "SW.Seals.enterPortal()" in shop_src and 'enter_final_portal' in shop_src,
+        "SW.Seals.interactPortal()" in shop_src and 'enter_final_portal' in shop_src,
         'altar consumption and portal entry action')
     rec('Phase 0.52.2: Hauptquest-Marker zeigt bei aktivem Endboss-Abschnitt auf das Portal',
         "q.id === 'main_final' && SW.Seals && SW.Seals.isOpen() ? SW.Seals.portal" in quest_src,
         'final quest marker targets portal')
+    render_src = open('js/render.js', encoding='utf-8').read()
+    click_start = shop_src.find("act.addEventListener('click'")
+    click_portal = shop_src.find("nearPortal", click_start)
+    click_npc = shop_src.find("S.near(SW.Player)", click_start)
+    rec('Portal/Altar: Portal wird an die Position des geoeffneten Tores gesetzt, der Altar steht direkt daneben',
+        'portal.x = gatePoint.x' in seal_src and 'altar.x = portal.x + 3.4' in seal_src and
+        'Math.hypot(S.portal.x-I.gate.x,S.portal.y-I.gate.y)<.01' in open('tests/regression.py', encoding='utf-8').read(),
+        'portal aligned to opened gate and altar within four units')
+    rec('Portal: Interaktion hat Vorrang vor NPCs, Glyphen und alten Tor-Aktionen',
+        click_start >= 0 and click_portal > click_start and click_npc > click_portal and
+        'const portal = (busy || !SW.Seals) ? null : SW.Seals.nearPortal(p);' in shop_src,
+        'portal action priority')
+    rec('Portal: Nach Edelsteinabgabe ersetzt das Endportal das alte Tor; alter Gate-Render wird ausgeblendet',
+        'if (SW.Seals.isOpen())' in render_src and '!(SW.Seals && SW.Seals.isOpen())' in render_src,
+        'final gate rendering replaces forgotten gate')
 
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
