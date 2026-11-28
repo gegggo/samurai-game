@@ -15,12 +15,23 @@ SW.Seals = (function () {
   S.targets = () => list.filter(s => !s.dead && !found.has(s.seal)).map(s => { const p = SW.Combat && SW.Combat.spot(s.id); return { x: p ? p.x : s.x, y: p ? p.y : s.y }; });
   S.bossDefeated = function (spot) {
     if (!spot || !spot.seal || spot.seal === 'final' || !list.some(s => s.id === spot.id) || found.has(spot.seal)) return null;
-    found.add(spot.seal); if (SW.Save) SW.Save.touch(); return spot.seal;
+    found.add(spot.seal);
+    if (SW.Inv && !SW.Inv.bag['seal_gem_' + spot.seal]) SW.Inv.add('seal_gem_' + spot.seal, 1);
+    if (SW.Save) SW.Save.touch(); return spot.seal;
   };
-  S.nearAltar = p => S.altarVisible() && SW.Quests && SW.Quests.status('main_altar') === 'active' && Math.hypot(p.x - altar.x, p.y - altar.y) < 2.8 ? altar : null;
+  S.nearAltar = p => S.altarVisible() && SW.Quests && SW.Quests.status('main_altar') === 'active' && Math.hypot(p.x - altar.x, p.y - altar.y) < 4.2 ? altar : null;
+  S.nearPortal = p => portalOpen && SW.Quests && SW.Quests.status('main_final') === 'active' && Math.hypot(p.x - portal.x, p.y - portal.y) < 4.2 ? portal : null;
+  S.enterPortal = function () {
+    if (!portalOpen || !SW.Quests || SW.Quests.status('main_final') !== 'active') return false;
+    const boss = SW.Combat && SW.Combat.spot('e_final_boss');
+    if (!boss || boss.dead || SW.Combat.active) return false;
+    SW.Combat.start(boss); return true;
+  };
   S.deposit = function () {
     if (deposited || found.size !== list.length || !SW.Quests || SW.Quests.status('main_altar') !== 'active') return false;
-    deposited = true; portalOpen = true; if (SW.Save) SW.Save.touch(); return true;
+    deposited = true; portalOpen = true;
+    if (SW.Inv) list.forEach(s => { const id = 'seal_gem_' + s.seal; if (SW.Inv.bag[id]) SW.Inv.remove(id, 1); });
+    if (SW.Save) SW.Save.touch(); return true;
   };
   S.interactAltar = function () {
     if (found.size !== list.length) { if (SW.UI) SW.UI.banner(T('seal_altar_need') + ' ' + T('seal_progress', found.size)); return false; }
@@ -81,6 +92,7 @@ SW.Seals = (function () {
   S.load = function (d) {
     found.clear(); if (d && Array.isArray(d.found)) d.found.forEach(id => { if (list.some(s => s.seal === id)) found.add(id); });
     deposited = !!(d && d.deposited && found.size === list.length); portalOpen = !!(d && d.portalOpen && deposited);
+    if (SW.Inv) list.forEach(s => { const id = 'seal_gem_' + s.seal; if (found.has(s.seal) && !deposited && !SW.Inv.bag[id]) SW.Inv.add(id, 1); else if (deposited && SW.Inv.bag[id]) SW.Inv.remove(id, SW.Inv.bag[id]); });
     list.forEach(s => { if (found.has(s.seal)) { const spot = SW.Combat && SW.Combat.spot(s.id); if (spot) spot.dead = true; } });
   };
   return S;
