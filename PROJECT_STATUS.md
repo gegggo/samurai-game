@@ -1,3 +1,9 @@
+## Version 0.52.3 – Endportal-Interaktion (28.11.2026)
+- Die Portal-Interaktion funktioniert wie bei Schreinen über den normalen Interaktionsbutton.
+- Der Zugang hängt nur noch davon ab, dass alle fünf Edelsteine am Altar eingesetzt wurden; ein inkonsistenter Queststatus `main_final` blockiert das bereits geöffnete Portal nicht mehr.
+- Der Interaktionsradius wurde auf 8,5 Welteinheiten erweitert. Beim Betreten wird `main_final` bei Bedarf wieder aktiviert und der Oni-Kampf gestartet.
+- Regression prüft die Interaktion auch bei fehlendem `main_final`-Status. GitHub Actions und iPhone-Test stehen noch aus.
+
 ## Version 0.52.2 – Edelstein-Inventar und Endportal-Zugang (28.11.2026)
 - Die fünf Miniboss-Edelsteine werden als eigene Quest-Gegenstände im Ressourcen-Inventar angezeigt, mit farbigen Symbolen und deutschen Namen.
 - Alte Spielstände werden beim Laden abgeglichen: bereits gefundene, noch nicht abgegebene Edelsteine erscheinen nachträglich im Inventar; nach der Abgabe werden sie daraus entfernt.
