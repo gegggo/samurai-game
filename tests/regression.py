@@ -327,6 +327,7 @@ try:
             }
           }
         }
+        if(!candidate) throw new Error('No harvestable world object found near Hinode');
         let first=null,second=null;
         if(candidate){
           SW.Player.x=candidate.x+.5;SW.Player.y=candidate.y+.5;
