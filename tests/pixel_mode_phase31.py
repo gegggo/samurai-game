@@ -26,6 +26,13 @@ try:
             canvas.width = 852; canvas.height = 393;
             const ctx = canvas.getContext('2d');
             const initialMode = SW.Visual.mode;
+            const oldHour = SW.Time.h;
+            SW.Time.h = 22;
+            SW.Visual.setMode('lite');
+            const liteNightTint = SW.Time.tint().css;
+            SW.Visual.setMode('pixel');
+            const pixelNightTint = SW.Time.tint().css;
+            SW.Time.h = oldHour;
             let pixelSize = [];
             SW.Render.pixelPass(ctx, 852, 393, (target, w, h) => {
               pixelSize = [w, h];
@@ -56,7 +63,9 @@ try:
               modePersisted: savedMode === 'pixel',
               firefliesWorldAnchored: stable,
               fireflyOverlap: overlap.length,
-              darkPixelMenu: pixelPanel
+              darkPixelMenu: pixelPanel,
+              pixelNightTintReadable: pixelNightTint === 'rgb(150,165,205)',
+              liteNightTintUnchanged: liteNightTint === 'rgb(72,84,150)'
             };
           })()
         """)
@@ -65,7 +74,8 @@ try:
         result["modeRestoredAfterReload"] = page.evaluate("SW.Visual.mode === 'pixel'")
         expected = [
             "defaultPixel", "pixelClass", "liteClass", "pixelScale", "liteNativeSize",
-            "modePersisted", "firefliesWorldAnchored", "modeRestoredAfterReload", "darkPixelMenu"
+            "modePersisted", "firefliesWorldAnchored", "modeRestoredAfterReload", "darkPixelMenu",
+            "pixelNightTintReadable", "liteNightTintUnchanged"
         ]
         failed = [key for key in expected if result.get(key) is not True]
         if errors or failed:
