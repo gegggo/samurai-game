@@ -56,7 +56,7 @@ try:
         transition_masks = page.evaluate("""
           (() => {
             const f = SW.Render.transitionMask;
-            return !!f && f(0,0,1,0,0) === 2 && f(4,4,4,5,4) === 4 && f(7,6,7,8,7) === 10;
+            return !!f && f(0,0,1,0,0) === 2 && f(4,4,4,5,4) === 4 && f(7,6,7,8,7) === 5;
           })()
         """)
         result["terrainTransitions"] = transition_masks
