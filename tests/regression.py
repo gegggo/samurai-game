@@ -1167,6 +1167,39 @@ try:
     rec('Phase 0.56: Drei Postgame-Bosse erhalten eigene, progressiv staerkere HP-, Schadens-, Tempo-, Guard- und Guard-Break-Profile',
         len(r)==3 and all(all(x.get(k) is True for k in ['active','hp','damage','speed','gap','guard','lock','baseUnchanged','normalUnchanged']) for x in r), json.dumps(r))
 
+    # Phase 0.57: Schwierigkeitskurve und Boss-Telegraphen datengetrieben absichern.
+    balance = json.load(open('data/balance.json', encoding='utf-8'))['balance']
+    combat_data = json.load(open('data/combat.json', encoding='utf-8'))
+    tiers = balance['tierMul']
+    tier_ok = all(tiers[str(i)]['hp'] < tiers[str(i+1)]['hp'] and
+                  tiers[str(i)]['dmg'] < tiers[str(i+1)]['dmg'] and
+                  tiers[str(i)]['xp'] <= tiers[str(i+1)]['xp'] and
+                  tiers[str(i)]['coins'] <= tiers[str(i+1)]['coins'] for i in (1, 2))
+    rec('Phase 0.57: Gegner-Tiers steigern HP und Schaden nachvollziehbar; Belohnungen fallen nicht mit dem Tier',
+        tier_ok, json.dumps(tiers))
+    world_src = open('js/worldcombat.js', encoding='utf-8').read()
+    rec('Phase 0.57: Tier-Schadensmultiplikator wird im Weltkampf angewendet',
+        'K.tm(s).dmg' in world_src and 'K.tm(s).hp' in world_src,
+        'world combat applies tier HP and damage multipliers')
+    attack_defs = combat_data['attacks']
+    bosses = {k:v for k,v in combat_data['enemies'].items() if v.get('phases')}
+    phase_checks = []
+    for name, boss in bosses.items():
+        phases = boss['phases']
+        refs = [a for phase in phases for a in phase.get('atk', [])]
+        phase_checks.append({
+            'name': name,
+            'phases': len(phases) >= 2,
+            'attacks_exist': bool(refs) and all(a in attack_defs for a in refs),
+            'telegraphs': all(attack_defs[a].get('wind', 0) >= .35 for a in refs),
+            'faster_later': all(phases[i]['speed'] <= phases[i+1]['speed'] for i in range(len(phases)-1)),
+            'shorter_gaps': all(phases[i]['gap'][0] >= phases[i+1]['gap'][0] and
+                                phases[i]['gap'][1] >= phases[i+1]['gap'][1]
+                                for i in range(len(phases)-1))
+        })
+    rec('Phase 0.57: Alle Bossphasen nutzen vorhandene Angriffe mit lesbarer Vorwarnzeit und steigender Intensitaet',
+        bool(phase_checks) and all(all(v for k,v in p.items() if k != 'name') for p in phase_checks),
+        json.dumps(phase_checks, ensure_ascii=False))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:
