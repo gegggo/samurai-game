@@ -60,8 +60,10 @@ SW.Village = (function () {
   };
   V.dump = () => ({ built: Object.keys(V.built).filter(id => V.built[id]) });
   V.load = function (data) {
-    V.built = {};
-    if (data && Array.isArray(data.built)) data.built.forEach(id => { if (project(id)) V.built[id] = 1; });
+    const next = {};
+    if (data && Array.isArray(data.built)) data.built.forEach(id => { if (project(id)) next[id] = 1; });
+    Object.keys(V.built).forEach(id => { if (!next[id] && W.removeProjectStructure) W.removeProjectStructure('village_' + id); });
+    V.built = next;
     V.applyProjects();
   };
   V.dialog = function (root, refresh) {
