@@ -7,11 +7,12 @@ SW.Render = (function () {
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
-  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image() };
+  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image() };
   ART.tiles.src = 'assets/images/world/world-tiles.png?v=32';
   ART.props.src = 'assets/images/world/world-props.png?v=32';
   ART.actors.src = 'assets/images/world/world-actors.png?v=33';
   ART.biomes.src = 'assets/images/world/world-biome-overlays.svg?v=1';
+  ART.details.src = 'assets/images/world/world-water-cliffs.svg?v=1';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   function drawTileSprite(c, type, dx, dy, size, variant) {
     if (!artLoaded(ART.tiles) || type < 0 || type > 18) return false;
@@ -28,6 +29,25 @@ SW.Render = (function () {
     c.save(); c.imageSmoothingEnabled = false;
     c.drawImage(ART.biomes, column * 32, (Math.max(0, Math.min(2, variant | 0))) * 32, 32, 32, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
     c.restore(); return true;
+  }
+  function drawWaterCliffDetail(c, x, y, dx, dy, size, variant) {
+    if (!artLoaded(ART.details)) return false;
+    const type = W.t(x, y), dirs = [[0,-1],[1,0],[0,1],[-1,0]];
+    const isWater = t => t === T.WATER || t === T.DEEP || t === T.SEA;
+    const isRock = t => t === T.ROCK;
+    let drawn = false;
+    c.save(); c.imageSmoothingEnabled = false;
+    for (let d = 0; d < 4; d++) {
+      const n = W.t(x + dirs[d][0], y + dirs[d][1]);
+      let cell = -1;
+      if (!isWater(type) && isWater(n)) cell = d * 4 + (variant & 3);
+      else if (isRock(type) && !isRock(n)) cell = 16 + d * 4 + (variant & 3);
+      if (cell < 0) continue;
+      c.drawImage(ART.details, (cell % 8) * 32, Math.floor(cell / 8) * 32, 32, 32,
+        Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+      drawn = true;
+    }
+    c.restore(); return drawn;
   }
   function drawPropSprite(c, id, cx, baseY, u, widthTiles, heightTiles) {
     if (!artLoaded(ART.props) || id < 0 || id >= 10) return false;
@@ -48,6 +68,7 @@ SW.Render = (function () {
   }
   R.drawTile = drawTileSprite;
   R.drawBiomeOverlay = drawBiomeOverlay;
+  R.drawWaterCliffDetail = drawWaterCliffDetail;
   R.drawProp = drawPropSprite;
   R.drawActor = drawActorSprite;
   R.artStatus = function () {
@@ -92,7 +113,7 @@ SW.Render = (function () {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const type = W.t(x, y), variant = Math.floor(W.h(x, y, 81) * 3);
         drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant);
-        drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant);
+        drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant);\n        drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant);
       }
       paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
       return;
