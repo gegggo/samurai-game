@@ -77,6 +77,18 @@ try:
             const emptyTileCells = tileCells.filter(q => !q.drawn || q.alpha < 80 || q.colors < 2);
             const underfilledTileCells = tileCells.filter(q => q.alpha < Math.ceil(32 * 32 * .8));
 
+            // Screenshot-Referenzposition: Region 6 nahe den Ruinen (Terrain-Zelle muss vollflächig sein).
+            const sampleX = 710, sampleY = 2286;
+            const sampleType = SW.World.t(sampleX, sampleY);
+            const sampleCanvas = makeCanvas(32, 32);
+            const sampleDrawn = SW.Render.drawTile(sampleCanvas.getContext('2d'), sampleType, 0, 0, 32, 1);
+            const samplePixels = stats(sampleCanvas);
+            const sampleTypeName = Object.keys(SW.World.T).find(k => SW.World.T[k] === sampleType) || 'unknown';
+            const worldSample = {
+              x: sampleX, y: sampleY, region: SW.World.regionAt(sampleX, sampleY),
+              terrain: sampleTypeName, drawn: sampleDrawn, opaquePixels: samplePixels.alpha
+            };
+
             // Biome-Overlay, Props und Actor-Einzelzellen separat pruefen.
             const biomeCanvas = makeCanvas(96, 96);
             const biomeDrawn = SW.Render.drawBiomeOverlay(biomeCanvas.getContext('2d'), 17, 0, 0, 96, 1);
@@ -133,6 +145,7 @@ try:
               propCount: status.propCount, actorRows: status.actorRows, actorFrames: status.actorFrames,
               tileCellCount: tileCells.length, emptyTileCells, underfilledTileCells, tileMinAlpha: Math.min(...tileCells.map(q=>q.alpha)),
               tileMinCoveragePct: Math.round(Math.min(...tileCells.map(q=>q.alpha)) / 1024 * 100),
+              worldSample,
               tileMinColors: Math.min(...tileCells.map(q=>q.colors)),
               biomeDrawn, biomePixels: biomeStats.alpha, propDrawn, propPixels: propStats.alpha,
               actorCellCount: actorCells.length, emptyActorCells,
