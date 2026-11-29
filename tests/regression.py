@@ -313,7 +313,7 @@ try:
       for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('sw_progress_v1')===0)storage[k]=localStorage.getItem(k);}
       const old={pos:{x:SW.Player.x,y:SW.Player.y},inv:I.dump(),char:SW.Char.dump(),ess:SW.Essence.dump(),
         time:T.dump(),gather:G.dump(),karma:K.dump(),rel:R.dump(),village:V.dump(),
-        qst:Object.assign({},Q.st),qch:Object.assign({},Q.ch),skills:SW.Skills.dump(),shop:Shop.cur};
+        qst:Object.assign({},Q.st),qch:Object.assign({},Q.ch),skills:SW.Skills.dump(),npcs:Shop.npcs.slice(),shop:Shop.cur};
       const out={};
       try {
         T.load({h:8,day:0}); G.load({nodes:{}}); R.load({});
@@ -358,13 +358,14 @@ try:
         out.stage3=V.stage===3;
         out.watchtower=V.build('watchtower')&&V.built.watchtower===1&&W.S.some(x=>x.projectId==='village_watchtower');
         out.watchCosts=I.bag.wood===42&&I.bag.stone===48&&I.bag.iron===57;
+        out.villageRelation=R.get('n_elder')>=16;
         out.fenceLocked=V.build('north_fence')===false;
         // Quest choice improves the giver's personal relationship.
         Q.st.fisher1='active';I.bag.herb=2;
         const fisherComplete=Q.complete('fisher1','free');
         out.questRelation=fisherComplete&&R.get('n_fisher')>=12;
         // Personal relationship changes merchant prices/refusal without replacing global Karma.
-        Shop.cur={id:'n_fisher',role:'herb'};R.load({n_fisher:0});K.load({v:0,seen:{}});
+        Shop.cur={id:'n_fisher',role:'herb'};K.load({v:0,seen:{}});
         const neutralPrice=Shop.mul();R.add('n_fisher',60);const trustedPrice=Shop.mul();
         R.add('n_fisher',-200);const hostileRefusal=Shop.refuses('herb');
         out.personalMerchant=trustedPrice<neutralPrice&&hostileRefusal;
@@ -372,7 +373,7 @@ try:
         const payload=S.data();
         out.payload=!!payload.rel&&!!payload.village&&!!payload.gather&&payload.time.day===1&&
           payload.village.built.includes('storehouse')&&payload.village.built.includes('watchtower')&&
-          payload.gather.nodes[selected.x+','+selected.y]===1&&payload.rel.n_fisher<=-100;
+          payload.gather.nodes[selected.x+','+selected.y]===1&&payload.rel.n_fisher<=-100&&payload.rel.n_elder>=16;
         S.save();
         // Clear all in-memory data, then run the same loader used after a page restart.
         R.load({});G.load({nodes:{}});V.load({built:[]});Q.st={};Q.ch={};T.load({h:5,day:0});
@@ -386,7 +387,7 @@ try:
         I.load(old.inv);SW.Char.load(old.char);SW.Essence.load(old.ess);SW.Skills.load(old.skills);
         K.load(old.karma);R.load(old.rel);T.load(old.time);G.load(old.gather);
         Q.st=old.qst;Q.ch=old.qch;Q.load(old.q);V.load(old.village);V.update(false);
-        Shop.cur=old.shop;SW.Player.x=old.pos.x;SW.Player.y=old.pos.y;
+        Shop.cur=old.shop;Shop.npcs=old.npcs;SW.Player.x=old.pos.x;SW.Player.y=old.pos.y;
         Object.keys(storage).forEach(k=>localStorage.setItem(k,storage[k]));
         for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('sw_progress_v1')===0&&!Object.prototype.hasOwnProperty.call(storage,k))localStorage.removeItem(k);}
       }
@@ -395,7 +396,7 @@ try:
     rec('Phase 0.59: Ressourcenabbau/Regeneration, Dorfbau mit Materialkosten, NPC-Beziehungen und echter Save-Roundtrip',
         all(r.get(k) is True for k in ['gatherFound','gatherReward','gatherDepleted','gatherDuplicate','gatherRegrows','gatherAgain',
           'stage1','storehouse','storeCosts','noDuplicateProject','stage3','watchtower','watchCosts','fenceLocked',
-          'questRelation','personalMerchant','payload','saveRoundtrip']), json.dumps(r))
+          'questRelation','villageRelation','personalMerchant','payload','saveRoundtrip']), json.dumps(r))
     # 9 Weltkampf
     r = ev(pg, """() => { const K=SW.Combat, p=SW.Player, X=SW.WCombat, o={}; const s=K.spots[0]; s.x=p.x+5; s.y=p.y; s.w={st:'idle'}; p.face=-Math.PI/2; const P=X.pose(); X.active=true; P.kmax=200; P.ki=200; P.pm=null; P.hurt=0; P.php=100; P.dodgeCd=0; P.invT=0;
       X.lock=true; X.press('attack'); o.lockOn=Math.abs(P.fa)<.01; P.pm=null; X.lock=false; X.press('attack'); o.lockOff=Math.abs(P.fa+Math.PI/2)<.01; P.pm=null;
