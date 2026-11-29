@@ -1022,6 +1022,8 @@ try:
       try {
         Object.keys(Q.st).forEach(k=>delete Q.st[k]);
         Object.assign(Q.st,{main_altar:'done',main_final:'active'});
+        SW.Essence.load(2); // definierter Test-Ausgangswert; vorherige Tests koennen das Cap erreicht haben
+        const rewardBaseEss=SW.Essence.dump();
         b.dead=false;
         S.load({found:['ruby','emerald','onyx','sapphire','amethyst'],deposited:true,portalOpen:true});
         C.active=false; // Phase 0.53 hat den Kampfstatus fuer ihren Folgetest noch aktiv gelassen
@@ -1033,7 +1035,7 @@ try:
           A.press('attack');A.update(1);
         }
         const won=!!a&&a.state==='win',deadAfterWin=b.dead,reward=a&&a.rew;
-        const essDelta=SW.Essence.dump()-old.ess;
+        const essDelta=SW.Essence.dump()-rewardBaseEss;
         const reportedEss=reward&&reward.ess&&reward.ess.length===1?Number.parseInt(reward.ess[0],10):NaN;
         const rewardValid=!!reward&&reward.xp>0&&reward.ess.length===1&&
           Number.isFinite(reportedEss)&&essDelta===reportedEss&&reward.karma>0&&!!reward.secret;
