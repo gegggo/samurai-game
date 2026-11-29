@@ -14,9 +14,9 @@ SW.Skills = (function () {
     r.push({ ok: C.level >= n.lvl, text: T('req_lvl', n.lvl) });
     n.req.forEach(p => r.push({ ok: !!S.learned[p], text: T('req_skill', T('sk_' + p)) }));
     if (n.karma) r.push({ ok: SW.Karma.v >= n.karma, text: T('req_karma', n.karma) });
-    if (n.yin) r.push({ ok: Y.yin >= n.yin, text: T('cost_yin', n.yin) });
-    if (n.yang) r.push({ ok: Y.yang >= n.yang, text: T('cost_yang', n.yang) });
-    if (n.balance) r.push({ ok: Y.balanced(n.balance), text: T('cost_balance', n.balance) });
+    if (n.yin) r.push({ ok: Y.yin >= n.yin, text: T('req_yin', n.yin) });
+    if (n.yang) r.push({ ok: Y.yang >= n.yang, text: T('req_yang', n.yang) });
+    if (n.balance) r.push({ ok: Y.balanced(n.balance), text: T('req_balance', n.balance) });
     r.push({ ok: C.sp >= n.cost.sp, text: T('req_sp', n.cost.sp) });
     r.push({ ok: SW.Essence.has(n.cost.ess), text: costTxt(n.cost.ess) });
     return r;
@@ -46,8 +46,6 @@ SW.Skills = (function () {
     if (!S.can(id)) return false;
     const n = S.node(id);
     SW.Char.sp -= n.cost.sp; SW.Essence.spend(n.cost.ess);
-    const h = n.balance ? n.balance / 2 : 0; // Gleichgewichtsknoten: je Seite die Hälfte
-    if (n.yin || h) SW.YinYang.spend('yin', (n.yin || 0) + h); if (n.yang || h) SW.YinYang.spend('yang', (n.yang || 0) + h);
     S.learned[id] = 1; S.spent += n.cost.sp;
     if (n.type === 'active') { const i = S.slots.indexOf(null); if (i >= 0) S.slots[i] = id; }
     SW.Save.touch(); return true;
@@ -131,7 +129,6 @@ SW.Skills = (function () {
   S.decipher = function (id) {
     if (!S.canDecipher(id)) return false;
     const c = scrDef(id);
-    if (c.yin) SW.YinYang.spend('yin', c.yin); if (c.yang) SW.YinYang.spend('yang', c.yang);
     S.scr[id] = 2;
     const i = S.slots.indexOf(null); if (i >= 0) S.slots[i] = id;
     SW.Save.touch(); if (SW.UI && SW.UI.banner) SW.UI.banner(T('secret_got', T('sk_' + id))); return true;

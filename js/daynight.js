@@ -2,7 +2,7 @@
 // Tag- und Nachtwechsel (Phase 5a). Namensraum SW.Time. Zeit läuft nur im freien Spiel (nicht im Menü/Kampf).
 // Ein voller Tag = DAY Sekunden. Die Welt wird per Multiplikation eingefärbt (render.js), Lichter leuchten nachts.
 SW.Time = (function () {
-  const T = { DAY: 720, h: 8, per: '' };
+  const T = { DAY: 720, h: 8, per: '', day: 0 };
   // Stunde -> Färbung (RGB, multipliziert mit der Szene). 255,255,255 = keine Änderung.
   const KEY = [[0, 70, 82, 150], [5, 78, 90, 155], [6.5, 255, 205, 170], [8, 255, 236, 212], [10, 255, 255, 255],
     [16, 255, 250, 236], [18.5, 255, 190, 150], [20.5, 120, 104, 156], [22, 72, 84, 150], [24, 70, 82, 150]];
@@ -17,7 +17,9 @@ SW.Time = (function () {
     return { css: 'rgb(' + r + ',' + g + ',' + bl + ')', on: r + g + bl < 750, lamp };
   };
   T.update = function (dt) {
+    const before = T.h;
     T.h = (T.h + dt * 24 / T.DAY) % 24;
+    if (T.h < before) T.day++;
     const p = T.period();
     if (p !== T.per) {
       const first = T.per === '';
@@ -26,8 +28,13 @@ SW.Time = (function () {
     }
   };
   T.clock = function () { const m = Math.floor(T.h * 60) % 1440, a = Math.floor(m / 60), b = m % 60; return (a < 10 ? '0' : '') + a + ':' + (b < 10 ? '0' : '') + b; };
-  T.dump = () => ({ h: Math.round(T.h * 100) / 100 });
-  T.load = function (d) { if (d && typeof d.h === 'number' && isFinite(d.h)) { T.h = ((d.h % 24) + 24) % 24; T.per = T.period(); } };
+  T.dump = () => ({ h: Math.round(T.h * 100) / 100, day: T.day });
+  T.load = function (d) {
+    if (!d || typeof d !== 'object') return;
+    if (typeof d.h === 'number' && isFinite(d.h)) T.h = ((d.h % 24) + 24) % 24;
+    T.day = typeof d.day === 'number' && isFinite(d.day) ? Math.max(0, Math.floor(d.day)) : 0;
+    T.per = T.period();
+  };
   T.per = T.period();
   Object.assign(SW.TEXT.en, { time_morning: 'Morning', time_noon: 'Midday', time_evening: 'Evening', time_night: 'Night' });
   return T;

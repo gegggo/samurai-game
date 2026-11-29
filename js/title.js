@@ -7,7 +7,7 @@ SW.Title = (function () {
   const loc = () => SW.lang === 'de' ? 'de-DE' : 'en-GB';
   const date = ts => { if (!ts) return '–'; const d = new Date(ts); return d.toLocaleDateString(loc()) + ' ' + d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }); };
   const dur = s => Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ' h';
-  const label = s => s.main ? T('slot_main') : T('slot_rp', s.n);
+  const label = s => s.main ? T('slot_main') : s.backup ? T('slot_backup') : T('slot_rp', s.n);
   const close = () => { S.hold = false; root.classList.remove('open'); SW.paused = false; SW.Input.reset(); };
   const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (m, k) => o[k]);
   const row = (...c) => add(el('div', 'row'), ...c);
@@ -28,6 +28,7 @@ SW.Title = (function () {
     body.innerHTML = ''; const has = S.has(), sl = S.slots(), m = sl.find(s => s.main && s.ok);
     add(body, el('h1', '', 'Samurai Wanderer'));
     if (S.damaged) add(body, el('div', 'no', T('t_broken')));
+    if (S.recovered) add(body, el('div', 'ok', T('t_recovered')));
     if (m) add(body, el('div', 'dim', label(m) + ': ' + T('lvl') + ' ' + m.lvl + ' · ' + dur(m.pt) + ' · ' + date(m.ts)));
     if (S.backupDue()) add(body, el('div', 'no', T('bk_due')));
     add(body, row(btn(T('t_continue'), 'pri', close, !has)), row(btn(T('t_load'), '', list, sl.length < 1 || (sl.length === 1 && sl[0].main && !S.damaged))),
@@ -41,8 +42,8 @@ SW.Title = (function () {
   return X;
 })();
 Object.assign(SW.TEXT.en, {
-  t_continue: 'Continue', t_load: 'Load save', t_new: 'New game', t_damaged: 'Damaged', t_shr: 'shrines', t_def: 'foes defeated', ok: 'Yes', slot_main: 'Main save', slot_rp: 'Restore point {n}',
+  t_continue: 'Continue', t_load: 'Load save', t_new: 'New game', t_damaged: 'Damaged', t_shr: 'shrines', t_def: 'foes defeated', ok: 'Yes', slot_main: 'Main save', slot_backup: 'Automatic backup', slot_rp: 'Restore point {n}',
   t_load_ask: 'Load the save from {a} (play time {b})? Nothing is deleted: your current save takes the place of this one.',
   t_new_ask: 'Start a new game? Your current save becomes restore point 1. The oldest restore point is deleted.',
-  t_broken: 'The main save is damaged. Choose a restore point or start a new game.'
+  t_broken: 'The main save is damaged. Choose a restore point or start a new game.', t_recovered: 'The main save was damaged. Your backup was restored automatically.'
 });

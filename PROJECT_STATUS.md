@@ -1,3 +1,26 @@
+## Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration (29.11.2026)
+- Yin und Yang bleiben dauerhafte Freischaltvoraussetzungen; Skilllernen und Schriftrollen verbrauchen sie nicht.
+- Bäume, Bambus und Felsen können direkt in der Welt geerntet werden. Es gibt Holz, Stein sowie mit geringerer Chance Kräuter und Eisen. Geerntete Knoten regenerieren nach einem vollständigen Ingame-Tag.
+- Drei optionale Projekte erweitern Hinode: Lagerhaus, Wachturm und verstärkter Nordzaun. Jedes Projekt hat eine Freischaltstufe, echte Materialkosten und eine sichtbare Weltstruktur.
+- Individuelle NPC-Beziehungen werden durch Questentscheidungen und Dorfhilfe verändert. Sie beeinflussen Gesprächston, Händlerpreise und mögliche Ablehnung und werden im Karma-Menü angezeigt.
+- Der vorhandene Spielstand speichert Erntezustände, Ingame-Tag, Dorfprojekte und NPC-Beziehungen. Beschädigte Hauptstände werden automatisch aus einer gültigen Sicherung wiederhergestellt; eine vorhandene Sicherung bleibt auch bei Neu-Spiel/Import als Wiederherstellungsquelle erhalten.
+- Regression erweitert um Ernten, Regeneration, Projektkosten, doppelte Bauverhinderung, persönliche Händlerreaktionen, Save-Roundtrip und vollständige Questdaten-Referenzen.
+- iPhone-Gerätetest bleibt nach erfolgreicher automatisierter Browser-Regression erforderlich.
+
+## Phase 0.58 – Yin/Yang als dauerhafte Voraussetzungen (29.11.2026)
+- Yin und Yang werden beim Lernen von Skilltree-Knoten und beim Entziffern von Schriftrollen nicht mehr abgezogen.
+- Werte für Yin/Yang bleiben dauerhaft erhalten und dienen ausschließlich als Voraussetzungen bzw. Gleichgewichtsprüfung für Freischaltungen.
+- Anzeige und Meisterdialog wurden angepasst: Yin/Yang werden als erforderliche Werte dargestellt, nicht als Kosten.
+- Regression prüft die unveränderten Werte beim Freischalten von Spezialtechniken und Schriftrollen sowie die Abwesenheit einer Ausgabefunktion.
+
+## Phase 0.57 – Balance-Audit und Schwierigkeitskurve (29.11.2026)
+- Die bestehenden Gegner-Tiers wurden geprüft: HP und Schaden steigen von Tier 1 bis Tier 3; XP- und Münzbelohnungen fallen nicht mit höheren Tiers.
+- Der Weltkampf verwendet die Tier-Multiplikatoren sowohl für Gegner-HP als auch für eingehenden Schaden.
+- Die Bossdaten wurden automatisiert auf vollständige Angriffsreferenzen, Mindest-Vorwarnzeiten und eine nachvollziehbare Steigerung von Tempo und Angriffsdichte über die Phasen geprüft.
+- Bestehende hohe Bosswerte und die anspruchsvolle Grundausrichtung bleiben erhalten; diese Phase nimmt keine pauschalen Nerfs oder unbegründeten Buffs vor.
+- Neue Regressionstests sichern die geprüfte Balance-Struktur gegen spätere unbeabsichtigte Änderungen ab.
+- Browser- und iPhone-Gerätetest stehen nach CI noch aus.
+
 ## Phase 0.56 – Drei skalierte Postgame-Prüfungen (29.11.2026)
 - Die Wiederholungskämpfe gegen Ruinenwächter, Eisengipfel-Mönch und Höhlen-Oni erhalten nur während ihrer jeweiligen aktiven Postgame-Quest ein eigenes Bossprofil; normale Begegnungen bleiben unverändert.
 - Die Schwierigkeit steigt pro Prüfung: Wächter 1,4× HP / 1,15× Schaden / 1,08× Phasentempo; Mönch 1,5× / 1,22× / 1,12×; Oni 1,65× / 1,30× / 1,16×. Zusätzlich werden Angriffslücken verkürzt, Guard-Wahrscheinlichkeit und Guard-Break-Sperre erhöht.

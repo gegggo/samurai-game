@@ -215,6 +215,18 @@ SW.Menus = (function () {
     add(root, add(el('div', 'row'), el('b', 'lbl', 'Yin'), bar(Y.yin / 100, '#6aa7e0'), el('span', 'chip', String(Math.round(Y.yin)))));
     add(root, add(el('div', 'row'), el('b', 'lbl', 'Yang'), bar(Y.yang / 100, '#e0703a'), el('span', 'chip', String(Math.round(Y.yang)))));
     add(root, el('div', 'dim', T('yy_hint')));
+    const relations = (SW.Data.npcs || []).filter(n => SW.Relations.get(n.id) !== 0)
+      .sort((x, y) => Math.abs(SW.Relations.get(y.id)) - Math.abs(SW.Relations.get(x.id))).slice(0, 8);
+    if (relations.length) {
+      add(root, el('h4', '', T('relations_title')));
+      relations.forEach(n => {
+        const value = SW.Relations.get(n.id);
+        add(root, add(el('div', 'row'),
+          el('span', 'lbl', T('npc_' + n.role)),
+          bar((value + 100) / 200, value >= 0 ? '#6fbf73' : '#c8553c'),
+          el('span', 'chip', T('rel_' + SW.Relations.rank(n.id)) + ' · ' + Math.round(value))));
+      });
+    }
   };
 
   // Export/Import-Bereich (Einstellungen + Startbildschirm). done(): nach Abbruch zur Ausgangsansicht zurück.

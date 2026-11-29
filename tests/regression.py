@@ -282,6 +282,121 @@ try:
       const id=(S.nodes.find(n=>S.can(n.id))||n).id; const nd=S.node(id); const sp0=C.sp, e0=E.n; o.id=id; o.can=S.can(id); o.learn=S.learn(id); o.sp=sp0-C.sp===nd.cost.sp; o.ess=e0-E.n===nd.cost.ess; o.again=S.learn(id);
       const kv=SW.Karma.v; o.karmaKept=kv===100; return o; }""")
     rec('Skilltree: lernen bucht Skillpunkt+Essence genau einmal, nicht doppelt lernbar, Karma unangetastet', not r.get('none') and r['can'] and r['learn'] and r['sp'] and r['ess'] and not r['again'] and r['karmaKept'], json.dumps(r))
+    # Phase 0.58: Yin/Yang sind dauerhafte Voraussetzungen und werden nie ausgegeben.
+    r = ev(pg, """() => {
+      const S=SW.Skills,Y=SW.YinYang,C=SW.Char;
+      const old={yin:Y.yin,yang:Y.yang,level:C.level,sp:C.sp,ess:SW.Essence.n,taught:S.taught,scroll:S.scr.sc_wind,sec:S.sec.cross,learned:Object.assign({},S.learned),specialLearned:Object.assign({},S.specialLearned),spent:S.spent,slots:S.slots.slice()};
+      S.teach(); C.level=C.MAX; C.sp=999; SW.Essence.n=999; Y.yin=80; Y.yang=80;
+      const before=[Y.yin,Y.yang];
+      const special=S.specials.find(x=>x.unlock==='yinyang');
+      const specialReady=!!special&&S.specialReqs(special.id).every(x=>x.ok);
+      const specialUnlocked=!!special&&S.unlockSpecial(special.id);
+      S.findScroll('sc_wind');
+      const scrollReady=S.canDecipher('sc_wind'),deciphered=scrollReady&&S.decipher('sc_wind');
+      const scrollKept=Y.yin===before[0]&&Y.yang===before[1];
+      const skill=S.nodes.find(x=>(x.yin||x.yang||x.balance)&&S.can(x.id));
+      let skillLearned=false,skillKept=true;
+      if(skill){const b=[Y.yin,Y.yang];skillLearned=S.learn(skill.id);skillKept=Y.yin===b[0]&&Y.yang===b[1];}
+      const out={specialReady,specialUnlocked,scrollReady,deciphered,scrollKept,skillExists:!!skill,skillLearned,skillKept,values:[Y.yin,Y.yang],spendApi:typeof Y.spend};
+      Y.yin=old.yin;Y.yang=old.yang;C.level=old.level;C.sp=old.sp;SW.Essence.n=old.ess;S.taught=old.taught;S.learned=old.learned;S.specialLearned=old.specialLearned;S.spent=old.spent;S.slots=old.slots;
+      if(old.scroll===undefined)delete S.scr.sc_wind;else S.scr.sc_wind=old.scroll;
+      if(old.sec===undefined)delete S.sec.cross;else S.sec.cross=old.sec;
+      return out;
+    }""")
+    rec('Phase 0.58: Yin/Yang bleiben beim Freischalten von Spezialtechniken, Schriftrollen und Skills unverändert',
+        r['specialReady'] and r['specialUnlocked'] and r['scrollReady'] and r['deciphered'] and r['scrollKept'] and (not r['skillExists'] or (r['skillLearned'] and r['skillKept'])) and r['spendApi']=='undefined', json.dumps(r))
+    # Phase 0.59: Ressourcen sammeln, Regeneration, Dorfbau, Beziehungen und Save-Roundtrip.
+    r = ev(pg, """() => {
+      const W=SW.World,G=SW.Gather,I=SW.Inv,V=SW.Village,Q=SW.Quests;
+      const K=SW.Karma,R=SW.Relations,T=SW.Time,S=SW.Save,Shop=SW.Shop;
+      const storage={};
+      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('sw_progress_v1')===0)storage[k]=localStorage.getItem(k);}
+      const old={pos:{x:SW.Player.x,y:SW.Player.y},inv:I.dump(),char:SW.Char.dump(),ess:SW.Essence.dump(),
+        time:T.dump(),gather:G.dump(),karma:K.dump(),rel:R.dump(),village:V.dump(),
+        qst:Object.assign({},Q.st),qch:Object.assign({},Q.ch),skills:SW.Skills.dump(),npcs:Shop.npcs.slice(),shop:Shop.cur};
+      const out={};
+      try {
+        T.load({h:8,day:0}); G.load({nodes:{}}); R.load({});
+        // Einen echten Weltknoten nahe Hinode suchen, nicht einen Testknoten erzeugen.
+        const center=W.CEN[0]; let candidate=null;
+        for(let radius=28;radius<=125&&!candidate;radius+=2){
+          for(let y=Math.floor(center[1])-radius;y<=Math.floor(center[1])+radius&&!candidate;y+=2){
+            for(let x=Math.floor(center[0])-radius;x<=Math.floor(center[0])+radius;x+=2){
+              const d=Math.hypot(x-center[0],y-center[1]),o=W.o(x,y);
+              if(d>=28&&d<=125&&(o===W.O.TREE||o===W.O.BAMBOO||o===W.O.BOULDER)){candidate={x,y,type:o};break;}
+            }
+          }
+        }
+        if(!candidate) throw new Error('No harvestable world object found near Hinode');
+        let first=null,second=null,selected=null;
+        if(candidate){
+          SW.Player.x=candidate.x+.5;SW.Player.y=candidate.y+.5;
+          const near=G.near(SW.Player);
+          selected=near&&{x:near.x,y:near.y,type:near.type};
+          first=near&&G.harvest(near);
+          out.gatherFound=!!near;
+          out.gatherReward=!!first&&Object.keys(first.rewards).length>0;
+          out.gatherDepleted=!!selected&&G.isDepleted(selected.x,selected.y)&&W.o(selected.x,selected.y)===0;
+          out.gatherDuplicate=!!near&&G.harvest(near)===false;
+          T.day=1;
+          out.gatherRegrows=!!selected&&!G.isDepleted(selected.x,selected.y)&&W.o(selected.x,selected.y)===selected.type;
+          second=selected&&G.harvest({x:selected.x,y:selected.y});
+          out.gatherAgain=!!second;
+        } else {
+          Object.assign(out,{gatherFound:false,gatherReward:false,gatherDepleted:false,gatherDuplicate:false,gatherRegrows:false,gatherAgain:false});
+        }
+        // Village stage 1: storehouse; stage 3: watchtower. Every build consumes real bag materials.
+        I.bag.wood=60;I.bag.stone=60;I.bag.iron=60;
+        Q.st={elder1:'done'};
+        V.update(false);
+        out.stage1=V.stage===1;
+        const beforeStore={wood:I.bag.wood,stone:I.bag.stone};
+        out.storehouse=V.build('storehouse')&&V.built.storehouse===1&&W.S.some(x=>x.projectId==='village_storehouse');
+        out.storeCosts=I.bag.wood===beforeStore.wood-8&&I.bag.stone===beforeStore.stone-4;
+        out.noDuplicateProject=V.build('storehouse')===false;
+        Q.st.elder4='done';Q.st.elder5='done';V.update(false);
+        out.stage3=V.stage===3;
+        out.watchtower=V.build('watchtower')&&V.built.watchtower===1&&W.S.some(x=>x.projectId==='village_watchtower');
+        out.watchCosts=I.bag.wood===42&&I.bag.stone===48&&I.bag.iron===57;
+        out.villageRelation=R.get('n_elder')>=16;
+        out.fenceLocked=V.build('north_fence')===false;
+        // Quest choice improves the giver's personal relationship.
+        Q.st.fisher1='active';I.bag.herb=2;
+        const fisherComplete=Q.complete('fisher1','free');
+        out.questRelation=fisherComplete&&R.get('n_fisher')>=12;
+        // Personal relationship changes merchant prices/refusal without replacing global Karma.
+        Shop.cur={id:'n_fisher',role:'herb'};K.load({v:0,seen:{}});
+        const neutralPrice=Shop.mul();R.add('n_fisher',60);const trustedPrice=Shop.mul();
+        R.add('n_fisher',-200);const hostileRefusal=Shop.refuses('herb');
+        out.personalMerchant=trustedPrice<neutralPrice&&hostileRefusal;
+        // The serialized payload contains the three new systems and the in-game day.
+        const payload=S.data();
+        out.payload=!!payload.rel&&!!payload.village&&!!payload.gather&&payload.time.day===1&&
+          payload.village.built.includes('storehouse')&&payload.village.built.includes('watchtower')&&
+          payload.gather.nodes[selected.x+','+selected.y]===1&&payload.rel.n_fisher<=-100&&payload.rel.n_elder>=16;
+        S.save();
+        // Clear all in-memory data, then run the same loader used after a page restart.
+        R.load({});G.load({nodes:{}});V.load({built:[]});Q.st={};Q.ch={};T.load({h:5,day:0});
+        S.load();
+        out.saveRoundtrip=R.get('n_fisher')<=-100&&V.built.storehouse===1&&V.built.watchtower===1&&
+          G.isDepleted(selected.x,selected.y)&&T.day===1;
+      } catch(e) { out.error=String(e); }
+      finally {
+        // Cancel delayed saves before restoring the original browser data.
+        S.hold=true;S.save();S.hold=false;
+        I.load(old.inv);SW.Char.load(old.char);SW.Essence.load(old.ess);SW.Skills.load(old.skills);
+        K.load(old.karma);R.load(old.rel);T.load(old.time);G.load(old.gather);
+        Q.st=old.qst;Q.ch=old.qch;Q.load(old.q);V.load(old.village);V.update(false);
+        Shop.cur=old.shop;Shop.npcs=old.npcs;SW.Player.x=old.pos.x;SW.Player.y=old.pos.y;
+        Object.keys(storage).forEach(k=>localStorage.setItem(k,storage[k]));
+        for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('sw_progress_v1')===0&&!Object.prototype.hasOwnProperty.call(storage,k))localStorage.removeItem(k);}
+      }
+      return out;
+    }""")
+    rec('Phase 0.59: Ressourcenabbau/Regeneration, Dorfbau mit Materialkosten, NPC-Beziehungen und echter Save-Roundtrip',
+        all(r.get(k) is True for k in ['gatherFound','gatherReward','gatherDepleted','gatherDuplicate','gatherRegrows','gatherAgain',
+          'stage1','storehouse','storeCosts','noDuplicateProject','stage3','watchtower','watchCosts','fenceLocked',
+          'questRelation','villageRelation','personalMerchant','payload','saveRoundtrip']), json.dumps(r))
     # 9 Weltkampf
     r = ev(pg, """() => { const K=SW.Combat, p=SW.Player, X=SW.WCombat, o={}; const s=K.spots[0]; s.x=p.x+5; s.y=p.y; s.w={st:'idle'}; p.face=-Math.PI/2; const P=X.pose(); X.active=true; P.kmax=200; P.ki=200; P.pm=null; P.hurt=0; P.php=100; P.dodgeCd=0; P.invT=0;
       X.lock=true; X.press('attack'); o.lockOn=Math.abs(P.fa)<.01; P.pm=null; X.lock=false; X.press('attack'); o.lockOff=Math.abs(P.fa+Math.PI/2)<.01; P.pm=null;
@@ -1167,6 +1282,57 @@ try:
     rec('Phase 0.56: Drei Postgame-Bosse erhalten eigene, progressiv staerkere HP-, Schadens-, Tempo-, Guard- und Guard-Break-Profile',
         len(r)==3 and all(all(x.get(k) is True for k in ['active','hp','damage','speed','gap','guard','lock','baseUnchanged','normalUnchanged']) for x in r), json.dumps(r))
 
+    # Phase 0.57: Schwierigkeitskurve und Boss-Telegraphen datengetrieben absichern.
+    balance = json.load(open('data/balance.json', encoding='utf-8'))['balance']
+    combat_data = json.load(open('data/combat.json', encoding='utf-8'))
+    tiers = balance['tierMul']
+    tier_ok = all(tiers[str(i)]['hp'] < tiers[str(i+1)]['hp'] and
+                  tiers[str(i)]['dmg'] < tiers[str(i+1)]['dmg'] and
+                  tiers[str(i)]['xp'] <= tiers[str(i+1)]['xp'] and
+                  tiers[str(i)]['coins'] <= tiers[str(i+1)]['coins'] for i in (1, 2))
+    rec('Phase 0.57: Gegner-Tiers steigern HP und Schaden nachvollziehbar; Belohnungen fallen nicht mit dem Tier',
+        tier_ok, json.dumps(tiers))
+    world_src = open('js/worldcombat.js', encoding='utf-8').read()
+    rec('Phase 0.57: Tier-Schadensmultiplikator wird im Weltkampf angewendet',
+        'K.tm(s).dmg' in world_src and 'K.tm(s).hp' in world_src,
+        'world combat applies tier HP and damage multipliers')
+    attack_defs = combat_data['attacks']
+    bosses = {k:v for k,v in combat_data['enemies'].items() if v.get('phases')}
+    phase_checks = []
+    for name, boss in bosses.items():
+        phases = boss['phases']
+        refs = [a for phase in phases for a in phase.get('atk', [])]
+        phase_checks.append({
+            'name': name,
+            'phases': len(phases) >= 2,
+            'attacks_exist': bool(refs) and all(a in attack_defs for a in refs),
+            'telegraphs': all(attack_defs[a].get('wind', 0) >= .35 for a in refs),
+            'faster_later': all(phases[i]['speed'] <= phases[i+1]['speed'] for i in range(len(phases)-1)),
+            'shorter_gaps': all(phases[i]['gap'][0] >= phases[i+1]['gap'][0] and
+                                phases[i]['gap'][1] >= phases[i+1]['gap'][1]
+                                for i in range(len(phases)-1))
+        })
+    rec('Phase 0.57: Alle Bossphasen nutzen vorhandene Angriffe mit lesbarer Vorwarnzeit und steigender Intensitaet',
+        bool(phase_checks) and all(all(v for k,v in p.items() if k != 'name') for p in phase_checks),
+        json.dumps(phase_checks, ensure_ascii=False))
+    # Phase 0.59: statische Referenzpruefung der gesamten Questdaten.
+    quest_data = json.load(open('data/quests.json', encoding='utf-8'))['quests']
+    world_data = json.load(open('data/world.json', encoding='utf-8'))
+    item_data = json.load(open('data/items.json', encoding='utf-8'))['items']
+    npc_ids = {x['id'] for x in world_data['npcs']}
+    spot_ids = {x['id'] for x in world_data['spots']}
+    shrine_ids = {x['id'] for x in world_data['shrines']}
+    item_ids = {x['id'] for x in item_data}
+    invalid_refs = []
+    for q in quest_data:
+        if q.get('giver') not in npc_ids: invalid_refs.append({'quest': q.get('id'), 'giver': q.get('giver')})
+        o = q.get('obj', {})
+        if o.get('type') == 'kill' and o.get('spot') not in spot_ids: invalid_refs.append({'quest': q.get('id'), 'spot': o.get('spot')})
+        if o.get('type') == 'shrine' and o.get('shrine') not in shrine_ids: invalid_refs.append({'quest': q.get('id'), 'shrine': o.get('shrine')})
+        if o.get('type') == 'have' and o.get('item') not in item_ids: invalid_refs.append({'quest': q.get('id'), 'item': o.get('item')})
+        if o.get('type') not in ('kill','shrine','have','inscriptions','gate','seals','altar'): invalid_refs.append({'quest': q.get('id'), 'type': o.get('type')})
+    rec('Phase 0.59: Alle Quest-Geber-, Gegner-, Schrein- und Gegenstandsreferenzen sind gueltig',
+        not invalid_refs, json.dumps(invalid_refs, ensure_ascii=False))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:
