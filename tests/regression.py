@@ -1010,6 +1010,71 @@ try:
          'altarAccepted','altarUsed','gemsConsumed','portalOpen','finalAccepted','saveRestored','marker',
          'near','nearEdge','outsideRange','tenTilesAway','entered','arenaStarted','bossAlive']), json.dumps(r))
 
+    # Phase 0.54: finalen Oni-Sieg, einmalige Bossbelohnung, Questabschluss und echten Spielstand pruefen
+    r = ev(pg, """() => {
+      const Q=SW.Quests,C=SW.Combat,S=SW.Seals,A=SW.Arena,b=C.spot('e_final_boss');
+      const keys=['sw_progress_v1','sw_progress_v1_bak','sw_progress_v1_future',
+        'sw_progress_v1_rp0','sw_progress_v1_rp1','sw_progress_v1_rp2','sw_progress_v1_rp3'];
+      const storage=keys.map(k=>localStorage.getItem(k));
+      const old={q:Q.dump(),dead:b.dead,ess:SW.Essence.dump(),char:SW.Char.dump(),
+        yy:SW.YinYang.dump(),karma:SW.Karma.dump(),inv:SW.Inv.dump(),skills:SW.Skills.dump()};
+      let out={};
+      try {
+        Object.keys(Q.st).forEach(k=>delete Q.st[k]);
+        Object.assign(Q.st,{main_altar:'done',main_final:'active'});
+        b.dead=false;
+        S.load({found:['ruby','emerald','onyx','sapphire','amethyst'],deposited:true,portalOpen:true});
+        const entered=S.enterPortal(),a=A.debug(),arenaStarted=!!a&&A.active&&C.active;
+        if(a){
+          a.state='fight';a.t=0;a.hp=1;a.max=1;
+          a.px=0;a.py=0;a.boss.x=2;a.boss.y=0;a.boss.st='idle';
+          a.boss.wait=999;a.boss.guarding=false;
+          A.press('attack');A.update(1);
+        }
+        const won=!!a&&a.state==='win',deadAfterWin=b.dead,reward=a&&a.rew;
+        const rewardValid=!!reward&&reward.xp>0&&reward.ess.length===1&&
+          SW.Essence.dump()===old.ess+4&&reward.karma>0&&reward.secret!==null;
+        const postWin={level:SW.Char.level,xp:SW.Char.xp,ess:SW.Essence.dump(),karma:SW.Karma.v,
+          yang:SW.YinYang.yang,yin:SW.YinYang.yin};
+        const blockedAgain=S.enterPortal()===false;
+        const noDuplicate=SW.Essence.dump()===postWin.ess&&SW.Char.level===postWin.level&&
+          SW.Char.xp===postWin.xp&&SW.Karma.v===postWin.karma&&
+          SW.YinYang.yang===postWin.yang&&SW.YinYang.yin===postWin.yin;
+        if(won)A.update(6);
+        SW.Save.save();
+        const snapshot=SW.Save.data();
+        const savedBoss=snapshot.defeated.includes(b.id);
+        const savedQuest=snapshot.q.st.main_final==='active';
+        b.dead=false;delete Q.st.main_final;SW.Save.load();
+        const restoredReady=b.dead&&Q.status('main_final')==='ready';
+        const turnedIn=Q.complete('main_final'),questDone=Q.status('main_final')==='done';
+        SW.Save.save();
+        b.dead=false;delete Q.st.main_final;SW.Save.load();
+        const completionRestored=b.dead&&Q.status('main_final')==='done';
+        out={entered,arenaStarted,won,deadAfterWin,rewardValid,blockedAgain,noDuplicate,
+          savedBoss,savedQuest,restoredReady,turnedIn,questDone,completionRestored,
+          xp:reward&&reward.xp,ess:reward&&reward.ess,karma:reward&&reward.karma,
+          secret:reward&&reward.secret};
+      } catch(e) { out.error=String(e); }
+      finally {
+        if(A.active)A.update(6);
+        Object.keys(Q.st).forEach(k=>delete Q.st[k]);
+        Object.assign(Q.st,old.q.st);
+        Object.keys(Q.ch).forEach(k=>delete Q.ch[k]);
+        Object.assign(Q.ch,old.q.ch);
+        Q.load(old.q);
+        b.dead=old.dead;
+        SW.Essence.load(old.ess);SW.Char.load(old.char);SW.YinYang.load(old.yy);
+        SW.Karma.load(old.karma);SW.Inv.load(old.inv);SW.Skills.load(old.skills);
+        keys.forEach((k,i)=>{if(storage[i]===null)localStorage.removeItem(k);else localStorage.setItem(k,storage[i]);});
+      }
+      return out;
+    }""")
+    rec('Phase 0.54: Oni-Sieg vergibt Belohnungen genau einmal, sperrt erneuten Portalzugang und schliesst die Hauptquest dauerhaft ab',
+        all(r.get(k) is True for k in ['entered','arenaStarted','won','deadAfterWin','rewardValid',
+          'blockedAgain','noDuplicate','savedBoss','savedQuest','restoredReady','turnedIn',
+          'questDone','completionRestored']), json.dumps(r, ensure_ascii=False))
+
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:
