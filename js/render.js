@@ -612,7 +612,9 @@ SW.Render = (function () {
     atmosphere(c, cw, ch, time, p, u, ox, oy);
     if (!vign || vw !== cw || vh !== ch) {
       vw = cw; vh = ch; vign = c.createRadialGradient(cw / 2, ch / 2, ch * .45, cw / 2, ch / 2, Math.max(cw, ch) * .75);
-      vign.addColorStop(0, 'rgba(0,0,0,0)'); vign.addColorStop(1, 'rgba(8,6,14,.45)');
+      vign.addColorStop(0, 'rgba(0,0,0,0)');
+      // Pixel-Art bleibt auch nachts lesbar; Lite behält die bisherige Vignette.
+      vign.addColorStop(1, 'rgba(8,6,14,' + (SW.Visual && SW.Visual.isPixel() ? '.20' : '.45') + ')');
     }
     c.fillStyle = vign; c.fillRect(0, 0, cw, ch);
     const j = SW.Input.joy, dpr = (SW.dpr || 1) / (SW.Visual && SW.Visual.isPixel() ? (SW.Visual.renderScale || 2) : 1);
