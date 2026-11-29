@@ -146,6 +146,7 @@ SW.Combat = (function () {
     const m = D.moves[name], n = m.hits || 1, rec = Math.max(SWING + .04, m.rec * S.ps.recMul);
     S.pm = { name, m, anim: m.anim || name, t: 0, hitN: 0, n, rec, end: m.wind + (n - 1) * (m.gap || 0) + SWING };
     S.pm.dur = S.pm.end - SWING + rec;
+    if (SW.Audio) SW.Audio.play('swing');
     if (m.ki) S.ki -= kiCost(m);
     if (m.inv) S.invT = m.inv;
     if (name === 'heavy') S.st.heavy++; else if (name === 'counter') S.st.counter++; else if (m.ki) S.st.special++;
@@ -196,10 +197,11 @@ SW.Combat = (function () {
     if (f.st === 'rec' || f.st === 'stagger') dmg *= 1.3;
     const crit = Math.random() < ps.crit; if (crit) dmg *= ps.critMul || 1.5;
     dmg = Math.max(1, Math.round(dmg));
-    SW.Inv.wear(m.ranged ? ['ranged'] : [m.weaponSlot || 'main']); S.hp -= dmg; f.flash = .1; if (!m.ranged) S.ki = Math.min(S.kmax, S.ki + 4); // Fernkampf lädt kein Ki auf
+    SW.Inv.wear(m.ranged ? ['ranged'] : [m.weaponSlot || 'main']); S.hp -= dmg;
+    if (SW.Audio) SW.Audio.play('hit'); f.flash = .1; if (!m.ranged) S.ki = Math.min(S.kmax, S.ki + 4); // Fernkampf lädt kein Ki auf
     flt(dmg + (crit ? '!' : ''), crit ? '#ff9a3c' : heavyish ? '#ffd27a' : '#fff');
     if (heavyish && f.st === 'wind' && !(f.atk && f.atk.unblock)) { f.st = 'stagger'; f.t = 0; f.dur = .6; f.hits = 0; }
-    if (S.hp <= 0) { S.hp = 0; S.php = Math.min(S.pmax, S.php + S.pmax * ps.healWin); S.state = 'win'; S.t = 0; S.spot.dead = true; S.pm = null; reward(); return; }
+    if (S.hp <= 0) { if (SW.Audio) SW.Audio.play('victory'); S.hp = 0; S.php = Math.min(S.pmax, S.php + S.pmax * ps.healWin); S.state = 'win'; S.t = 0; S.spot.dead = true; S.pm = null; reward(); return; }
     if (S.def.phases) {
       const r = S.hp / S.max; let n = S.phase;
       while (n + 1 < S.def.phases.length && r <= S.def.phases[n + 1].at) n++;
@@ -215,6 +217,7 @@ SW.Combat = (function () {
     if (f.guarding) f.wait = Math.max(f.wait, 1.1);
   }
   function hurtPlayer(dmg, blocked) {
+    if (SW.Audio) SW.Audio.play(blocked ? 'block' : 'damage');
     dmg *= 1 - S.ps.dmgRed; S.php -= dmg; flt('-' + Math.max(1, Math.round(dmg)), blocked ? '#9cf' : '#ff6a5a');
     if (blocked) S.shake = Math.max(S.shake, .12);
     else { S.hurt = .3; S.shake = .3; if (S.pm && !S.pm.hitN) S.pm = null; S.buf = null; S.breath = false; }
@@ -223,9 +226,11 @@ SW.Combat = (function () {
   function foeStrike() {
     const f = S.foe, A = f.atk, ps = S.ps, p = ph();
     S.fswing = SWING; f.hits--;
+    if (SW.Audio) SW.Audio.play('enemy_swing');
     const dmg = Math.max(1, A.dmg * (S.def.dmg || 1) * K.tm(S.spot).dmg - ps.def);
-    if (S.dodgeT > 0 || S.invT > 0) { say(T('combat_dodge_ok'), '#cfe'); S.ki = Math.min(S.kmax, S.ki + 3 + S.kmax * ps.kiDodge); S.st.dodge++; }
+    if (S.dodgeT > 0 || S.invT > 0) { if (SW.Audio) SW.Audio.play('dodge'); say(T('combat_dodge_ok'), '#cfe'); S.ki = Math.min(S.kmax, S.ki + 3 + S.kmax * ps.kiDodge); S.st.dodge++; }
     else if (S.block && !A.unblock && S.parryOk && S.blockT <= ps.parry) {
+      if (SW.Audio) SW.Audio.play('parry');
       S.st.parry++;
       f.st = 'stagger'; f.t = 0; f.dur = 1.1; f.hits = 0; S.counterT = 1.4;
       S.ki = Math.min(S.kmax, S.ki + 8); S.spark = .25; S.shake = .15; say(T('combat_parry'), '#ffe27a');

@@ -57,24 +57,24 @@ SW.Render = (function () {
   }
 
   // ---------- Objekte ----------
-  function tree(c, bx, by, u, v, sn, pk) {
-    const s = .85 + v * .45, maple = v > .9;
+  function tree(c, bx, by, u, v, sn, pk, time) {
+    const s = .85 + v * .45, maple = v > .9, wind = Math.sin(time * .92 + bx * .013 + by * .009) * u * .045;
     shadow(c, bx + u * .18, by, u * .42 * s, u * .14 * s);
     c.fillStyle = '#4a3424'; c.fillRect(bx - u * .07 * s, by - u * .45 * s, u * .14 * s, u * .45 * s);
     const g = sn ? ['#3f5f58', '#6a8c86', '#e4eef2'] : pk ? ['#b8607e', '#e48eaa', '#f8c8d8'] : maple ? ['#8f3a2a', '#b04a2c', '#d0653a'] : ['#2f6b3a', '#3a8244', '#4b9a52'];
     for (let i = 0; i < 3; i++) {
-      const w = (.62 - i * .14) * u * s, top = by - u * (1.05 + i * .5) * s, bot = by - u * (.35 + i * .5) * s;
-      c.fillStyle = g[i]; c.beginPath(); c.moveTo(bx, top); c.lineTo(bx + w, bot); c.lineTo(bx - w, bot); c.closePath(); c.fill();
+      const w = (.62 - i * .14) * u * s, top = by - u * (1.05 + i * .5) * s, bot = by - u * (.35 + i * .5) * s, lean = wind * (.45 + i * .28);
+      c.fillStyle = g[i]; c.beginPath(); c.moveTo(bx + lean, top); c.lineTo(bx + w + lean * .55, bot); c.lineTo(bx - w + lean * .55, bot); c.closePath(); c.fill();
     }
   }
-  function bamboo(c, bx, by, u, v) {
+  function bamboo(c, bx, by, u, v, time) {
     shadow(c, bx + u * .15, by, u * .35, u * .1);
     for (let i = 0; i < 3; i++) {
-      const f = (v * 7 + i * .37) % 1, ox = (i - 1) * .22 * u + (v - .5) * .1 * u, hg = (2.2 + f) * u, lean = (i - 1) * .04 * u;
-      c.strokeStyle = i === 1 ? '#6fae4b' : '#5f9b43'; c.lineWidth = Math.max(2, u * .09); c.beginPath(); c.moveTo(bx + ox, by); c.lineTo(bx + ox + lean, by - hg); c.stroke();
+      const f = (v * 7 + i * .37) % 1, ox = (i - 1) * .22 * u + (v - .5) * .1 * u, hg = (2.2 + f) * u, lean = (i - 1) * .04 * u, sway = Math.sin(time * 1.18 + v * 9 + i * 1.7) * u * .07;
+      c.strokeStyle = i === 1 ? '#6fae4b' : '#5f9b43'; c.lineWidth = Math.max(2, u * .09); c.beginPath(); c.moveTo(bx + ox, by); c.lineTo(bx + ox + lean + sway, by - hg); c.stroke();
       c.strokeStyle = '#3f6f2c'; c.lineWidth = Math.max(1, u * .03); c.beginPath();
-      for (let k = 1; k * .55 * u < hg; k++) { const yy = by - k * .55 * u, xx = bx + ox + lean * (k * .55 * u / hg); c.moveTo(xx - u * .06, yy); c.lineTo(xx + u * .06, yy); } c.stroke();
-      c.fillStyle = '#8cc75a'; c.beginPath(); c.ellipse(bx + ox + lean + u * .14, by - hg + u * .1, u * .2, u * .06, -.5, 0, TAU); c.ellipse(bx + ox + lean - u * .14, by - hg + u * .3, u * .2, u * .06, .5, 0, TAU); c.fill();
+      for (let k = 1; k * .55 * u < hg; k++) { const ratio = k * .55 * u / hg, yy = by - k * .55 * u, xx = bx + ox + (lean + sway) * ratio; c.moveTo(xx - u * .06, yy); c.lineTo(xx + u * .06, yy); } c.stroke();
+      c.fillStyle = '#8cc75a'; c.beginPath(); c.ellipse(bx + ox + lean + sway + u * .14, by - hg + u * .1, u * .2, u * .06, -.5, 0, TAU); c.ellipse(bx + ox + lean + sway - u * .14, by - hg + u * .3, u * .2, u * .06, .5, 0, TAU); c.fill();
     }
   }
   function boulder(c, bx, by, u, v) {
@@ -276,6 +276,38 @@ SW.Render = (function () {
     c.beginPath(); c.arc(sx - d * u * .1, by - u * 1.28, u * .07, 0, TAU); c.fill();
   }
 
+  // ---------- Atmosphaere: Sakura, Schnee und Gluehwuermchen ----------
+  function atmosphere(c, cw, ch, time, p, u) {
+    const region = W.regionAt(Math.floor(p.x), Math.floor(p.y));
+    c.save();
+    if (region === 17) {
+      for (let i = 0; i < 13; i++) {
+        const seed = (Math.sin(i * 12.9898 + 4.7) * 43758.5453) % 1, unit = seed < 0 ? seed + 1 : seed;
+        const x = ((unit * cw + Math.sin(time * .55 + i * 1.8) * 24 + i * 17) % (cw + 36)) - 18;
+        const y = ((unit * ch + time * (12 + i % 4 * 3)) % (ch + 36)) - 18;
+        c.save(); c.translate(x, y); c.rotate(time * .72 + i * 1.9);
+        c.globalAlpha = .3 + (i % 3) * .12; c.fillStyle = i % 2 ? '#f5b7cd' : '#f8d9e3';
+        c.beginPath(); c.ellipse(0, 0, Math.max(2, u * .12), Math.max(1, u * .045), 0, 0, TAU); c.fill(); c.restore();
+      }
+    } else if (region === 12 || region === 22) {
+      for (let i = 0; i < 15; i++) {
+        const seed = (Math.sin(i * 17.13 + 2.1) * 24634.6345) % 1, unit = seed < 0 ? seed + 1 : seed;
+        const x = (unit * cw + Math.sin(time * .25 + i) * 12) % cw, y = (unit * ch + time * (8 + i % 3 * 3)) % ch;
+        c.globalAlpha = .28 + (i % 4) * .08; c.fillStyle = '#e6f4ff'; c.beginPath(); c.arc(x, y, Math.max(1, u * .025), 0, TAU); c.fill();
+      }
+    } else if (SW.Time.period() === 'night') {
+      for (let i = 0; i < 9; i++) {
+        const seed = (Math.sin(i * 19.19 + 5.3) * 15731.743) % 1, unit = seed < 0 ? seed + 1 : seed;
+        const x = (unit * cw + Math.sin(time * .35 + i * 2) * 30 + cw) % cw;
+        const y = ((1 - unit) * ch + Math.cos(time * .42 + i) * 18 + ch) % ch;
+        const pulse = .35 + .45 * (.5 + .5 * Math.sin(time * 2.2 + i * 3));
+        c.globalAlpha = pulse; c.fillStyle = '#d7e8a1'; c.beginPath(); c.arc(x, y, Math.max(1.5, u * .045), 0, TAU); c.fill();
+        c.globalAlpha = pulse * .18; c.beginPath(); c.arc(x, y, Math.max(4, u * .2), 0, TAU); c.fill();
+      }
+    }
+    c.restore();
+  }
+
   // ---------- Frame ----------
   const items = [];
   R.resize = function (w, h) { vign = null; vw = w; vh = h; };
@@ -328,7 +360,7 @@ SW.Render = (function () {
       if (it.k === -4) { chest(c, it.s, Math.round(it.s.x * u + ox), Math.round((it.s.y + .3) * u + oy), u, time); continue; }
       if (it.k === -3) { SW.Combat.drawWorld(c, Math.round(it.s.x * u + ox), Math.round((it.s.y + .3) * u + oy), u, time, it.s); continue; }
       const bx = it.x * u + ox + u / 2, by = (it.y + .85) * u + oy, v = W.h(it.x, it.y, 12);
-      if (it.k === O.TREE) tree(c, bx, by, u, v, W.t(it.x, it.y) === T.SNOW, W.regionAt(it.x, it.y) === 17); else if (it.k === O.BAMBOO) bamboo(c, bx, by, u, v);
+      if (it.k === O.TREE) tree(c, bx, by, u, v, W.t(it.x, it.y) === T.SNOW, W.regionAt(it.x, it.y) === 17, time); else if (it.k === O.BAMBOO) bamboo(c, bx, by, u, v, time);
       else if (it.k === O.BOULDER) boulder(c, bx, by, u, v); else if (it.k === O.PILLAR) pillar(c, bx, by, u, v);
     }
     const tn = SW.Time.tint();
@@ -338,6 +370,7 @@ SW.Render = (function () {
       for (let i = 0; i < glows.length; i += 3) { const r = glows[i + 2] * u; c.drawImage(sp, glows[i] * u + ox - r, glows[i + 1] * u + oy - r, r * 2, r * 2); }
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
+    atmosphere(c, cw, ch, time, p, u);
     if (!vign || vw !== cw || vh !== ch) {
       vw = cw; vh = ch; vign = c.createRadialGradient(cw / 2, ch / 2, ch * .45, cw / 2, ch / 2, Math.max(cw, ch) * .75);
       vign.addColorStop(0, 'rgba(0,0,0,0)'); vign.addColorStop(1, 'rgba(8,6,14,.45)');

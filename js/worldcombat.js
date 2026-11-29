@@ -47,6 +47,7 @@ SW.WCombat = (function () {
     if (Math.abs(Math.cos(P.fa)) > .1) p.dir = Math.cos(P.fa) > 0 ? 1 : -1;
     P.pm = { name, m, t: 0, hitN: 0, n, rec, end: m.wind + (n - 1) * (m.gap || 0) + SWING };
     P.pm.dur = P.pm.end - SWING + rec;
+    if (SW.Audio) SW.Audio.play('swing');
     if (m.ki) P.ki -= kiCost(m);
     if (m.inv) P.invT = m.inv;
     if (name === 'heavy') P.st.heavy++; else if (name === 'counter') P.st.counter++; else if (m.ki) P.st.special++;
@@ -92,6 +93,7 @@ SW.WCombat = (function () {
       let da = Math.abs(Math.atan2(dy, dx) - P.fa); if (da > Math.PI) da = TAU - da;
       return d < .8 || da <= cone;
     });
+    if (targets.length && SW.Audio) SW.Audio.play('hit');
     if (m.ranged && targets.length > 1) targets.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).length = 1;
     if (!m.ranged && !m.heal) SW.Shop.npcs.forEach(n => { // 0.12.0 Phase 10: Zivilisten treffen = negatives Karma (je NPC, wiederholt nur halb)
       if (!SW.Shop.on(n)) return;
@@ -151,6 +153,7 @@ SW.WCombat = (function () {
     w.guarding = Math.random() < d.guard; if (w.guarding) w.wait = Math.max(w.wait, 1.1);
   }
   function hurtPlayer(dmg, blocked, s) {
+    if (SW.Audio) SW.Audio.play(blocked ? 'block' : 'damage');
     dmg *= 1 - P.ps.dmgRed; P.php -= dmg; P.regenWait = 5; flt(SW.Player.x, SW.Player.y - 1, '-' + Math.max(1, Math.round(dmg)), blocked ? '#9cf' : '#ff6a5a');
     if (!blocked) { P.hurt = .3; if (P.pm && !P.pm.hitN) P.pm = null; P.buf = null; const p = SW.Player, dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy) || 1; p.push(dx / d * .35, dy / d * .35); }
     if (P.php <= 0) die();
@@ -158,10 +161,12 @@ SW.WCombat = (function () {
   function strike(s) {
     const w = s.w, A = w.atk, d = def(s), ps = P.ps, p = SW.Player;
     w.sw = SWING; w.hits--;
+    if (SW.Audio) SW.Audio.play('enemy_swing');
     const dist = Math.hypot(p.x - s.x, p.y - s.y), dmg = Math.max(1, A.dmg * (d.dmg || 1) * K.tm(s).dmg - ps.def);
     if (dist > reach(s) + .45) { /* Fehlschlag: Spieler ist außer Reichweite */ }
-    else if (P.dodgeT > 0 || P.invT > 0) { say(T('combat_dodge_ok'), '#cfe'); P.ki = Math.min(P.kmax, P.ki + 3 + P.kmax * ps.kiDodge); P.st.dodge++; }
+    else if (P.dodgeT > 0 || P.invT > 0) { if (SW.Audio) SW.Audio.play('dodge'); say(T('combat_dodge_ok'), '#cfe'); P.ki = Math.min(P.kmax, P.ki + 3 + P.kmax * ps.kiDodge); P.st.dodge++; }
     else if (P.block && !A.unblock && P.parryOk && P.blockT <= ps.parry) {
+      if (SW.Audio) SW.Audio.play('parry');
       P.st.parry++; w.st = 'stagger'; w.t = 0; w.dur = 1.1; w.hits = 0; P.counterT = 1.4; P.ki = Math.min(P.kmax, P.ki + 8); P.spark = .25; say(T('combat_parry'), '#ffe27a');
       return;
     } else if (P.block && !A.unblock) { P.spark = .12; P.st.block++; hurtPlayer(dmg * (A.block !== undefined ? A.block : .2) * ps.blockMul / .2, true, s); }
@@ -316,6 +321,15 @@ SW.WCombat = (function () {
         c.beginPath(); c.arc(px, py - u * .5, u * (big ? 1.5 : 1.15), a0 - .5, a0); c.stroke();
       }
       if (P.block || P.spark > 0) { c.strokeStyle = P.spark > 0 ? 'rgba(255,226,122,.95)' : 'rgba(156,204,255,.7)'; c.lineWidth = u * .08; c.beginPath(); c.arc(px, py - u * .5, u * .75, P.fa - .9, P.fa + .9); c.stroke(); }
+      if (P.spark > 0) {
+        const q = Math.max(0, 1 - P.spark / .25);
+        c.save(); c.globalAlpha = 1 - q; c.strokeStyle = '#ffe27a'; c.lineWidth = Math.max(1, u * .035); c.lineCap = 'round';
+        for (let i = 0; i < 7; i++) {
+          const a = i * TAU / 7 + .25, r = u * (.32 + q * .5), x = px + Math.cos(a) * r, y = py - u * .5 + Math.sin(a) * r;
+          c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * u * .22, y + Math.sin(a) * u * .22); c.stroke();
+        }
+        c.restore();
+      }
       if (P.dodgeT > 0) { c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(px, py - u * .45, u * .35, u * .6, 0, 0, TAU); c.fill(); }
       floats.forEach(f => { c.globalAlpha = 1 - f.t; c.fillStyle = f.col; c.font = '700 ' + Math.round(u * .42) + 'px sans-serif'; c.textAlign = 'center'; c.fillText(f.txt, f.x * u + ox, (f.y + .3) * u + oy - f.t * u * .9); });
       c.globalAlpha = 1;

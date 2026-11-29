@@ -150,6 +150,7 @@ SW.Inv = (function () {
     }
     else return false;
     c.open = true; touch();
+    if (SW.Audio) SW.Audio.play('chest');
     if (SW.UI && SW.UI.banner) SW.UI.banner(T('found') + ' ' + txt);
     return true;
   };

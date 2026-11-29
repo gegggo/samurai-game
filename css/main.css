@@ -262,3 +262,34 @@ body.combat #cb-lock { display: block; }
 
 /* Phase 26.1: Sprint bleibt nach leerer Ausdauer bis zur Erholung gesperrt. */
 .world-sprint.exhausted, .world-sprint.exhausted.on { background: rgba(80,35,30,.78); border-color: #c87868; color: #e8b8a8; }
+
+
+/* Phase 29: Startbildschirm mit ruhiger Sakura-Stimmung und klarer Hierarchie. */
+#title { overflow: hidden; background: radial-gradient(ellipse at 78% 24%, rgba(181,53,43,.20), transparent 34%), radial-gradient(ellipse at 20% 85%, rgba(76,105,112,.18), transparent 40%), linear-gradient(135deg, #090d13 0%, #17151a 52%, #0b1017 100%); }
+#title::before {
+  content: ""; position: absolute; width: min(42vw, 320px); aspect-ratio: 1; right: 12%; top: 8%;
+  border-radius: 50%; background: radial-gradient(circle at 42% 38%, rgba(238,179,156,.72), rgba(181,53,43,.38) 46%, rgba(105,34,41,.08) 72%, transparent 74%);
+  filter: blur(1px); opacity: .7; animation: title-sun-breathe 8s ease-in-out infinite;
+}
+#title::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: 8%; height: 1px; background: linear-gradient(90deg, transparent, rgba(232,224,208,.42), transparent); }
+#title .pn {
+  position: relative; z-index: 1; width: min(740px, 90vw); max-height: 92dvh; box-sizing: border-box;
+  padding: clamp(20px, 4vw, 38px) clamp(18px, 5vw, 52px); border: 1px solid rgba(232,224,208,.24); border-radius: 18px;
+  background: linear-gradient(145deg, rgba(19,22,29,.90), rgba(12,13,18,.78));
+  box-shadow: 0 24px 70px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.05);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+#title h1 { margin: 0; color: #f3e8d8; font: 700 clamp(34px, 6vw, 56px) Georgia, serif; letter-spacing: .10em; text-shadow: 0 3px 18px rgba(0,0,0,.8); }
+#title .title-kicker { margin: 10px 0 24px; color: #d3b9a8; font: 400 clamp(12px, 2vw, 15px) Georgia, serif; letter-spacing: .18em; text-transform: uppercase; }
+#title h1::after { content: ""; display: block; width: min(190px, 42%); height: 2px; margin: 14px auto 0; background: linear-gradient(90deg, transparent, #b95e54, #ead5b6, #b95e54, transparent); }
+#title .row { gap: 10px; margin: 8px 0; }
+#title .btn { min-width: 190px; min-height: 46px; border-radius: 7px; border-color: rgba(232,224,208,.34); background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.025)); color: #eee4d5; letter-spacing: .025em; transition: background .18s, border-color .18s, transform .18s; }
+#title .btn.pri { border-color: rgba(226,177,139,.8); background: linear-gradient(115deg, rgba(132,47,45,.92), rgba(91,37,43,.9)); box-shadow: 0 5px 18px rgba(99,35,38,.22); }
+#title .btn:active { transform: translateY(1px); }
+#title .btn:disabled { opacity: .38; }
+.audio-volume-row { align-items: center; max-width: 460px; margin: 4px 0 12px; }
+.audio-volume-row .dim { min-width: 88px; margin: 0; }
+.audio-volume { flex: 1; min-width: 120px; accent-color: #b95e54; }
+@keyframes title-sun-breathe { 0%,100% { transform: scale(.96); opacity: .58; } 50% { transform: scale(1.04); opacity: .78; } }
+@media (max-width: 560px) { #title .pn { width: 92vw; padding: 18px 14px; } #title .row { gap: 6px; margin: 5px 0; } #title .btn { min-width: min(180px, 76vw); min-height: 42px; } }
+@media (prefers-reduced-motion: reduce) { #title::before { animation: none; } #title .btn { transition: none; } }

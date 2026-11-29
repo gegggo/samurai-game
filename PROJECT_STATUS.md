@@ -1,4 +1,13 @@
-## Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration (29.11.2026)
+## ## Phase 29 – Präsentation, Animationen und Audio (29.11.2026)
+- Startbildschirm erhält eine neue, responsive Sakura-inspirierte Gestaltung mit animiertem Hintergrundlicht und klarer Button-Hierarchie.
+- Bäume und Bambus bewegen sich leicht im Wind. In der Sakura-Region treiben Blütenblätter, in Schneegebieten fallen Schneeflocken und nachts erscheinen dezente Glühwürmchen.
+- Kampfaktionen erhalten prozedurale Soundeffekte für Schläge, Treffer, gegnerische Angriffe, Blocken, Parieren und Ausweichen. Sammeln, Truhen und Schreine haben eigene Rückmeldungen; Schritte werden dezent vertont.
+- Eine ruhige, eigens erzeugte Pentatonik bildet die optionale Hintergrundmusik. Soundeffekte, Musik und Gesamtlautstärke sind in den Einstellungen separat steuerbar.
+- Audio wird erst nach der ersten Nutzergeste aktiviert und benötigt keine externen Audio-Dateien. Einstellungen werden lokal gespeichert.
+- Automatisierte Phase-29-Regression prüft Audio-Steuerung, Startbildschirm-Styling und einen Renderdurchlauf.
+- iPhone-Gerätetest für Klang, Lautstärke und Darstellung bleibt erforderlich.
+
+Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration (29.11.2026)
 - Yin und Yang bleiben dauerhafte Freischaltvoraussetzungen; Skilllernen und Schriftrollen verbrauchen sie nicht.
 - Bäume, Bambus und Felsen können direkt in der Welt geerntet werden. Es gibt Holz, Stein sowie mit geringerer Chance Kräuter und Eisen. Geerntete Knoten regenerieren nach einem vollständigen Ingame-Tag.
 - Drei optionale Projekte erweitern Hinode: Lagerhaus, Wachturm und verstärkter Nordzaun. Jedes Projekt hat eine Freischaltstufe, echte Materialkosten und eine sichtbare Weltstruktur.

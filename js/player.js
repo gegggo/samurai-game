@@ -2,7 +2,7 @@
 // Spielfigur: Position, Bewegung, Kollision.
 SW.Player = (function () {
   const W = SW.World, RAD = .28;
-  const p = { x: W.spawn.x, y: W.spawn.y, face: Math.PI / 2, dir: 1, anim: 0, moving: false, mul: 1, stamina: 100, maxStamina: 100, sprinting: false, sprintLocked: false }; // mul = Tempofaktor (Weltkampf)
+  const p = { x: W.spawn.x, y: W.spawn.y, face: Math.PI / 2, dir: 1, anim: 0, moving: false, mul: 1, stamina: 100, maxStamina: 100, sprinting: false, sprintLocked: false, stepT: 0 }; // mul = Tempofaktor (Weltkampf)
   function blocked(x, y) {
     return W.solid(Math.floor(x - RAD), Math.floor(y - RAD)) || W.solid(Math.floor(x + RAD), Math.floor(y - RAD)) ||
            W.solid(Math.floor(x - RAD), Math.floor(y + RAD)) || W.solid(Math.floor(x + RAD), Math.floor(y + RAD));
@@ -23,11 +23,14 @@ SW.Player = (function () {
     if (sf) sf.style.width = (p.stamina / p.maxStamina * 100) + '%';
     const sprintButton = document.getElementById('world-sprint');
     if (sprintButton) sprintButton.classList.toggle('exhausted', p.sprintLocked);
-    if (!p.moving) { p.anim = 0; return; }
+    if (!p.moving) { p.anim = 0; p.stepT = 0; return; }
     const sp = SW.CFG.SPEED * (sprint ? 1.65 : 1) * Math.min(1, m) * p.mul, dx = v.x / m * sp * dt, dy = v.y / m * sp * dt;
     p.face = Math.atan2(dy, dx);
     if (Math.abs(dx) > .001) p.dir = dx > 0 ? 1 : -1;
     p.anim += dt * sp * 2.2;
+    p.stepT += dt;
+    const stepEvery = sprint ? .34 : .52;
+    if (p.stepT >= stepEvery) { p.stepT %= stepEvery; if (SW.Audio) SW.Audio.play('step'); }
     // Große dt-Werte (z. B. nach einem Tab-Wechsel) dürfen keine dünnen Hindernisse überspringen.
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / .2));
     const sx = dx / steps, sy = dy / steps;
