@@ -320,6 +320,18 @@ SW.World = (function () {
         const k = bk(bx2, by2); if (!B.has(k)) B.set(k, []); B.get(k).push(s);
       }
   }
+  const PROJECT_STRUCTURES = Object.create(null);
+  function addProjectStructure(id, type, x, y, w, hh) {
+    if (typeof id !== 'string' || !id || !['hut', 'tower', 'fence'].includes(type)) return null;
+    if (PROJECT_STRUCTURES[id]) return PROJECT_STRUCTURES[id];
+    const existing = S.find(q => q.projectId === id);
+    if (existing) { PROJECT_STRUCTURES[id] = existing; return existing; }
+    const s = add(type, x, y, w, hh, false); // dekorativ: keine neue Kollision auf bestehenden Wegen
+    if (!s) return null;
+    s.projectId = id;
+    PROJECT_STRUCTURES[id] = s;
+    return s;
+  }
   function buildVillageFence() {
     if (questFence) return;
     questFence = true;
@@ -395,7 +407,11 @@ SW.World = (function () {
     return c;
   }
   function t(x, y) { if (x < 0 || y < 0 || x >= WW || y >= HH) return T.SEA; return chunk(x >> 4, y >> 4).t[(y & 15) * 16 + (x & 15)]; }
-  function o(x, y) { if (x < 0 || y < 0 || x >= WW || y >= HH) return 0; return chunk(x >> 4, y >> 4).o[(y & 15) * 16 + (x & 15)]; }
+  function o(x, y) {
+    if (x < 0 || y < 0 || x >= WW || y >= HH) return 0;
+    if (SW.Gather && SW.Gather.isDepleted && SW.Gather.isDepleted(x, y)) return 0;
+    return chunk(x >> 4, y >> 4).o[(y & 15) * 16 + (x & 15)];
+  }
   function solid(x, y) {
     // Das geoeffnete Schriftzeichen-Tor muss den darunterliegenden Karten-/Struktur-Tile freigeben.
     // Sonst bleibt der Durchgang trotz aufgehobener Tor-Kollision durch das Weltobjekt blockiert.
@@ -406,5 +422,5 @@ SW.World = (function () {
     return tt === T.ROCK || tt === T.WALL || tt === T.LAVA || tt === T.WATER || tt === T.DEEP || tt === T.SEA || (o(x, y) !== 0 && o(x, y) !== O.BAMBOO) || structSolid(x, y) || !!(SW.Inscriptions && SW.Inscriptions.blocks(x, y)) || !!(SW.Seals && SW.Seals.blocks(x, y));
   }
   build();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, buildVillageFence, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, buildVillageFence, addProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();
