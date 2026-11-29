@@ -51,7 +51,7 @@ try:
           })()
         """)
         page.reload(wait_until="load")
-        page.wait_for_function("typeof SW !== 'undefined' && SW.Audio")
+        page.wait_for_function("typeof SW !== 'undefined' && SW.Audio && SW.Title")
         restored = page.evaluate("""
           (() => {
             const a = SW.Audio;
