@@ -406,7 +406,13 @@ SW.Combat = (function () {
     const def = D.enemies[spot.type], w = spot.w, k = u / 62 * (def.phases ? 1.2 : 1);
     c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(sx, sy, u * .4, u * .12, 0, 0, TAU); c.fill();
     if (SW.Visual && SW.Visual.isPixel() && SW.Render && SW.Render.drawActor) {
-      SW.Render.drawActor(c, sx, sy, u, 'bandit', Math.floor(time * 1.5) % 4, w && w.dir < 0 ? -1 : 1, def.phases ? 1.22 : 1);
+      const type = spot.type;
+      const kind = type === 'boss_oni' || type === 'mini_amethyst' ? 'oni' :
+        type === 'boss_monk' || type === 'spearman' || type === 'mini_sapphire' ? 'monk' :
+        type === 'armored' || type === 'elite' || type === 'boss_warden' || type === 'mini_ruby' ? 'armored' :
+        type === 'ronin' || type === 'swift' || type === 'samurai' || type === 'mini_onyx' ||
+        type === 'mini_emerald' || type === 'boss_mist' ? 'ronin' : 'bandit';
+      SW.Render.drawActor(c, sx, sy, u, kind, Math.floor(time * 1.5) % 4, w && w.dir < 0 ? -1 : 1, def.phases ? 1.22 : 1);
     } else {
       c.save(); c.translate(sx, sy); c.scale(k * (w && w.dir < 0 ? -1 : 1), k);
       body(c, def, w && w.st !== 'dead' ? foePose(w, w.sw, def) : { ang: def.weapon === 'spear' ? -.35 : -.9, hx: 17, hy: -38, len: def.weapon === 'spear' ? 64 : 44, flash: false, glow: null });

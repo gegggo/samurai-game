@@ -10,7 +10,7 @@ SW.Render = (function () {
   const ART = { tiles: new Image(), props: new Image(), actors: new Image() };
   ART.tiles.src = 'assets/images/world/world-tiles.png?v=32';
   ART.props.src = 'assets/images/world/world-props.png?v=32';
-  ART.actors.src = 'assets/images/world/world-actors.png?v=32';
+  ART.actors.src = 'assets/images/world/world-actors.png?v=33';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   function drawTileSprite(c, type, dx, dy, size, variant) {
     if (!artLoaded(ART.tiles) || type < 0 || type > 18) return false;
@@ -29,7 +29,7 @@ SW.Render = (function () {
   }
   function drawActorSprite(c, sx, sy, u, kind, frame, dir, scale) {
     if (!artLoaded(ART.actors)) return false;
-    const rows = { samurai: 0, bandit: 1, elder: 2, merchant: 3 };
+    const rows = { samurai: 0, bandit: 1, ronin: 2, armored: 3, oni: 4, monk: 5, elder: 6, merchant: 7 };
     const row = rows[kind] === undefined ? 2 : rows[kind], f = ((frame | 0) % 4 + 4) % 4;
     const k = scale || 1, w = u * .86 * k, h = u * 1.3 * k, dx = Math.round(sx - w / 2), dy = Math.round(sy - h);
     c.save(); c.imageSmoothingEnabled = false;
@@ -43,7 +43,7 @@ SW.Render = (function () {
   R.artStatus = function () {
     const tiles = artLoaded(ART.tiles), props = artLoaded(ART.props), actors = artLoaded(ART.actors);
     return { tiles, props, actors, ready: tiles && props && actors,
-      tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 4, actorFrames: 4 };
+      tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 8, actorFrames: 4 };
   };
 
   function mkShades() {

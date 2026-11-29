@@ -46,19 +46,21 @@ try:
               fullAtlasReady: status.ready, terrainTypes: status.tileTypes, terrainVariants: status.tileVariants,
               propCount: status.propCount, actorRows: status.actorRows, actorFrames: status.actorFrames,
               tileDrawn, propDrawn, actorDrawn,
+              oniDrawn: SW.Render.drawActor(ac, 64, 120, 70, 'oni', 1, -1, 1),
+              monkDrawn: SW.Render.drawActor(ac, 64, 120, 70, 'monk', 3, 1, 1),
               tilePixels: alphaCount(tile), propPixels: alphaCount(prop), actorPixels: alphaCount(actor),
               pixelProfile: SW.Visual.mode === 'pixel'
             };
           })()
         """)
         expected = ["tilesLoaded", "propsLoaded", "actorsLoaded", "fullAtlasReady",
-                    "tileDrawn", "propDrawn", "actorDrawn", "pixelProfile"]
+                    "tileDrawn", "propDrawn", "actorDrawn", "oniDrawn", "monkDrawn", "pixelProfile"]
         failed = [key for key in expected if result.get(key) is not True]
         for key in ["tilePixels", "propPixels", "actorPixels"]:
             if not isinstance(result.get(key), int) or result[key] < 80:
                 failed.append(key)
         for key, value in [("terrainTypes", 19), ("terrainVariants", 3),
-                           ("propCount", 10), ("actorRows", 4), ("actorFrames", 4)]:
+                           ("propCount", 10), ("actorRows", 8), ("actorFrames", 4)]:
             if result.get(key) != value:
                 failed.append(key)
         if errors or failed:

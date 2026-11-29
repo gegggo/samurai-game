@@ -1,7 +1,7 @@
 ## Phase 32 – Echte Pixel-Art-Sprites und Terrain-Texturen (29.11.2026)
 - Das Pixel-Profil zeichnet die Welt jetzt mit einem eigenen Tileset aus 19 Terrainarten und jeweils drei handgepixelten Varianten (57 Texturmuster).
 - Ein Sprite-Atlas verwendet sechs Props aus dem früher erstellten Samurai-Wanderer-Asset-Sheet: Sakura-Baum, Nadelbaum, Steinlaterne, Torii, Schrein und Statue. Bambus, Felsen, Haus und Hütte ergänzen die Weltgrafiken.
-- Samurai, Banditen, Händler und Älteste erhalten eigene 32×48-Sprites mit vier Animationsframes. Spieler, NPCs und Gegner verwenden diese Figuren im Pixel-Profil.
+- Acht unterschiedliche 32×48-Figuren mit je vier Frames: Samurai, Bandit, Ronin, gepanzerter Gegner, Oni, Mönch, Ältester und Händler. Gegnertypen erhalten passende Figuren statt eines einheitlichen Bandit-Sprites.
 - Die alte Vektordarstellung bleibt als Lite-Profil erhalten. Sind Grafikatlanten nicht verfügbar, greift der Renderer auf die bisherige Darstellung zurück.
 - Keine Änderung an Weltkoordinaten, Kollisionen, Struktur-Footprints, Quests, Save-Daten oder Kampfwerten. Die neue Phase-32-Regression prüft das Laden und Zeichnen aller Sprite-Atlanten.
 
