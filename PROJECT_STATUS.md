@@ -1,3 +1,9 @@
+## Paket 1.2 – Pixelgestufte Terrain-Übergänge (29.11.2026)
+- Der Pixel-Renderer ergänzt nach den Grundflächen einen deterministischen Übergangspass für benachbarte, unterschiedliche Terrain-Typen.
+- Kanten werden mit unregelmäßigen Pixelstufen und dezenten Lichtakzenten gezeichnet; die Farben orientieren sich am angrenzenden Terrain.
+- Die Übergänge werden nur im Pixel-Profil aktiviert. Lite-Profil, Terrain-Atlas (57 Zellen), Weltgenerierung, Kollisionen und Save-Daten bleiben unverändert.
+- `tests/pixel_art_phase32.py` prüft zusätzlich die 4-Bit-Nachbarmaskenlogik. Eine visuelle Prüfung im iPhone-Landscape-Modus bleibt erforderlich.
+
 ## Phase 32 – Echte Pixel-Art-Sprites und Terrain-Texturen (29.11.2026)
 - Das Pixel-Profil zeichnet die Welt jetzt mit einem eigenen Tileset aus 19 Terrainarten und jeweils drei handgepixelten Varianten (57 Texturmuster).
 - Ein Sprite-Atlas verwendet sechs Props aus dem früher erstellten Samurai-Wanderer-Asset-Sheet: Sakura-Baum, Nadelbaum, Steinlaterne, Torii, Schrein und Statue. Bambus, Felsen, Haus und Hütte ergänzen die Weltgrafiken.
