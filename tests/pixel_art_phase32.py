@@ -49,9 +49,9 @@ try:
               fullAtlasReady: status.ready, terrainTypes: status.tileTypes, terrainVariants: status.tileVariants,
               propCount: status.propCount, actorRows: status.actorRows, actorFrames: status.actorFrames,
               tileDrawn, biomeDrawn, propDrawn, actorDrawn,
-              oniDrawn: SW.Render.drawActor(ac, 64, 120, 70, 'oni', 1, -1, 1),
-              monkDrawn: SW.Render.drawActor(ac, 64, 120, 70, 'monk', 3, 1, 1),
-              tilePixels: alphaCount(tile), propPixels: alphaCount(prop), actorPixels: alphaCount(actor),
+              oniDrawn: SW.Render.drawActor(actor.getContext('2d'), 64, 120, 70, 'oni', 1, -1, 1),
+              monkDrawn: SW.Render.drawActor(actor.getContext('2d'), 64, 120, 70, 'monk', 3, 1, 1),
+              tilePixels: alphaCount(tile), biomePixels: alphaCount(biome), propPixels: alphaCount(prop), actorPixels: alphaCount(actor),
               pixelProfile: SW.Visual.mode === 'pixel'
             };
           })()
@@ -66,7 +66,7 @@ try:
         expected = ["tilesLoaded", "propsLoaded", "actorsLoaded", "biomesLoaded", "fullAtlasReady",
                     "tileDrawn", "biomeDrawn", "propDrawn", "actorDrawn", "oniDrawn", "monkDrawn", "pixelProfile", "terrainTransitions"]
         failed = [key for key in expected if result.get(key) is not True]
-        for key in ["tilePixels", "propPixels", "actorPixels"]:
+        for key in ["tilePixels", "biomePixels", "propPixels", "actorPixels"]:
             if not isinstance(result.get(key), int) or result[key] < 80:
                 failed.append(key)
         for key, value in [("terrainTypes", 19), ("terrainVariants", 3),
