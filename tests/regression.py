@@ -796,7 +796,7 @@ try:
         const portal=S.isOpen()&&!S.blocks(Math.floor(S.portal.x),Math.floor(S.portal.y));
         const portalNearAfterDeposit=S.nearPortal({x:I.gate.x,y:I.gate.y})===S.portal;
         const savedFinal=Q.st.main_final;delete Q.st.main_final;
-        const portalNearWithoutQuest=S.nearPortal({x:S.portal.x+6,y:S.portal.y})===S.portal;
+        const portalNearWithoutQuest=S.nearPortal({x:S.portal.x+2.2,y:S.portal.y})===S.portal;
         Q.st.main_final=savedFinal;
         const finalVisible=C.on(C.spot('e_final_boss')),save=Q.dump();Q.load(save);
         const restored=S.count()===5&&S.isDeposited()&&S.isOpen()&&Q.status('main_final')==='active';
