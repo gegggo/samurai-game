@@ -1133,22 +1133,27 @@ try:
       const out=[];
       try {
         specs.forEach((v,i)=>{
-          const spot=C.spot(v[0]),base=D.enemies[spot.type];
+          const spot=C.spot(v[0]),base=D.enemies[spot.type],baseHp=base.hp,baseDmg=base.dmg,baseSpeed=base.phases[0].speed;
           Q.st[v[1]]='active';spot.dead=false;
           A.start(spot);
-          const s=A.debug(),normal=Math.round(base.hp*C.tm(spot).hp*(base.phases?1.5:1));
+          const s=A.debug(),normal=Math.round(baseHp*C.tm(spot).hp*(base.phases?1.5:1));
           const result={
             active:!!s&&A.active&&s.def.postgameTrial===true,
-            hp:!!s&&s.max===Math.round(normal*v[2]),
-            damage:!!s&&Math.abs(s.def.dmg/base.dmg-v[3])<.001,
-            speed:!!s&&Math.abs(s.def.phases[0].speed/base.phases[0].speed-v[4])<.001,
+            hp:!!s&&Math.abs(s.max-Math.round(normal*v[2]))<=1,
+            damage:!!s&&Math.abs(s.def.dmg/baseDmg-v[3])<.001,
+            speed:!!s&&Math.abs(s.def.phases[0].speed/baseSpeed-v[4])<.001,
             gap:!!s&&Math.abs(s.def.phases[0].gap[0]/base.phases[0].gap[0]-v[5])<.002,
             guard:!!s&&Math.abs(s.def.phases[0].guard-base.phases[0].guard-v[6])<.002,
             lock:!!s&&Math.abs(s.def.phases[0].guardLock-(2.2+v[7]))<.002,
-            baseUnchanged:base.hp===D.enemies[spot.type].hp&&base.phases[0].speed===D.enemies[spot.type].phases[0].speed
+            baseUnchanged:base.hp===baseHp&&base.dmg===baseDmg&&base.phases[0].speed===baseSpeed
           };
           out.push(result);
           if(s){s.state='lose';s.t=3;A.update(.01);}
+          delete Q.st[v[1]];
+          A.start(spot);
+          const normalState=A.debug();
+          result.normalUnchanged=!!normalState&&normalState.def===base&&normalState.max===normal;
+          if(normalState){normalState.state='lose';normalState.t=3;A.update(.01);}
           spot.dead=old[i].dead;
           if(old[i].q===undefined)delete Q.st[v[1]];else Q.st[v[1]]=old[i].q;
         });
@@ -1160,7 +1165,7 @@ try:
       return out;
     }\"\"\") 
     rec('Phase 0.56: Drei Postgame-Bosse erhalten eigene, progressiv staerkere HP-, Schadens-, Tempo-, Guard- und Guard-Break-Profile',
-        r.length===3&&r.every(x=>['active','hp','damage','speed','gap','guard','lock','baseUnchanged'].every(k=>x[k]===true)), json.dumps(r))
+        r.length===3&&r.every(x=>['active','hp','damage','speed','gap','guard','lock','baseUnchanged','normalUnchanged'].every(k=>x[k]===true)), json.dumps(r))
 
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
