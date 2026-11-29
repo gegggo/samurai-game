@@ -255,7 +255,56 @@ SW.Render = (function () {
   }
 
   // ---------- Spieler ----------
+  function drawPixelSamurai(c, sx, sy, u, p) {
+    const rows = [
+      '....HHHH....',
+      '...HHHHHH...',
+      '...HFFFFH...',
+      '....FFFF....',
+      '..RRRRRRRR..',
+      '.BBBBBBBBBB.',
+      '.BBBBBBBBBB.',
+      '.BBBGGBBBBB.',
+      '.BBBBGBBBBB.',
+      '..BBBBBBBB..',
+      '..DD....DD..',
+      '..DD....DD..',
+      '.DDD....DDD.',
+      '.DD......DD.',
+      '............',
+      '............',
+      '............',
+      '............'
+    ];
+    const palette = {
+      H:'#171419', F:'#d7ad87', R:'#762b31', B:'#344b72',
+      G:'#c8a86a', D:'#29232a', W:'#dbe3e4', S:'#70503a'
+    };
+    const px = u / 14, bob = p.moving ? Math.abs(Math.sin(p.anim)) * px : 0;
+    c.fillStyle = 'rgba(0,0,0,.36)';
+    c.fillRect(Math.round(sx - u * .22), Math.round(sy - u * .035), Math.max(3, Math.round(u * .44)), Math.max(2, Math.round(px * 1.4)));
+    for (let y = 0; y < rows.length; y++) for (let x = 0; x < 12; x++) {
+      const ch = rows[y][x];
+      if (ch === '.') continue;
+      const col = p.dir < 0 ? 11 - x : x;
+      const xx = Math.round(sx + (col - 6) * px);
+      const yy = Math.round(sy - (rows.length - y) * px - bob);
+      c.fillStyle = palette[ch];
+      c.fillRect(xx, yy, Math.ceil(px), Math.ceil(px));
+    }
+    const sq = SW.WCombat && SW.WCombat.swingQ && SW.WCombat.swingQ();
+    if (sq) {
+      const q = Math.max(0, Math.min(1, sq.q));
+      const bladeX = sx + (p.dir < 0 ? -1 : 1) * u * (.42 + q * .42);
+      const bladeY = sy - u * (.72 + q * .12);
+      c.fillStyle = '#e2e8e7';
+      c.fillRect(Math.round(bladeX), Math.round(bladeY), Math.max(2, Math.round(px)), Math.max(2, Math.round(px * 3)));
+      c.fillStyle = '#b99858';
+      c.fillRect(Math.round(bladeX - px), Math.round(bladeY + px), Math.max(2, Math.round(px)), Math.max(2, Math.round(px)));
+    }
+  }
   function drawPlayer(c, sx, sy, u, p) {
+    if (SW.Visual && SW.Visual.isPixel()) { drawPixelSamurai(c, sx, sy, u, p); return; }
     const d = p.dir, a = p.anim, bob = p.moving ? Math.abs(Math.sin(a)) * u * .05 : 0, sw = p.moving ? Math.sin(a) * u * .14 : 0;
     shadow(c, sx, sy, u * .3, u * .1);
     c.lineCap = 'round';
