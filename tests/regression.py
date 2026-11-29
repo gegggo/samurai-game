@@ -1090,7 +1090,7 @@ try:
       const old={q:Q.dump(),inv:SW.Inv.dump(),dead:ids.map(id=>SW.Combat.spot(id).dead)};
       let out={};
       try {
-        Q.st.main_altar='done';Q.st.main_final='active';SW.Combat.spot('e_final_boss').dead=true;
+        Q.st.main_altar='done';Q.st.main_final='active';SW.Combat.spot('e_final_boss').dead=true;ids.forEach(id=>SW.Combat.spot(id).dead=true);
         const finalReported=Q.complete('main_final');
         const unlocked=Q.status('postgame_warden')==='avail'&&!SW.Combat.spot(ids[0]).dead&&SW.Combat.spot(ids[1]).dead&&SW.Combat.spot(ids[2]).dead;
         const accepted1=Q.accept('postgame_warden');SW.Combat.spot(ids[0]).dead=true;
