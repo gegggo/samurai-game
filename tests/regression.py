@@ -1092,17 +1092,17 @@ try:
       try {
         Q.st.main_altar='done';Q.st.main_final='active';SW.Combat.spot('e_final_boss').dead=true;
         const finalReported=Q.complete('main_final');
-        const unlocked=Q.status('postgame_warden')==='avail'&&ids.every(id=>!SW.Combat.spot(id).dead);
+        const unlocked=Q.status('postgame_warden')==='avail'&&!SW.Combat.spot(ids[0]).dead&&SW.Combat.spot(ids[1]).dead&&SW.Combat.spot(ids[2]).dead;
         const accepted1=Q.accept('postgame_warden');SW.Combat.spot(ids[0]).dead=true;
         const ready1=Q.status('postgame_warden')==='ready',done1=Q.complete('postgame_warden');
-        const sword=SW.Inv.owned(gear[0]),dup1=Q.complete('postgame_warden')===false;
+        const sword=SW.Inv.owned(gear[0]),dup1=Q.complete('postgame_warden')===false,monkUnlocked=!SW.Combat.spot(ids[1]).dead;
         const accepted2=Q.accept('postgame_monk');SW.Combat.spot(ids[1]).dead=true;
-        const done2=Q.status('postgame_monk')==='ready'&&Q.complete('postgame_monk');
+        const done2=Q.status('postgame_monk')==='ready'&&Q.complete('postgame_monk'),oniUnlocked=!SW.Combat.spot(ids[2]).dead;
         const accepted3=Q.accept('postgame_oni');SW.Combat.spot(ids[2]).dead=true;
         const done3=Q.status('postgame_oni')==='ready'&&Q.complete('postgame_oni');
         const armor=SW.Inv.owned(gear[1]),dup3=Q.complete('postgame_oni')===false;
         const stats=Q.completionStats();
-        out={finalReported,unlocked,accepted1,ready1,done1,sword,dup1,accepted2,done2,accepted3,done3,armor,dup3,
+        out={finalReported,unlocked,accepted1,ready1,done1,sword,dup1,accepted2,done2,monkUnlocked,accepted3,done3,oniUnlocked,armor,dup3,
           stats:!!stats&&stats.rows.length===5&&stats.percent>=0&&stats.percent<=100,
           questDone:Q.status('postgame_warden')==='done'&&Q.status('postgame_monk')==='done'&&Q.status('postgame_oni')==='done'};
       } catch(e) {out.error=String(e);}
@@ -1115,7 +1115,7 @@ try:
     }""")
     rec('Phase 0.55: Postgame schaltet drei Bosspruefungen frei, vergibt Schwert/Ruestung einmalig und berechnet 100%-Fortschritt',
         all(r.get(k) is True for k in ['finalReported','unlocked','accepted1','ready1','done1','sword','dup1',
-          'accepted2','done2','accepted3','done3','armor','dup3','stats','questDone']), json.dumps(r, ensure_ascii=False))
+          'accepted2','done2','monkUnlocked','accepted3','done3','oniUnlocked','armor','dup3','stats','questDone']), json.dumps(r, ensure_ascii=False))
 
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
