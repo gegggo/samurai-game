@@ -250,3 +250,13 @@ for (let i = 1; i <= 3; i++) Object.assign(SW.TEXT.de, {
 
 // Phase 27: neue Kartenregionen
 Object.assign(SW.TEXT.de, { reg_20: 'Drachenwall', reg_21: 'Tal der Geister', poi_dragonwall: 'Drachenwall', poi_spiritvalley: 'Tal der Geister' });
+
+// Phase 0.55: Postgame und 100-Prozent-Fortschritt
+Object.assign(SW.TEXT.de, {
+  it_blade_heaven: 'Himmelsklinge', itd_blade_heaven: 'Die letzte Klinge. Durch die drei Prüfungen des Meisters verdient.',
+  it_armor_celestial: 'Himmlische Rüstung', itd_armor_celestial: 'Die stärkste Rüstung. Belohnung der letzten Prüfung.',
+  qn_postgame_warden: 'Prüfung des Wächters', qd_postgame_warden: 'Der Meister fordert dich auf, den Ruinenwächter erneut zu besiegen. Diesmal kämpft er ohne Gnade.', qo_postgame_warden: 'Besiege den Ruinenwächter erneut', qdone_postgame_warden: 'Du hast bewiesen, dass du aus deinen Fehlern gelernt hast. Die Himmelsklinge gehört dir.',
+  qn_postgame_monk: 'Prüfung des Gipfels', qd_postgame_monk: 'Der Mönch der Eisengipfel erwartet dich erneut. Meistere seinen Kampf, um die letzte Prüfung zu erreichen.', qo_postgame_monk: 'Besiege den Mönch der Eisengipfel erneut', qdone_postgame_monk: 'Der Gipfelmönch ist gefallen. Der Meister öffnet dir den Weg zur letzten Prüfung.',
+  qn_postgame_oni: 'Prüfung des Oni', qd_postgame_oni: 'Stelle dich dem Oni der Höhlen ein zweites Mal. Nur wer ihn besiegt, erhält die himmlische Rüstung.', qo_postgame_oni: 'Besiege den Höhlen-Oni erneut', qdone_postgame_oni: 'Du hast die letzte Prüfung bestanden. Die himmlische Rüstung ist dein.',
+  completion_title: 'Weltabschluss', completion_quests: 'Quests', completion_shrines: 'Schreine', completion_scrolls: 'Schriftrollen', completion_bosses: 'Bosse', completion_gear: 'Legendäre Postgame-Ausrüstung'
+});
