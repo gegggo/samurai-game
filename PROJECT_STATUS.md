@@ -1,3 +1,9 @@
+## Phase 0.53 – Endgame-Questkette und Oni-Zugang abgesichert (29.11.2026)
+- Erweiterte Browser-Regression simuliert die vollständige Endgame-Kette: fünf Miniboss-Siege und je ein Edelstein, Schutz vor doppelten Belohnungen, Abschluss der Siegel-Quest, Altar-Interaktion und Verbrauch der Edelsteine.
+- Prüft, dass ein geschlossenes Portal nicht betreten werden kann und dass das geöffnete Portal den Endboss-Queststatus, den Questmarker und den gespeicherten Zustand korrekt wiederherstellt.
+- Der Test führt die echte Portal-Interaktion aus und bestätigt, dass dadurch die Oni-Arena mit dem richtigen Endboss gestartet wird.
+- Spielversion auf 0.53.0 erhöht. CI und Pages-Veröffentlichung müssen die Änderungen noch bestätigen; ein realer iPhone-Spieltest bleibt erforderlich.
+
 ## Version 0.52.5 – Geöffnetes Schriftzeichen-Tor wirklich passierbar (28.11.2026)
 - Ursache des Regressionfehlers: Nach dem Öffnen wurde nur die spezielle Tor-Kollision entfernt; ein darunterliegendes Karten-/Strukturobjekt blockierte denselben Tile weiterhin.
 - Die Weltkollision gibt den Tor-Korridor jetzt explizit frei, sobald das Tor geöffnet ist.
