@@ -227,7 +227,7 @@ SW.Save = (function () {
       let raw = null; try { raw = SW.Store.getItem(k); } catch (e) { /* gesperrt */ }
       if (!raw) return;
       const r = unpack(raw), d = r && r.d, q = d && d.pos, W = SW.World;
-      out.push({ key: k, main: i === 0, n: i, backup: i === 1, ok: !!r, ts: r ? r.ts : 0, pt: r ? (d.pt || r.pt) : 0, lvl: r ? (d.char && d.char.level) || 1 : 0,
+      out.push({ key: k, main: i === 0, n: i <= 1 ? 0 : i - 1, backup: i === 1, ok: !!r, ts: r ? r.ts : 0, pt: r ? (d.pt || r.pt) : 0, lvl: r ? (d.char && d.char.level) || 1 : 0,
         reg: q && isFinite(q.x) && isFinite(q.y) ? W.regionAt(Math.floor(q.x), Math.floor(q.y)) : 0, shr: r && d.shr && d.shr.on ? d.shr.on.length : 0, def: r && d.defeated ? d.defeated.length : 0 });
     });
     return out;
@@ -235,10 +235,12 @@ SW.Save = (function () {
   // Tausch: Wiederherstellungspunkt wird Hauptstand, alter Hauptstand nimmt dessen Platz ein (nichts geht verloren). Danach Neuladen.
   V.restore = function (key) {
     try {
-      const sel = SW.Store.getItem(key), cur = SW.Store.getItem(KEY);
+      const sel = SW.Store.getItem(key), main = SW.Store.getItem(KEY), backup = SW.Store.getItem(BAK);
       if (key === KEY || !sel || !unpack(sel)) return false;
+      const current = main && unpack(main) ? { raw: main, key: KEY } : backup && unpack(backup) ? { raw: backup, key: BAK } : null;
       wiped = true; if (tmr) { clearTimeout(tmr); tmr = 0; }
-      if (cur) SW.Store.setItem(key, cur); else SW.Store.removeItem(key);
+      // Nur einen gueltigen aktuellen Stand tauschen; einen beschaedigten Hauptstand nie in den Restore-Slot kopieren.
+      if (current && key !== current.key) SW.Store.setItem(key, current.raw);
       SW.Store.setItem(KEY, sel);
     } catch (e) { return false; }
     location.reload(); return true;
@@ -296,7 +298,7 @@ SW.Save = (function () {
     const main = mainRaw ? unpack(mainRaw) : null, backup = backupRaw ? unpack(backupRaw) : null;
     const r = main || backup, d = r && r.d;
     V.recovered = !main && !!backup;
-    V.damaged = !r && !!mainRaw;
+    V.damaged = !r && !!(mainRaw || backupRaw);
     if (V.recovered) { try { SW.Store.setItem(KEY, backupRaw); } catch (e) { /* der Backup bleibt weiterhin lesbar */ } }
     if (!d) return;
     pt = d.pt || r.pt || 0;
