@@ -53,8 +53,15 @@ try:
             };
           })()
         """)
+        transition_masks = page.evaluate("""
+          (() => {
+            const f = SW.Render.transitionMask;
+            return !!f && f(0,0,1,0,0) === 2 && f(4,4,4,5,4) === 4 && f(7,6,7,8,7) === 10;
+          })()
+        """)
+        result["terrainTransitions"] = transition_masks
         expected = ["tilesLoaded", "propsLoaded", "actorsLoaded", "fullAtlasReady",
-                    "tileDrawn", "propDrawn", "actorDrawn", "oniDrawn", "monkDrawn", "pixelProfile"]
+                    "tileDrawn", "propDrawn", "actorDrawn", "oniDrawn", "monkDrawn", "pixelProfile", "terrainTransitions"]
         failed = [key for key in expected if result.get(key) is not True]
         for key in ["tilePixels", "propPixels", "actorPixels"]:
             if not isinstance(result.get(key), int) or result[key] < 80:
