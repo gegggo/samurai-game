@@ -1,3 +1,9 @@
+## Paket 1.4/1.5 – Wasser, Ufer, Felsen und Klippen (29.11.2026)
+- Neuer transparenter Atlas `assets/images/world/world-water-cliffs.svg` mit 32 Zellen à 32×32 px (16 Wasser-/Uferdetails, 16 Fels-/Klippenkanten).
+- Pixel-Renderer erkennt angrenzende Wasser-Terrain-Typen und ergänzt Uferakzente; Felskacheln erhalten Kanten-/Höhenakzente anhand ihrer Nachbarn.
+- Bestehende Grundkacheln und Terrain-Typen bleiben unverändert. Lite-Profil, Weltgenerierung, Kollisionen und Save-Daten werden nicht geändert.
+- Phase-32-Regression prüft das Laden des neuen Atlasses. Automatisierte Ausführung und Sichtprüfung im iPhone-Landscape-Modus stehen noch aus.
+
 ## Paket 1.3 – Regionale Terrain-Overlays (29.11.2026)
 - Neuer transparenter 128×96-Pixel-Atlas mit zwölf 32×32-Zellen: drei Varianten für Sakura, Schnee/Eis, Bambus und Tempel-/Festungsdetails.
 - Der Pixel-Renderer legt passende Overlays anhand der bestehenden Regions-ID über die Grundkacheln. Die 57 Grundkacheln bleiben unverändert.
