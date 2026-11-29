@@ -45,7 +45,7 @@ try:
             return {
               audioReady: !!a.play && unlocked, soundsPlayed: played, muteWorks: muted,
               settingsSaved: settings.sfx === true && settings.music === false && Math.abs(settings.volume-.42)<.001,
-              titleStyled: getComputedStyle(title, '::before').animationName === 'title-sun-breathe',
+              titleStyled: getComputedStyle(title).backgroundImage.includes('title-landscape.webp') && parseFloat(getComputedStyle(title.querySelector('.pn')).borderTopWidth) >= 2,
               subtitle: !!title.querySelector('.title-kicker'), renderOk: canvas.width === 852
             };
           })()
