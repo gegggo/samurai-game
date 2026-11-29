@@ -52,6 +52,30 @@ SW.Render = (function () {
   function shadow(c, x, y, rx, ry) { c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
   function poly(c, pts, bx, by, u) { c.beginPath(); c.moveTo(bx + pts[0][0] * u, by + pts[0][1] * u); for (let i = 1; i < pts.length; i++) c.lineTo(bx + pts[i][0] * u, by + pts[i][1] * u); c.closePath(); c.fill(); }
 
+  // Phase 1.2: pixel-stepped terrain borders; active only in the Pixel profile.
+  const EDGE_COLORS=['#5f8c46','#355e36','#779653','#77777e','#3a80a8','#225886','#b49663','#825c3a','#d6c292','#969496','#3a3442','#967a56','#e8eef4','#4a3e3c','#e25c22','#e2be78','#b0aaa0','#a08a6e','#1a5277'];
+  function transitionMask(type,n,e,s,w){return(n!==type?1:0)|(e!==type?2:0)|(s!==type?4:0)|(w!==type?8:0);}
+  R.transitionMask=transitionMask;
+  function paintTerrainTransitions(c,x0,x1,y0,y1,ox,oy,u){
+    if(!SW.Visual||!SW.Visual.isPixel())return;
+    const step=Math.max(2,Math.round(u/8)),base=Math.max(2,Math.round(u*.13));
+    c.save();c.imageSmoothingEnabled=false;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const type=W.t(x,y),px=Math.round(x*u+ox),py=Math.round(y*u+oy),ns=[W.t(x,y-1),W.t(x+1,y),W.t(x,y+1),W.t(x-1,y)],mask=transitionMask(type,ns[0],ns[1],ns[2],ns[3]);
+      if(!mask)continue;
+      for(let edge=0;edge<4;edge++)if(mask&(1<<edge)){
+        c.fillStyle=EDGE_COLORS[ns[edge]]||'#777777';const count=Math.ceil(u/step);
+        for(let n=0;n<count;n++){
+          const jitter=W.h(x*13+n,y*17+edge,912+type*19+ns[edge]),depth=Math.max(1,Math.round(base*(.72+jitter*.9))),a=n*step,len=Math.min(step+1,u-a+1);
+          if(edge===0)c.fillRect(px+a,py,len,depth);else if(edge===1)c.fillRect(px+u-depth,py+a,depth,len);else if(edge===2)c.fillRect(px+a,py+u-depth,len,depth);else c.fillRect(px,py+a,depth,len);
+        }
+        c.fillStyle='rgba(255,239,197,.20)';const hi=Math.max(1,Math.round(u/32));
+        for(let n=0;n<count;n+=2){const a=n*step,len=Math.min(step,u-a);if(edge===0)c.fillRect(px+a,py+base,len,hi);else if(edge===1)c.fillRect(px+u-base-hi,py+a,hi,len);else if(edge===2)c.fillRect(px+a,py+u-base-hi,len,hi);else c.fillRect(px+base,py+a,hi,len);}
+      }
+    }
+    c.restore();
+  }
+
   // ---------- Terrain ----------
   function drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time) {
     if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles)) {
@@ -59,6 +83,7 @@ SW.Render = (function () {
         const type = W.t(x, y), variant = Math.floor(W.h(x, y, 81) * 3);
         drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant);
       }
+      paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
       return;
     }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -102,6 +127,7 @@ SW.Render = (function () {
         c.fillStyle = 'rgba(90,70,40,.35)'; c.beginPath(); c.arc(px + u * W.h(x, y, 8), py + u * .6, u * .05, 0, TAU); c.fill();
       }
     }
+    paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
   }
 
   // ---------- Objekte ----------
