@@ -143,7 +143,7 @@ try:
           })()
         """)
         expected = [
-            "tilesLoaded", "propsLoaded", "actorsLoaded", "biomesLoaded", "detailsLoaded", "fullAtlasReady",
+            "tilesLoaded", "extraTilesLoaded", "propsLoaded", "actorsLoaded", "biomesLoaded", "detailsLoaded", "fullAtlasReady",
             "biomeDrawn", "propDrawn", "oniDrawn", "monkDrawn", "detailFoundShore", "detailDrawn",
             "pixelProfile", "terrainTransitions"
         ]
