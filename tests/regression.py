@@ -965,6 +965,48 @@ try:
         'if (SW.Seals.isOpen())' in render_src and '!(SW.Seals && SW.Seals.isOpen())' in render_src,
         'final gate rendering replaces forgotten gate')
 
+    # Phase 0.53: Endgame-Questkette bis zum tatsächlichen Start der Oni-Arena
+    r = ev(pg, """() => {
+      const Q=SW.Quests,S=SW.Seals,C=SW.Combat,I=SW.Inscriptions;
+      const gems=['ruby','emerald','onyx','sapphire','amethyst'].map(x=>'seal_gem_'+x);
+      let out={};
+      try {
+        Q.st.main_gate='done'; Q.st.main_seals='active';
+        delete Q.st.main_altar; delete Q.st.main_final;
+        I.load({found:I.list.map(g=>g.id),gateOpened:true});
+        gems.forEach(id=>SW.Inv.bag[id]=0);
+        S.load({found:[],deposited:false,portalOpen:false});
+        const closedBlocked=S.nearPortal({x:S.portal.x,y:S.portal.y})===null;
+        const closedEntry=S.interactPortal()===false;
+        S.list.forEach(s=>{const p=C.spot(s.id);p.dead=true;S.bossDefeated(p);});
+        const five=S.count()===5;
+        const gemsAwarded=gems.every(id=>SW.Inv.bag[id]===1);
+        const duplicateBlocked=S.list.every(s=>S.bossDefeated(C.spot(s.id))===null);
+        const sealsReady=Q.status('main_seals')==='ready';
+        const sealsReported=Q.complete('main_seals');
+        const altarAccepted=Q.accept('main_altar');
+        const altarUsed=S.interactAltar();
+        const gemsConsumed=gems.every(id=>(SW.Inv.bag[id]||0)===0);
+        const portalOpen=S.isOpen()&&S.isDeposited();
+        const finalAccepted=Q.st.main_final==='active';
+        const snapshot=Q.dump(); Q.load(snapshot);
+        const saveRestored=S.isOpen()&&S.isDeposited()&&S.count()===5&&Q.status('main_final')==='active';
+        const marker=Q.targets().some(t=>Math.hypot(t.x-S.portal.x,t.y-S.portal.y)<.01);
+        const near=S.nearPortal({x:S.portal.x,y:S.portal.y})===S.portal;
+        const entered=S.interactPortal();
+        const arenaStarted=SW.Arena.active===true&&C.active===true;
+        const finalBoss=C.spot('e_final_boss');
+        out={closedBlocked,closedEntry,five,gemsAwarded,duplicateBlocked,sealsReady,sealsReported,
+          altarAccepted,altarUsed,gemsConsumed,portalOpen,finalAccepted,saveRestored,marker,near,
+          entered,arenaStarted,bossAlive:!!finalBoss&&!finalBoss.dead};
+      } catch(e) { out.error=String(e); }
+      return out;
+    }""")
+    rec('Phase 0.53: Endgame-Kette von fünf Miniboss-Belohnungen bis zum tatsächlichen Start der Oni-Arena',
+        ['closedBlocked','closedEntry','five','gemsAwarded','duplicateBlocked','sealsReady','sealsReported',
+         'altarAccepted','altarUsed','gemsConsumed','portalOpen','finalAccepted','saveRestored','marker',
+         'near','entered','arenaStarted','bossAlive'].every(k=>r[k]===true), json.dumps(r))
+
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:
