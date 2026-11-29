@@ -282,6 +282,29 @@ try:
       const id=(S.nodes.find(n=>S.can(n.id))||n).id; const nd=S.node(id); const sp0=C.sp, e0=E.n; o.id=id; o.can=S.can(id); o.learn=S.learn(id); o.sp=sp0-C.sp===nd.cost.sp; o.ess=e0-E.n===nd.cost.ess; o.again=S.learn(id);
       const kv=SW.Karma.v; o.karmaKept=kv===100; return o; }""")
     rec('Skilltree: lernen bucht Skillpunkt+Essence genau einmal, nicht doppelt lernbar, Karma unangetastet', not r.get('none') and r['can'] and r['learn'] and r['sp'] and r['ess'] and not r['again'] and r['karmaKept'], json.dumps(r))
+    # Phase 0.58: Yin/Yang sind dauerhafte Voraussetzungen und werden nie ausgegeben.
+    r = ev(pg, """() => {
+      const S=SW.Skills,Y=SW.YinYang,C=SW.Char;
+      const old={yin:Y.yin,yang:Y.yang,level:C.level,sp:C.sp,ess:SW.Essence.n,taught:S.taught,scroll:S.scr.sc_wind,sec:S.sec.cross};
+      S.teach(); C.level=C.MAX; C.sp=999; SW.Essence.n=999; Y.yin=80; Y.yang=80;
+      const before=[Y.yin,Y.yang];
+      const special=S.specials.find(x=>x.unlock==='yinyang');
+      const specialReady=!!special&&S.specialReqs(special.id).every(x=>x.ok);
+      if(special)S.unlockSpecial(special.id);
+      S.findScroll('sc_wind');
+      const scrollReady=S.canDecipher('sc_wind'),deciphered=scrollReady&&S.decipher('sc_wind');
+      const scrollKept=Y.yin===before[0]&&Y.yang===before[1];
+      const skill=S.nodes.find(x=>(x.yin||x.yang||x.balance)&&S.can(x.id));
+      let skillLearned=false,skillKept=true;
+      if(skill){const b=[Y.yin,Y.yang];skillLearned=S.learn(skill.id);skillKept=Y.yin===b[0]&&Y.yang===b[1];}
+      const out={specialReady,scrollReady,deciphered,scrollKept,skillExists:!!skill,skillLearned,skillKept,values:[Y.yin,Y.yang],spendApi:typeof Y.spend};
+      Y.yin=old.yin;Y.yang=old.yang;C.level=old.level;C.sp=old.sp;SW.Essence.n=old.ess;S.taught=old.taught;
+      if(old.scroll===undefined)delete S.scr.sc_wind;else S.scr.sc_wind=old.scroll;
+      if(old.sec===undefined)delete S.sec.cross;else S.sec.cross=old.sec;
+      return out;
+    }""")
+    rec('Phase 0.58: Yin/Yang bleiben beim Freischalten von Spezialtechniken, Schriftrollen und Skills unverändert',
+        r['specialReady'] and r['scrollReady'] and r['deciphered'] and r['scrollKept'] and (not r['skillExists'] or (r['skillLearned'] and r['skillKept'])) and r['spendApi']=='undefined', json.dumps(r))
     # 9 Weltkampf
     r = ev(pg, """() => { const K=SW.Combat, p=SW.Player, X=SW.WCombat, o={}; const s=K.spots[0]; s.x=p.x+5; s.y=p.y; s.w={st:'idle'}; p.face=-Math.PI/2; const P=X.pose(); X.active=true; P.kmax=200; P.ki=200; P.pm=null; P.hurt=0; P.php=100; P.dodgeCd=0; P.invT=0;
       X.lock=true; X.press('attack'); o.lockOn=Math.abs(P.fa)<.01; P.pm=null; X.lock=false; X.press('attack'); o.lockOff=Math.abs(P.fa+Math.PI/2)<.01; P.pm=null;
