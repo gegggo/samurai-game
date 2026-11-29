@@ -1,9 +1,9 @@
 ## Paket 1 – Terrain und Wasser (29.11.2026)
-- Der erste Terrain-Atlas enthielt neun vollständig transparente Zellen: alle Varianten für Treppe (Typ 16), Mauer (Typ 17) und Meer (Typ 18). Dadurch wurden diese Bereiche im Pixel-Profil nicht gezeichnet.
-- Die fehlenden neun Zellen wurden in `assets/images/world/world-tiles-extra.svg` ergänzt (96×96 px, 3×3 Zellen). `world-tiles.png` bleibt für die Terrain-Typen 0–15 zuständig.
-- Die ungültige PNG-Figurenatlas-Datei wurde durch `assets/images/world/world-actors.svg` ersetzt (128×384 px, 8 Figurenreihen × 4 Frames). Der Renderer lädt die SVG-Datei; `index.html` erhielt einen neuen Renderer-Cache-Key.
-- `drawTileSprite` besitzt jetzt eine Farb-Fallback-Fläche, wenn ein benötigter Atlas nicht geladen ist. Die Lite-Renderstrecke wurde nicht verändert.
-- Phase-32-Regression prüft alle 57 Terrain-Zellen, alle 32 Figuren-Frames, Props, regionale Overlays und einen tatsächlich gefundenen Wasser-/Uferübergang.
+- Die erste Atlas-Prüfung fand vollständig transparente Zellen für Treppe, Mauer und Meer. Danach zeigte die Deckungsmessung auch bei weiteren Kacheln zu viele transparente Pixel (Minimum 384/1024); der vorherige Test hatte nur auf „nicht leer“ geprüft.
+- Der Pixel-Renderer nutzt nun `assets/images/world/world-tiles-full.svg`: ein 256×256-Pixel-Atlas mit 57 vollständig ausgefüllten 32×32-Terrain-Zellen (19 Terrain-Typen × 3 Varianten).
+- Die ungültige PNG-Figurenatlas-Datei wurde durch `assets/images/world/world-actors.svg` ersetzt (128×384 px, 8 Figurenreihen × 4 Frames). Der Renderer lädt die SVG-Datei; `index.html` erhielt neue Cache-Versionen.
+- `drawTileSprite` besitzt einen sicheren Palette-Fallback, wenn das Terrain-Atlasbild nicht geladen werden kann. Die Lite-Renderstrecke wurde nicht verändert.
+- Phase-32-Regression prüft alle 57 Terrain-Zellen auf mindestens 80 % Deckung, alle 32 Figuren-Frames, Props, regionale Overlays, einen echten Uferübergang und die Gras-Zelle an X710/Y2286.
 - CI gegen Version 0.61.0: 118 Gameplay-Prüfungen bestanden; Phase 29, 30, 31, 32 und fokussierte Exploit-Regression erfolgreich. Lite-Profil ist in Phase 31 weiterhin bestanden.
 - Noch offen: visuelle Bestätigung auf GitHub Pages/iPhone im Landscape-Modus nach Neuladen der aktuellen Branch-Version. Paket 2 beginnt erst danach.
 
@@ -21,7 +21,7 @@
 - `tests/pixel_art_phase32.py` prüft zusätzlich die 4-Bit-Nachbarmaskenlogik. Eine visuelle Prüfung im iPhone-Landscape-Modus bleibt erforderlich.
 
 ## Phase 32 – Echte Pixel-Art-Sprites und Terrain-Texturen (29.11.2026)
-- Kombinierter Terrain-Atlas: 48 PNG-Zellen für Terrain-Typen 0–15 plus 9 SVG-Zellen für Typen 16–18; zusammen 19 Terrainarten mit jeweils drei Varianten (57 Texturmuster).
+- Der Pixel-Renderer nutzt einen vollständig deckenden 256×256-Pixel-SVG-Terrainatlas mit 57 Kacheln: 19 Terrainarten und je drei Varianten. Die Deckungsprüfung verlangt mindestens 80 % sichtbare Pixel pro Kachel.
 - Ein Sprite-Atlas verwendet sechs Props aus dem früheren Samurai-Wanderer-Asset-Sheet: Sakura-Baum, Nadelbaum, Steinlaterne, Torii, Schrein und Statue. Bambus, Felsen, Haus und Hütte ergänzen die Weltgrafiken.
 - Acht unterschiedliche 32×48-Figuren mit je vier Frames: Samurai, Bandit, Ronin, gepanzerter Gegner, Oni, Mönch, Ältester und Händler. Der gültige Figurenatlas liegt als 128×384-SVG vor.
 - Fehlende oder nicht geladene Terrain-Atlanten lassen keine transparenten Flächen zurück: Der Renderer zeichnet eine sichere Terrain-Farbfläche als Fallback.
