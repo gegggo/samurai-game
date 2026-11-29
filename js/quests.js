@@ -8,7 +8,7 @@ SW.Quests = (function () {
   Q.get = get;
   const npc = id => SW.Shop.npcs.find(n => n.id === id) || null;
   const tone = n => {
-    const score = SW.Karma.v * .5 + (SW.Relations ? SW.Relations.get(n && n.id) * .8 : 0);
+    const score = SW.Karma.v + (SW.Relations ? SW.Relations.get(n && n.id) * .5 : 0);
     return score >= 30 ? 'pos' : score <= -30 ? 'neg' : 'neu';
   };
   const spot = id => SW.Combat.spot(id);
