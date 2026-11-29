@@ -19,11 +19,33 @@ SW.Arena = (function () {
   const kiCost = m => Math.ceil(m.ki * S.ps.kiCostMul);
   const REACH = () => S.def.phases ? 2.4 : 2.0;
   const outT = () => S.state === 'win' ? 5.5 : 2.4;
+  // Postgame-Pruefungen sind bewusst staerker als die normalen Bossbegegnungen.
+  // Die aktive Quest entscheidet ueber das Profil; normale Weltkaempfe bleiben unveraendert.
+  const POSTGAME_TRIALS = {
+    e_warden: { quest: 'postgame_warden', hp: 1.4, dmg: 1.15, speed: 1.08, gap: .92, guard: .05, lock: .3 },
+    e_monk:   { quest: 'postgame_monk',   hp: 1.5, dmg: 1.22, speed: 1.12, gap: .88, guard: .07, lock: .4 },
+    e_oni:    { quest: 'postgame_oni',    hp: 1.65, dmg: 1.3, speed: 1.16, gap: .84, guard: .09, lock: .55 }
+  };
+  function encounterDef(spot) {
+    const base = D.enemies[spot.type], cfg = POSTGAME_TRIALS[spot.id];
+    if (!cfg || !base || !base.phases || !SW.Quests || !SW.Quests.st || SW.Quests.st[cfg.quest] !== 'active') return base;
+    return Object.assign({}, base, {
+      hp: Math.round(base.hp * cfg.hp),
+      dmg: base.dmg * cfg.dmg,
+      postgameTrial: true,
+      phases: base.phases.map(p => Object.assign({}, p, {
+        speed: +(p.speed * cfg.speed).toFixed(3),
+        gap: p.gap.map(v => Math.max(.32, +(v * cfg.gap).toFixed(3))),
+        guard: Math.min(.58, +(p.guard + cfg.guard).toFixed(3)),
+        guardLock: +((p.guardLock || 2.2) + cfg.lock).toFixed(2)
+      }))
+    });
+  }
   function shade(hex, f) { const n = parseInt(hex.slice(1), 16); return 'rgb(' + Math.min(255, Math.round((n >> 16 & 255) * f)) + ',' + Math.min(255, Math.round((n >> 8 & 255) * f)) + ',' + Math.min(255, Math.round((n & 255) * f)) + ')'; }
 
   // ===================== SIMULATION =====================
   A.start = function (spot) {
-    const def = D.enemies[spot.type], ps = K.playerStats(), reg = W.regionAt(Math.floor(spot.x), Math.floor(spot.y));
+    const def = encounterDef(spot), ps = K.playerStats(), reg = W.regionAt(Math.floor(spot.x), Math.floor(spot.y));
     const name = def.arena || D.regionArena[reg] || 'clearing';
     S = {
       spot, def, ps, ar: D.arenas[name] || D.arenas.clearing, state: 'intro', t: 0, phase: 0, hp: Math.round(def.hp * K.tm(spot).hp * (def.phases ? 1.5 : 1)), max: Math.round(def.hp * K.tm(spot).hp * (def.phases ? 1.5 : 1)),
