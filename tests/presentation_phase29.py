@@ -32,7 +32,7 @@ try:
         """)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto("http://127.0.0.1:8125/index.html", wait_until="load")
-        page.wait_for_function("window.SW && SW.Audio && SW.Render && SW.Title")
+        page.wait_for_function("typeof SW !== 'undefined' && SW.Audio && SW.Render && SW.Title")
         page.wait_for_timeout(500)
         result = page.evaluate("""
           (() => {
