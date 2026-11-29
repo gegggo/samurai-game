@@ -48,7 +48,7 @@ try:
             const menuButtonStyle = getComputedStyle(menuButton);
             return {
               titleVisible: !!title && title.classList.contains('open'),
-              titleUsesArtwork: bg.includes('loading.jpg'),
+              titleUsesArtwork: bg.includes('title-landscape.webp'),
               titleFrame: !!titleCard && parseFloat(getComputedStyle(titleCard).borderTopWidth) >= 2,
               titleButtonUsable: !!titleButton && titleButton.getBoundingClientRect().height >= 40,
               menuOpen: !!menu && menu.classList.contains('open'),
