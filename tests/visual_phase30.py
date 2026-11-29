@@ -66,7 +66,7 @@ try:
             };
           })()
         """)
-        checks = {"backgroundArtworkLoaded": asset_loaded, **result}
+        checks = {"backgroundArtworkLoaded": asset_loaded, **title_result, **result}
         failed = [key for key, value in checks.items() if value is not True]
         if errors or failed:
             print("FAIL Phase 30 visual:", {"checks": checks, "failed": failed, "pageErrors": errors})
