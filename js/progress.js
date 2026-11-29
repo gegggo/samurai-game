@@ -1,6 +1,6 @@
 'use strict';
 // Fortschrittssysteme (Phase 3). Getrennte Namensräume:
-// SW.Char (XP, Level, Werte) | SW.Essence (nur Skilltree) | SW.YinYang (Spielstil) | SW.Karma (Ruf) | SW.Save (Speichern)
+// SW.Char (XP, Level, Werte) | SW.Essence (nur Skilltree) | SW.YinYang (dauerhafte Voraussetzungen) | SW.Karma (Ruf) | SW.Save (Speichern)
 // Alle Zahlen sind Platzhalter bis zum Balancing.
 SW.Char = (function () {
   const BAL = SW.Data.balance;
@@ -88,10 +88,6 @@ SW.YinYang = (function () {
     if (ng > 0) Y.gain('yin', ng);
     SW.Save.touch(); SW.Skills.check();
     return { yin: ng, yang: yg };
-  };
-  Y.spend = function (k, n) { // Skilltree-Kosten (Spezifikationsänderung durch Nutzer: Yin/Yang werden beim Lernen verbraucht)
-    if ((k !== 'yin' && k !== 'yang') || !Number.isFinite(n) || !(n > 0) || Y[k] < n) return false;
-    Y[k] -= n; SW.Save.touch(); return true;
   };
   Y.balanced = min => Math.abs(Y.yang - Y.yin) <= 12 && Math.min(Y.yin, Y.yang) >= min;
   Y.dump = () => ({ yin: Y.yin, yang: Y.yang });
