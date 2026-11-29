@@ -7,7 +7,10 @@ SW.Quests = (function () {
   const get = id => D.quests.find(q => q.id === id) || null;
   Q.get = get;
   const npc = id => SW.Shop.npcs.find(n => n.id === id) || null;
-  const tone = () => SW.Karma.v >= 30 ? 'pos' : SW.Karma.v <= -30 ? 'neg' : 'neu';
+  const tone = n => {
+    const score = SW.Karma.v * .5 + (SW.Relations ? SW.Relations.get(n && n.id) * .8 : 0);
+    return score >= 30 ? 'pos' : score <= -30 ? 'neg' : 'neu';
+  };
   const spot = id => SW.Combat.spot(id);
   const banner = t => { if (SW.UI) SW.UI.banner(t); };
 
@@ -71,6 +74,7 @@ SW.Quests = (function () {
     const rematch = { main_final: 'e_warden', postgame_warden: 'e_monk', postgame_monk: 'e_oni' }[id];
     if (rematch) { const b = spot(rematch); if (b) b.dead = false; }
     if (rew.karma) SW.Karma.add('quest_' + id, rew.karma);
+    if (SW.Relations) SW.Relations.add(q.giver, (Number(rew.karma) || 1) * 2);
     Q.st[id] = 'done'; if (ch) Q.ch[id] = ch.id;
     if (id === 'elder2' && SW.World.buildVillageFence) SW.World.buildVillageFence();
     if (id === 'main_glyphs' && SW.Inscriptions) SW.Inscriptions.unlockGate();
@@ -161,7 +165,8 @@ SW.Quests = (function () {
     if (!cur) return;
     titleEl.textContent = T('npc_' + cur.role); body.innerHTML = '';
     if (view) { detail(view); return; }
-    add(body, el('div', 'dlgtext', T('dl_' + cur.role + '_' + tone())));
+    add(body, el('div', 'dlgtext', T('dl_' + cur.role + '_' + tone(cur))));
+    if (cur.id === 'n_elder' && SW.Village) SW.Village.dialog(body, render);
     if (cur.role === 'master') add(body, btn(T('master_scrolls'), '', () => { const master = cur; Q.close(); SW.Shop.openMaster(master); }));
     const mine = D.quests.filter(q => q.giver === cur.id);
     let refused = false;
