@@ -1006,9 +1006,9 @@ try:
       return out;
     }""")
     rec('Phase 0.53: Endgame-Kette von fünf Miniboss-Belohnungen bis zum tatsächlichen Start der Oni-Arena',
-        ['closedBlocked','closedEntry','five','gemsAwarded','duplicateBlocked','sealsReady','sealsReported',
+        all(r.get(k) is True for k in ['closedBlocked','closedEntry','five','gemsAwarded','duplicateBlocked','sealsReady','sealsReported',
          'altarAccepted','altarUsed','gemsConsumed','portalOpen','finalAccepted','saveRestored','marker',
-         'near','nearEdge','outsideRange','tenTilesAway','entered','arenaStarted','bossAlive'].every(k=>r[k]===true), json.dumps(r))
+         'near','nearEdge','outsideRange','tenTilesAway','entered','arenaStarted','bossAlive']), json.dumps(r))
 
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
