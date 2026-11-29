@@ -1,3 +1,10 @@
+## Phase 0.56 – Drei skalierte Postgame-Prüfungen (29.11.2026)
+- Die Wiederholungskämpfe gegen Ruinenwächter, Eisengipfel-Mönch und Höhlen-Oni erhalten nur während ihrer jeweiligen aktiven Postgame-Quest ein eigenes Bossprofil; normale Begegnungen bleiben unverändert.
+- Die Schwierigkeit steigt pro Prüfung: Wächter 1,4× HP / 1,15× Schaden / 1,08× Phasentempo; Mönch 1,5× / 1,22× / 1,12×; Oni 1,65× / 1,30× / 1,16×. Zusätzlich werden Angriffslücken verkürzt, Guard-Wahrscheinlichkeit und Guard-Break-Sperre erhöht.
+- Die Werte werden auf eine Kopie der Bossdefinition angewendet. Die globalen Gegnerdaten und normale Bosskämpfe werden nicht verändert.
+- Regression prüft alle drei Profile, ihre progressive Steigerung und unveränderte Basisdaten. Bestehende einmalige Questbelohnungen und Save-/Load-Tests aus Phase 0.55 bleiben erhalten.
+- iPhone-Touchtest bleibt erforderlich.
+
 ## Phase 0.53.1 – Portal-Reichweite korrigiert (29.11.2026)
 - Die Portal-Interaktion ist jetzt auf 2,3 Tiles begrenzt – derselbe Nahbereich wie bei Schreinen.
 - Aus 2,4 Tiles Entfernung und insbesondere aus 10 Tiles Entfernung erscheint keine Portal-Interaktion mehr.

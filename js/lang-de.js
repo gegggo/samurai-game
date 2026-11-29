@@ -251,6 +251,13 @@ for (let i = 1; i <= 3; i++) Object.assign(SW.TEXT.de, {
 // Phase 27: neue Kartenregionen
 Object.assign(SW.TEXT.de, { reg_20: 'Drachenwall', reg_21: 'Tal der Geister', poi_dragonwall: 'Drachenwall', poi_spiritvalley: 'Tal der Geister' });
 
+// Phase 0.56: Schwierigkeitsprofile der Postgame-Pruefungen
+Object.assign(SW.TEXT.de, {
+  qd_postgame_warden: 'Der Ruinenwaechter kehrt verstaerkt zurueck: deutlich mehr Lebenspunkte, haertere Treffer und schnellere Angriffsketten. Meistere alle drei Kampfphasen.',
+  qd_postgame_monk: 'Der Eisengipfel-Moench ist noch widerstandsfaehiger. Seine Angriffe kommen schneller, treffen staerker und lassen weniger Zeit zum Kontern.',
+  qd_postgame_oni: 'Der Hoehlen-Oni erreicht seine staerkste Form. Enorme Lebenspunkte, verheerender Schaden und extrem schnelle Angriffsketten machen diese letzte Pruefung zur groessten Herausforderung.'
+});
+
 // Phase 0.55: Postgame und 100-Prozent-Fortschritt
 Object.assign(SW.TEXT.de, {
   it_blade_heaven: 'Himmelsklinge', itd_blade_heaven: 'Die letzte Klinge. Durch die drei Prüfungen des Meisters verdient.',
