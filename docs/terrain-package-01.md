@@ -20,7 +20,7 @@ Die Tafel zeigt 16 Motive in vier Gruppen:
 Die Stilreferenz ist keine vollständige Biome-Liste. Für die spätere Terrain-Produktion müssen zusätzlich regionsspezifische Varianten berücksichtigt werden, insbesondere Sakura-/Kirschblütenboden, Schnee und Eis, Bambuswald sowie Tempel-/Festungsumgebungen. Die tatsächliche Zuordnung erfolgt anhand der im Spiel vorhandenen Regionen und Terrain-Typen; reine Ortsbereiche wie Dörfer, Lager oder einzelne Schreine sind nicht automatisch eigene Biome.
 
 ## Technische Zielstruktur
-Der aktuelle Renderer in `js/render.js` erwartet `assets/images/world/world-tiles.png` als Atlas mit 32×32-Pixel-Zellen, 8 Spalten, 19 Terrain-Typen und 3 Varianten je Typ (57 Zellen). Die Phase-32-Regression prüft diese Struktur sowie das erfolgreiche Laden der Terrain-, Objekt-, Figuren- und regionalen Overlay-Atlanten.
+Der Pixel-Renderer nutzt einen kombinierten 57-Zellen-Atlas aus zwei Dateien: `world-tiles.png` enthält 48 Zellen für Terrain-Typen 0–15 (je 3 Varianten, 8 Spalten); `world-tiles-extra.svg` enthält 9 Zellen für Terrain-Typen 16–18 (3 Spalten × 3 Reihen). Alle Zellen sind 32×32 Pixel. Der Renderer verwendet abhängig vom Terrain-Typ den passenden Atlas und zeichnet bei einem fehlenden Atlas zusätzlich eine sichere Palette-Farbfläche, damit keine transparenten Leerflächen entstehen. Die Phase-32-Regression prüft alle 57 Zellen, alle Figuren-Frames, Props, regionale Overlays und eine echte Uferkante.
 
 Die Konzepttafel ist ein 4×4-Bild mit illustrativen Texturflächen. Sie ist nicht nahtlos kachelbar und entspricht nicht der 57-Zellen-Belegung. Sie darf daher nicht unverändert als `world-tiles.png` eingesetzt werden: Das würde falsche Terrain-Zuordnungen und sichtbare Kachelränder riskieren.
 
@@ -38,8 +38,8 @@ Ein zusätzlicher transparenter 32-Zellen-Atlas (`world-water-cliffs.svg`, 256×
 ## Schritt 1.5 – Felsen und Klippen
 Der gleiche Atlas enthält Kanten- und Höhenakzente für Felskacheln. Der Pixel-Renderer setzt diese abhängig von den benachbarten ROCK-Kacheln ein. Die vorhandenen Grundtexturen bleiben erhalten; die Ergänzung ist ein transparenter Detailpass und ersetzt keine Terrain-Typen.
 
-## Nächster Schritt
-Automatisierte Regression ausführen und Wasser-/Ufer- sowie Fels-/Klippenübergänge im iPhone-Landscape-Modus visuell prüfen. Danach Paket 1.6 (Atlas-Vollständigkeit und visuelle Regression).
+## Schritt 1.6 – Atlas-Vollständigkeit und Regression
+Die automatisierte Regression wurde gegen Version 0.61.0 ausgeführt. Gameplay (118 Prüfungen), Phase 29, Phase 30, Phase 31 inklusive Lite-Isolation und Phase 32 sind erfolgreich. Die Phase-32-Prüfung kontrolliert alle 57 Terrain-Zellen, 32 Figuren-Frames, Props, Overlays und einen echten Wasser-/Uferübergang. Die ursprüngliche PNG-Figurenatlas-Datei wurde durch einen gültigen SVG-Atlas ersetzt; die neun zuvor transparenten Zellen für Treppe, Mauer und Meer liegen jetzt in `world-tiles-extra.svg`. Die iPhone-Sichtprüfung nach Aktualisierung von GitHub Pages bleibt noch erforderlich.
 
 ## Unverändert
 - Lite-Profil und bisherige Fallback-Darstellung
