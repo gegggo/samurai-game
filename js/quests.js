@@ -8,13 +8,13 @@ SW.Quests = (function () {
   Q.get = get;
   const npc = id => SW.Shop.npcs.find(n => n.id === id) || null;
   const tone = n => {
-    const score = SW.Karma.v + (SW.Relations ? SW.Relations.get(n && n.id) * .5 : 0);
+    const score = SW.Karma.v * .5 + (SW.Relations ? SW.Relations.get(n && n.id) : 0);
     return score >= 30 ? 'pos' : score <= -30 ? 'neg' : 'neu';
   };
   const spot = id => SW.Combat.spot(id);
   const banner = t => { if (SW.UI) SW.UI.banner(t); };
 
-  Q.refuses = () => SW.Karma.v <= -30; // schlechter Ruf: Dorfältester gibt keine neuen Quests
+  Q.refuses = npcId => SW.Karma.v <= -30 || (!!npcId && !!SW.Relations && SW.Relations.get(npcId) <= -30); // Globaler oder persoenlicher Vertrauensverlust
   Q.storyOpen = q => !q.req || !q.req.done || Q.st[q.req.done] === 'done';
   Q.reqOk = function (q) {
     const r = q.req || {};
@@ -40,7 +40,7 @@ SW.Quests = (function () {
     return Q.reqOk(q) ? 'avail' : 'locked';
   };
   Q.accept = function (id) {
-    const q = get(id); if (!q || Q.status(id) !== 'avail' || (Q.refuses() && q.category !== 'main')) return false;
+    const q = get(id); if (!q || Q.status(id) !== 'avail' || (Q.refuses(q.giver) && q.category !== 'main')) return false;
     Q.st[id] = 'active'; SW.Save.touch(); banner(T('q_new', T('qn_' + id))); return true;
   };
   Q.rewText = function (r) {
@@ -90,7 +90,7 @@ SW.Quests = (function () {
       const q = D.quests[i]; if (q.giver !== npcId) continue;
       const s = Q.status(q.id);
       if (s === 'ready') return 2;
-      if (s === 'avail' && (!Q.refuses() || q.category === 'main')) best = 1;
+      if (s === 'avail' && (!Q.refuses(q.giver) || q.category === 'main')) best = 1;
     }
     return best;
   };
@@ -173,9 +173,9 @@ SW.Quests = (function () {
     mine.forEach(q => {
       const s = Q.status(q.id);
       if (s === 'ready') add(body, btn(T('q_report') + ': ' + T('qn_' + q.id), 'pri', () => go(q.id)));
-      else if (s === 'avail') { if (Q.refuses() && q.category !== 'main') refused = true; else add(body, btn(T('q_offer') + ': ' + T('qn_' + q.id), '', () => go(q.id))); }
+      else if (s === 'avail') { if (Q.refuses(q.giver) && q.category !== 'main') refused = true; else add(body, btn(T('q_offer') + ': ' + T('qn_' + q.id), '', () => go(q.id))); }
       else if (s === 'active') add(body, el('div', 'dim', T('qn_' + q.id) + ' – ' + Q.objText(q)));
-      else if (Q.storyOpen(q) && !Q.refuses()) add(body, el('div', 'dim', T('qn_' + q.id) + ' – ' + T('q_locked') + ': ' + needText(q)));
+      else if (Q.storyOpen(q) && !Q.refuses(q.giver)) add(body, el('div', 'dim', T('qn_' + q.id) + ' – ' + T('q_locked') + ': ' + needText(q)));
     });
     if (refused) add(body, el('div', 'no', T('q_refuse')));
   }
