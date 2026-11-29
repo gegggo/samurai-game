@@ -1,3 +1,9 @@
+## Version 0.52.5 – Geöffnetes Schriftzeichen-Tor wirklich passierbar (28.11.2026)
+- Ursache des Regressionfehlers: Nach dem Öffnen wurde nur die spezielle Tor-Kollision entfernt; ein darunterliegendes Karten-/Strukturobjekt blockierte denselben Tile weiterhin.
+- Die Weltkollision gibt den Tor-Korridor jetzt explizit frei, sobald das Tor geöffnet ist.
+- Der bestehende Phase-0.39.1-Test prüft weiterhin, dass das Tor vor dem Öffnen blockiert und unmittelbar danach passierbar ist.
+- GitHub Actions muss die Korrektur noch bestätigen.
+
 ## Version 0.52.4 – Portal und Siegelaltar am geöffneten Tor (28.11.2026)
 - Der Fünf-Siegel-Altar wurde direkt neben den Eingang des Vergessenen Tores verlegt; der Endportal-Punkt liegt nun exakt auf der tatsächlich platzierten Torposition.
 - Nach der Abgabe der fünf Edelsteine ersetzt das violette Endportal die alte Tor-Grafik an derselben Stelle. Der Altar verschwindet nach der Abgabe.
