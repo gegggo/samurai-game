@@ -1,3 +1,10 @@
+## Phase 32 – Echte Pixel-Art-Sprites und Terrain-Texturen (29.11.2026)
+- Das Pixel-Profil zeichnet die Welt jetzt mit einem eigenen Tileset aus 19 Terrainarten und jeweils drei handgepixelten Varianten (57 Texturmuster).
+- Ein Sprite-Atlas verwendet sechs Props aus dem früher erstellten Samurai-Wanderer-Asset-Sheet: Sakura-Baum, Nadelbaum, Steinlaterne, Torii, Schrein und Statue. Bambus, Felsen, Haus und Hütte ergänzen die Weltgrafiken.
+- Samurai, Banditen, Händler und Älteste erhalten eigene 32×48-Sprites mit vier Animationsframes. Spieler, NPCs und Gegner verwenden diese Figuren im Pixel-Profil.
+- Die alte Vektordarstellung bleibt als Lite-Profil erhalten. Sind Grafikatlanten nicht verfügbar, greift der Renderer auf die bisherige Darstellung zurück.
+- Keine Änderung an Weltkoordinaten, Kollisionen, Struktur-Footprints, Quests, Save-Daten oder Kampfwerten. Die neue Phase-32-Regression prüft das Laden und Zeichnen aller Sprite-Atlanten.
+
 ## Phase 31 – 16-Bit-Pixel-Art und Lite-Grafikprofil (29.11.2026)
 - Die normale Handy-Spielvariante verwendet standardmäßig einen internen Pixel-Art-Renderpass: Die Welt wird in niedrigerer Auflösung gezeichnet und mit deaktivierter Bildglättung hochskaliert.
 - Erkundung, Weltkampf, Duell und Prüfungsarena nutzen denselben Pixel-Renderpass. Die Spielfigur erhält eine eigens gezeichnete, pixelbasierte Samurai-Figur.
@@ -6,7 +13,7 @@
 - Der Grafikstil lässt sich in den Einstellungen umschalten. Die Auswahl wird lokal gespeichert; Pixel-Art ist bei neuen Installationen der Standard.
 - Nacht-Glühwürmchen werden an festen Weltkoordinaten erzeugt und bewegen sich nur leicht um diese Punkte. Sie bleiben dadurch in der Umgebung und folgen nicht mehr der Bildschirmmitte bzw. dem Spieler.
 - Neue Phase-31-Regression prüft Standardprofil, Umschaltung und Speicherung, Renderauflösung sowie ortsfeste Weltkoordinaten der Glühwürmchen.
-- Die Weltgrafik wird weiterhin prozedural per Canvas gezeichnet und pixelig gerendert; ein vollständiger Satz handgezeichneter Sprites und zusätzliche Frame-by-Frame-Animationen sind ein späterer Grafikschritt.
+- Stand Phase 31: Terrain und Kernobjekte nutzten noch die prozedurale Canvas-Zwischenstufe; Phase 32 ersetzt diese Darstellung im Pixel-Profil durch Sprite-Atlanten.
 - Keine Änderung an Spielfortschritt, Quests oder Save-Daten. 3D-Version bleibt außerhalb dieser Phase.
 
 ## Phase 30 – Visuelles Redesign (29.11.2026)

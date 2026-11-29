@@ -405,9 +405,13 @@ SW.Combat = (function () {
   K.drawWorld = function (c, sx, sy, u, time, spot) {
     const def = D.enemies[spot.type], w = spot.w, k = u / 62 * (def.phases ? 1.2 : 1);
     c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(sx, sy, u * .4, u * .12, 0, 0, TAU); c.fill();
-    c.save(); c.translate(sx, sy); c.scale(k * (w && w.dir < 0 ? -1 : 1), k);
-    body(c, def, w && w.st !== 'dead' ? foePose(w, w.sw, def) : { ang: def.weapon === 'spear' ? -.35 : -.9, hx: 17, hy: -38, len: def.weapon === 'spear' ? 64 : 44, flash: false, glow: null });
-    c.restore();
+    if (SW.Visual && SW.Visual.isPixel() && SW.Render && SW.Render.drawActor) {
+      SW.Render.drawActor(c, sx, sy, u, 'bandit', Math.floor(time * 1.5) % 4, w && w.dir < 0 ? -1 : 1, def.phases ? 1.22 : 1);
+    } else {
+      c.save(); c.translate(sx, sy); c.scale(k * (w && w.dir < 0 ? -1 : 1), k);
+      body(c, def, w && w.st !== 'dead' ? foePose(w, w.sw, def) : { ang: def.weapon === 'spear' ? -.35 : -.9, hx: 17, hy: -38, len: def.weapon === 'spear' ? 64 : 44, flash: false, glow: null });
+      c.restore();
+    }
     const by = sy - u * 1.75 * (def.phases ? 1.2 : 1) + Math.sin(time * 3 + spot.x) * u * .05, r = u * .12;
     if (w) { // Weltkampf-HP-Balken nur bei Gegnern mit eigener Welt-HP
       if (w.hp !== undefined && w.max !== undefined) {

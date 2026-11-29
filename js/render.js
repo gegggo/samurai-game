@@ -5,6 +5,47 @@ SW.Render = (function () {
   const R = { tile: 40 };
   let shades = null, vign = null, vw = 0, vh = 0;
 
+  // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
+  // erstellten Samurai-Wanderer-Asset-Sheet.
+  const ART = { tiles: new Image(), props: new Image(), actors: new Image() };
+  ART.tiles.src = 'assets/images/world/world-tiles.png?v=32';
+  ART.props.src = 'assets/images/world/world-props.png?v=32';
+  ART.actors.src = 'assets/images/world/world-actors.png?v=32';
+  const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
+  function drawTileSprite(c, type, dx, dy, size, variant) {
+    if (!artLoaded(ART.tiles) || type < 0 || type > 18) return false;
+    const i = type * 3 + (Math.max(0, Math.min(2, variant | 0)));
+    c.save(); c.imageSmoothingEnabled = false;
+    c.drawImage(ART.tiles, (i % 8) * 32, Math.floor(i / 8) * 32, 32, 32,
+      Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+    c.restore(); return true;
+  }
+  function drawPropSprite(c, id, cx, baseY, u, widthTiles, heightTiles) {
+    if (!artLoaded(ART.props) || id < 0 || id >= 10) return false;
+    const w = u * widthTiles, h = u * heightTiles, sx = (id % 4) * 72, sy = Math.floor(id / 4) * 72;
+    c.save(); c.imageSmoothingEnabled = false;
+    c.drawImage(ART.props, sx, sy, 72, 72, Math.round(cx - w / 2), Math.round(baseY - h), Math.ceil(w), Math.ceil(h));
+    c.restore(); return true;
+  }
+  function drawActorSprite(c, sx, sy, u, kind, frame, dir, scale) {
+    if (!artLoaded(ART.actors)) return false;
+    const rows = { samurai: 0, bandit: 1, elder: 2, merchant: 3 };
+    const row = rows[kind] === undefined ? 2 : rows[kind], f = ((frame | 0) % 4 + 4) % 4;
+    const k = scale || 1, w = u * .86 * k, h = u * 1.3 * k, dx = Math.round(sx - w / 2), dy = Math.round(sy - h);
+    c.save(); c.imageSmoothingEnabled = false;
+    if (dir < 0) { c.translate(Math.round(sx * 2), 0); c.scale(-1, 1); }
+    c.drawImage(ART.actors, f * 32, row * 48, 32, 48, dx, dy, Math.ceil(w), Math.ceil(h));
+    c.restore(); return true;
+  }
+  R.drawTile = drawTileSprite;
+  R.drawProp = drawPropSprite;
+  R.drawActor = drawActorSprite;
+  R.artStatus = function () {
+    const tiles = artLoaded(ART.tiles), props = artLoaded(ART.props), actors = artLoaded(ART.actors);
+    return { tiles, props, actors, ready: tiles && props && actors,
+      tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 4, actorFrames: 4 };
+  };
+
   function mkShades() {
     shades = W.PAL.map(c => { const a = []; for (let i = 0; i < 8; i++) { const k = .9 + i * .026; a.push('rgb(' + (c[0] * k | 0) + ',' + (c[1] * k | 0) + ',' + (c[2] * k | 0) + ')'); } return a; });
   }
@@ -13,6 +54,13 @@ SW.Render = (function () {
 
   // ---------- Terrain ----------
   function drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time) {
+    if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles)) {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const type = W.t(x, y), variant = Math.floor(W.h(x, y, 81) * 3);
+        drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant);
+      }
+      return;
+    }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const t = W.t(x, y), v = W.h(x, y, 3), px = x * u + ox, py = y * u + oy;
       c.fillStyle = shades[t][(v * 8) | 0]; c.fillRect(px, py, u + 1, u + 1);
@@ -58,6 +106,7 @@ SW.Render = (function () {
 
   // ---------- Objekte ----------
   function tree(c, bx, by, u, v, sn, pk, time) {
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, pk ? 0 : 1, bx, by, u, pk ? 1.9 : 1.55, pk ? 2.0 : 2.25)) return;
     const s = .85 + v * .45, maple = v > .9, wind = Math.sin(time * .92 + bx * .013 + by * .009) * u * .045;
     shadow(c, bx + u * .18, by, u * .42 * s, u * .14 * s);
     c.fillStyle = '#4a3424'; c.fillRect(bx - u * .07 * s, by - u * .45 * s, u * .14 * s, u * .45 * s);
@@ -68,6 +117,7 @@ SW.Render = (function () {
     }
   }
   function bamboo(c, bx, by, u, v, time) {
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 6, bx, by, u, 1.65, 2.2)) return;
     shadow(c, bx + u * .15, by, u * .35, u * .1);
     for (let i = 0; i < 3; i++) {
       const f = (v * 7 + i * .37) % 1, ox = (i - 1) * .22 * u + (v - .5) * .1 * u, hg = (2.2 + f) * u, lean = (i - 1) * .04 * u, sway = Math.sin(time * 1.18 + v * 9 + i * 1.7) * u * .07;
@@ -78,11 +128,13 @@ SW.Render = (function () {
     }
   }
   function boulder(c, bx, by, u, v) {
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 7, bx, by, u, 1.25, 1.08)) return;
     const s = (.8 + v * .5) * u; shadow(c, bx + u * .15, by, u * .45 * (s / u), u * .13);
     c.fillStyle = '#6f737b'; poly(c, [[-.42,0],[-.5,-.35],[-.2,-.7],[.25,-.72],[.5,-.38],[.42,0]], bx, by, s);
     c.fillStyle = '#9a9ea6'; poly(c, [[-.2,-.7],[.25,-.72],[.1,-.4],[-.3,-.35]], bx, by, s);
   }
   function pillar(c, bx, by, u, v) {
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 5, bx, by, u, 1.05, 1.72)) return;
     const hg = (.9 + v * .6) * u; shadow(c, bx + u * .15, by, u * .3, u * .1);
     c.fillStyle = '#8f8a7e'; c.fillRect(bx - u * .22, by - hg, u * .44, hg);
     c.fillStyle = '#6d695f'; c.fillRect(bx + u * .05, by - hg, u * .17, hg);
@@ -96,6 +148,11 @@ SW.Render = (function () {
   };
   function building(c, s, sx, sy, u) {
     const P = PALS[s.type], w = s.w * u, hh = s.h * u, bot = sy + hh, wallH = Math.min(1.5, s.h * .45) * u;
+    if (SW.Visual && SW.Visual.isPixel()) {
+      const id = s.type === 'shrine' ? 4 : s.type === 'hut' ? 9 : 8;
+      const width = Math.min(s.w * .9, s.h * 1.18), height = Math.min(s.h * .94, s.w * .9);
+      if (drawPropSprite(c, id, sx + w / 2, bot, u, width, height)) return;
+    }
     c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(sx + u * .3, bot - u * .15, w, u * .35);
     c.fillStyle = P[0]; c.fillRect(sx + u * .1, bot - wallH, w - u * .2, wallH);
     c.fillStyle = P[2];
@@ -181,6 +238,10 @@ SW.Render = (function () {
   }
   function drawStruct(c, s, ox, oy, u) {
     const sx = s.x * u + ox, sy = s.y * u + oy;
+    if (SW.Visual && SW.Visual.isPixel() && (s.type === 'toriipost' || s.type === 'lintel') && artLoaded(ART.props)) {
+      if (s.type === 'lintel') drawPropSprite(c, 3, sx + s.w * u / 2, sy + u, u, 3.25, 3.5);
+      return;
+    }
     switch (s.type) {
       case 'house': case 'hall': case 'hut': case 'tower': case 'shrine': if (s.in) interior(c, s, sx, sy, u); else building(c, s, sx, sy, u); break;
       case 'tent': tent(c, s, sx, sy, u); break;
@@ -210,6 +271,10 @@ SW.Render = (function () {
   // ---------- Schreine und Nachtlicht (Phase 5a) ----------
   function shrineObj(c, s, sx, sy, u, time) {
     const on = SW.Shrines.isOn(s.id);
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 2, sx, sy, u, 1.15, 1.68)) {
+      if (on) { c.fillStyle = 'rgba(255,215,112,.82)'; c.fillRect(Math.round(sx - u * .035), Math.round(sy - u * 1.28), Math.max(2, Math.round(u * .07)), Math.max(2, Math.round(u * .07))); }
+      return;
+    }
     shadow(c, sx, sy, u * .55, u * .14);
     c.fillStyle = '#6e6a64'; c.fillRect(sx - u * .42, sy - u * .16, u * .84, u * .16);
     c.fillStyle = '#8a867e'; c.fillRect(sx - u * .3, sy - u * .46, u * .6, u * .3);
@@ -238,18 +303,22 @@ SW.Render = (function () {
   // ---------- NPCs (Phase 4b) ----------
   function npc(c, s, sx, sy, u, time) {
     shadow(c, sx, sy, u * .3, u * .1);
-    const by = sy - Math.abs(Math.sin(time * 2 + s.x)) * u * .02;
-    c.fillStyle = '#2b2b33'; c.fillRect(sx - u * .14, by - u * .4, u * .28, u * .4);
-    c.fillStyle = s.robe; c.beginPath(); c.moveTo(sx - u * .24, by - u * .38); c.lineTo(sx + u * .24, by - u * .38); c.lineTo(sx + u * .17, by - u * .95); c.lineTo(sx - u * .17, by - u * .95); c.closePath(); c.fill();
-    if (s.role === 'smith') { c.fillStyle = '#3a2a22'; c.fillRect(sx - u * .14, by - u * .75, u * .28, u * .36); c.fillStyle = '#9a9aa2'; c.fillRect(sx + u * .2, by - u * .7, u * .22, u * .09); }
-    if (s.role === 'weapon') { c.strokeStyle = '#d9e0e6'; c.lineWidth = u * .04; c.beginPath(); c.moveTo(sx - u * .3, by - u * .2); c.lineTo(sx - u * .3, by - u * .9); c.stroke(); }
-    c.fillStyle = '#e3bf9a'; c.beginPath(); c.arc(sx, by - u * 1.08, u * .13, 0, TAU); c.fill();
-    c.fillStyle = s.hat; c.beginPath(); c.moveTo(sx - u * .24, by - u * 1.12); c.lineTo(sx, by - u * 1.38); c.lineTo(sx + u * .24, by - u * 1.12); c.closePath(); c.fill();
+    const role = String(s.role || '');
+    const kind = /merchant|weapon|armor|general|herb|smith/.test(role) ? 'merchant' : 'elder';
+    if (!(SW.Visual && SW.Visual.isPixel() && drawActorSprite(c, sx, sy, u, kind, Math.floor(time * .7 + s.x) % 4, 1, 1))) {
+      const by = sy - Math.abs(Math.sin(time * 2 + s.x)) * u * .02;
+      c.fillStyle = '#2b2b33'; c.fillRect(sx - u * .14, by - u * .4, u * .28, u * .4);
+      c.fillStyle = s.robe; c.beginPath(); c.moveTo(sx - u * .24, by - u * .38); c.lineTo(sx + u * .24, by - u * .38); c.lineTo(sx + u * .17, by - u * .95); c.lineTo(sx - u * .17, by - u * .95); c.closePath(); c.fill();
+      if (role === 'smith') { c.fillStyle = '#3a2a22'; c.fillRect(sx - u * .14, by - u * .75, u * .28, u * .36); c.fillStyle = '#9a9aa2'; c.fillRect(sx + u * .2, by - u * .7, u * .22, u * .09); }
+      if (role === 'weapon') { c.strokeStyle = '#d9e0e6'; c.lineWidth = u * .04; c.beginPath(); c.moveTo(sx - u * .3, by - u * .2); c.lineTo(sx - u * .3, by - u * .9); c.stroke(); }
+      c.fillStyle = '#e3bf9a'; c.beginPath(); c.arc(sx, by - u * 1.08, u * .13, 0, TAU); c.fill();
+      c.fillStyle = s.hat; c.beginPath(); c.moveTo(sx - u * .24, by - u * 1.12); c.lineTo(sx, by - u * 1.38); c.lineTo(sx + u * .24, by - u * 1.12); c.closePath(); c.fill();
+    }
     if (s.amb) return;
-    if (s.role === 'smith' && SW.Village && SW.Village.stage >= 4) { c.fillStyle = 'rgba(255,' + Math.round(110 + Math.sin(time * 9 + 1) * 40) + ',30,.9)'; c.fillRect(sx + u * .3, by - u * .3, u * .14, u * .1); }
-    const mk = SW.Quests ? SW.Quests.mark(s.id) : 0; // 2 = Abgabe bereit, 1 = neue Quest
+    if (role === 'smith' && SW.Village && SW.Village.stage >= 4) { c.fillStyle = 'rgba(255,' + Math.round(110 + Math.sin(time * 9 + 1) * 40) + ',30,.9)'; c.fillRect(sx + u * .3, sy - u * .3, u * .14, u * .1); }
+    const mk = SW.Quests ? SW.Quests.mark(s.id) : 0;
     if (s.q && !mk) return;
-    const my = by - u * 1.6 + Math.sin(time * 3 + s.x) * u * .04, r = mk ? u * .15 : u * .1;
+    const my = sy - u * 1.6 + Math.sin(time * 3 + s.x) * u * .04, r = mk ? u * .15 : u * .1;
     c.fillStyle = mk === 2 ? '#6fd36f' : '#f2c14e'; c.beginPath(); c.moveTo(sx, my - r); c.lineTo(sx + r, my); c.lineTo(sx, my + r); c.lineTo(sx - r, my); c.fill();
     if (mk) { c.save(); c.fillStyle = '#1a1208'; c.font = '700 ' + Math.round(u * .19) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(mk === 2 ? '?' : '!', sx, my + 1); c.restore(); }
   }
@@ -304,7 +373,18 @@ SW.Render = (function () {
     }
   }
   function drawPlayer(c, sx, sy, u, p) {
-    if (SW.Visual && SW.Visual.isPixel()) { drawPixelSamurai(c, sx, sy, u, p); return; }
+    const sq = SW.WCombat && SW.WCombat.swingQ && SW.WCombat.swingQ();
+    if (SW.Visual && SW.Visual.isPixel()) {
+      shadow(c, sx, sy, u * .3, u * .1);
+      const frame = p.moving ? Math.floor((p.anim || 0) * 2.4) % 4 : 0;
+      if (!drawActorSprite(c, sx, sy, u, 'samurai', frame, p.dir, 1)) drawPixelSamurai(c, sx, sy, u, p);
+      if (sq) {
+        const q = Math.max(0, Math.min(1, sq.q)), dx = p.dir < 0 ? -1 : 1;
+        c.fillStyle = '#edf1e8'; c.fillRect(Math.round(sx + dx * u * (.38 + q * .34)), Math.round(sy - u * .78), Math.max(2, Math.round(u * .06)), Math.max(3, Math.round(u * .52)));
+        c.fillStyle = '#c9a45f'; c.fillRect(Math.round(sx + dx * u * .34), Math.round(sy - u * .48), Math.max(2, Math.round(u * .1)), Math.max(2, Math.round(u * .1)));
+      }
+      return;
+    }
     const d = p.dir, a = p.anim, bob = p.moving ? Math.abs(Math.sin(a)) * u * .05 : 0, sw = p.moving ? Math.sin(a) * u * .14 : 0;
     shadow(c, sx, sy, u * .3, u * .1);
     c.lineCap = 'round';
@@ -315,7 +395,6 @@ SW.Render = (function () {
     c.fillStyle = '#c9b57a'; c.fillRect(sx - u * .2, by - u * .55, u * .4, u * .08);
     c.strokeStyle = '#1b1b1f'; c.lineWidth = u * .07; c.beginPath(); c.moveTo(sx - d * u * .22, by - u * .5 + u * .05); c.lineTo(sx + d * u * .38, by - u * .5 - u * .22); c.stroke();
     c.strokeStyle = '#c9b57a'; c.lineWidth = u * .03; c.beginPath(); c.moveTo(sx - d * u * .22, by - u * .45); c.lineTo(sx - d * u * .3, by - u * .42); c.stroke();
-    const sq = SW.WCombat && SW.WCombat.swingQ && SW.WCombat.swingQ(); // 0.12.0 Schwerthieb: Klinge schwingt in einem Bogen (Platzhalter bis Phase 29)
     if (sq) {
       const ag = sq.a - 1.1 + sq.q * 2.2, hx = sx + d * u * .1, hy = by - u * .55;
       c.strokeStyle = '#e6ecf2'; c.lineWidth = u * .07; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(ag) * u * .85, hy + Math.sin(ag) * u * .5 - u * .1); c.stroke();

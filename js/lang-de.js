@@ -279,5 +279,5 @@ Object.assign(SW.TEXT.de, {
 // Phase 31: Grafikprofile.
 Object.assign(SW.TEXT.de, {
   visual_title: 'Grafikstil', visual_pixel: '16-Bit-Pixel-Art', visual_lite: 'Lite – bisheriger Stil',
-  visual_hint: 'Pixel-Art ist der normale Handy-Spielstil. Lite nutzt die bisherige, leichtere Darstellung.'
+  visual_hint: 'Echte 16-Bit-Sprites, strukturierte Bodentexturen und detailreiche Weltobjekte. Lite behält den bisherigen Renderer.'
 });
