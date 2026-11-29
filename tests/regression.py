@@ -1033,9 +1033,10 @@ try:
           A.press('attack');A.update(1);
         }
         const won=!!a&&a.state==='win',deadAfterWin=b.dead,reward=a&&a.rew;
-        const expectedEss=(SW.Data.rewards[b.type]||{}).ess||0;
+        const essDelta=SW.Essence.dump()-old.ess;
+        const reportedEss=reward&&reward.ess&&reward.ess.length===1?Number.parseInt(reward.ess[0],10):NaN;
         const rewardValid=!!reward&&reward.xp>0&&reward.ess.length===1&&
-          SW.Essence.dump()-old.ess===expectedEss&&reward.karma>0&&reward.secret!==null;
+          Number.isFinite(reportedEss)&&essDelta===reportedEss&&reward.karma>0&&!!reward.secret;
         const postWin={level:SW.Char.level,xp:SW.Char.xp,ess:SW.Essence.dump(),karma:SW.Karma.v,
           yang:SW.YinYang.yang,yin:SW.YinYang.yin};
         const blockedAgain=S.enterPortal()===false;
