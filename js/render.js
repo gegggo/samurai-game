@@ -7,10 +7,11 @@ SW.Render = (function () {
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
-  const ART = { tiles: new Image(), props: new Image(), actors: new Image() };
+  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image() };
   ART.tiles.src = 'assets/images/world/world-tiles.png?v=32';
   ART.props.src = 'assets/images/world/world-props.png?v=32';
   ART.actors.src = 'assets/images/world/world-actors.png?v=33';
+  ART.biomes.src = 'assets/images/world/world-biome-overlays.svg?v=1';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   function drawTileSprite(c, type, dx, dy, size, variant) {
     if (!artLoaded(ART.tiles) || type < 0 || type > 18) return false;
@@ -18,6 +19,14 @@ SW.Render = (function () {
     c.save(); c.imageSmoothingEnabled = false;
     c.drawImage(ART.tiles, (i % 8) * 32, Math.floor(i / 8) * 32, 32, 32,
       Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+    c.restore(); return true;
+  }
+  function drawBiomeOverlay(c, region, dx, dy, size, variant) {
+    if (!artLoaded(ART.biomes)) return false;
+    const column = region === 17 ? 0 : (region === 12 || region === 22) ? 1 : region === 1 ? 2 : region === 18 ? 3 : -1;
+    if (column < 0) return false;
+    c.save(); c.imageSmoothingEnabled = false;
+    c.drawImage(ART.biomes, column * 32, (Math.max(0, Math.min(2, variant | 0))) * 32, 32, 32, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
     c.restore(); return true;
   }
   function drawPropSprite(c, id, cx, baseY, u, widthTiles, heightTiles) {
@@ -38,11 +47,12 @@ SW.Render = (function () {
     c.restore(); return true;
   }
   R.drawTile = drawTileSprite;
+  R.drawBiomeOverlay = drawBiomeOverlay;
   R.drawProp = drawPropSprite;
   R.drawActor = drawActorSprite;
   R.artStatus = function () {
-    const tiles = artLoaded(ART.tiles), props = artLoaded(ART.props), actors = artLoaded(ART.actors);
-    return { tiles, props, actors, ready: tiles && props && actors,
+    const tiles = artLoaded(ART.tiles), props = artLoaded(ART.props), actors = artLoaded(ART.actors), biomes = artLoaded(ART.biomes);
+    return { tiles, props, actors, biomes, ready: tiles && props && actors && biomes,
       tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 8, actorFrames: 4 };
   };
 
@@ -82,6 +92,7 @@ SW.Render = (function () {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const type = W.t(x, y), variant = Math.floor(W.h(x, y, 81) * 3);
         drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant);
+        drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant);
       }
       paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
       return;
