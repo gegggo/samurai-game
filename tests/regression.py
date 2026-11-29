@@ -1101,9 +1101,12 @@ try:
         const accepted3=Q.accept('postgame_oni');SW.Combat.spot(ids[2]).dead=true;
         const done3=Q.status('postgame_oni')==='ready'&&Q.complete('postgame_oni');
         const armor=SW.Inv.owned(gear[1]),dup3=Q.complete('postgame_oni')===false;
-        const stats=Q.completionStats();
+        const stats=Q.completionStats(),savedQ=Q.dump(),savedInv=SW.Inv.dump();
+        Object.keys(Q.st).forEach(k=>delete Q.st[k]);Object.keys(Q.ch).forEach(k=>delete Q.ch[k]);
+        Q.load(savedQ);SW.Inv.load(savedInv);
+        const persisted=Q.status('postgame_warden')==='done'&&Q.status('postgame_monk')==='done'&&Q.status('postgame_oni')==='done'&&SW.Inv.owned(gear[0])&&SW.Inv.owned(gear[1]);
         out={finalReported,unlocked,accepted1,ready1,done1,sword,dup1,accepted2,done2,monkUnlocked,accepted3,done3,oniUnlocked,armor,dup3,
-          stats:!!stats&&stats.rows.length===5&&stats.percent>=0&&stats.percent<=100,
+          stats:!!stats&&stats.rows.length===5&&stats.percent>=0&&stats.percent<=100,persisted,
           questDone:Q.status('postgame_warden')==='done'&&Q.status('postgame_monk')==='done'&&Q.status('postgame_oni')==='done'};
       } catch(e) {out.error=String(e);}
       finally {
@@ -1116,7 +1119,7 @@ try:
     }""")
     rec('Phase 0.55: Postgame schaltet drei Bosspruefungen frei, vergibt Schwert/Ruestung einmalig und berechnet 100%-Fortschritt',
         all(r.get(k) is True for k in ['finalReported','unlocked','accepted1','ready1','done1','sword','dup1',
-          'accepted2','done2','monkUnlocked','accepted3','done3','oniUnlocked','armor','dup3','stats','questDone']), json.dumps(r, ensure_ascii=False))
+          'accepted2','done2','monkUnlocked','accepted3','done3','oniUnlocked','armor','dup3','stats','persisted','questDone']), json.dumps(r, ensure_ascii=False))
 
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
