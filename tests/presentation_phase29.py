@@ -39,18 +39,27 @@ try:
             const a = SW.Audio, title = document.getElementById('title');
             const canvas = document.createElement('canvas'); canvas.width = 852; canvas.height = 393;
             const ctx = canvas.getContext('2d'); SW.Render.resize(852, 393); SW.Render.draw(ctx, 852, 393, 12.5);
-            const unlocked = a.unlock(), played = a.play('ui') === true && a.play('shrine') === true;
+            const unlocked = a.unlock(), sounds = ['ui','step','harvest','chest','shrine','swing','enemy_swing','hit','block','parry','dodge','damage','victory'], played = sounds.every(k => a.play(k) === true);
             a.setSfx(false); const muted = a.play('ui') === false; a.setSfx(true); a.setVolume(.42); a.setMusic(false);
             const settings = {sfx:a.sfxEnabled, music:a.musicEnabled, volume:a.volume};
             return {
               audioReady: !!a.play && unlocked, soundsPlayed: played, muteWorks: muted,
-              settingsSaved: settings.sfx === true && settings.music === false && Math.abs(settings.volume-.42)<.001,
+              settingsSaved: (() => { const saved = JSON.parse(localStorage.getItem('sw_audio_29') || 'null'); return !!saved && saved.sfx === settings.sfx && saved.music === settings.music && Math.abs(saved.volume-settings.volume)<.001; })(),
               titleStyled: getComputedStyle(document.getElementById('loading')).backgroundImage.includes('title-landscape.webp') && parseFloat(getComputedStyle(title.querySelector('.pn')).borderTopWidth) >= 1,
               subtitle: !!title.querySelector('.title-kicker'), renderOk: canvas.width === 852
             };
           })()
         """)
-        expected = ["audioReady", "soundsPlayed", "muteWorks", "settingsSaved", "titleStyled", "subtitle", "renderOk"]
+        page.reload(wait_until="load")
+        page.wait_for_function("typeof SW !== 'undefined' && SW.Audio")
+        restored = page.evaluate("""
+          (() => {
+            const a = SW.Audio;
+            return a.sfxEnabled === true && a.musicEnabled === false && Math.abs(a.volume-.42)<.001;
+          })()
+        """)
+        result["settingsRestored"] = restored
+        expected = ["audioReady", "soundsPlayed", "muteWorks", "settingsSaved", "settingsRestored", "titleStyled", "subtitle", "renderOk"]
         failed = [k for k in expected if not result.get(k)]
         if errors or failed:
             print("FAIL Phase 29:", {"checks": result, "failed": failed, "pageErrors": errors})
