@@ -223,5 +223,20 @@ SW.Quests = (function () {
     }
     if (SW.Village) add(root2, SW.Village.card());
   };
+  // Gesamtfortschritt fuer das Postgame-Menue.
+  Q.completionStats = function () {
+    const rows = [
+      { id: 'quests', total: D.quests.length, done: D.quests.filter(q => Q.st[q.id] === 'done').length },
+      { id: 'shrines', total: SW.Shrines.list.length, done: SW.Shrines.on.size },
+      { id: 'scrolls', total: D.scrolls.length, done: D.scrolls.filter(s => SW.Skills.scr[s.id] === 2).length },
+      { id: 'bosses', total: SW.Combat.spots.filter(s => D.enemies[s.type] && D.enemies[s.type].phases).length,
+        done: SW.Combat.spots.filter(s => D.enemies[s.type] && D.enemies[s.type].phases && s.dead).length },
+      { id: 'gear', total: 2, done: (SW.Inv.owned('blade_heaven') ? 1 : 0) + (SW.Inv.owned('armor_celestial') ? 1 : 0) }
+    ];
+    const total = rows.reduce((n, r) => n + r.total, 0);
+    const done = rows.reduce((n, r) => n + r.done, 0);
+    return { percent: total ? Math.floor(done / total * 100) : 100, rows };
+  };
+
   return Q;
 })();
