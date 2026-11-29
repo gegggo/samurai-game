@@ -105,21 +105,21 @@ SW.Village = (function () {
     add(c, add(el('div', 'row'), el('b', '', T('vg_title')), el('span', 'chip', T('vg_' + V.stage))));
     add(c, el('div', 'dim', V.stage >= 5 ? T('vg_done') : T('vg_next') + ': ' + T('vgn_' + V.stage)));
     SIDE.forEach(d => add(c, el('div', 'dim', T('vgs_' + d.id) + ': ' + T('vgs_' + V.side(d.id)))));
-    add(c, el('div', 'dim', T('vp_progress', PROJECTS.filter(p => V.built[p.id]).length, PROJECTS.length)));
+    add(c, el('div', 'dim', T('vp_progress', PROJECTS.filter(p => V.built[p.id]).length)));
     return c;
   };
   Object.assign(SW.TEXT.en, {
     vgs_peak: 'Peak Village', vgs_sakura: 'Sakura Grove', vgs_0: 'Damaged', vgs_1: 'Recovering', vgs_2: 'Restored',
     vp_title: 'Village projects', vp_storehouse: 'Build a storehouse', vp_watchtower: 'Build a watchtower',
     vp_north_fence: 'Reinforce the north fence', vp_build: 'Build', vp_done: 'Completed',
-    vp_locked: 'Unlocks after more village repairs', vp_need: 'Materials', vp_progress: 'Projects completed: {n}/{n2}',
+    vp_locked: 'Unlocks after more village repairs', vp_need: 'Materials', vp_progress: 'Projects completed: {n} of 3',
     vp_built: '{n} completed. The village has changed.'
   });
   Object.assign(SW.TEXT.de, {
     vgs_peak: 'Bergdorf', vgs_sakura: 'Sakura-Hain', vgs_0: 'Beschädigt', vgs_1: 'Erholt sich', vgs_2: 'Wiederhergestellt',
     vp_title: 'Dorfprojekte', vp_storehouse: 'Lagerhaus bauen', vp_watchtower: 'Wachturm bauen',
     vp_north_fence: 'Nördlichen Zaun verstärken', vp_build: 'Bauen', vp_done: 'Abgeschlossen',
-    vp_locked: 'Wird nach weiteren Reparaturen freigeschaltet', vp_need: 'Materialien', vp_progress: 'Abgeschlossene Projekte: {n}/{n2}',
+    vp_locked: 'Wird nach weiteren Reparaturen freigeschaltet', vp_need: 'Materialien', vp_progress: 'Abgeschlossene Projekte: {n} von 3',
     vp_built: '{n} abgeschlossen. Das Dorf hat sich verändert.'
   });
   V.update(false);
