@@ -23,6 +23,20 @@ try:
         page.wait_for_timeout(700)
         page.evaluate("SW.Title.show()")
         page.wait_for_function("document.getElementById('title')?.classList.contains('open')")
+        title_result = page.evaluate("""
+          (() => {
+            const title = document.getElementById('title');
+            const card = title && title.querySelector('.pn');
+            const button = title && title.querySelector('.btn');
+            return {
+              titleVisible: !!title && title.classList.contains('open'),
+              titleUsesArtwork: getComputedStyle(title).backgroundImage.includes('title-landscape.webp'),
+              titleFrame: !!card && parseFloat(getComputedStyle(card).borderTopWidth) >= 2,
+              titleButtonUsable: !!button && button.getBoundingClientRect().height >= 40
+            };
+          })()
+        """)
+        page.evaluate("document.getElementById('title').classList.remove('open')")
         page.evaluate("SW.UI.open('settings')")
         page.wait_for_function("document.getElementById('menu')?.classList.contains('open')")
         asset_loaded = page.evaluate("""
@@ -35,25 +49,18 @@ try:
         """)
         result = page.evaluate("""
           (() => {
-            const title = document.getElementById('title');
-            const titleCard = title && title.querySelector('.pn');
             const menu = document.getElementById('menu');
             const panel = document.getElementById('menu-panel');
             const tab = document.querySelector('#menu-tabs button');
-            const titleButton = title && title.querySelector('.btn');
             const menuButton = document.getElementById('menu-btn');
-            const bg = getComputedStyle(title).backgroundImage;
             const panelStyle = getComputedStyle(panel);
             const tabStyle = tab ? getComputedStyle(tab) : null;
             const menuButtonStyle = getComputedStyle(menuButton);
             return {
-              titleVisible: !!title && title.classList.contains('open'),
-              titleUsesArtwork: bg.includes('title-landscape.webp'),
-              titleFrame: !!titleCard && parseFloat(getComputedStyle(titleCard).borderTopWidth) >= 2,
-              titleButtonUsable: !!titleButton && titleButton.getBoundingClientRect().height >= 40,
               menuOpen: !!menu && menu.classList.contains('open'),
               menuPanelStyled: panelStyle.backgroundImage.includes('linear-gradient'),
               tabFrame: !!tabStyle && parseFloat(tabStyle.borderTopWidth) >= 2,
+              tabTouchSize: !!tab && tab.getBoundingClientRect().height >= 44,
               menuButtonTouchSize: parseFloat(menuButtonStyle.width) >= 52 && parseFloat(menuButtonStyle.height) >= 52,
               landscapeHintHidden: getComputedStyle(document.getElementById('rotate-hint')).display === 'none'
             };
