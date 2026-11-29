@@ -125,7 +125,7 @@ try:
               transition(4,4,4,5,4) === 4 &&
               transition(7,6,7,8,7) === 5;
             return {
-              tilesLoaded: status.tiles, propsLoaded: status.props, actorsLoaded: status.actors,
+              tilesLoaded: status.tiles, extraTilesLoaded: status.extraTiles, propsLoaded: status.props, actorsLoaded: status.actors,
               biomesLoaded: status.biomes, detailsLoaded: status.details, fullAtlasReady: status.ready,
               assetDimensions: Object.fromEntries(Object.entries(status.assets).map(([k,v]) => [k,[v.naturalWidth,v.naturalHeight]])),
               terrainTypes: status.tileTypes, terrainVariants: status.tileVariants,
