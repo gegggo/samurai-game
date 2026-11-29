@@ -12,17 +12,35 @@ server = subprocess.Popen(
     cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
 )
 errors = []
+failed_requests = []
+bad_responses = []
 try:
     time.sleep(1)
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 852, "height": 393})
         page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("requestfailed", lambda req: failed_requests.append({
+            "url": req.url, "failure": req.failure
+        }))
+        page.on("response", lambda res: bad_responses.append({
+            "url": res.url, "status": res.status
+        }) if res.status >= 400 else None)
         page.goto("http://127.0.0.1:8128/index.html", wait_until="load")
         page.wait_for_function(
-            "typeof SW !== 'undefined' && SW.Render && SW.Render.artStatus && SW.Render.artStatus().ready",
+            "typeof SW !== 'undefined' && SW.Render && SW.Render.artStatus",
             timeout=15000
         )
+        page.wait_for_timeout(1500)
+        asset_status = page.evaluate("SW.Render.artStatus()")
+        if not asset_status["ready"]:
+            print("FAIL Phase 32 asset loading:", {
+                "assetStatus": asset_status,
+                "failedRequests": failed_requests,
+                "badResponses": bad_responses,
+                "pageErrors": errors
+            })
+            sys.exit(1)
         result = page.evaluate("""
           (() => {
             const status = SW.Render.artStatus();
