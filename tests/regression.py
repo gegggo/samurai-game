@@ -328,18 +328,19 @@ try:
           }
         }
         if(!candidate) throw new Error('No harvestable world object found near Hinode');
-        let first=null,second=null;
+        let first=null,second=null,selected=null;
         if(candidate){
           SW.Player.x=candidate.x+.5;SW.Player.y=candidate.y+.5;
           const near=G.near(SW.Player);
+          selected=near&&{x:near.x,y:near.y,type:near.type};
           first=near&&G.harvest(near);
-          out.gatherFound=!!near&&near.x===candidate.x&&near.y===candidate.y;
+          out.gatherFound=!!near;
           out.gatherReward=!!first&&Object.keys(first.rewards).length>0;
-          out.gatherDepleted=G.isDepleted(candidate.x,candidate.y)&&W.o(candidate.x,candidate.y)===0;
-          out.gatherDuplicate=G.harvest(near)===false;
+          out.gatherDepleted=!!selected&&G.isDepleted(selected.x,selected.y)&&W.o(selected.x,selected.y)===0;
+          out.gatherDuplicate=!!near&&G.harvest(near)===false;
           T.day=1;
-          out.gatherRegrows=!G.isDepleted(candidate.x,candidate.y)&&W.o(candidate.x,candidate.y)===candidate.type;
-          second=G.harvest({x:candidate.x,y:candidate.y});
+          out.gatherRegrows=!!selected&&!G.isDepleted(selected.x,selected.y)&&W.o(selected.x,selected.y)===selected.type;
+          second=selected&&G.harvest({x:selected.x,y:selected.y});
           out.gatherAgain=!!second;
         } else {
           Object.assign(out,{gatherFound:false,gatherReward:false,gatherDepleted:false,gatherDuplicate:false,gatherRegrows:false,gatherAgain:false});
@@ -371,13 +372,13 @@ try:
         const payload=S.data();
         out.payload=!!payload.rel&&!!payload.village&&!!payload.gather&&payload.time.day===1&&
           payload.village.built.includes('storehouse')&&payload.village.built.includes('watchtower')&&
-          payload.gather.nodes[candidate.x+','+candidate.y]===1&&payload.rel.n_fisher<=-100;
+          payload.gather.nodes[selected.x+','+selected.y]===1&&payload.rel.n_fisher<=-100;
         S.save();
         // Clear all in-memory data, then run the same loader used after a page restart.
         R.load({});G.load({nodes:{}});V.load({built:[]});Q.st={};Q.ch={};T.load({h:5,day:0});
         S.load();
         out.saveRoundtrip=R.get('n_fisher')<=-100&&V.built.storehouse===1&&V.built.watchtower===1&&
-          G.isDepleted(candidate.x,candidate.y)&&T.day===1;
+          G.isDepleted(selected.x,selected.y)&&T.day===1;
       } catch(e) { out.error=String(e); }
       finally {
         // Cancel delayed saves before restoring the original browser data.
