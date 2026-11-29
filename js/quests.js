@@ -48,6 +48,7 @@ SW.Quests = (function () {
     if (r.xp) p.push(r.xp + ' XP');
     if (r.ess) p.push(r.ess + ' ' + T('ess'));
     if (r.karma) p.push('Karma ' + (r.karma > 0 ? '+' : '') + r.karma);
+    if (r.item) p.push(T('it_' + r.item));
     return p.join(' · ');
   };
   Q.objText = function (q) {
@@ -66,6 +67,8 @@ SW.Quests = (function () {
     if (rew.coins) SW.Inv.addCoins(rew.coins);
     if (rew.xp) lv = SW.Char.addXp(rew.xp);
     if (rew.ess) SW.Essence.add(rew.ess);
+    if (rew.item && !SW.Inv.owned(rew.item)) SW.Inv.add(rew.item, 1);
+    if (id === 'main_final') ['e_warden','e_monk','e_oni'].forEach(bid => { const b = spot(bid); if (b) b.dead = false; });
     if (rew.karma) SW.Karma.add('quest_' + id, rew.karma);
     Q.st[id] = 'done'; if (ch) Q.ch[id] = ch.id;
     if (id === 'elder2' && SW.World.buildVillageFence) SW.World.buildVillageFence();
@@ -137,7 +140,7 @@ SW.Quests = (function () {
     const q = get(id), s = Q.status(id);
     add(body, el('h3', '', T('qn_' + id)), el('div', 'dlgtext', T(s === 'ready' ? 'qdone_' + id : 'qd_' + id)));
     add(body, el('div', 'dim', T('q_goal') + ': ' + Q.objText(q)));
-    const hasReward = !!(q.rew && (q.rew.coins || q.rew.xp || q.rew.ess || q.rew.karma));
+    const hasReward = !!(q.rew && (q.rew.coins || q.rew.xp || q.rew.ess || q.rew.karma || q.rew.item));
     if (s === 'avail') {
       if (q.choice) { add(body, el('div', 'dim', T('q_choose'))); q.choice.forEach(ch => add(body, el('div', 'dim', Q.rewText(ch.rew)))); }
       else if (hasReward) add(body, el('div', 'ok', T('q_reward') + ': ' + Q.rewText(q.rew)));
@@ -193,6 +196,10 @@ SW.Quests = (function () {
     filters.forEach(([key,label]) => add(filterBar,btn(label,qfilter===key?'pri':'',()=>{qfilter=key;SW.UI.refresh();})));
     add(root2,filterBar);
     add(root2, btn(T('glyph_book') + ' (' + (SW.Inscriptions ? SW.Inscriptions.count() : 0) + '/' + (SW.Inscriptions ? SW.Inscriptions.total() : 0) + ')', '', () => SW.Inscriptions && SW.Inscriptions.openBook()));
+    const completion = Q.completionStats(), progress = el('div','card');
+    add(progress,el('h3','',T('completion_title')+' · '+completion.percent+'%'));
+    completion.rows.forEach(r=>add(progress,el('div','dim',T('completion_'+r.id)+': '+r.done+'/'+r.total)));
+    add(root2,progress);
     const shown = all.filter(q => qfilter==='all' || qfilter===questType(q) || (qfilter==='open' && Q.status(q.id)!=='done') || (qfilter==='done' && Q.status(q.id)==='done'));
     if (!shown.length) add(root2, el('div', 'dim', T('q_none')));
     else {
