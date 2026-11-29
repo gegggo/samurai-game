@@ -525,3 +525,19 @@ body.style-lite .visual-hint { max-width:620px; font-size:12px; line-height:1.35
   body.style-pixel #menu-tabs { flex-basis:160px; width:160px; }
   body.style-pixel #menu-tabs button { min-height:48px; }
 }
+
+
+/* Lite bleibt beim bisherigen Holz-/Pergament-Look, wird aber etwas dunkler abgestimmt. */
+body.style-lite #menu-panel {
+  background:repeating-linear-gradient(0deg,rgba(75,48,27,.035) 0 1px,transparent 1px 5px),
+    linear-gradient(135deg,#d9c69e,#c9b184 66%,#b89c6d);
+  color:#2b1d14;
+}
+body.style-lite #menu-panel .card,
+body.style-lite #menu-panel .row.card,
+body.style-lite #menu-panel .sk-tile {
+  background:linear-gradient(145deg,#e4d1aa,#cdb487);
+  border-color:#907044;
+}
+body.style-lite #menu-panel .pn h3 { color:#62372b; }
+body.style-lite #menu-panel .dim { color:#5f4b36; }
