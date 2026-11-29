@@ -42,7 +42,7 @@ SW.Title = (function () {
   return X;
 })();
 Object.assign(SW.TEXT.en, {
-  t_continue: 'Continue', t_load: 'Load save', t_new: 'New game', t_damaged: 'Damaged', t_shr: 'shrines', t_def: 'foes defeated', ok: 'Yes', slot_main: 'Main save', slot_rp: 'Restore point {n}',
+  t_continue: 'Continue', t_load: 'Load save', t_new: 'New game', t_damaged: 'Damaged', t_shr: 'shrines', t_def: 'foes defeated', ok: 'Yes', slot_main: 'Main save', slot_backup: 'Automatic backup', slot_rp: 'Restore point {n}',
   t_load_ask: 'Load the save from {a} (play time {b})? Nothing is deleted: your current save takes the place of this one.',
   t_new_ask: 'Start a new game? Your current save becomes restore point 1. The oldest restore point is deleted.',
   t_broken: 'The main save is damaged. Choose a restore point or start a new game.', t_recovered: 'The main save was damaged. Your backup was restored automatically.'
