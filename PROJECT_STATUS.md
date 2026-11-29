@@ -1,3 +1,9 @@
+## Phase 0.53.1 – Portal-Reichweite korrigiert (29.11.2026)
+- Die Portal-Interaktion ist jetzt auf 2,3 Tiles begrenzt – derselbe Nahbereich wie bei Schreinen.
+- Aus 2,4 Tiles Entfernung und insbesondere aus 10 Tiles Entfernung erscheint keine Portal-Interaktion mehr.
+- Regressionstest prüft direkte Nähe, Randbereich und blockierte Ferninteraktion.
+- Spielversion 0.53.1. CI muss den Patch noch bestätigen.
+
 ## Phase 0.53 – Endgame-Questkette und Oni-Zugang abgesichert (29.11.2026)
 - Erweiterte Browser-Regression simuliert die vollständige Endgame-Kette: fünf Miniboss-Siege und je ein Edelstein, Schutz vor doppelten Belohnungen, Abschluss der Siegel-Quest, Altar-Interaktion und Verbrauch der Edelsteine.
 - Prüft, dass ein geschlossenes Portal nicht betreten werden kann und dass das geöffnete Portal den Endboss-Queststatus, den Questmarker und den gespeicherten Zustand korrekt wiederherstellt.
