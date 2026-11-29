@@ -28,9 +28,9 @@ try:
         asset_loaded = page.evaluate("""
           () => new Promise(resolve => {
             const img = new Image();
-            img.onload = () => resolve(img.naturalWidth >= 448 && img.naturalHeight >= 252);
+            img.onload = () => resolve(img.naturalWidth >= 320 && img.naturalHeight >= 180);
             img.onerror = () => resolve(false);
-            img.src = 'assets/images/ui/loading.jpg?phase30';
+            img.src = 'assets/images/ui/title-landscape.webp?phase30';
           })
         """)
         result = page.evaluate("""
