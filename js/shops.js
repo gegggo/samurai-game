@@ -21,9 +21,13 @@ SW.Shop = (function () {
 
   // Karma wirkt auf Preise: guter Ruf = Rabatt, schlechter Ruf = Aufschlag; bei sehr schlechtem Ruf verweigern Kräuter- und Allgemeinhändler
   const KM = { revered: .8, honored: .9, neutral: 1, distrusted: 1.2, despised: 1.35 };
-  S.mul = () => KM[SW.Karma.rank()] || 1;
+  S.mul = () => {
+    const relation = S.cur && SW.Relations ? SW.Relations.get(S.cur.id) : 0;
+    const personal = relation >= 60 ? .9 : relation >= 25 ? .95 : relation <= -60 ? 1.15 : relation <= -25 ? 1.08 : 1;
+    return (KM[SW.Karma.rank()] || 1) * personal;
+  };
   S.price = id => { const p = D.price(id); return p > 0 ? Math.max(1, Math.round(p * S.mul())) : 0; };
-  S.refuses = role => SW.Karma.rank() === 'despised' && (role === 'herb' || role === 'general' || role === 'armor');
+  S.refuses = role => (SW.Karma.rank() === 'despised' && (role === 'herb' || role === 'general' || role === 'armor')) || !!(S.cur && S.cur.role === role && SW.Relations && SW.Relations.get(S.cur.id) <= -70);
   S.list = role => D.stock[role].concat((D.stockK[role] || []).filter(e => SW.Karma.v >= e.k).map(e => e.id)); // Basisware + Karma-Ware
 
   // ---------- Geschäftslogik (ohne Oberfläche, testbar) ----------
@@ -105,7 +109,7 @@ SW.Shop = (function () {
     I.spend(S.recipePrice(r) * amount); for (const k in r.res) I.remove(k, r.res[k] * amount);
     return I.add(r.id, amount);
   };
-  S.on = n => (!n.night || SW.Time.period() === 'night') && (n.kmin === undefined || SW.Karma.v >= n.kmin) && !(n.gone && SW.Quests && SW.Quests.st[n.gone] === 'done'); // Nacht-NPCs nur nachts; gone = weg nach Quest
+  S.on = n => (!n.night || SW.Time.period() === 'night') && (n.kmin === undefined || SW.Karma.v >= n.kmin) && (n.rmin === undefined || !SW.Relations || SW.Relations.get(n.id) >= n.rmin) && !(n.gone && SW.Quests && SW.Quests.st[n.gone] === 'done'); // Nacht-NPCs nur nachts; gone = weg nach Quest
   S.near = function (p) {
     let best = null, bd = S.RANGE;
     S.npcs.forEach(n => { if (n.amb || !S.on(n)) return; const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < bd) { bd = d; best = n; } });
@@ -255,7 +259,12 @@ SW.Shop = (function () {
         const n = S.near(SW.Player); if (n) { S.open(n); return; }
         const glyph = SW.Inscriptions && SW.Inscriptions.near(SW.Player); if (glyph) { SW.Inscriptions.read(glyph); return; }
         const gate = SW.Inscriptions && SW.Inscriptions.nearGate(SW.Player); if (gate) { SW.Inscriptions.interactGate(); return; }
-        const sh = SW.Shrines && SW.Shrines.near(SW.Player); if (sh) SW.Shrines.interact(sh);
+        const sh = SW.Shrines && SW.Shrines.near(SW.Player); if (sh) { SW.Shrines.interact(sh); return; }
+        const node = SW.Gather && SW.Gather.near(SW.Player);
+        if (node) {
+          const result = SW.Gather.harvest(node);
+          if (result && SW.UI) SW.UI.banner(Object.keys(result.rewards).map(k => '+' + result.rewards[k] + ' ' + T('it_' + k)).join(' · '));
+        }
       });
       document.body.appendChild(act);
     }
@@ -268,8 +277,9 @@ SW.Shop = (function () {
     const sh = (busy || portal || altar || n || glyph || gate || !SW.Shrines) ? null : SW.Shrines.near(p);
     const activated = !!(sh && SW.Shrines.isOn(sh.id));
     const canEnter = !!(activated && SW.Trials && SW.Trials.can(sh.id));
-    const want = (portal || altar || n || glyph || gate || sh) ? 'block' : 'none';
-    const lbl = portal ? T('enter_final_portal') : altar ? T('open_seal_altar') : n ? T('talk') : glyph ? T('read_glyph') : gate ? T('open_gate') : activated ? (canEnter ? T('tr_enter') : T('tr_done')) : T('pray');
+    const node = (busy || portal || altar || n || glyph || gate || sh || !SW.Gather) ? null : SW.Gather.near(p);
+    const want = (portal || altar || n || glyph || gate || sh || node) ? 'block' : 'none';
+    const lbl = portal ? T('enter_final_portal') : altar ? T('open_seal_altar') : n ? T('talk') : glyph ? T('read_glyph') : gate ? T('open_gate') : sh ? (activated ? (canEnter ? T('tr_enter') : T('tr_done')) : T('pray')) : node ? T('gather') : '';
     act.disabled = !!(sh && activated && !canEnter);
     if (act.style.display !== want) act.style.display = want;
     if (act.textContent !== lbl) act.textContent = lbl;
