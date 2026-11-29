@@ -1,7 +1,7 @@
 'use strict';
 // Globaler Namespace, Konstanten, zentrale Texte (Sprachsystem folgt Phase 6).
 const SW = {
-  version: '0.53.1',
+  version: '0.55.0',
   CFG: { W: 8000, H: 5200, SPEED: 5, OV: 8 }, // Welt wächst nach rechts/unten (Ursprung oben links); neue Regionen als Segment js/layout-<name>.js
   lang: (function () { try { const l = localStorage.getItem('sw_lang'); return l === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } })(),
   paused: false,
@@ -29,6 +29,12 @@ const SW = {
     hud_hp: 'HP', hud_ki: 'Stamina', coins: 'Ryō', drop_iron: 'Iron ×{n}', fx_rwind: 'Ranged wind-up -{n}%',
     set_save: 'Save data', set_wipe: 'Delete save', set_wipe_ask: 'Delete all progress? This cannot be undone.', set_wipe_yes: 'Delete', set_wipe_no: 'Cancel',
     set_lang: 'Language', lang_en: 'English', lang_de: 'Deutsch',
+    it_blade_heaven: "Heaven's Edge", itd_blade_heaven: "The final blade, earned through the Master's three postgame trials.",
+    it_armor_celestial: 'Celestial Plate', itd_armor_celestial: 'The strongest armor, awarded after the final postgame trial.',
+    qn_postgame_warden: 'Trial of the Warden', qd_postgame_warden: 'Defeat the Ruin Warden once more. This time he will show no mercy.', qo_postgame_warden: 'Defeat the Ruin Warden again', qdone_postgame_warden: "You have proven your mastery. Heaven's Edge is yours.",
+    qn_postgame_monk: 'Trial of the Peak', qd_postgame_monk: 'The Iron Peak Monk awaits you again. Win to reach the final trial.', qo_postgame_monk: 'Defeat the Iron Peak Monk again', qdone_postgame_monk: 'The monk has fallen. The Master opens the final trial.',
+    qn_postgame_oni: 'Trial of the Oni', qd_postgame_oni: 'Face the Cave Oni once more. Only victory earns the Celestial Plate.', qo_postgame_oni: 'Defeat the Cave Oni again', qdone_postgame_oni: 'You passed the final trial. The Celestial Plate is yours.',
+    completion_title: 'World Completion', completion_quests: 'Quests', completion_shrines: 'Shrines', completion_scrolls: 'Scrolls', completion_bosses: 'Bosses', completion_gear: 'Legendary Postgame Gear',
     enemy_bandit: 'Bandit', enemy_ronin: 'Ronin', enemy_samurai: 'Samurai', enemy_spearman: 'Spearman',
     enemy_mini_ruby: 'Ruby Mountain Warden', enemy_mini_emerald: 'Emerald Serpent', enemy_mini_onyx: 'Onyx Shadow Warrior', enemy_mini_sapphire: 'Sapphire Frost Beast', enemy_mini_amethyst: 'Amethyst Dragon Guard', enemy_swift: 'Swift Swordsman', enemy_armored: 'Armored Warrior', enemy_elite: 'Elite Guard', enemy_boss: 'Bandit Chief', enemy_boss_warden: 'Ruin Warden', enemy_boss_mist: 'Mist Guardian', enemy_boss_monk: 'Iron Peak Monk', enemy_boss_oni: 'Cave Oni', seal_found: 'Gemstone recovered: {n}', seal_progress: 'Gemstones: {n}/5', seal_altar: 'Altar of the Five Seals', seal_altar_need: 'The altar requires all five gemstones.', seal_deposited: 'All five gemstones are in place. The final gate opens.', seal_portal: 'The final gate', open_seal_altar: 'Place the gemstones', seal_gem_ruby: 'Ruby', seal_gem_emerald: 'Emerald', seal_gem_onyx: 'Onyx', seal_gem_sapphire: 'Sapphire', seal_gem_amethyst: 'Amethyst', qn_main_seals: 'The Five Seals', qd_main_seals: 'Five powerful guardians have appeared across the land. Defeat each one and recover its gemstone.', qo_main_seals: 'Defeat all five guardians', qdone_main_seals: 'All five gemstones are yours. The altar beyond the forgotten gate can now be used.', qn_main_altar: 'The Altar of the Five Seals', qd_main_altar: 'Take the five gemstones to the ancient altar beyond the gate and place them in their sockets.', qo_main_altar: 'Place all five gemstones at the altar', qdone_main_altar: 'The five seals awaken. The final gate opens, revealing the path to the last enemy.', qn_main_final: 'The Last Enemy', qd_main_final: 'The final gate is open. Enter the passage and defeat the ancient Oni.', qo_main_final: 'Defeat the ancient Oni', qdone_main_final: 'The ancient Oni has fallen. Return to the Master and report what happened.', enemy_shadow: 'Shadow Clan Assassin', amb_warn: 'Shadow Clan ambush!'
   } },
