@@ -7,9 +7,8 @@ SW.Render = (function () {
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
-  const ART = { tiles: new Image(), extraTiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image() };
-  ART.tiles.src = 'assets/images/world/world-tiles.png?v=32';
-  ART.extraTiles.src = 'assets/images/world/world-tiles-extra.svg?v=1';
+  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image() };
+  ART.tiles.src = 'assets/images/world/world-tiles-full.svg?v=1';
   ART.props.src = 'assets/images/world/world-props.png?v=32';
   ART.actors.src = 'assets/images/world/world-actors.svg?v=1';
   ART.biomes.src = 'assets/images/world/world-biome-overlays.svg?v=1';
@@ -18,18 +17,11 @@ SW.Render = (function () {
   function drawTileSprite(c, type, dx, dy, size, variant) {
     if (type < 0 || type > 18) return false;
     const v = Math.max(0, Math.min(2, variant | 0));
-    const extra = type >= 16;
-    const atlas = extra ? ART.extraTiles : ART.tiles;
     c.save(); c.imageSmoothingEnabled = false;
-    if (artLoaded(atlas)) {
-      if (extra) {
-        c.drawImage(atlas, v * 32, (type - 16) * 32, 32, 32,
-          Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
-      } else {
-        const i = type * 3 + v;
-        c.drawImage(atlas, (i % 8) * 32, Math.floor(i / 8) * 32, 32, 32,
-          Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
-      }
+    if (artLoaded(ART.tiles)) {
+      const i = type * 3 + v;
+      c.drawImage(ART.tiles, (i % 8) * 32, Math.floor(i / 8) * 32, 32, 32,
+        Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
       c.restore(); return true;
     }
     // Safe fallback: missing art must never clear the world into a flat canvas.
@@ -95,15 +87,13 @@ SW.Render = (function () {
       src: img ? (img.currentSrc || img.src || '') : ''
     });
     const assets = {
-      tiles: inspect(ART.tiles), extraTiles: inspect(ART.extraTiles),
-      props: inspect(ART.props), actors: inspect(ART.actors),
+      tiles: inspect(ART.tiles), props: inspect(ART.props), actors: inspect(ART.actors),
       biomes: inspect(ART.biomes), details: inspect(ART.details)
     };
-    const tiles = assets.tiles.loaded, extraTiles = assets.extraTiles.loaded,
-      props = assets.props.loaded, actors = assets.actors.loaded,
+    const tiles = assets.tiles.loaded, props = assets.props.loaded, actors = assets.actors.loaded,
       biomes = assets.biomes.loaded, details = assets.details.loaded;
-    return { tiles, extraTiles, props, actors, biomes, details, assets,
-      ready: tiles && extraTiles && props && actors && biomes && details,
+    return { tiles, props, actors, biomes, details, assets,
+      ready: tiles && props && actors && biomes && details,
       tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 8, actorFrames: 4 };
   };
 
