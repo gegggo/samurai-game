@@ -1122,7 +1122,7 @@ try:
           'accepted2','done2','monkUnlocked','accepted3','done3','oniUnlocked','armor','dup3','stats','persisted','questDone']), json.dumps(r, ensure_ascii=False))
 
     # Phase 0.56: Postgame-Wiederholungen muessen echte, progressiv schwerere Bosspruefungen sein.
-    r = ev(pg, \"\"\"() => {
+    r = ev(pg, """() => {
       const Q=SW.Quests,C=SW.Combat,A=SW.Arena,D=SW.Data;
       const specs=[
         ['e_warden','postgame_warden',1.4,1.15,1.08,.92,.05,.3],
@@ -1163,7 +1163,7 @@ try:
         specs.forEach((v,i)=>{const spot=C.spot(v[0]);spot.dead=old[i].dead;if(old[i].q===undefined)delete Q.st[v[1]];else Q.st[v[1]]=old[i].q;});
       }
       return out;
-    }\"\"\") 
+    }""") 
     rec('Phase 0.56: Drei Postgame-Bosse erhalten eigene, progressiv staerkere HP-, Schadens-, Tempo-, Guard- und Guard-Break-Profile',
         r.length===3&&r.every(x=>['active','hp','damage','speed','gap','guard','lock','baseUnchanged','normalUnchanged'].every(k=>x[k]===true)), json.dumps(r))
 
