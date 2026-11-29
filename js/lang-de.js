@@ -28,7 +28,7 @@ SW.TEXT.de = Object.assign(SW.TEXT.de || {}, {
   tab_map: 'Karte', tab_inventory: 'Inventar', tab_equipment: 'Ausrüstung', tab_skills: 'Fähigkeiten',
   tab_skilltree: 'Skilltree', tab_quests: 'Quests', tab_character: 'Charakter',
   tab_karma: 'Karma & Yin-Yang', tab_settings: 'Einstellungen',
-  t_continue: 'Fortsetzen', t_load: 'Spielstand laden', t_new: 'Neues Spiel', t_damaged: 'Beschädigt', t_shr: 'Schreine', t_def: 'Gegner besiegt', ok: 'Ja', slot_main: 'Hauptspielstand', slot_rp: 'Wiederherstellungspunkt {n}',
+  t_continue: 'Fortsetzen', t_load: 'Spielstand laden', t_new: 'Neues Spiel', t_damaged: 'Beschädigt', t_shr: 'Schreine', t_def: 'Gegner besiegt', ok: 'Ja', slot_main: 'Hauptspielstand', slot_backup: 'Automatische Sicherung', slot_rp: 'Wiederherstellungspunkt {n}',
   t_load_ask: 'Spielstand vom {a} laden (Spielzeit {b})? Nichts wird gelöscht: dein aktueller Stand nimmt den Platz dieses Standes ein.',
   t_new_ask: 'Neues Spiel beginnen? Dein aktueller Stand wird Wiederherstellungspunkt 1. Der älteste Wiederherstellungspunkt wird gelöscht.',
   t_broken: 'Der Hauptspielstand ist beschädigt. Wähle einen Wiederherstellungspunkt oder beginne ein neues Spiel.',
