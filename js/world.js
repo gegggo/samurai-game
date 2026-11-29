@@ -332,6 +332,14 @@ SW.World = (function () {
     PROJECT_STRUCTURES[id] = s;
     return s;
   }
+  function removeProjectStructure(id) {
+    const s = PROJECT_STRUCTURES[id] || S.find(q => q.projectId === id);
+    if (!s) return false;
+    const i = S.indexOf(s);
+    if (i >= 0) S.splice(i, 1);
+    delete PROJECT_STRUCTURES[id];
+    return true;
+  }
   function buildVillageFence() {
     if (questFence) return;
     questFence = true;
@@ -422,5 +430,5 @@ SW.World = (function () {
     return tt === T.ROCK || tt === T.WALL || tt === T.LAVA || tt === T.WATER || tt === T.DEEP || tt === T.SEA || (o(x, y) !== 0 && o(x, y) !== O.BAMBOO) || structSolid(x, y) || !!(SW.Inscriptions && SW.Inscriptions.blocks(x, y)) || !!(SW.Seals && SW.Seals.blocks(x, y));
   }
   build();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, buildVillageFence, addProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, buildVillageFence, addProjectStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();
