@@ -305,6 +305,95 @@ try:
     }""")
     rec('Phase 0.58: Yin/Yang bleiben beim Freischalten von Spezialtechniken, Schriftrollen und Skills unverändert',
         r['specialReady'] and r['specialUnlocked'] and r['scrollReady'] and r['deciphered'] and r['scrollKept'] and (not r['skillExists'] or (r['skillLearned'] and r['skillKept'])) and r['spendApi']=='undefined', json.dumps(r))
+    # Phase 0.59: Ressourcen sammeln, Regeneration, Dorfbau, Beziehungen und Save-Roundtrip.
+    r = ev(pg, """() => {
+      const W=SW.World,G=SW.Gather,I=SW.Inv,V=SW.Village,Q=SW.Quests;
+      const K=SW.Karma,R=SW.Relations,T=SW.Time,S=SW.Save,Shop=SW.Shop;
+      const storage={};
+      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('sw_progress_v1')===0)storage[k]=localStorage.getItem(k);}
+      const old={pos:{x:SW.Player.x,y:SW.Player.y},inv:I.dump(),char:SW.Char.dump(),ess:SW.Essence.dump(),
+        time:T.dump(),gather:G.dump(),karma:K.dump(),rel:R.dump(),village:V.dump(),
+        qst:Object.assign({},Q.st),qch:Object.assign({},Q.ch),skills:SW.Skills.dump(),shop:Shop.cur};
+      const out={};
+      try {
+        T.load({h:8,day:0}); G.load({nodes:{}}); R.load({});
+        // Einen echten Weltknoten nahe Hinode suchen, nicht einen Testknoten erzeugen.
+        const center=W.CEN[0]; let candidate=null;
+        for(let radius=28;radius<=125&&!candidate;radius+=2){
+          for(let y=Math.floor(center[1])-radius;y<=Math.floor(center[1])+radius&&!candidate;y+=2){
+            for(let x=Math.floor(center[0])-radius;x<=Math.floor(center[0])+radius;x+=2){
+              const d=Math.hypot(x-center[0],y-center[1]),o=W.o(x,y);
+              if(d>=28&&d<=125&&(o===W.O.TREE||o===W.O.BAMBOO||o===W.O.BOULDER)){candidate={x,y,type:o};break;}
+            }
+          }
+        }
+        let first=null,second=null;
+        if(candidate){
+          SW.Player.x=candidate.x+.5;SW.Player.y=candidate.y+.5;
+          const near=G.near(SW.Player);
+          first=near&&G.harvest(near);
+          out.gatherFound=!!near&&near.x===candidate.x&&near.y===candidate.y;
+          out.gatherReward=!!first&&Object.keys(first.rewards).length>0;
+          out.gatherDepleted=G.isDepleted(candidate.x,candidate.y)&&W.o(candidate.x,candidate.y)===0;
+          out.gatherDuplicate=G.harvest(near)===false;
+          T.day=1;
+          out.gatherRegrows=!G.isDepleted(candidate.x,candidate.y)&&W.o(candidate.x,candidate.y)===candidate.type;
+          second=G.harvest({x:candidate.x,y:candidate.y});
+          out.gatherAgain=!!second;
+        } else {
+          Object.assign(out,{gatherFound:false,gatherReward:false,gatherDepleted:false,gatherDuplicate:false,gatherRegrows:false,gatherAgain:false});
+        }
+        // Village stage 1: storehouse; stage 3: watchtower. Every build consumes real bag materials.
+        I.bag.wood=60;I.bag.stone=60;I.bag.iron=60;
+        Q.st={elder1:'done'};
+        V.update(false);
+        out.stage1=V.stage===1;
+        const beforeStore={wood:I.bag.wood,stone:I.bag.stone};
+        out.storehouse=V.build('storehouse')&&V.built.storehouse===1&&W.S.some(x=>x.projectId==='village_storehouse');
+        out.storeCosts=I.bag.wood===beforeStore.wood-8&&I.bag.stone===beforeStore.stone-4;
+        out.noDuplicateProject=V.build('storehouse')===false;
+        Q.st.elder4='done';Q.st.elder5='done';V.update(false);
+        out.stage3=V.stage===3;
+        out.watchtower=V.build('watchtower')&&V.built.watchtower===1&&W.S.some(x=>x.projectId==='village_watchtower');
+        out.watchCosts=I.bag.wood===42&&I.bag.stone===48&&I.bag.iron===57;
+        out.fenceLocked=V.build('north_fence')===false;
+        // Quest choice improves the giver's personal relationship.
+        Q.st.fisher1='active';I.bag.herb=2;
+        const fisherComplete=Q.complete('fisher1','free');
+        out.questRelation=fisherComplete&&R.get('n_fisher')>=12;
+        // Personal relationship changes merchant prices/refusal without replacing global Karma.
+        Shop.cur={id:'n_fisher',role:'herb'};R.load({n_fisher:0});K.load({v:0,seen:{}});
+        const neutralPrice=Shop.mul();R.add('n_fisher',60);const trustedPrice=Shop.mul();
+        R.add('n_fisher',-200);const hostileRefusal=Shop.refuses('herb');
+        out.personalMerchant=trustedPrice<neutralPrice&&hostileRefusal;
+        // The serialized payload contains the three new systems and the in-game day.
+        const payload=S.data();
+        out.payload=!!payload.rel&&!!payload.village&&!!payload.gather&&payload.time.day===1&&
+          payload.village.built.storehouse===1&&payload.village.built.watchtower===1&&
+          payload.gather.nodes[candidate.x+','+candidate.y]===1&&payload.rel.n_fisher<=-100;
+        S.save();
+        // Clear all in-memory data, then run the same loader used after a page restart.
+        R.load({});G.load({nodes:{}});V.load({built:[]});Q.st={};Q.ch={};T.load({h:5,day:0});
+        S.load();
+        out.saveRoundtrip=R.get('n_fisher')<=-100&&V.built.storehouse===1&&V.built.watchtower===1&&
+          G.isDepleted(candidate.x,candidate.y)&&T.day===1;
+      } catch(e) { out.error=String(e); }
+      finally {
+        // Cancel delayed saves before restoring the original browser data.
+        S.hold=true;S.save();S.hold=false;
+        I.load(old.inv);SW.Char.load(old.char);SW.Essence.load(old.ess);SW.Skills.load(old.skills);
+        K.load(old.karma);R.load(old.rel);T.load(old.time);G.load(old.gather);
+        Q.st=old.qst;Q.ch=old.qch;Q.load(old.q);V.load(old.village);V.update(false);
+        Shop.cur=old.shop;SW.Player.x=old.pos.x;SW.Player.y=old.pos.y;
+        Object.keys(storage).forEach(k=>localStorage.setItem(k,storage[k]));
+        for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('sw_progress_v1')===0&&!Object.prototype.hasOwnProperty.call(storage,k))localStorage.removeItem(k);}
+      }
+      return out;
+    }""")
+    rec('Phase 0.59: Ressourcenabbau/Regeneration, Dorfbau mit Materialkosten, NPC-Beziehungen und echter Save-Roundtrip',
+        all(r.get(k) is True for k in ['gatherFound','gatherReward','gatherDepleted','gatherDuplicate','gatherRegrows','gatherAgain',
+          'stage1','storehouse','storeCosts','noDuplicateProject','stage3','watchtower','watchCosts','fenceLocked',
+          'questRelation','personalMerchant','payload','saveRoundtrip']), json.dumps(r))
     # 9 Weltkampf
     r = ev(pg, """() => { const K=SW.Combat, p=SW.Player, X=SW.WCombat, o={}; const s=K.spots[0]; s.x=p.x+5; s.y=p.y; s.w={st:'idle'}; p.face=-Math.PI/2; const P=X.pose(); X.active=true; P.kmax=200; P.ki=200; P.pm=null; P.hurt=0; P.php=100; P.dodgeCd=0; P.invT=0;
       X.lock=true; X.press('attack'); o.lockOn=Math.abs(P.fa)<.01; P.pm=null; X.lock=false; X.press('attack'); o.lockOff=Math.abs(P.fa+Math.PI/2)<.01; P.pm=null;
