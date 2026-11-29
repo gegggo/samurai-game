@@ -274,3 +274,10 @@ Object.assign(SW.TEXT.de, {
   audio_title: 'Audio', audio_sfx_on: 'Soundeffekte: an', audio_sfx_off: 'Soundeffekte: aus', audio_music_on: 'Musik: an', audio_music_off: 'Musik: aus', audio_volume: 'Lautstärke',
   title_subtitle: 'Eine stille Reise durch eine Welt im Konflikt'
 });
+
+
+// Phase 31: Grafikprofile.
+Object.assign(SW.TEXT.de, {
+  visual_title: 'Grafikstil', visual_pixel: '16-Bit-Pixel-Art', visual_lite: 'Lite – bisheriger Stil',
+  visual_hint: 'Pixel-Art ist der normale Handy-Spielstil. Lite nutzt die bisherige, leichtere Darstellung.'
+});
