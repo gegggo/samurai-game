@@ -993,19 +993,22 @@ try:
         const saveRestored=S.isOpen()&&S.isDeposited()&&S.count()===5&&Q.status('main_final')==='active';
         const marker=Q.targets().some(t=>Math.hypot(t.x-S.portal.x,t.y-S.portal.y)<.01);
         const near=S.nearPortal({x:S.portal.x,y:S.portal.y})===S.portal;
+        const nearEdge=S.nearPortal({x:S.portal.x+2.2,y:S.portal.y})===S.portal;
+        const outsideRange=S.nearPortal({x:S.portal.x+2.4,y:S.portal.y})===null;
+        const tenTilesAway=S.nearPortal({x:S.portal.x+10,y:S.portal.y})===null;
         const entered=S.interactPortal();
         const arenaStarted=SW.Arena.active===true&&C.active===true;
         const finalBoss=C.spot('e_final_boss');
         out={closedBlocked,closedEntry,five,gemsAwarded,duplicateBlocked,sealsReady,sealsReported,
           altarAccepted,altarUsed,gemsConsumed,portalOpen,finalAccepted,saveRestored,marker,near,
-          entered,arenaStarted,bossAlive:!!finalBoss&&!finalBoss.dead};
+          nearEdge,outsideRange,tenTilesAway,entered,arenaStarted,bossAlive:!!finalBoss&&!finalBoss.dead};
       } catch(e) { out.error=String(e); }
       return out;
     }""")
     rec('Phase 0.53: Endgame-Kette von fünf Miniboss-Belohnungen bis zum tatsächlichen Start der Oni-Arena',
         ['closedBlocked','closedEntry','five','gemsAwarded','duplicateBlocked','sealsReady','sealsReported',
          'altarAccepted','altarUsed','gemsConsumed','portalOpen','finalAccepted','saveRestored','marker',
-         'near','entered','arenaStarted','bossAlive'].every(k=>r[k]===true), json.dumps(r))
+         'near','nearEdge','outsideRange','tenTilesAway','entered','arenaStarted','bossAlive'].every(k=>r[k]===true), json.dumps(r))
 
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
