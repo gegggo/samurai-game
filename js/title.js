@@ -7,7 +7,7 @@ SW.Title = (function () {
   const loc = () => SW.lang === 'de' ? 'de-DE' : 'en-GB';
   const date = ts => { if (!ts) return '–'; const d = new Date(ts); return d.toLocaleDateString(loc()) + ' ' + d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }); };
   const dur = s => Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ' h';
-  const label = s => s.main ? T('slot_main') : T('slot_rp', s.n);
+  const label = s => s.main ? T('slot_main') : s.backup ? T('slot_backup') : T('slot_rp', s.n);
   const close = () => { S.hold = false; root.classList.remove('open'); SW.paused = false; SW.Input.reset(); };
   const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (m, k) => o[k]);
   const row = (...c) => add(el('div', 'row'), ...c);
