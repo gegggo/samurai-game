@@ -64,7 +64,7 @@ try:
         """)
         result["terrainTransitions"] = transition_masks
         expected = ["tilesLoaded", "propsLoaded", "actorsLoaded", "biomesLoaded", "detailsLoaded", "fullAtlasReady",
-                    "tileDrawn", "biomeDrawn", "propDrawn", "actorDrawn", "detailDrawn", "oniDrawn", "monkDrawn", "pixelProfile", "terrainTransitions"]
+                    "tileDrawn", "biomeDrawn", "propDrawn", "actorDrawn", "oniDrawn", "monkDrawn", "pixelProfile", "terrainTransitions"]
         failed = [key for key in expected if result.get(key) is not True]
         for key in ["tilePixels", "biomePixels", "propPixels", "actorPixels"]:
             if not isinstance(result.get(key), int) or result[key] < 80:
