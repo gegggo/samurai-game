@@ -39,6 +39,13 @@ try:
             const a = SW.Audio, title = document.getElementById('title');
             const canvas = document.createElement('canvas'); canvas.width = 852; canvas.height = 393;
             const ctx = canvas.getContext('2d'); SW.Render.resize(852, 393); SW.Render.draw(ctx, 852, 393, 12.5);
+            const originalRegionAt = SW.World.regionAt, originalPeriod = SW.Time.period;
+            [17, 12, 22, 0].forEach(region => {
+              SW.World.regionAt = () => region;
+              SW.Time.period = () => 'night';
+              SW.Render.draw(ctx, 852, 393, 13 + region);
+            });
+            SW.World.regionAt = originalRegionAt; SW.Time.period = originalPeriod;
             const unlocked = a.unlock(), sounds = ['ui','step','harvest','chest','shrine','swing','enemy_swing','hit','block','parry','dodge','damage','victory'], played = sounds.every(k => a.play(k) === true);
             a.setSfx(false); const muted = a.play('ui') === false; a.setSfx(true); a.setVolume(.42); a.setMusic(false);
             const settings = {sfx:a.sfxEnabled, music:a.musicEnabled, volume:a.volume};
