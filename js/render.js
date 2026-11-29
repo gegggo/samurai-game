@@ -10,7 +10,7 @@ SW.Render = (function () {
   const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image() };
   ART.tiles.src = 'assets/images/world/world-tiles.png?v=32';
   ART.props.src = 'assets/images/world/world-props.png?v=32';
-  ART.actors.src = 'assets/images/world/world-actors.png?v=33';
+  ART.actors.src = 'assets/images/world/world-actors.svg?v=1';
   ART.biomes.src = 'assets/images/world/world-biome-overlays.svg?v=1';
   ART.details.src = 'assets/images/world/world-water-cliffs.svg?v=1';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
