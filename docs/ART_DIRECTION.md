@@ -2,10 +2,11 @@
 
 ## Verbindlicher Grafikstil
 
-- Detaillierte, Terraria-inspirierte 16-/32-Bit-Pixel-Art.
+- Eigenständige, detailreiche 16-/32-Bit-Pixel-Art als Mittelweg zwischen klassischer Pixel-Art und leicht realistischer, handgemalter Spielgrafik. Nicht an einen einzelnen Titel oder Stil kopieren.
 - Leicht schräge Top-down-Perspektive passend zur bestehenden Weltkamera.
-- Hoher Detailgrad mit klaren Pixelkonturen, lesbaren Silhouetten und konsistenter Pixelgröße.
-- Farbpalette abhängig vom Gebiet/Biom; keine einheitliche globale Farbgebung.
+- Ausgeprägte Pixelcluster, natürliche unregelmäßige Texturen, klare dunkle Konturen, räumliches Volumen sowie nachvollziehbares Licht und Schatten.
+- Satt-natürliche, biomeigene Farbpaletten; sichtbare Unterschiede zwischen Grasland, Wald, Sakura, Schnee/Eis, Bambus, Wüste, Felsgebirge sowie Klippen/Küste.
+- Japanisch-feudale Bildsprache und dieselbe Detaildichte über Terrain, Vegetation, Architektur, Figuren und UI hinweg.
 - Japanisch-feudale Bildsprache: Sakura, Bambus, Felsen, Schreine, Tempel, Pagoden, Torii, Holz- und Steinarchitektur.
 - Menüs: warmes Pergament, Schriftrollen und dunkles Holz; Gold nur als Akzent und für wichtige Zustände.
 
@@ -30,6 +31,12 @@
 - Gegenstände: Truhen, Schriftrollen, Tränke, Ressourcen und Edelsteine.
 - UI: Hauptmenü, HUD, Inventar, Skillbaum, Questlog, Dialoge, Händlerfenster und Einstellungen.
 - Effekte: Angriffe, Treffer, Magie, Feuer, Wasserbewegung, Blütenblätter und Glühwürmchen.
+
+## Visuelle Referenzen
+
+Die vom Nutzer bereitgestellten Referenztafeln für Gras, Waldboden, Sand, Sakura, Schnee/Eis, Bambus, Felsen, Wasser, Ufer, Klippen, Tempelwege und Festungsmauern sind die maßgebliche Stilreferenz. Bereits erstellte Spielgrafiken werden bevorzugt wiederverwendet. Kleine deterministische Varianten dürfen durch Pixelverschiebungen, Detailakzente und Farbnuancen entstehen; sie dürfen nicht wie bloße Farbfilter oder zufälliges Rauschen wirken.
+
+Die zuletzt generierte Gesamtübersicht ist eine Konzepttafel zur Orientierung über Asset-Gruppen und Biome, kein direkt verwendbarer Laufzeit-Atlas. Laufzeit-Atlanten benötigen saubere Einzelzellen, transparente Hintergründe für Props und Figuren sowie dokumentierte Zellmaße.
 
 ## Integration und Qualitätssicherung
 
