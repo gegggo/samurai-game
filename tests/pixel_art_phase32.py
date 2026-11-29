@@ -29,6 +29,9 @@ try:
             const tile = document.createElement('canvas');
             tile.width = tile.height = 96;
             const tileDrawn = SW.Render.drawTile(tile.getContext('2d'), 0, 0, 0, 96, 1);
+            const biome = document.createElement('canvas');
+            biome.width = biome.height = 96;
+            const biomeDrawn = SW.Render.drawBiomeOverlay(biome.getContext('2d'), 17, 0, 0, 96, 1);
             const prop = document.createElement('canvas');
             prop.width = prop.height = 128;
             const propDrawn = SW.Render.drawProp(prop.getContext('2d'), 0, 64, 110, 12, 4.8, 4.8);
@@ -42,10 +45,10 @@ try:
               return n;
             };
             return {
-              tilesLoaded: status.tiles, propsLoaded: status.props, actorsLoaded: status.actors,
+              tilesLoaded: status.tiles, propsLoaded: status.props, actorsLoaded: status.actors, biomesLoaded: status.biomes,
               fullAtlasReady: status.ready, terrainTypes: status.tileTypes, terrainVariants: status.tileVariants,
               propCount: status.propCount, actorRows: status.actorRows, actorFrames: status.actorFrames,
-              tileDrawn, propDrawn, actorDrawn,
+              tileDrawn, biomeDrawn, propDrawn, actorDrawn,
               oniDrawn: SW.Render.drawActor(ac, 64, 120, 70, 'oni', 1, -1, 1),
               monkDrawn: SW.Render.drawActor(ac, 64, 120, 70, 'monk', 3, 1, 1),
               tilePixels: alphaCount(tile), propPixels: alphaCount(prop), actorPixels: alphaCount(actor),
@@ -60,8 +63,8 @@ try:
           })()
         """)
         result["terrainTransitions"] = transition_masks
-        expected = ["tilesLoaded", "propsLoaded", "actorsLoaded", "fullAtlasReady",
-                    "tileDrawn", "propDrawn", "actorDrawn", "oniDrawn", "monkDrawn", "pixelProfile", "terrainTransitions"]
+        expected = ["tilesLoaded", "propsLoaded", "actorsLoaded", "biomesLoaded", "fullAtlasReady",
+                    "tileDrawn", "biomeDrawn", "propDrawn", "actorDrawn", "oniDrawn", "monkDrawn", "pixelProfile", "terrainTransitions"]
         failed = [key for key in expected if result.get(key) is not True]
         for key in ["tilePixels", "propPixels", "actorPixels"]:
             if not isinstance(result.get(key), int) or result[key] < 80:
