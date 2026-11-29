@@ -457,7 +457,7 @@ SW.Render = (function () {
       vign.addColorStop(0, 'rgba(0,0,0,0)'); vign.addColorStop(1, 'rgba(8,6,14,.45)');
     }
     c.fillStyle = vign; c.fillRect(0, 0, cw, ch);
-    const j = SW.Input.joy, dpr = SW.dpr || 1;
+    const j = SW.Input.joy, dpr = (SW.dpr || 1) / (SW.Visual && SW.Visual.isPixel() ? (SW.Visual.renderScale || 2) : 1);
     if (j.active) {
       c.strokeStyle = 'rgba(232,224,208,.5)'; c.lineWidth = 3 * dpr; c.beginPath(); c.arc(j.bx * dpr, j.by * dpr, SW.Input.RAD * dpr, 0, TAU); c.stroke();
       c.fillStyle = 'rgba(232,224,208,.35)'; c.beginPath(); c.arc(j.cx * dpr, j.cy * dpr, 26 * dpr, 0, TAU); c.fill();
