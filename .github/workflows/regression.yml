@@ -43,6 +43,7 @@ jobs:
           python -m py_compile tests/regression.py
           python -m py_compile tests/exploit_regression.py
           python -m py_compile tests/presentation_phase29.py
+          python -m py_compile tests/visual_phase30.py
           python -m py_compile tools/make_layout_interstice.py
           python -m py_compile tools/make_layout_gap_temple.py
           python -m py_compile tools/make_layout_coastline.py
@@ -59,6 +60,9 @@ jobs:
 
       - name: Run Phase 29 presentation regression
         run: python tests/presentation_phase29.py
+
+      - name: Run Phase 30 visual regression
+        run: python tests/visual_phase30.py
 
       - name: Run focused exploit regression suite
         run: python tests/exploit_regression.py

@@ -1,4 +1,12 @@
-## ## Phase 29 – Präsentation, Animationen und Audio (29.11.2026)
+## Phase 30 – Visuelles Redesign (29.11.2026)
+- Der Lade- und Startbereich erhält eine neue, eigens erstellte 16:9-Pixel-Art-Szene mit japanischem Bergdorf, Sakura, Tempeln und Torii.
+- Die Oberfläche verwendet ein zusammenhängendes Designsystem aus dunklem Holz, Tinte, warmem Pergament, Goldrahmen und roten Fokus-Akzenten.
+- Überarbeitet werden Hauptmenü, Tabs, Inventar- und Ausrüstungskarten, Item-Details, Skilltree, Quests, Händler- und Dialogfenster, Karten-Schnellreise sowie HUD, Minikarte und Touch-Kampfsteuerung.
+- Die vorhandenen Item-Bilder, Menünavigation, Eingaben, Speicherdaten und Gameplay-Funktionen bleiben erhalten; die Änderung betrifft ausschließlich Darstellung und Oberflächenstil.
+- Neue Phase-30-Regression prüft, ob die Bilddatei geladen wird, Titel-/Menüflächen die neuen Styles erhalten und die Darstellung im Landscape-Viewport initialisiert.
+- Ein abschließender Sichttest auf dem iPhone bleibt erforderlich.
+
+## Phase 29 – Präsentation, Animationen und Audio (29.11.2026)
 - Startbildschirm erhält eine neue, responsive Sakura-inspirierte Gestaltung mit animiertem Hintergrundlicht und klarer Button-Hierarchie.
 - Bäume und Bambus bewegen sich leicht im Wind. In der Sakura-Region treiben Blütenblätter, in Schneegebieten fallen Schneeflocken und nachts erscheinen dezente Glühwürmchen.
 - Kampfaktionen erhalten prozedurale Soundeffekte für Schläge, Treffer, gegnerische Angriffe, Blocken, Parieren und Ausweichen. Sammeln, Truhen und Schreine haben eigene Rückmeldungen; Schritte werden dezent vertont.
