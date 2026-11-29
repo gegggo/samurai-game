@@ -68,7 +68,8 @@ SW.Quests = (function () {
     if (rew.xp) lv = SW.Char.addXp(rew.xp);
     if (rew.ess) SW.Essence.add(rew.ess);
     if (rew.item && !SW.Inv.owned(rew.item)) SW.Inv.add(rew.item, 1);
-    if (id === 'main_final') ['e_warden','e_monk','e_oni'].forEach(bid => { const b = spot(bid); if (b) b.dead = false; });
+    const rematch = { main_final: 'e_warden', postgame_warden: 'e_monk', postgame_monk: 'e_oni' }[id];
+    if (rematch) { const b = spot(rematch); if (b) b.dead = false; }
     if (rew.karma) SW.Karma.add('quest_' + id, rew.karma);
     Q.st[id] = 'done'; if (ch) Q.ch[id] = ch.id;
     if (id === 'elder2' && SW.World.buildVillageFence) SW.World.buildVillageFence();
