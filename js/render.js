@@ -276,33 +276,65 @@ SW.Render = (function () {
     c.beginPath(); c.arc(sx - d * u * .1, by - u * 1.28, u * .07, 0, TAU); c.fill();
   }
 
-  // ---------- Atmosphaere: Sakura, Schnee und Gluehwuermchen ----------
-  function atmosphere(c, cw, ch, time, p, u) {
+  // ---------- Atmosphaere: Sakura, Schnee und weltgebundene Gluehwuermchen ----------
+  function hash01(x, y, region, salt) {
+    const n = Math.sin(x * 127.1 + y * 311.7 + region * 74.7 + salt * 19.19) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function fireflyPoints(region, x0, x1, y0, y1, time) {
+    const points = [], size = 4;
+    const gx0 = Math.floor(x0 / size) - 1, gx1 = Math.floor(x1 / size) + 1;
+    const gy0 = Math.floor(y0 / size) - 1, gy1 = Math.floor(y1 / size) + 1;
+    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+      const density = hash01(gx, gy, region, 0);
+      if (density < .43) continue;
+      const phase = hash01(gx, gy, region, 1) * TAU;
+      const baseX = gx * size + .35 + hash01(gx, gy, region, 2) * (size - .7);
+      const baseY = gy * size + .35 + hash01(gx, gy, region, 3) * (size - .7);
+      // Bewegung bleibt klein und an den Weltpunkt gebunden; die Kamera kann am Spieler bleiben,
+      // die Lichtpunkte selbst laufen aber nicht mit dem Spieler mit.
+      points.push({
+        cellX: gx, cellY: gy,
+        x: baseX + Math.sin(time * .62 + phase) * .16,
+        y: baseY + Math.cos(time * .53 + phase) * .12,
+        phase
+      });
+    }
+    return points;
+  }
+  R.fireflyPoints = fireflyPoints; // deterministische Weltpunkte für Regressionstests
+  function atmosphere(c, cw, ch, time, p, u, ox, oy) {
     const region = W.regionAt(Math.floor(p.x), Math.floor(p.y));
     c.save();
     if (region === 17) {
       for (let i = 0; i < 13; i++) {
-        const seed = (Math.sin(i * 12.9898 + 4.7) * 43758.5453) % 1, unit = seed < 0 ? seed + 1 : seed;
+        const seed = hash01(i, 0, region, 4), unit = seed;
         const x = ((unit * cw + Math.sin(time * .55 + i * 1.8) * 24 + i * 17) % (cw + 36)) - 18;
         const y = ((unit * ch + time * (12 + i % 4 * 3)) % (ch + 36)) - 18;
-        c.save(); c.translate(x, y); c.rotate(time * .72 + i * 1.9);
+        c.save(); c.translate(Math.round(x), Math.round(y)); c.rotate(time * .72 + i * 1.9);
         c.globalAlpha = .3 + (i % 3) * .12; c.fillStyle = i % 2 ? '#f5b7cd' : '#f8d9e3';
         c.beginPath(); c.ellipse(0, 0, Math.max(2, u * .12), Math.max(1, u * .045), 0, 0, TAU); c.fill(); c.restore();
       }
     } else if (region === 12 || region === 22) {
       for (let i = 0; i < 15; i++) {
-        const seed = (Math.sin(i * 17.13 + 2.1) * 24634.6345) % 1, unit = seed < 0 ? seed + 1 : seed;
+        const unit = hash01(i, 0, region, 5);
         const x = (unit * cw + Math.sin(time * .25 + i) * 12) % cw, y = (unit * ch + time * (8 + i % 3 * 3)) % ch;
         c.globalAlpha = .28 + (i % 4) * .08; c.fillStyle = '#e6f4ff'; c.beginPath(); c.arc(x, y, Math.max(1, u * .025), 0, TAU); c.fill();
       }
-    } else if (SW.Time.period() === 'night') {
-      for (let i = 0; i < 9; i++) {
-        const seed = (Math.sin(i * 19.19 + 5.3) * 15731.743) % 1, unit = seed < 0 ? seed + 1 : seed;
-        const x = (unit * cw + Math.sin(time * .35 + i * 2) * 30 + cw) % cw;
-        const y = ((1 - unit) * ch + Math.cos(time * .42 + i) * 18 + ch) % ch;
-        const pulse = .35 + .45 * (.5 + .5 * Math.sin(time * 2.2 + i * 3));
-        c.globalAlpha = pulse; c.fillStyle = '#d7e8a1'; c.beginPath(); c.arc(x, y, Math.max(1.5, u * .045), 0, TAU); c.fill();
-        c.globalAlpha = pulse * .18; c.beginPath(); c.arc(x, y, Math.max(4, u * .2), 0, TAU); c.fill();
+    }
+    if (SW.Time.period() === 'night') {
+      const x0 = Math.floor(p.x - cw / (2 * u)), x1 = Math.ceil(p.x + cw / (2 * u));
+      const y0 = Math.floor(p.y - ch / (2 * u)), y1 = Math.ceil(p.y + ch / (2 * u));
+      const points = fireflyPoints(region, x0, x1, y0, y1, time);
+      for (let i = 0; i < points.length; i++) {
+        const q = points[i], x = Math.round(q.x * u + ox), y = Math.round(q.y * u + oy);
+        if (x < -5 || y < -5 || x > cw + 5 || y > ch + 5) continue;
+        const pulse = .38 + .48 * (.5 + .5 * Math.sin(time * 2.2 + q.phase));
+        const size = Math.max(2, Math.round(u * .075));
+        c.globalAlpha = pulse * .2; c.fillStyle = '#b7d58b';
+        c.fillRect(x - size, y - size, size * 2, size * 2);
+        c.globalAlpha = pulse; c.fillStyle = '#e6f4b0';
+        c.fillRect(x - 1, y - 1, 2, 2);
       }
     }
     c.restore();
@@ -312,9 +344,9 @@ SW.Render = (function () {
   const items = [];
   R.resize = function (w, h) { vign = null; vw = w; vh = h; };
   R.resume = function () { glowSpr = null; vign = null; }; // iOS verwirft Offscreen-Canvas
-  R.draw = function (c, cw, ch, time) {
+  function drawScene(c, cw, ch, time) {
     if (!shades) mkShades();
-    const u = R.tile = Math.max(28, Math.round(ch / 9.5)), cam = SW.cam, p = SW.Player;
+    const u = R.tile = Math.max(12, Math.round(ch / 9.5)), cam = SW.cam, p = SW.Player;
     const ox = Math.round(cw / 2 - cam.x * u), oy = Math.round(ch / 2 - cam.y * u);
     const x0 = Math.floor(cam.x - cw / 2 / u) - 1, x1 = Math.ceil(cam.x + cw / 2 / u) + 1;
     const y0 = Math.floor(cam.y - ch / 2 / u) - 1, y1 = Math.ceil(cam.y + ch / 2 / u) + 1;
@@ -370,7 +402,7 @@ SW.Render = (function () {
       for (let i = 0; i < glows.length; i += 3) { const r = glows[i + 2] * u; c.drawImage(sp, glows[i] * u + ox - r, glows[i + 1] * u + oy - r, r * 2, r * 2); }
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
-    atmosphere(c, cw, ch, time, p, u);
+    atmosphere(c, cw, ch, time, p, u, ox, oy);
     if (!vign || vw !== cw || vh !== ch) {
       vw = cw; vh = ch; vign = c.createRadialGradient(cw / 2, ch / 2, ch * .45, cw / 2, ch / 2, Math.max(cw, ch) * .75);
       vign.addColorStop(0, 'rgba(0,0,0,0)'); vign.addColorStop(1, 'rgba(8,6,14,.45)');
@@ -381,6 +413,36 @@ SW.Render = (function () {
       c.strokeStyle = 'rgba(232,224,208,.5)'; c.lineWidth = 3 * dpr; c.beginPath(); c.arc(j.bx * dpr, j.by * dpr, SW.Input.RAD * dpr, 0, TAU); c.stroke();
       c.fillStyle = 'rgba(232,224,208,.35)'; c.beginPath(); c.arc(j.cx * dpr, j.cy * dpr, 26 * dpr, 0, TAU); c.fill();
     }
+  };
+
+  let pixelCanvas = null;
+  R.pixelPass = function (c, cw, ch, draw) {
+    if (!SW.Visual || !SW.Visual.isPixel()) {
+      draw(c, cw, ch);
+      return;
+    }
+    const scale = SW.Visual.renderScale || 2;
+    const w = Math.max(160, Math.round(cw / scale));
+    const h = Math.max(90, Math.round(ch / scale));
+    if (!pixelCanvas) pixelCanvas = document.createElement('canvas');
+    if (pixelCanvas.width !== w || pixelCanvas.height !== h) {
+      pixelCanvas.width = w; pixelCanvas.height = h;
+    }
+    const low = pixelCanvas.getContext('2d', { alpha: false });
+    low.imageSmoothingEnabled = false;
+    low.clearRect(0, 0, w, h);
+    draw(low, w, h);
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, cw, ch);
+    c.drawImage(pixelCanvas, 0, 0, w, h, 0, 0, cw, ch);
+    c.restore();
+  };
+  R.draw = function (c, cw, ch, time, overlay) {
+    R.pixelPass(c, cw, ch, (target, w, h) => {
+      drawScene(target, w, h, time);
+      if (typeof overlay === 'function') overlay(target, w, h);
+    });
   };
   R.drawPlayer = drawPlayer;
   return R;
