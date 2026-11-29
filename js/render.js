@@ -113,7 +113,8 @@ SW.Render = (function () {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const type = W.t(x, y), variant = Math.floor(W.h(x, y, 81) * 3);
         drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant);
-        drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant);\n        drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant);
+        drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant);
+        drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant);
       }
       paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
       return;
