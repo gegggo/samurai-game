@@ -72,7 +72,7 @@ SW.Render = (function () {
   R.drawProp = drawPropSprite;
   R.drawActor = drawActorSprite;
   R.artStatus = function () {
-    const tiles = artLoaded(ART.tiles), props = artLoaded(ART.props), actors = artLoaded(ART.actors), biomes = artLoaded(ART.biomes);
+    const tiles = artLoaded(ART.tiles), props = artLoaded(ART.props), actors = artLoaded(ART.actors), biomes = artLoaded(ART.biomes), details = artLoaded(ART.details);
     return { tiles, props, actors, biomes, details, ready: tiles && props && actors && biomes && details,
       tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 8, actorFrames: 4 };
   };
