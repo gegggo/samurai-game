@@ -45,7 +45,7 @@ try:
             const bg = getComputedStyle(title).backgroundImage;
             const panelStyle = getComputedStyle(panel);
             const tabStyle = tab ? getComputedStyle(tab) : null;
-            const rect = menuButton.getBoundingClientRect();
+            const menuButtonStyle = getComputedStyle(menuButton);
             return {
               titleVisible: !!title && title.classList.contains('open'),
               titleUsesArtwork: bg.includes('loading.jpg'),
@@ -54,7 +54,7 @@ try:
               menuOpen: !!menu && menu.classList.contains('open'),
               menuPanelStyled: panelStyle.backgroundImage.includes('linear-gradient'),
               tabFrame: !!tabStyle && parseFloat(tabStyle.borderTopWidth) >= 2,
-              menuButtonTouchSize: rect.width >= 52 && rect.height >= 52,
+              menuButtonTouchSize: parseFloat(menuButtonStyle.width) >= 52 && parseFloat(menuButtonStyle.height) >= 52,
               landscapeHintHidden: getComputedStyle(document.getElementById('rotate-hint')).display === 'none'
             };
           })()
