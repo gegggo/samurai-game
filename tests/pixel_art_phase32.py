@@ -37,7 +37,8 @@ try:
             const propDrawn = SW.Render.drawProp(prop.getContext('2d'), 0, 64, 110, 12, 4.8, 4.8);
             const actor = document.createElement('canvas');
             actor.width = actor.height = 128;
-            const actorDrawn = SW.Render.drawActor(actor.getContext('2d'), 64, 120, 70, 'samurai', 2, 1, 1);\n            const detailDrawn = SW.Render.drawWaterCliffDetail(tile.getContext('2d'), 0, 0, 0, 0, 96, 2);
+            const actorDrawn = SW.Render.drawActor(actor.getContext('2d'), 64, 120, 70, 'samurai', 2, 1, 1);
+            const detailDrawn = SW.Render.drawWaterCliffDetail(tile.getContext('2d'), 0, 0, 0, 0, 96, 2);
             const alphaCount = canvas => {
               const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
               let n = 0;
@@ -48,7 +49,7 @@ try:
               tilesLoaded: status.tiles, propsLoaded: status.props, actorsLoaded: status.actors, biomesLoaded: status.biomes, detailsLoaded: status.details,
               fullAtlasReady: status.ready, terrainTypes: status.tileTypes, terrainVariants: status.tileVariants,
               propCount: status.propCount, actorRows: status.actorRows, actorFrames: status.actorFrames,
-              tileDrawn, biomeDrawn, propDrawn, actorDrawn, detailDrawn,
+              tileDrawn, biomeDrawn, propDrawn, actorDrawn,
               oniDrawn: SW.Render.drawActor(actor.getContext('2d'), 64, 120, 70, 'oni', 1, -1, 1),
               monkDrawn: SW.Render.drawActor(actor.getContext('2d'), 64, 120, 70, 'monk', 3, 1, 1),
               tilePixels: alphaCount(tile), biomePixels: alphaCount(biome), propPixels: alphaCount(prop), actorPixels: alphaCount(actor),
