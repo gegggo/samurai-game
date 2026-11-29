@@ -1,8 +1,11 @@
-## Paket 1.4/1.5 – Wasser, Ufer, Felsen und Klippen (29.11.2026)
-- Neuer transparenter Atlas `assets/images/world/world-water-cliffs.svg` mit 32 Zellen à 32×32 px (16 Wasser-/Uferdetails, 16 Fels-/Klippenkanten).
-- Pixel-Renderer erkennt angrenzende Wasser-Terrain-Typen und ergänzt Uferakzente; Felskacheln erhalten Kanten-/Höhenakzente anhand ihrer Nachbarn.
-- Bestehende Grundkacheln und Terrain-Typen bleiben unverändert. Lite-Profil, Weltgenerierung, Kollisionen und Save-Daten werden nicht geändert.
-- Phase-32-Regression prüft das Laden des neuen Atlasses. Automatisierte Ausführung und Sichtprüfung im iPhone-Landscape-Modus stehen noch aus.
+## Paket 1 – Terrain und Wasser (29.11.2026)
+- Der erste Terrain-Atlas enthielt neun vollständig transparente Zellen: alle Varianten für Treppe (Typ 16), Mauer (Typ 17) und Meer (Typ 18). Dadurch wurden diese Bereiche im Pixel-Profil nicht gezeichnet.
+- Die fehlenden neun Zellen wurden in `assets/images/world/world-tiles-extra.svg` ergänzt (96×96 px, 3×3 Zellen). `world-tiles.png` bleibt für die Terrain-Typen 0–15 zuständig.
+- Die ungültige PNG-Figurenatlas-Datei wurde durch `assets/images/world/world-actors.svg` ersetzt (128×384 px, 8 Figurenreihen × 4 Frames). Der Renderer lädt die SVG-Datei; `index.html` erhielt einen neuen Renderer-Cache-Key.
+- `drawTileSprite` besitzt jetzt eine Farb-Fallback-Fläche, wenn ein benötigter Atlas nicht geladen ist. Die Lite-Renderstrecke wurde nicht verändert.
+- Phase-32-Regression prüft alle 57 Terrain-Zellen, alle 32 Figuren-Frames, Props, regionale Overlays und einen tatsächlich gefundenen Wasser-/Uferübergang.
+- CI gegen Version 0.61.0: 118 Gameplay-Prüfungen bestanden; Phase 29, 30, 31, 32 und fokussierte Exploit-Regression erfolgreich. Lite-Profil ist in Phase 31 weiterhin bestanden.
+- Noch offen: visuelle Bestätigung auf GitHub Pages/iPhone im Landscape-Modus nach Neuladen der aktuellen Branch-Version. Paket 2 beginnt erst danach.
 
 ## Paket 1.3 – Regionale Terrain-Overlays (29.11.2026)
 - Neuer transparenter 128×96-Pixel-Atlas mit zwölf 32×32-Zellen: drei Varianten für Sakura, Schnee/Eis, Bambus und Tempel-/Festungsdetails.
@@ -18,12 +21,12 @@
 - `tests/pixel_art_phase32.py` prüft zusätzlich die 4-Bit-Nachbarmaskenlogik. Eine visuelle Prüfung im iPhone-Landscape-Modus bleibt erforderlich.
 
 ## Phase 32 – Echte Pixel-Art-Sprites und Terrain-Texturen (29.11.2026)
-- Das Pixel-Profil zeichnet die Welt jetzt mit einem eigenen Tileset aus 19 Terrainarten und jeweils drei handgepixelten Varianten (57 Texturmuster).
-- Ein Sprite-Atlas verwendet sechs Props aus dem früher erstellten Samurai-Wanderer-Asset-Sheet: Sakura-Baum, Nadelbaum, Steinlaterne, Torii, Schrein und Statue. Bambus, Felsen, Haus und Hütte ergänzen die Weltgrafiken.
-- Acht unterschiedliche 32×48-Figuren mit je vier Frames: Samurai, Bandit, Ronin, gepanzerter Gegner, Oni, Mönch, Ältester und Händler. Gegnertypen erhalten passende Figuren statt eines einheitlichen Bandit-Sprites.
-- Die alte Vektordarstellung bleibt als Lite-Profil erhalten. Sind Grafikatlanten nicht verfügbar, greift der Renderer auf die bisherige Darstellung zurück.
-- Keine Änderung an Weltkoordinaten, Kollisionen, Struktur-Footprints, Quests, Save-Daten oder Kampfwerten. Die neue Phase-32-Regression prüft das Laden und Zeichnen aller Sprite-Atlanten.
-
+- Kombinierter Terrain-Atlas: 48 PNG-Zellen für Terrain-Typen 0–15 plus 9 SVG-Zellen für Typen 16–18; zusammen 19 Terrainarten mit jeweils drei Varianten (57 Texturmuster).
+- Ein Sprite-Atlas verwendet sechs Props aus dem früheren Samurai-Wanderer-Asset-Sheet: Sakura-Baum, Nadelbaum, Steinlaterne, Torii, Schrein und Statue. Bambus, Felsen, Haus und Hütte ergänzen die Weltgrafiken.
+- Acht unterschiedliche 32×48-Figuren mit je vier Frames: Samurai, Bandit, Ronin, gepanzerter Gegner, Oni, Mönch, Ältester und Händler. Der gültige Figurenatlas liegt als 128×384-SVG vor.
+- Fehlende oder nicht geladene Terrain-Atlanten lassen keine transparenten Flächen zurück: Der Renderer zeichnet eine sichere Terrain-Farbfläche als Fallback.
+- Die alte Vektordarstellung bleibt als Lite-Profil erhalten. Keine Änderung an Weltkoordinaten, Kollisionen, Struktur-Footprints, Quests, Save-Daten oder Kampfwerten.
+- CI erfolgreich: 118 Gameplay-Prüfungen sowie Phase 29–32 und Exploit-Regression bestanden. Ein abschließender Sichttest auf dem iPhone bleibt erforderlich.
 ## Phase 31 – 16-Bit-Pixel-Art und Lite-Grafikprofil (29.11.2026)
 - Die normale Handy-Spielvariante verwendet standardmäßig einen internen Pixel-Art-Renderpass: Die Welt wird in niedrigerer Auflösung gezeichnet und mit deaktivierter Bildglättung hochskaliert.
 - Erkundung, Weltkampf, Duell und Prüfungsarena nutzen denselben Pixel-Renderpass. Die Spielfigur erhält eine eigens gezeichnete, pixelbasierte Samurai-Figur.
