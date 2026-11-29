@@ -1107,6 +1107,7 @@ try:
           questDone:Q.status('postgame_warden')==='done'&&Q.status('postgame_monk')==='done'&&Q.status('postgame_oni')==='done'};
       } catch(e) {out.error=String(e);}
       finally {
+        Object.keys(Q.st).forEach(k=>delete Q.st[k]);Object.keys(Q.ch).forEach(k=>delete Q.ch[k]);
         Q.load(old.q);SW.Inv.load(old.inv);
         ids.forEach((id,i)=>{const s=SW.Combat.spot(id);if(s)s.dead=old.dead[i];});
         keys.forEach((k,i)=>{if(storage[i]===null)localStorage.removeItem(k);else localStorage.setItem(k,storage[i]);});
