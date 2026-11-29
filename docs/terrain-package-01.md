@@ -1,6 +1,6 @@
 # Paket 1 – Welt und Gelände
 
-Status: Stilrichtung freigegeben; Laufzeit-Tileset noch in Arbeit.
+Status: Grundflächen vorhanden; Schritt 1.2 (pixelige Terrain-Übergänge) integriert, Sichtprüfung im Spiel noch ausstehend.
 
 ## Freigegebene visuelle Richtung
 Die zuletzt geprüfte 4×4-Konzepttafel ist stilistisch freigegeben. Sie dient als verbindliche Referenz für:
@@ -24,8 +24,13 @@ Der aktuelle Renderer in `js/render.js` erwartet `assets/images/world/world-tile
 
 Die Konzepttafel ist ein 4×4-Bild mit illustrativen Texturflächen. Sie ist nicht nahtlos kachelbar und entspricht nicht der 57-Zellen-Belegung. Sie darf daher nicht unverändert als `world-tiles.png` eingesetzt werden: Das würde falsche Terrain-Zuordnungen und sichtbare Kachelränder riskieren.
 
+## Schritt 1.2 – Terrain-Übergänge
+Der Pixel-Renderer zeichnet nach den Grundflächen einen zusätzlichen, deterministischen Übergangspass. Unterschiedliche Nachbar-Terrain-Typen erhalten unregelmäßige, pixelgestufte Kanten statt harter, gerader Atlas-Grenzen. Die Kantenfarbe orientiert sich am angrenzenden Terrain; kleine gebrochene Lichtakzente halten die Kontur lesbar. Die Übergänge werden ausschließlich im Pixel-Profil gezeichnet. Das Lite-Profil bleibt unverändert.
+
+Die Übergangserkennung verwendet eine 4-Bit-Nachbarmaske (Nord/Ost/Süd/West). Der bestehende 32×32-Atlas und seine 57 Zellen werden nicht verändert. `tests/pixel_art_phase32.py` prüft die Maskenlogik zusätzlich zum Laden und Zeichnen der Atlanten.
+
 ## Nächster Integrationsschritt
-Jedes Motiv wird in passende 32×32-Terrain-Zellen überführt. Anschließend werden die 57 Zellen den tatsächlichen Terrain-Typen zugeordnet, regionale Varianten ergänzt, Übergänge und Wiederholungen geprüft und `tests/pixel_art_phase32.py` ausgeführt. Erst nach bestandener Regression wird der neue Atlas vom Pixel-Renderer verwendet.
+Sichtprüfung der Übergänge im Spiel auf Gras/Erde, Gras/Sand, Sand/Wasser, Gras/Stein und Fels/Schnee. Danach folgen Wege und Bodenverzierungen (Schritt 1.3).
 
 ## Unverändert
 - Lite-Profil und bisherige Fallback-Darstellung
