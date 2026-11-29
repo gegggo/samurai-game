@@ -17,7 +17,7 @@ SW.Shop = (function () {
     return { x, y };
   }
   S.free = free;
-  D.npcs.forEach(n => { const p = free(n.x, n.y); S.npcs.push({ id: n.id, role: n.role, q: !!n.q, night: !!n.night, gone: n.gone, kmin: n.kmin, x: p.x, y: p.y, robe: n.robe, hat: n.hat }); });
+  D.npcs.forEach(n => { const p = free(n.x, n.y); S.npcs.push({ id: n.id, role: n.role, q: !!n.q, night: !!n.night, gone: n.gone, kmin: n.kmin, rmin: n.rmin, x: p.x, y: p.y, robe: n.robe, hat: n.hat }); });
 
   // Karma wirkt auf Preise: guter Ruf = Rabatt, schlechter Ruf = Aufschlag; bei sehr schlechtem Ruf verweigern Kräuter- und Allgemeinhändler
   const KM = { revered: .8, honored: .9, neutral: 1, distrusted: 1.2, despised: 1.35 };
