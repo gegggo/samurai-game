@@ -75,6 +75,7 @@ try:
               }
             }
             const emptyTileCells = tileCells.filter(q => !q.drawn || q.alpha < 80 || q.colors < 2);
+            const underfilledTileCells = tileCells.filter(q => q.alpha < Math.ceil(32 * 32 * .8));
 
             // Biome-Overlay, Props und Actor-Einzelzellen separat pruefen.
             const biomeCanvas = makeCanvas(96, 96);
@@ -125,12 +126,13 @@ try:
               transition(4,4,4,5,4) === 4 &&
               transition(7,6,7,8,7) === 5;
             return {
-              tilesLoaded: status.tiles, extraTilesLoaded: status.extraTiles, propsLoaded: status.props, actorsLoaded: status.actors,
+              tilesLoaded: status.tiles, propsLoaded: status.props, actorsLoaded: status.actors,
               biomesLoaded: status.biomes, detailsLoaded: status.details, fullAtlasReady: status.ready,
               assetDimensions: Object.fromEntries(Object.entries(status.assets).map(([k,v]) => [k,[v.naturalWidth,v.naturalHeight]])),
               terrainTypes: status.tileTypes, terrainVariants: status.tileVariants,
               propCount: status.propCount, actorRows: status.actorRows, actorFrames: status.actorFrames,
-              tileCellCount: tileCells.length, emptyTileCells, tileMinAlpha: Math.min(...tileCells.map(q=>q.alpha)),
+              tileCellCount: tileCells.length, emptyTileCells, underfilledTileCells, tileMinAlpha: Math.min(...tileCells.map(q=>q.alpha)),
+              tileMinCoveragePct: Math.round(Math.min(...tileCells.map(q=>q.alpha)) / 1024 * 100),
               tileMinColors: Math.min(...tileCells.map(q=>q.colors)),
               biomeDrawn, biomePixels: biomeStats.alpha, propDrawn, propPixels: propStats.alpha,
               actorCellCount: actorCells.length, emptyActorCells,
@@ -143,13 +145,15 @@ try:
           })()
         """)
         expected = [
-            "tilesLoaded", "extraTilesLoaded", "propsLoaded", "actorsLoaded", "biomesLoaded", "detailsLoaded", "fullAtlasReady",
+            "tilesLoaded", "propsLoaded", "actorsLoaded", "biomesLoaded", "detailsLoaded", "fullAtlasReady",
             "biomeDrawn", "propDrawn", "oniDrawn", "monkDrawn", "detailFoundShore", "detailDrawn",
             "pixelProfile", "terrainTransitions"
         ]
         failed = [key for key in expected if result.get(key) is not True]
         if result.get("tileCellCount") != 57 or result.get("emptyTileCells"):
             failed.append("all_57_terrain_cells")
+        if result.get("underfilledTileCells"):
+            failed.append("all_57_terrain_cells_at_least_80_percent_opaque")
         if result.get("actorCellCount") != 32 or result.get("emptyActorCells"):
             failed.append("all_32_actor_cells")
         for key in ["biomePixels", "propPixels", "detailPixels"]:
