@@ -94,3 +94,11 @@
 - Guard-Breaks und schwere Treffer verwenden jetzt dieselbe phasenabhängige Guard-Lock-Dauer. Damit können schwere Treffer die längere Sperre späterer Bossphasen nicht versehentlich auf 2,2 Sekunden zurücksetzen.
 - Keine Abschwächung des Endbosses: Rage bleibt ein angekündigter, unblockbarer Hochrisikoangriff; Storm bleibt eine Mehrfachtreffer-Kombo. Ausweichen und gutes Timing sind entscheidend.
 - GitHub-Regression und iPhone-Gerätetest stehen nach dem Commit noch aus.
+
+
+## Phase 0.55 – Postgame nach dem Oni (29.11.2026)
+- Der Endboss bleibt dauerhaft besiegt. Nach dem Melden von `main_final` beim Meister wird kein Neustart ausgelöst; stattdessen beginnt eine Postgame-Prüfungsreihe.
+- Drei bereits bekannte Bossgegner werden für die Prüfungen erneut freigeschaltet: Ruinenwächter, Eisengipfel-Mönch und Höhlen-Oni. Die Endboss-Portalquest bleibt abgeschlossen und das Oni-Endportal bleibt gesperrt.
+- Die Himmelsklinge wird nach der ersten Prüfung vergeben; die himmlische Rüstung nach der letzten. Beide Gegenstände sind legendär und werden als Questbelohnungen nur einmal vergeben.
+- Das Quest-Menü zeigt eine Fortschrittsübersicht für Quests, Schreine, Schriftrollen, Bosse und die beiden Postgame-Ausrüstungsteile.
+- Save-/Load-Verhalten und doppelte Belohnungen werden durch Regression geprüft. iPhone-Gerätetest bleibt erforderlich.
