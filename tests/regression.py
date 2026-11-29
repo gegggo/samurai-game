@@ -1024,6 +1024,7 @@ try:
         Object.assign(Q.st,{main_altar:'done',main_final:'active'});
         b.dead=false;
         S.load({found:['ruby','emerald','onyx','sapphire','amethyst'],deposited:true,portalOpen:true});
+        C.active=false; // Phase 0.53 hat den Kampfstatus fuer ihren Folgetest noch aktiv gelassen
         const entered=S.enterPortal(),a=A.debug(),arenaStarted=!!a&&A.active&&C.active;
         if(a){
           a.state='fight';a.t=0;a.hp=1;a.max=1;
@@ -1032,8 +1033,9 @@ try:
           A.press('attack');A.update(1);
         }
         const won=!!a&&a.state==='win',deadAfterWin=b.dead,reward=a&&a.rew;
+        const expectedEss=(SW.Data.rewards[b.type]||{}).ess||0;
         const rewardValid=!!reward&&reward.xp>0&&reward.ess.length===1&&
-          SW.Essence.dump()===old.ess+4&&reward.karma>0&&reward.secret!==null;
+          SW.Essence.dump()-old.ess===expectedEss&&reward.karma>0&&reward.secret!==null;
         const postWin={level:SW.Char.level,xp:SW.Char.xp,ess:SW.Essence.dump(),karma:SW.Karma.v,
           yang:SW.YinYang.yang,yin:SW.YinYang.yin};
         const blockedAgain=S.enterPortal()===false;
