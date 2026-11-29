@@ -279,6 +279,20 @@ SW.Menus = (function () {
     add(root, el('b', '', T('set_lang')));
     ['en', 'de'].forEach(l => add(row, btn(T('lang_' + l), SW.lang === l ? 'on' : '', () => { SW.setLang(l); SW.UI.relabel(); refresh(); })));
     add(root, row);
+    const visual = SW.Visual;
+    if (visual) {
+      add(root, el('b', '', T('visual_title')));
+      const visualRow = el('div', 'row visual-mode-row');
+      ['pixel', 'lite'].forEach(mode => {
+        const key = mode === 'pixel' ? 'visual_pixel' : 'visual_lite';
+        add(visualRow, btn(T(key), visual.mode === mode ? 'on' : '', () => {
+          visual.setMode(mode);
+          refresh();
+        }));
+      });
+      add(root, visualRow);
+      add(root, el('div', 'dim visual-hint', T('visual_hint')));
+    }
     const audio = SW.Audio;
     if (audio) {
       add(root, el('b', '', T('audio_title')));
