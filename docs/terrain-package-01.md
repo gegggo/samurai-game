@@ -1,6 +1,6 @@
 # Paket 1 – Welt und Gelände
 
-Status: Grundflächen und Schritt 1.2 vorhanden; regionale Terrain-Overlays für Sakura, Schnee/Eis, Bambus und Tempel/Festung integriert. Sichtprüfung im Spiel noch ausstehend.
+Status: Grundflächen, Terrain-Übergänge und regionale Overlays vorhanden. Wasser-/Ufer- und Fels-/Klippen-Details ergänzt; automatisierte und visuelle Prüfung stehen noch aus.
 
 ## Freigegebene visuelle Richtung
 Die zuletzt geprüfte 4×4-Konzepttafel ist stilistisch freigegeben. Sie dient als verbindliche Referenz für:
@@ -32,8 +32,14 @@ Die Übergangserkennung verwendet eine 4-Bit-Nachbarmaske (Nord/Ost/Süd/West). 
 ## Schritt 1.3 – Regionale Terrain-Overlays
 Ein zusätzlicher transparenter 4×3-Atlas ergänzt regionale Oberflächendetails, ohne die 57 Grundkacheln zu ersetzen: Sakura-Blüten/Petalen (Region 17), Schnee- und Eisakzente (Regionen 12 und 22), Bambuslaub (Region 1) sowie Moos-/Fugenakzente für die Festungsregion (Region 18). Jede Gruppe besitzt drei deterministische Varianten. Die Overlays werden ausschließlich im Pixel-Profil über die Grundkacheln gelegt; das Lite-Profil bleibt unverändert. Die SVG-Atlasdatei ist 128×96 px mit 12 Zellen à 32×32 px und transparentem Hintergrund.
 
+## Schritt 1.4 – Wasser und Ufer
+Ein zusätzlicher transparenter 32-Zellen-Atlas (`world-water-cliffs.svg`, 256×128 px, 8 Spalten × 4 Reihen) ergänzt 16 Wasser-/Ufer- und 16 Fels-/Klippen-Detailzellen. Der Renderer erkennt im Pixel-Profil angrenzende Wasserflächen (WATER/DEEP/SEA) und zeichnet pixelgestufte Uferakzente auf Landkacheln. Das Lite-Profil bleibt unverändert.
+
+## Schritt 1.5 – Felsen und Klippen
+Der gleiche Atlas enthält Kanten- und Höhenakzente für Felskacheln. Der Pixel-Renderer setzt diese abhängig von den benachbarten ROCK-Kacheln ein. Die vorhandenen Grundtexturen bleiben erhalten; die Ergänzung ist ein transparenter Detailpass und ersetzt keine Terrain-Typen.
+
 ## Nächster Schritt
-Visuelle Prüfung aller vier Biome im Spiel und anschließend Paket 1.4 (Wasser-/Uferdetails).
+Automatisierte Regression ausführen und Wasser-/Ufer- sowie Fels-/Klippenübergänge im iPhone-Landscape-Modus visuell prüfen. Danach Paket 1.6 (Atlas-Vollständigkeit und visuelle Regression).
 
 ## Unverändert
 - Lite-Profil und bisherige Fallback-Darstellung
