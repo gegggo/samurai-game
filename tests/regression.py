@@ -1121,6 +1121,47 @@ try:
         all(r.get(k) is True for k in ['finalReported','unlocked','accepted1','ready1','done1','sword','dup1',
           'accepted2','done2','monkUnlocked','accepted3','done3','oniUnlocked','armor','dup3','stats','persisted','questDone']), json.dumps(r, ensure_ascii=False))
 
+    # Phase 0.56: Postgame-Wiederholungen muessen echte, progressiv schwerere Bosspruefungen sein.
+    r = ev(pg, \"\"\"() => {
+      const Q=SW.Quests,C=SW.Combat,A=SW.Arena,D=SW.Data;
+      const specs=[
+        ['e_warden','postgame_warden',1.4,1.15,1.08,.92,.05,.3],
+        ['e_monk','postgame_monk',1.5,1.22,1.12,.88,.07,.4],
+        ['e_oni','postgame_oni',1.65,1.3,1.16,.84,.09,.55]
+      ];
+      const old=specs.map(s=>({q:Q.st[s[1]],dead:C.spot(s[0]).dead}));
+      const out=[];
+      try {
+        specs.forEach((v,i)=>{
+          const spot=C.spot(v[0]),base=D.enemies[spot.type];
+          Q.st[v[1]]='active';spot.dead=false;
+          A.start(spot);
+          const s=A.debug(),normal=Math.round(base.hp*C.tm(spot).hp*(base.phases?1.5:1));
+          const result={
+            active:!!s&&A.active&&s.def.postgameTrial===true,
+            hp:!!s&&s.max===Math.round(normal*v[2]),
+            damage:!!s&&Math.abs(s.def.dmg/base.dmg-v[3])<.001,
+            speed:!!s&&Math.abs(s.def.phases[0].speed/base.phases[0].speed-v[4])<.001,
+            gap:!!s&&Math.abs(s.def.phases[0].gap[0]/base.phases[0].gap[0]-v[5])<.002,
+            guard:!!s&&Math.abs(s.def.phases[0].guard-base.phases[0].guard-v[6])<.002,
+            lock:!!s&&Math.abs(s.def.phases[0].guardLock-(2.2+v[7]))<.002,
+            baseUnchanged:base.hp===D.enemies[spot.type].hp&&base.phases[0].speed===D.enemies[spot.type].phases[0].speed
+          };
+          out.push(result);
+          if(s){s.state='lose';s.t=3;A.update(.01);}
+          spot.dead=old[i].dead;
+          if(old[i].q===undefined)delete Q.st[v[1]];else Q.st[v[1]]=old[i].q;
+        });
+      } catch(e) { out.push({error:String(e)}); }
+      finally {
+        if(A.active){const s=A.debug();if(s){s.state='lose';s.t=3;A.update(.01);}}
+        specs.forEach((v,i)=>{const spot=C.spot(v[0]);spot.dead=old[i].dead;if(old[i].q===undefined)delete Q.st[v[1]];else Q.st[v[1]]=old[i].q;});
+      }
+      return out;
+    }\"\"\") 
+    rec('Phase 0.56: Drei Postgame-Bosse erhalten eigene, progressiv staerkere HP-, Schadens-, Tempo-, Guard- und Guard-Break-Profile',
+        r.length===3&&r.every(x=>['active','hp','damage','speed','gap','guard','lock','baseUnchanged'].every(k=>x[k]===true)), json.dumps(r))
+
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:
