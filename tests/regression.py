@@ -1165,7 +1165,7 @@ try:
       return out;
     }""") 
     rec('Phase 0.56: Drei Postgame-Bosse erhalten eigene, progressiv staerkere HP-, Schadens-, Tempo-, Guard- und Guard-Break-Profile',
-        r.length===3&&r.every(x=>['active','hp','damage','speed','gap','guard','lock','baseUnchanged','normalUnchanged'].every(k=>x[k]===true)), json.dumps(r))
+        len(r)==3 and all(all(x.get(k) is True for k in ['active','hp','damage','speed','gap','guard','lock','baseUnchanged','normalUnchanged']) for x in r), json.dumps(r))
 
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
