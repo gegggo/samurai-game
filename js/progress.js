@@ -121,6 +121,38 @@ SW.Karma = (function () {
   return K;
 })();
 
+SW.Relations = (function () {
+  const R = { values: {} };
+  const validId = id => typeof id === 'string' && /^n_[a-z0-9_]{1,48}$/.test(id);
+  R.get = id => validId(id) && Number.isFinite(R.values[id]) ? R.values[id] : 0;
+  R.rank = id => {
+    const n = R.get(id);
+    return n >= 60 ? 'trusted' : n >= 25 ? 'friendly' : n <= -70 ? 'hostile' : n <= -30 ? 'wary' : 'neutral';
+  };
+  R.add = function (id, amount) {
+    if (!validId(id) || !Number.isFinite(amount) || amount === 0) return 0;
+    const before = R.get(id), next = Math.max(-100, Math.min(100, before + amount));
+    R.values[id] = next;
+    if (next !== before) SW.Save.touch();
+    return next - before;
+  };
+  R.dump = () => Object.assign({}, R.values);
+  R.load = function (data) {
+    R.values = {};
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+    Object.keys(data).slice(0, 200).forEach(id => {
+      const n = data[id];
+      if (validId(id) && typeof n === 'number' && Number.isFinite(n)) R.values[id] = Math.max(-100, Math.min(100, n));
+    });
+  };
+  Object.assign(SW.TEXT.en, {
+    relations_title: 'People you know',
+    rel_trusted: 'Trusted', rel_friendly: 'Friendly', rel_neutral: 'Neutral',
+    rel_wary: 'Wary', rel_hostile: 'Hostile'
+  });
+  return R;
+})();
+
 // Lokale Speicherung des Spielstands (Phase 6). Format v2 + Umschlag {ts, pt, sum, d}: Zeitstempel, Spielzeit, Prüfsumme über den Daten-Text.
 // Sicherheit: vor jedem Schreiben wird der letzte gültige Stand als Kopie gesichert; defekter Stand (Prüfsumme falsch) fällt auf die Kopie zurück.
 // Hauptstand + 4 rotierende Wiederherstellungspunkte (alle 10 min Echtzeit rückt der alte Hauptstand nach). Alte Stände ohne Umschlag werden übernommen.
@@ -129,9 +161,10 @@ SW.Save = (function () {
   let tmr = 0, acc = 0, lp = null, wiped = false, pt = 0;
   const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h >>> 0; };
   V.data = () => ({
-    v: VER, gv: SW.version, char: SW.Char.dump(), ess: SW.Essence.dump(), yy: SW.YinYang.dump(), karma: SW.Karma.dump(), skills: SW.Skills.dump(),
+    v: VER, gv: SW.version, char: SW.Char.dump(), ess: SW.Essence.dump(), yy: SW.YinYang.dump(), karma: SW.Karma.dump(), rel: SW.Relations.dump(), skills: SW.Skills.dump(),
     inv: SW.Inv ? SW.Inv.dump() : null,
-    shr: SW.Shrines ? SW.Shrines.dump() : null, tr: SW.Trials ? SW.Trials.dump() : null, q: SW.Quests ? SW.Quests.dump() : null, time: SW.Time ? SW.Time.dump() : null,
+    shr: SW.Shrines ? SW.Shrines.dump() : null, tr: SW.Trials ? SW.Trials.dump() : null, q: SW.Quests ? SW.Quests.dump() : null,
+    village: SW.Village ? SW.Village.dump() : null, gather: SW.Gather ? SW.Gather.dump() : null, time: SW.Time ? SW.Time.dump() : null,
     pos: SW.Player ? { x: Math.round(SW.Player.x * 100) / 100, y: Math.round(SW.Player.y * 100) / 100 } : null,
     defeated: SW.Combat.spots.filter(s => s.dead && !s.respawn).map(s => s.id), pt: Math.floor(pt),
     disc: SW.UI ? [...SW.UI.disc] : [], seen: SW.UI ? [...SW.UI.seen] : [], pins: SW.UI ? SW.UI.dumpPins() : []
@@ -190,11 +223,11 @@ SW.Save = (function () {
   // Liste für die Auswahl: Hauptstand + Wiederherstellungspunkte (nur vorhandene), mit Kurzinfo
   V.slots = function () {
     const out = [];
-    [KEY].concat([0, 1, 2, 3].map(i => RP + i)).forEach((k, i) => {
+    [KEY, BAK].concat([0, 1, 2, 3].map(i => RP + i)).forEach((k, i) => {
       let raw = null; try { raw = SW.Store.getItem(k); } catch (e) { /* gesperrt */ }
       if (!raw) return;
       const r = unpack(raw), d = r && r.d, q = d && d.pos, W = SW.World;
-      out.push({ key: k, main: i === 0, n: i, ok: !!r, ts: r ? r.ts : 0, pt: r ? (d.pt || r.pt) : 0, lvl: r ? (d.char && d.char.level) || 1 : 0,
+      out.push({ key: k, main: i === 0, n: i, backup: i === 1, ok: !!r, ts: r ? r.ts : 0, pt: r ? (d.pt || r.pt) : 0, lvl: r ? (d.char && d.char.level) || 1 : 0,
         reg: q && isFinite(q.x) && isFinite(q.y) ? W.regionAt(Math.floor(q.x), Math.floor(q.y)) : 0, shr: r && d.shr && d.shr.on ? d.shr.on.length : 0, def: r && d.defeated ? d.defeated.length : 0 });
     });
     return out;
@@ -213,7 +246,7 @@ SW.Save = (function () {
   // Neues Spiel: aktueller Hauptstand wird Wiederherstellungspunkt 1 (ältester Punkt entfällt), dann leerer Start.
   V.newGame = function () {
     wiped = true; if (tmr) { clearTimeout(tmr); tmr = 0; }
-    try { const cur = SW.Store.getItem(KEY); keep(cur); if (cur && unpack(cur)) rotate(cur, true); SW.Store.removeItem(KEY); SW.Store.removeItem(BAK); } catch (e) { /* gesperrt */ }
+    try { const main = SW.Store.getItem(KEY), bak = SW.Store.getItem(BAK); const cur = main && unpack(main) ? main : bak && unpack(bak) ? bak : null; keep(main); if (cur) rotate(cur, true); SW.Store.removeItem(KEY); SW.Store.removeItem(BAK); } catch (e) { /* gesperrt */ }
     location.reload();
   };
   // Export/Import (Phase 0.9.27): Spielstand als JSON-Datei {sw, fmt, gv, ts, sum, raw}; raw = Umschlag des Hauptstands (eigene Prüfsumme), sum = Prüfsumme über raw.
@@ -240,9 +273,10 @@ SW.Save = (function () {
   V.applyImport = function (text) {
     const r = V.inspect(text); if (!r.ok) return false;
     try {
-      const cur = SW.Store.getItem(KEY);
+      const cur = SW.Store.getItem(KEY), bak = SW.Store.getItem(BAK);
+      const safe = cur && unpack(cur) ? cur : bak && unpack(bak) ? bak : null;
       wiped = true; if (tmr) { clearTimeout(tmr); tmr = 0; }
-      keep(cur); if (cur && unpack(cur)) rotate(cur, true);
+      keep(cur); if (safe) rotate(safe, true);
       SW.Store.setItem(KEY, r.raw); SW.Store.removeItem(BAK);
     } catch (e) { wiped = false; return false; }
     location.reload(); return true;
@@ -257,17 +291,24 @@ SW.Save = (function () {
   V.has = () => !!(read(KEY) || read(BAK));
   const step = fn => { try { fn(); } catch (e) { /* ein defekter Teil darf den Rest nicht blockieren */ } };
   V.load = function () {
-    const r = read(KEY) || read(BAK), d = r && r.d;
-    V.damaged = !r && !!(function () { try { return SW.Store.getItem(KEY); } catch (e) { return null; } })();
+    const mainRaw = (function () { try { return SW.Store.getItem(KEY); } catch (e) { return null; } })();
+    const backupRaw = (function () { try { return SW.Store.getItem(BAK); } catch (e) { return null; } })();
+    const main = mainRaw ? unpack(mainRaw) : null, backup = backupRaw ? unpack(backupRaw) : null;
+    const r = main || backup, d = r && r.d;
+    V.recovered = !main && !!backup;
+    V.damaged = !r && !!mainRaw;
+    if (V.recovered) { try { SW.Store.setItem(KEY, backupRaw); } catch (e) { /* der Backup bleibt weiterhin lesbar */ } }
     if (!d) return;
     pt = d.pt || r.pt || 0;
     step(() => SW.Char.load(d.char)); step(() => SW.Essence.load(d.ess)); step(() => SW.YinYang.load(d.yy));
-    step(() => SW.Karma.load(d.karma)); step(() => SW.Skills.load(d.skills));
+    step(() => SW.Karma.load(d.karma)); step(() => SW.Relations.load(d.rel)); step(() => SW.Skills.load(d.skills));
     if (SW.Inv) step(() => SW.Inv.load(d.inv));
     if (SW.Shrines) step(() => SW.Shrines.load(d.shr));
     if (SW.Quests) step(() => SW.Quests.load(d.q));
+    if (SW.Village) step(() => SW.Village.load(d.village));
     if (SW.Trials) step(() => SW.Trials.load(d.tr));
     if (SW.Time) step(() => SW.Time.load(d.time));
+    if (SW.Gather) step(() => SW.Gather.load(d.gather));
     step(() => (d.defeated || []).forEach(id => { const s = SW.Combat.spot(id); if (s) s.dead = true; }));
     if (SW.UI) step(() => { (d.disc || []).forEach(i => SW.UI.disc.add(i)); (d.seen || []).forEach(i => SW.UI.seen.add(i)); SW.UI.loadPins(d.pins); });
     step(() => {
