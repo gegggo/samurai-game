@@ -152,9 +152,9 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
       const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; time += dt;
       if (Math.abs(canvas.clientWidth * SW.dpr - canvas.width) > 2 || Math.abs(canvas.clientHeight * SW.dpr - canvas.height) > 2) resize();
       if (SW.Trials && SW.Trials.active) {
-        SW.Input.update(); SW.Trials.update(dt, SW.Input.vec); SW.Trials.draw(ctx, canvas.width, canvas.height, time);
+        SW.Input.update(); SW.Trials.update(dt, SW.Input.vec); SW.Render.pixelPass(ctx, canvas.width, canvas.height, (target, w, h) => SW.Trials.draw(target, w, h, time));
       } else if (SW.Combat.active) {
-        SW.Combat.update(dt); SW.Combat.draw(ctx, canvas.width, canvas.height, time);
+        SW.Combat.update(dt); SW.Render.pixelPass(ctx, canvas.width, canvas.height, (target, w, h) => SW.Combat.draw(target, w, h, time));
       } else {
         if (!SW.paused) {
           SW.Input.update();
@@ -172,7 +172,7 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
         SW.Shop.update(SW.Player);
         // Hinter offenem Menü steht die Welt still: nur einmal je Fenstergröße zeichnen (spart viel Rechenzeit, Menü reagiert schneller)
         const dk = canvas.width + 'x' + canvas.height;
-        if (!(SW.UI.isOpen() && frozenKey === dk && now - frozenAt < 1000)) { SW.Render.draw(ctx, canvas.width, canvas.height, time); SW.WCombat.draw(ctx, canvas.width, canvas.height); frozenKey = SW.UI.isOpen() ? dk : ''; frozenAt = now; } // im Menü: höchstens 1 Bild pro Sekunde als Sicherheit
+        if (!(SW.UI.isOpen() && frozenKey === dk && now - frozenAt < 1000)) { SW.Render.draw(ctx, canvas.width, canvas.height, time, SW.WCombat.draw); frozenKey = SW.UI.isOpen() ? dk : ''; frozenAt = now; } // im Menü: höchstens 1 Bild pro Sekunde als Sicherheit
         SW.UI.update(dt);
         ctx.fillStyle = 'rgba(244,236,216,.55)'; ctx.font = Math.round(canvas.height / 40) + 'px sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('v' + SW.version, 56 * SW.dpr, canvas.height - 10 * SW.dpr);
