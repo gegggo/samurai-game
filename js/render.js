@@ -239,7 +239,7 @@ SW.Render = (function () {
   function drawStruct(c, s, ox, oy, u) {
     const sx = s.x * u + ox, sy = s.y * u + oy;
     if (SW.Visual && SW.Visual.isPixel() && (s.type === 'toriipost' || s.type === 'lintel') && artLoaded(ART.props)) {
-      if (s.type === 'lintel') drawPropSprite(c, 3, sx + s.w * u / 2, sy + u, u, 3.25, 3.5);
+      if (s.type === 'lintel') drawPropSprite(c, 3, sx + s.w * u / 2, sy + u, u, 6.5, 3.5);
       return;
     }
     switch (s.type) {
