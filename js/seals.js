@@ -27,8 +27,9 @@ SW.Seals = (function () {
   S.ALTAR_RANGE = 8.5;
   S.nearAltar = p => S.altarVisible() && !deposited && SW.Quests &&
     SW.Quests.status('main_altar') === 'active' && Math.hypot(p.x - altar.x, p.y - altar.y) < S.ALTAR_RANGE ? altar : null;
-  // Wie bei Schreinen wird die Aktion schon im Nahbereich des Eingangs angeboten.
-  S.PORTAL_RANGE = 14;
+  // Portalinteraktion wie bei Schreinen: erst in direkter Reichweite (2,3 Tiles).
+  // So kann der Endboss nicht aus der Ferne gestartet werden.
+  S.PORTAL_RANGE = 2.3;
   S.nearPortal = p => portalOpen && Math.hypot(p.x - portal.x, p.y - portal.y) < S.PORTAL_RANGE ? portal : null;
   S.enterPortal = function () {
     if (!portalOpen) return false;
