@@ -56,7 +56,7 @@ SW.Gather = (function () {
     const nodes = data && data.nodes;
     if (!nodes || typeof nodes !== 'object' || Array.isArray(nodes)) return;
     Object.keys(nodes).slice(0, 2500).forEach(k => {
-      const m = /^(\\d{1,5}),(\\d{1,5})$/.exec(k), last = nodes[k];
+      const m = /^(\d{1,5}),(\d{1,5})$/.exec(k), last = nodes[k];
       if (!m || typeof last !== 'number' || !Number.isFinite(last)) return;
       const x = Number(m[1]), y = Number(m[2]);
       if (x >= 0 && y >= 0 && x < W.WIDTH && y < W.HEIGHT && Math.floor(last) === day()) G.used[k] = day();
