@@ -30,7 +30,7 @@ Der Pixel-Renderer zeichnet nach den Grundflächen einen zusätzlichen, determin
 Die Übergangserkennung verwendet eine 4-Bit-Nachbarmaske (Nord/Ost/Süd/West). Der bestehende 32×32-Atlas und seine 57 Zellen werden nicht verändert. `tests/pixel_art_phase32.py` prüft die Maskenlogik zusätzlich zum Laden und Zeichnen der Atlanten.
 
 ## Schritt 1.3 – Regionale Terrain-Overlays
-Ein zusätzlicher transparenter 4×3-Atlas ergänzt regionale Oberflächendetails, ohne die 57 Grundkacheln zu ersetzen: Sakura-Blüten/Petalen (Region 17), Schnee- und Eisakzente (Regionen 12 und 22), Bambuslaub (Region 1) sowie Moos-/Fugenakzente für die Festungsregion (Region 18). Jede Gruppe besitzt drei deterministische Varianten. Die Overlays werden ausschließlich im Pixel-Profil über die Grundkacheln gelegt; das Lite-Profil bleibt unverändert. Die Atlasdatei ist 128×96 px mit 12 Zellen à 32×32 px.
+Ein zusätzlicher transparenter 4×3-Atlas ergänzt regionale Oberflächendetails, ohne die 57 Grundkacheln zu ersetzen: Sakura-Blüten/Petalen (Region 17), Schnee- und Eisakzente (Regionen 12 und 22), Bambuslaub (Region 1) sowie Moos-/Fugenakzente für die Festungsregion (Region 18). Jede Gruppe besitzt drei deterministische Varianten. Die Overlays werden ausschließlich im Pixel-Profil über die Grundkacheln gelegt; das Lite-Profil bleibt unverändert. Die SVG-Atlasdatei ist 128×96 px mit 12 Zellen à 32×32 px und transparentem Hintergrund.
 
 ## Nächster Schritt
 Visuelle Prüfung aller vier Biome im Spiel und anschließend Paket 1.4 (Wasser-/Uferdetails).
