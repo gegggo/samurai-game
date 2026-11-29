@@ -1,3 +1,10 @@
+## Paket 1.3 – Regionale Terrain-Overlays (29.11.2026)
+- Neuer transparenter 128×96-Pixel-Atlas mit zwölf 32×32-Zellen: drei Varianten für Sakura, Schnee/Eis, Bambus und Tempel-/Festungsdetails.
+- Der Pixel-Renderer legt passende Overlays anhand der bestehenden Regions-ID über die Grundkacheln. Die 57 Grundkacheln bleiben unverändert.
+- Lite-Profil, Weltgenerierung, Kollisionen und Save-Daten bleiben unverändert.
+- Phase-32-Regression erweitert: Overlay-Atlas laden und eine Sakura-Overlay-Zelle zeichnen.
+- Sichtprüfung im iPhone-Landscape-Modus bleibt erforderlich.
+
 ## Paket 1.2 – Pixelgestufte Terrain-Übergänge (29.11.2026)
 - Der Pixel-Renderer ergänzt nach den Grundflächen einen deterministischen Übergangspass für benachbarte, unterschiedliche Terrain-Typen.
 - Kanten werden mit unregelmäßigen Pixelstufen und dezenten Lichtakzenten gezeichnet; die Farben orientieren sich am angrenzenden Terrain.
