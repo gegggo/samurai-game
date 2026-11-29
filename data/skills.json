@@ -1645,6 +1645,70 @@
       },
       "move": "heavy",
       "ed": "lite"
+    },
+    {
+      "id": "df_p6_1",
+      "br": "df",
+      "type": "passive",
+      "line": 6,
+      "rank": 1,
+      "name": "Lebensfluss I",
+      "desc": "Regeneriert im Kampf nach 5 Sekunden ohne Treffer 0,2% Leben pro Sekunde.",
+      "lvl": 1,
+      "tier": 1,
+      "req": [],
+      "cost": {
+        "sp": 1,
+        "ess": 1
+      },
+      "fx": {
+        "hpRegen": 0.002
+      },
+      "ed": "lite"
+    },
+    {
+      "id": "df_p6_2",
+      "br": "df",
+      "type": "passive",
+      "line": 6,
+      "rank": 2,
+      "name": "Lebensfluss II",
+      "desc": "Regeneriert im Kampf nach 5 Sekunden ohne Treffer 0,3% Leben pro Sekunde.",
+      "lvl": 10,
+      "tier": 2,
+      "req": [
+        "df_p6_1"
+      ],
+      "cost": {
+        "sp": 2,
+        "ess": 2
+      },
+      "fx": {
+        "hpRegen": 0.003
+      },
+      "ed": "lite"
+    },
+    {
+      "id": "df_p6_3",
+      "br": "df",
+      "type": "passive",
+      "line": 6,
+      "rank": 3,
+      "name": "Lebensfluss III",
+      "desc": "Regeneriert im Kampf nach 5 Sekunden ohne Treffer 0,4% Leben pro Sekunde.",
+      "lvl": 20,
+      "tier": 3,
+      "req": [
+        "df_p6_2"
+      ],
+      "cost": {
+        "sp": 3,
+        "ess": 3
+      },
+      "fx": {
+        "hpRegen": 0.004
+      },
+      "ed": "lite"
     }
   ],
   "specials": [

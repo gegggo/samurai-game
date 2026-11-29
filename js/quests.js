@@ -23,6 +23,10 @@ SW.Quests = (function () {
     if (o.type === 'kill') { const s = spot(o.spot); return !!(s && s.dead); }
     if (o.type === 'shrine') return SW.Shrines.isOn(o.shrine);
     if (o.type === 'have') return Q.have(q) >= o.n;
+    if (o.type === 'inscriptions') return !!(SW.Inscriptions && SW.Inscriptions.count() >= o.n);
+    if (o.type === 'gate') return !!(SW.Inscriptions && SW.Inscriptions.isGateOpened());
+    if (o.type === 'seals') return !!(SW.Seals && SW.Seals.count() >= o.n);
+    if (o.type === 'altar') return !!(SW.Seals && SW.Seals.isDeposited());
     return false;
   };
   Q.status = function (id) {
@@ -33,7 +37,7 @@ SW.Quests = (function () {
     return Q.reqOk(q) ? 'avail' : 'locked';
   };
   Q.accept = function (id) {
-    if (Q.status(id) !== 'avail' || Q.refuses()) return false;
+    const q = get(id); if (!q || Q.status(id) !== 'avail' || (Q.refuses() && q.category !== 'main')) return false;
     Q.st[id] = 'active'; SW.Save.touch(); banner(T('q_new', T('qn_' + id))); return true;
   };
   Q.rewText = function (r) {
@@ -44,25 +48,32 @@ SW.Quests = (function () {
     if (r.xp) p.push(r.xp + ' XP');
     if (r.ess) p.push(r.ess + ' ' + T('ess'));
     if (r.karma) p.push('Karma ' + (r.karma > 0 ? '+' : '') + r.karma);
+    if (r.item) p.push(T('it_' + r.item));
     return p.join(' · ');
   };
   Q.objText = function (q) {
     const o = q.obj;
+    if (o.type === 'inscriptions') return T('qo_' + q.id) + ' (' + Math.min(SW.Inscriptions ? SW.Inscriptions.count() : 0, o.n) + '/' + o.n + ')';
+    if (o.type === 'seals') return T('qo_' + q.id) + ' (' + Math.min(SW.Seals ? SW.Seals.count() : 0, o.n) + '/' + o.n + ')';
     return T('qo_' + q.id) + (o.type === 'have' ? ' (' + Math.min(Q.have(q), o.n) + '/' + o.n + ')' : '');
   };
   // Abschluss: Gegenstände abgeben, jedes System bekommt nur seinen Teil (Münzen, XP, Essence, Karma)
   Q.complete = function (id, choice) {
     const q = get(id); if (!q || Q.status(id) !== 'ready') return false;
-    let rew = q.rew, ch = null;
+    let rew = q.rew || {}, ch = null;
     if (q.choice) { ch = q.choice.find(c => c.id === choice); if (!ch) return false; rew = ch.rew; }
     if (q.obj.type === 'have' && !SW.Inv.remove(q.obj.item, q.obj.n)) return false;
     let lv = [], vt = '';
     if (rew.coins) SW.Inv.addCoins(rew.coins);
     if (rew.xp) lv = SW.Char.addXp(rew.xp);
     if (rew.ess) SW.Essence.add(rew.ess);
+    if (rew.item && !SW.Inv.owned(rew.item)) SW.Inv.add(rew.item, 1);
+    const rematch = { main_final: 'e_warden', postgame_warden: 'e_monk', postgame_monk: 'e_oni' }[id];
+    if (rematch) { const b = spot(rematch); if (b) b.dead = false; }
     if (rew.karma) SW.Karma.add('quest_' + id, rew.karma);
     Q.st[id] = 'done'; if (ch) Q.ch[id] = ch.id;
     if (id === 'elder2' && SW.World.buildVillageFence) SW.World.buildVillageFence();
+    if (id === 'main_glyphs' && SW.Inscriptions) SW.Inscriptions.unlockGate();
     if (SW.Village) vt = SW.Village.update(true);
     SW.Save.touch();
     banner(T('q_done', T('qn_' + id)) + (lv.length ? ' ' + lv.join(' ') : '') + (vt ? ' · ' + vt : ''));
@@ -75,7 +86,7 @@ SW.Quests = (function () {
       const q = D.quests[i]; if (q.giver !== npcId) continue;
       const s = Q.status(q.id);
       if (s === 'ready') return 2;
-      if (s === 'avail' && !Q.refuses()) best = 1;
+      if (s === 'avail' && (!Q.refuses() || q.category === 'main')) best = 1;
     }
     return best;
   };
@@ -86,13 +97,15 @@ SW.Quests = (function () {
       const s = Q.status(q.id);
       if (s === 'ready') { const n = npc(q.giver); if (n && SW.Shop.on(n)) out.push({ x: n.x, y: n.y }); }
       else if (s === 'active') {
-        const o = q.obj, t = o.type === 'kill' ? spot(o.spot) : o.type === 'shrine' ? SW.Shrines.get(o.shrine) : null;
+        const o = q.obj, t = q.id === 'main_final' && SW.Seals && SW.Seals.isOpen() ? SW.Seals.portal : o.type === 'kill' ? spot(o.spot) : o.type === 'shrine' ? SW.Shrines.get(o.shrine) : null;
         if (t) out.push({ x: t.x, y: t.y });
+        if (o.type === 'seals' && SW.Seals) SW.Seals.targets().forEach(p => out.push(p));
+        if (o.type === 'altar' && SW.Seals) out.push({ x: SW.Seals.altar.x, y: SW.Seals.altar.y });
       }
     });
     return out;
   };
-  Q.dump = () => ({ st: Object.assign({}, Q.st), ch: Object.assign({}, Q.ch) });
+  Q.dump = () => ({ st: Object.assign({}, Q.st), ch: Object.assign({}, Q.ch), ins: SW.Inscriptions ? SW.Inscriptions.dump() : null, seals: SW.Seals ? SW.Seals.dump() : null });
   Q.load = function (d) {
     if (!d || typeof d !== 'object') return;
     const st = d.st || {}, ch = d.ch || {};
@@ -100,6 +113,8 @@ SW.Quests = (function () {
       if (st[q.id] === 'active' || st[q.id] === 'done') Q.st[q.id] = st[q.id];
       if (q.choice && typeof ch[q.id] === 'string' && q.choice.some(c => c.id === ch[q.id])) Q.ch[q.id] = ch[q.id];
     });
+    if (SW.Inscriptions) SW.Inscriptions.load(d.ins);
+    if (SW.Seals) SW.Seals.load(d.seals);
     if (Q.st.elder2 === 'done' && SW.World.buildVillageFence) SW.World.buildVillageFence();
     if (SW.Village) SW.Village.update(false);
   };
@@ -126,15 +141,17 @@ SW.Quests = (function () {
     const q = get(id), s = Q.status(id);
     add(body, el('h3', '', T('qn_' + id)), el('div', 'dlgtext', T(s === 'ready' ? 'qdone_' + id : 'qd_' + id)));
     add(body, el('div', 'dim', T('q_goal') + ': ' + Q.objText(q)));
+    const hasReward = !!(q.rew && (q.rew.coins || q.rew.xp || q.rew.ess || q.rew.karma || q.rew.item));
     if (s === 'avail') {
-      add(body, el('div', 'ok', T('q_reward') + ': ' + Q.rewText(q.rew)));
+      if (q.choice) { add(body, el('div', 'dim', T('q_choose'))); q.choice.forEach(ch => add(body, el('div', 'dim', Q.rewText(ch.rew)))); }
+      else if (hasReward) add(body, el('div', 'ok', T('q_reward') + ': ' + Q.rewText(q.rew)));
       add(body, add(el('div', 'row'), btn(T('q_accept'), 'pri', () => { Q.accept(id); go(null); }), btn(T('q_back'), '', () => go(null))));
     } else if (s === 'ready') {
       if (q.choice) {
         add(body, el('div', 'dim', T('q_choose')));
         q.choice.forEach(c => add(body, add(el('div', 'row card'), btn(T('qc_' + id + '_' + c.id), 'pri', () => { Q.complete(id, c.id); go(null); }), el('span', 'dim', Q.rewText(c.rew)))));
       } else {
-        add(body, el('div', 'ok', T('q_reward') + ': ' + Q.rewText(q.rew)));
+        if (hasReward) add(body, el('div', 'ok', T('q_reward') + ': ' + Q.rewText(q.rew)));
         add(body, btn(T('q_complete'), 'pri', () => { Q.complete(id); go(null); }));
       }
       add(body, btn(T('q_back'), '', () => go(null)));
@@ -145,12 +162,13 @@ SW.Quests = (function () {
     titleEl.textContent = T('npc_' + cur.role); body.innerHTML = '';
     if (view) { detail(view); return; }
     add(body, el('div', 'dlgtext', T('dl_' + cur.role + '_' + tone())));
+    if (cur.role === 'master') add(body, btn(T('master_scrolls'), '', () => { const master = cur; Q.close(); SW.Shop.openMaster(master); }));
     const mine = D.quests.filter(q => q.giver === cur.id);
     let refused = false;
     mine.forEach(q => {
       const s = Q.status(q.id);
       if (s === 'ready') add(body, btn(T('q_report') + ': ' + T('qn_' + q.id), 'pri', () => go(q.id)));
-      else if (s === 'avail') { if (Q.refuses()) refused = true; else add(body, btn(T('q_offer') + ': ' + T('qn_' + q.id), '', () => go(q.id))); }
+      else if (s === 'avail') { if (Q.refuses() && q.category !== 'main') refused = true; else add(body, btn(T('q_offer') + ': ' + T('qn_' + q.id), '', () => go(q.id))); }
       else if (s === 'active') add(body, el('div', 'dim', T('qn_' + q.id) + ' – ' + Q.objText(q)));
       else if (Q.storyOpen(q) && !Q.refuses()) add(body, el('div', 'dim', T('qn_' + q.id) + ' – ' + T('q_locked') + ': ' + needText(q)));
     });
@@ -178,6 +196,11 @@ SW.Quests = (function () {
     const filterBar = el('div','row quest-filters');
     filters.forEach(([key,label]) => add(filterBar,btn(label,qfilter===key?'pri':'',()=>{qfilter=key;SW.UI.refresh();})));
     add(root2,filterBar);
+    add(root2, btn(T('glyph_book') + ' (' + (SW.Inscriptions ? SW.Inscriptions.count() : 0) + '/' + (SW.Inscriptions ? SW.Inscriptions.total() : 0) + ')', '', () => SW.Inscriptions && SW.Inscriptions.openBook()));
+    const completion = Q.completionStats(), progress = el('div','card');
+    add(progress,el('h3','',T('completion_title')+' · '+completion.percent+'%'));
+    completion.rows.forEach(r=>add(progress,el('div','dim',T('completion_'+r.id)+': '+r.done+'/'+r.total)));
+    add(root2,progress);
     const shown = all.filter(q => qfilter==='all' || qfilter===questType(q) || (qfilter==='open' && Q.status(q.id)!=='done') || (qfilter==='done' && Q.status(q.id)==='done'));
     if (!shown.length) add(root2, el('div', 'dim', T('q_none')));
     else {
@@ -192,11 +215,28 @@ SW.Quests = (function () {
       const q = get(qsel), s = Q.status(qsel);
       add(det, el('h3', '', T('qn_' + qsel)), el('div', 'chip', T('qs_' + s)), el('div', 'dlgtext', T('qd_' + qsel)));
       add(det, el('div', '', T('q_goal') + ': ' + Q.objText(q)), el('div', 'dim', T('q_from') + ': ' + T('npc_' + npc(q.giver).role)));
-      add(det, el('div', 'ok', T('q_reward') + ': ' + (q.choice ? q.choice.map(c => Q.rewText(c.rew)).join('  /  ') : Q.rewText(q.rew))));
+      if (q.category === 'main') add(det, el('div', 'chip', T('q_story')));
+      const rewards = q.choice ? q.choice.map(c => Q.rewText(c.rew)).filter(Boolean).join('  /  ') : Q.rewText(q.rew);
+      if (rewards) add(det, el('div', 'ok', T('q_reward') + ': ' + rewards));
       if (s === 'done' && Q.ch[qsel]) add(det, el('div', 'dim', T('qc_' + qsel + '_' + Q.ch[qsel])));
       add(lay, list, det); add(root2, lay);
     }
     if (SW.Village) add(root2, SW.Village.card());
   };
+  // Gesamtfortschritt fuer das Postgame-Menue.
+  Q.completionStats = function () {
+    const rows = [
+      { id: 'quests', total: D.quests.length, done: D.quests.filter(q => Q.st[q.id] === 'done').length },
+      { id: 'shrines', total: SW.Shrines.list.length, done: SW.Shrines.on.size },
+      { id: 'scrolls', total: D.scrolls.length, done: D.scrolls.filter(s => SW.Skills.scr[s.id] === 2).length },
+      { id: 'bosses', total: SW.Combat.spots.filter(s => D.enemies[s.type] && D.enemies[s.type].phases).length,
+        done: SW.Combat.spots.filter(s => D.enemies[s.type] && D.enemies[s.type].phases && s.dead).length },
+      { id: 'gear', total: 2, done: (SW.Inv.owned('blade_heaven') ? 1 : 0) + (SW.Inv.owned('armor_celestial') ? 1 : 0) }
+    ];
+    const total = rows.reduce((n, r) => n + r.total, 0);
+    const done = rows.reduce((n, r) => n + r.done, 0);
+    return { percent: total ? Math.floor(done / total * 100) : 100, rows };
+  };
+
   return Q;
 })();

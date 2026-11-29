@@ -199,7 +199,7 @@ SW.Inv = (function () {
   const cmp = (a, b) => (ORD[it(a).type] - ORD[it(b).type]) || T('it_' + a).localeCompare(T('it_' + b));
   const lines = (root, fx) => { const l = I.fxLines(fx); l.forEach(s => add(root, el('div', 'ok', s))); return l.length; };
   // Item-Icons liegen relativ zur GitHub-Pages-Root unter assets/images/items/icons/.
-  const icon = (id, cls) => { const img = document.createElement('img'); img.className = cls || 'item-icon'; img.src = 'assets/images/items/icons/' + id + '.png'; img.alt = I.name(id); img.loading = 'lazy'; img.onerror = () => { img.style.display = 'none'; }; return img; };
+  const icon = (id, cls) => { if (id.indexOf('seal_gem_') === 0) { const gem = document.createElement('span'); gem.className = (cls || 'item-icon') + ' seal-gem-icon'; gem.textContent = '◆'; gem.setAttribute('aria-label', I.name(id)); gem.style.color = ({ ruby: '#e64b58', emerald: '#55d68a', onyx: '#a5a9b5', sapphire: '#62b8f2', amethyst: '#c18aff' })[id.slice(9)] || '#e6d8ff'; gem.style.textShadow = '0 0 12px currentColor'; return gem; } const img = document.createElement('img'); img.className = cls || 'item-icon'; img.src = 'assets/images/items/icons/' + id + '.png'; img.alt = I.name(id); img.loading = 'lazy'; img.onerror = () => { img.style.display = 'none'; }; return img; };
   const rarChip = d => el('span', 'chip r_' + d.rar, T('rar_' + d.rar));
 
   let cat = 'weapon', srt = 'type';

@@ -1,649 +1,983 @@
 {
- "quests": [
-  {
-   "choice": [
+  "quests": [
     {
-     "id": "free",
-     "rew": {
-      "karma": 6,
-      "xp": 40
-     }
+      "choice": [
+        {
+          "id": "free",
+          "rew": {
+            "karma": 6,
+            "xp": 40
+          }
+        },
+        {
+          "id": "sell",
+          "rew": {
+            "coins": 80,
+            "karma": -10,
+            "xp": 20
+          }
+        }
+      ],
+      "giver": "n_pris1",
+      "id": "pris1",
+      "obj": {
+        "spot": "e_camp1",
+        "type": "kill"
+      },
+      "ed": "lite",
+      "tier": 2
     },
     {
-     "id": "sell",
-     "rew": {
-      "coins": 80,
-      "karma": -10,
-      "xp": 20
-     }
-    }
-   ],
-   "giver": "n_pris1",
-   "id": "pris1",
-   "obj": {
-    "spot": "e_camp1",
-    "type": "kill"
-   },
-   "ed": "lite",
-   "tier": 2
-  },
-  {
-   "choice": [
-    {
-     "id": "free",
-     "rew": {
-      "karma": 6,
-      "xp": 40
-     }
+      "choice": [
+        {
+          "id": "free",
+          "rew": {
+            "karma": 6,
+            "xp": 40
+          }
+        },
+        {
+          "id": "sell",
+          "rew": {
+            "coins": 80,
+            "karma": -10,
+            "xp": 20
+          }
+        }
+      ],
+      "giver": "n_pris2",
+      "id": "pris2",
+      "obj": {
+        "spot": "e_camp2",
+        "type": "kill"
+      },
+      "ed": "lite",
+      "tier": 2
     },
     {
-     "id": "sell",
-     "rew": {
-      "coins": 80,
-      "karma": -10,
-      "xp": 20
-     }
-    }
-   ],
-   "giver": "n_pris2",
-   "id": "pris2",
-   "obj": {
-    "spot": "e_camp2",
-    "type": "kill"
-   },
-   "ed": "lite",
-   "tier": 2
-  },
-  {
-   "choice": [
-    {
-     "id": "free",
-     "rew": {
-      "karma": 6,
-      "xp": 40
-     }
+      "choice": [
+        {
+          "id": "free",
+          "rew": {
+            "karma": 6,
+            "xp": 40
+          }
+        },
+        {
+          "id": "sell",
+          "rew": {
+            "coins": 80,
+            "karma": -10,
+            "xp": 20
+          }
+        }
+      ],
+      "giver": "n_pris3",
+      "id": "pris3",
+      "obj": {
+        "spot": "e_camp3",
+        "type": "kill"
+      },
+      "ed": "lite",
+      "tier": 2
     },
     {
-     "id": "sell",
-     "rew": {
-      "coins": 80,
-      "karma": -10,
-      "xp": 20
-     }
-    }
-   ],
-   "giver": "n_pris3",
-   "id": "pris3",
-   "obj": {
-    "spot": "e_camp3",
-    "type": "kill"
-   },
-   "ed": "lite",
-   "tier": 2
-  },
-  {
-   "giver": "n_elder",
-   "id": "elder1",
-   "obj": {
-    "spot": "e_train",
-    "type": "kill"
-   },
-   "rew": {
-    "coins": 80,
-    "karma": 5,
-    "xp": 50
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "giver": "n_elder",
-   "id": "elder2",
-   "obj": {
-    "item": "wood",
-    "n": 6,
-    "type": "have"
-   },
-   "req": {
-    "done": "elder1"
-   },
-   "rew": {
-    "coins": 40,
-    "ess": 1,
-    "karma": 4,
-    "xp": 40
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "giver": "n_elder",
-   "id": "elder7",
-   "obj": {
-    "spot": "e_x83",
-    "type": "kill"
-   },
-   "req": {
-    "done": "elder2"
-   },
-   "rew": {
-    "coins": 50,
-    "karma": 3,
-    "xp": 60
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "giver": "n_elder",
-   "id": "elder8",
-   "obj": {
-    "shrine": "grove",
-    "type": "shrine"
-   },
-   "req": {
-    "done": "elder7"
-   },
-   "rew": {
-    "coins": 40,
-    "karma": 3,
-    "xp": 50
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "giver": "n_elder",
-   "id": "elder9",
-   "obj": {
-    "spot": "e_x65",
-    "type": "kill"
-   },
-   "req": {
-    "done": "elder8"
-   },
-   "rew": {
-    "coins": 70,
-    "karma": 3,
-    "xp": 80
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "giver": "n_elder",
-   "id": "elder3",
-   "obj": {
-    "spot": "e_boss",
-    "type": "kill"
-   },
-   "req": {
-    "done": "elder9",
-    "karma": 10,
-    "level": 3
-   },
-   "rew": {
-    "coins": 300,
-    "ess": 2,
-    "karma": 10,
-    "xp": 150
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "giver": "n_elder",
-   "id": "elder4",
-   "obj": {
-    "item": "herb",
-    "n": 3,
-    "type": "have"
-   },
-   "req": {
-    "done": "elder1"
-   },
-   "rew": {
-    "coins": 30,
-    "karma": 4,
-    "xp": 40
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "giver": "n_elder",
-   "id": "elder5",
-   "obj": {
-    "item": "wood",
-    "n": 10,
-    "type": "have"
-   },
-   "req": {
-    "done": "elder4"
-   },
-   "rew": {
-    "coins": 60,
-    "karma": 4,
-    "xp": 60
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "giver": "n_elder",
-   "id": "elder6",
-   "obj": {
-    "item": "iron",
-    "n": 5,
-    "type": "have"
-   },
-   "req": {
-    "done": "elder5"
-   },
-   "rew": {
-    "coins": 80,
-    "ess": 1,
-    "karma": 4,
-    "xp": 70
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "giver": "n_hermit",
-   "id": "hermit1",
-   "obj": {
-    "shrine": "mountain",
-    "type": "shrine"
-   },
-   "rew": {
-    "ess": 1,
-    "karma": 3,
-    "xp": 70
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "giver": "n_sage",
-   "id": "sage1",
-   "obj": {
-    "shrine": "windspire",
-    "type": "shrine"
-   },
-   "rew": {
-    "ess": 1,
-    "karma": 3,
-    "xp": 90
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_watch",
-   "id": "watch1",
-   "obj": {
-    "spot": "n_quest",
-    "type": "kill"
-   },
-   "rew": {
-    "coins": 60,
-    "karma": 4,
-    "xp": 80
-   },
-   "ed": "lite",
-   "tier": 1
-  },
-  {
-   "choice": [
-    {
-     "id": "free",
-     "rew": {
-      "karma": 6,
-      "xp": 40
-     }
+      "giver": "n_elder",
+      "id": "elder1",
+      "obj": {
+        "spot": "e_train",
+        "type": "kill"
+      },
+      "rew": {
+        "coins": 80,
+        "karma": 5,
+        "xp": 50
+      },
+      "ed": "lite",
+      "tier": 1
     },
     {
-     "id": "sell",
-     "rew": {
-      "coins": 80,
-      "karma": -8,
-      "xp": 20
-     }
-    }
-   ],
-   "giver": "n_fisher",
-   "id": "fisher1",
-   "obj": {
-    "item": "herb",
-    "n": 2,
-    "type": "have"
-   },
-   "ed": "lite",
-   "tier": 2
-  },
-  {
-   "giver": "n_trapper",
-   "id": "frost1",
-   "obj": {
-    "spot": "e_frostq",
-    "type": "kill"
-   },
-   "rew": {
-    "coins": 120,
-    "karma": 5,
-    "xp": 90
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_trapper",
-   "id": "frost2",
-   "obj": {
-    "shrine": "way1",
-    "type": "shrine"
-   },
-   "req": {
-    "done": "frost1"
-   },
-   "rew": {
-    "ess": 1,
-    "karma": 3,
-    "xp": 100
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_pilgrim",
-   "id": "ember1",
-   "obj": {
-    "spot": "e_emberq",
-    "type": "kill"
-   },
-   "rew": {
-    "coins": 150,
-    "karma": 5,
-    "xp": 110
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_pilgrim",
-   "id": "ember2",
-   "obj": {
-    "item": "iron",
-    "n": 6,
-    "type": "have"
-   },
-   "req": {
-    "done": "ember1"
-   },
-   "rew": {
-    "coins": 100,
-    "ess": 1,
-    "karma": 4,
-    "xp": 100
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_nomad",
-   "id": "dunes1",
-   "obj": {
-    "spot": "e_dunesq",
-    "type": "kill"
-   },
-   "rew": {
-    "coins": 140,
-    "karma": 5,
-    "xp": 100
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "choice": [
-    {
-     "id": "free",
-     "rew": {
-      "karma": 6,
-      "xp": 60
-     }
+      "giver": "n_elder",
+      "id": "elder2",
+      "obj": {
+        "item": "wood",
+        "n": 6,
+        "type": "have"
+      },
+      "req": {
+        "done": "elder1"
+      },
+      "rew": {
+        "coins": 40,
+        "ess": 1,
+        "karma": 4,
+        "xp": 40
+      },
+      "ed": "lite",
+      "tier": 1
     },
     {
-     "id": "sell",
-     "rew": {
-      "coins": 90,
-      "karma": -8,
-      "xp": 30
-     }
+      "giver": "n_elder",
+      "id": "elder7",
+      "obj": {
+        "spot": "e_x83",
+        "type": "kill"
+      },
+      "req": {
+        "done": "elder2"
+      },
+      "rew": {
+        "coins": 50,
+        "karma": 3,
+        "xp": 60
+      },
+      "ed": "lite",
+      "tier": 1
+    },
+    {
+      "giver": "n_elder",
+      "id": "elder8",
+      "obj": {
+        "shrine": "grove",
+        "type": "shrine"
+      },
+      "req": {
+        "done": "elder7"
+      },
+      "rew": {
+        "coins": 40,
+        "karma": 3,
+        "xp": 50
+      },
+      "ed": "lite",
+      "tier": 1
+    },
+    {
+      "giver": "n_elder",
+      "id": "elder9",
+      "obj": {
+        "spot": "e_x65",
+        "type": "kill"
+      },
+      "req": {
+        "done": "elder8"
+      },
+      "rew": {
+        "coins": 70,
+        "karma": 3,
+        "xp": 80
+      },
+      "ed": "lite",
+      "tier": 1
+    },
+    {
+      "giver": "n_elder",
+      "id": "elder3",
+      "obj": {
+        "spot": "e_boss",
+        "type": "kill"
+      },
+      "req": {
+        "done": "elder9",
+        "karma": 10,
+        "level": 3
+      },
+      "rew": {
+        "coins": 300,
+        "ess": 2,
+        "karma": 10,
+        "xp": 150
+      },
+      "ed": "lite",
+      "tier": 1
+    },
+    {
+      "giver": "n_elder",
+      "id": "elder4",
+      "obj": {
+        "item": "herb",
+        "n": 3,
+        "type": "have"
+      },
+      "req": {
+        "done": "elder1"
+      },
+      "rew": {
+        "coins": 30,
+        "karma": 4,
+        "xp": 40
+      },
+      "ed": "lite",
+      "tier": 1
+    },
+    {
+      "giver": "n_elder",
+      "id": "elder5",
+      "obj": {
+        "item": "wood",
+        "n": 10,
+        "type": "have"
+      },
+      "req": {
+        "done": "elder4"
+      },
+      "rew": {
+        "coins": 60,
+        "karma": 4,
+        "xp": 60
+      },
+      "ed": "lite",
+      "tier": 1
+    },
+    {
+      "giver": "n_elder",
+      "id": "elder6",
+      "obj": {
+        "item": "iron",
+        "n": 5,
+        "type": "have"
+      },
+      "req": {
+        "done": "elder5"
+      },
+      "rew": {
+        "coins": 80,
+        "ess": 1,
+        "karma": 4,
+        "xp": 70
+      },
+      "ed": "lite",
+      "tier": 1
+    },
+    {
+      "giver": "n_hermit",
+      "id": "hermit1",
+      "obj": {
+        "shrine": "mountain",
+        "type": "shrine"
+      },
+      "rew": {
+        "ess": 1,
+        "karma": 3,
+        "xp": 70
+      },
+      "ed": "lite",
+      "tier": 1
+    },
+    {
+      "giver": "n_sage",
+      "id": "sage1",
+      "obj": {
+        "shrine": "windspire",
+        "type": "shrine"
+      },
+      "rew": {
+        "ess": 1,
+        "karma": 3,
+        "xp": 90
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_watch",
+      "id": "watch1",
+      "obj": {
+        "spot": "n_quest",
+        "type": "kill"
+      },
+      "rew": {
+        "coins": 60,
+        "karma": 4,
+        "xp": 80
+      },
+      "ed": "lite",
+      "tier": 1
+    },
+    {
+      "choice": [
+        {
+          "id": "free",
+          "rew": {
+            "karma": 6,
+            "xp": 40
+          }
+        },
+        {
+          "id": "sell",
+          "rew": {
+            "coins": 80,
+            "karma": -8,
+            "xp": 20
+          }
+        }
+      ],
+      "giver": "n_fisher",
+      "id": "fisher1",
+      "obj": {
+        "item": "herb",
+        "n": 2,
+        "type": "have"
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "giver": "n_trapper",
+      "id": "frost1",
+      "obj": {
+        "spot": "e_frostq",
+        "type": "kill"
+      },
+      "rew": {
+        "coins": 120,
+        "karma": 5,
+        "xp": 90
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_trapper",
+      "id": "frost2",
+      "obj": {
+        "shrine": "way1",
+        "type": "shrine"
+      },
+      "req": {
+        "done": "frost1"
+      },
+      "rew": {
+        "ess": 1,
+        "karma": 3,
+        "xp": 100
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_pilgrim",
+      "id": "ember1",
+      "obj": {
+        "spot": "e_emberq",
+        "type": "kill"
+      },
+      "rew": {
+        "coins": 150,
+        "karma": 5,
+        "xp": 110
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_pilgrim",
+      "id": "ember2",
+      "obj": {
+        "item": "iron",
+        "n": 6,
+        "type": "have"
+      },
+      "req": {
+        "done": "ember1"
+      },
+      "rew": {
+        "coins": 100,
+        "ess": 1,
+        "karma": 4,
+        "xp": 100
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_nomad",
+      "id": "dunes1",
+      "obj": {
+        "spot": "e_dunesq",
+        "type": "kill"
+      },
+      "rew": {
+        "coins": 140,
+        "karma": 5,
+        "xp": 100
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "choice": [
+        {
+          "id": "free",
+          "rew": {
+            "karma": 6,
+            "xp": 60
+          }
+        },
+        {
+          "id": "sell",
+          "rew": {
+            "coins": 90,
+            "karma": -8,
+            "xp": 30
+          }
+        }
+      ],
+      "giver": "n_nomad",
+      "id": "dunes2",
+      "obj": {
+        "item": "herb",
+        "n": 3,
+        "type": "have"
+      },
+      "req": {
+        "done": "dunes1"
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_sailor",
+      "id": "coast1",
+      "obj": {
+        "spot": "e_coastq",
+        "type": "kill"
+      },
+      "rew": {
+        "coins": 130,
+        "karma": 5,
+        "xp": 100
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_sailor",
+      "id": "coast2",
+      "obj": {
+        "item": "wood",
+        "n": 8,
+        "type": "have"
+      },
+      "req": {
+        "done": "coast1"
+      },
+      "rew": {
+        "coins": 90,
+        "ess": 1,
+        "karma": 4,
+        "xp": 90
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_climber",
+      "id": "karst1",
+      "obj": {
+        "shrine": "cloudspire",
+        "type": "shrine"
+      },
+      "rew": {
+        "karma": 3,
+        "xp": 110
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_climber",
+      "id": "karst2",
+      "obj": {
+        "spot": "e_spire5",
+        "type": "kill"
+      },
+      "req": {
+        "done": "karst1"
+      },
+      "rew": {
+        "coins": 160,
+        "ess": 1,
+        "karma": 4,
+        "xp": 120
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_gardener",
+      "id": "sakura1",
+      "obj": {
+        "spot": "e_sakuraq",
+        "type": "kill"
+      },
+      "rew": {
+        "coins": 170,
+        "karma": 5,
+        "xp": 130
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_gardener",
+      "id": "sakura2",
+      "obj": {
+        "item": "wood",
+        "n": 5,
+        "type": "have"
+      },
+      "req": {
+        "done": "sakura1"
+      },
+      "rew": {
+        "coins": 80,
+        "ess": 1,
+        "karma": 4,
+        "xp": 100
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_veteran",
+      "id": "fort1",
+      "obj": {
+        "spot": "e_fortq",
+        "type": "kill"
+      },
+      "rew": {
+        "coins": 190,
+        "karma": 5,
+        "xp": 140
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_veteran",
+      "id": "fort2",
+      "obj": {
+        "item": "iron",
+        "n": 6,
+        "type": "have"
+      },
+      "req": {
+        "done": "fort1"
+      },
+      "rew": {
+        "coins": 100,
+        "ess": 1,
+        "karma": 4,
+        "xp": 110
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "pilot1",
+      "giver": "n_pilot",
+      "obj": {
+        "type": "kill",
+        "spot": "e_pilot_leader"
+      },
+      "rew": {
+        "coins": 110,
+        "xp": 90,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "pilot2",
+      "giver": "n_pilot",
+      "obj": {
+        "type": "have",
+        "item": "herb",
+        "n": 3
+      },
+      "req": {
+        "done": "pilot1"
+      },
+      "rew": {
+        "coins": 70,
+        "xp": 60,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "pilot3",
+      "giver": "n_pilot",
+      "obj": {
+        "type": "shrine",
+        "shrine": "mist"
+      },
+      "req": {
+        "done": "pilot2"
+      },
+      "rew": {
+        "ess": 1,
+        "xp": 100,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "pilot4",
+      "giver": "n_pilot",
+      "obj": {
+        "type": "kill",
+        "spot": "e_pilot_boss"
+      },
+      "req": {
+        "done": "pilot3"
+      },
+      "rew": {
+        "coins": 240,
+        "ess": 2,
+        "xp": 220,
+        "karma": 7
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "dragon1",
+      "giver": "n_dragonkeeper",
+      "obj": {
+        "type": "kill",
+        "spot": "e_dragonq"
+      },
+      "rew": {
+        "coins": 180,
+        "xp": 150,
+        "karma": 5
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "dragon2",
+      "giver": "n_dragonkeeper",
+      "obj": {
+        "type": "have",
+        "item": "wood",
+        "n": 6
+      },
+      "req": {
+        "done": "dragon1"
+      },
+      "rew": {
+        "coins": 110,
+        "xp": 110,
+        "ess": 1,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "spirit1",
+      "giver": "n_spiritguide",
+      "obj": {
+        "type": "kill",
+        "spot": "e_spiritq"
+      },
+      "rew": {
+        "coins": 170,
+        "xp": 145,
+        "karma": 5
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "spirit2",
+      "giver": "n_spiritguide",
+      "obj": {
+        "type": "have",
+        "item": "iron",
+        "n": 5
+      },
+      "req": {
+        "done": "spirit1"
+      },
+      "rew": {
+        "coins": 100,
+        "xp": 105,
+        "ess": 1,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "frostwall1",
+      "giver": "n_frostwarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_frostwallq"
+      },
+      "rew": {
+        "coins": 175,
+        "xp": 145,
+        "karma": 5
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "frostwall2",
+      "giver": "n_frostwarden",
+      "obj": {
+        "type": "have",
+        "item": "herb",
+        "n": 3
+      },
+      "req": {
+        "done": "frostwall1"
+      },
+      "rew": {
+        "coins": 95,
+        "xp": 105,
+        "ess": 1,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "cloud1",
+      "giver": "n_cloudhermit",
+      "obj": {
+        "type": "kill",
+        "spot": "e_cloudsteppeq"
+      },
+      "rew": {
+        "coins": 165,
+        "xp": 140,
+        "karma": 5
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "cloud2",
+      "giver": "n_cloudhermit",
+      "obj": {
+        "type": "have",
+        "item": "stone",
+        "n": 5
+      },
+      "req": {
+        "done": "cloud1"
+      },
+      "rew": {
+        "coins": 100,
+        "xp": 105,
+        "ess": 1,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "jade1",
+      "giver": "n_jadeenvoy",
+      "obj": {
+        "type": "kill",
+        "spot": "e_jadeq"
+      },
+      "rew": {
+        "coins": 190,
+        "xp": 155,
+        "karma": 5
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "jade2",
+      "giver": "n_jadeenvoy",
+      "obj": {
+        "type": "have",
+        "item": "herb",
+        "n": 3
+      },
+      "req": {
+        "done": "jade1"
+      },
+      "rew": {
+        "coins": 110,
+        "xp": 115,
+        "ess": 1,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "basin1",
+      "giver": "n_basinwarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_basinq"
+      },
+      "rew": {
+        "coins": 175,
+        "xp": 150,
+        "karma": 5
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "basin2",
+      "giver": "n_basinwarden",
+      "obj": {
+        "type": "have",
+        "item": "stone",
+        "n": 5
+      },
+      "req": {
+        "done": "basin1"
+      },
+      "rew": {
+        "coins": 105,
+        "xp": 110,
+        "ess": 1,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "main_glyphs",
+      "category": "main",
+      "giver": "n_master",
+      "req": {
+        "done": "elder3"
+      },
+      "obj": {
+        "type": "inscriptions",
+        "n": 12
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "main_gate",
+      "category": "main",
+      "giver": "n_master",
+      "req": {
+        "done": "main_glyphs"
+      },
+      "obj": {
+        "type": "gate"
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "main_seals",
+      "category": "main",
+      "giver": "n_master",
+      "req": {
+        "done": "main_gate"
+      },
+      "obj": {
+        "type": "seals",
+        "n": 5
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "main_altar",
+      "category": "main",
+      "giver": "n_master",
+      "req": {
+        "done": "main_seals"
+      },
+      "obj": {
+        "type": "altar"
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "main_final",
+      "category": "main",
+      "giver": "n_master",
+      "req": {
+        "done": "main_altar"
+      },
+      "obj": {
+        "type": "kill",
+        "spot": "e_final_boss"
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "postgame_warden",
+      "category": "main",
+      "giver": "n_master",
+      "req": {
+        "done": "main_final"
+      },
+      "obj": {
+        "type": "kill",
+        "spot": "e_warden"
+      },
+      "rew": {
+        "xp": 900,
+        "karma": 8,
+        "item": "blade_heaven"
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "postgame_monk",
+      "category": "main",
+      "giver": "n_master",
+      "req": {
+        "done": "postgame_warden"
+      },
+      "obj": {
+        "type": "kill",
+        "spot": "e_monk"
+      },
+      "rew": {
+        "xp": 1100,
+        "karma": 10
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "postgame_oni",
+      "category": "main",
+      "giver": "n_master",
+      "req": {
+        "done": "postgame_monk"
+      },
+      "obj": {
+        "type": "kill",
+        "spot": "e_oni"
+      },
+      "rew": {
+        "xp": 1500,
+        "karma": 12,
+        "item": "armor_celestial"
+      },
+      "ed": "lite",
+      "tier": 3
     }
-   ],
-   "giver": "n_nomad",
-   "id": "dunes2",
-   "obj": {
-    "item": "herb",
-    "n": 3,
-    "type": "have"
-   },
-   "req": {
-    "done": "dunes1"
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_sailor",
-   "id": "coast1",
-   "obj": {
-    "spot": "e_coastq",
-    "type": "kill"
-   },
-   "rew": {
-    "coins": 130,
-    "karma": 5,
-    "xp": 100
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_sailor",
-   "id": "coast2",
-   "obj": {
-    "item": "wood",
-    "n": 8,
-    "type": "have"
-   },
-   "req": {
-    "done": "coast1"
-   },
-   "rew": {
-    "coins": 90,
-    "ess": 1,
-    "karma": 4,
-    "xp": 90
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_climber",
-   "id": "karst1",
-   "obj": {
-    "shrine": "cloudspire",
-    "type": "shrine"
-   },
-   "rew": {
-    "karma": 3,
-    "xp": 110
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_climber",
-   "id": "karst2",
-   "obj": {
-    "spot": "e_spire5",
-    "type": "kill"
-   },
-   "req": {
-    "done": "karst1"
-   },
-   "rew": {
-    "coins": 160,
-    "ess": 1,
-    "karma": 4,
-    "xp": 120
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_gardener",
-   "id": "sakura1",
-   "obj": {
-    "spot": "e_sakuraq",
-    "type": "kill"
-   },
-   "rew": {
-    "coins": 170,
-    "karma": 5,
-    "xp": 130
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_gardener",
-   "id": "sakura2",
-   "obj": {
-    "item": "wood",
-    "n": 5,
-    "type": "have"
-   },
-   "req": {
-    "done": "sakura1"
-   },
-   "rew": {
-    "coins": 80,
-    "ess": 1,
-    "karma": 4,
-    "xp": 100
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_veteran",
-   "id": "fort1",
-   "obj": {
-    "spot": "e_fortq",
-    "type": "kill"
-   },
-   "rew": {
-    "coins": 190,
-    "karma": 5,
-    "xp": 140
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "giver": "n_veteran",
-   "id": "fort2",
-   "obj": {
-    "item": "iron",
-    "n": 6,
-    "type": "have"
-   },
-   "req": {
-    "done": "fort1"
-   },
-   "rew": {
-    "coins": 100,
-    "ess": 1,
-    "karma": 4,
-    "xp": 110
-   },
-   "ed": "lite",
-   "tier": 3
-  },
-  {
-   "id": "pilot1",
-   "giver": "n_pilot",
-   "obj": {
-    "type": "kill",
-    "spot": "e_pilot_leader"
-   },
-   "rew": {
-    "coins": 110,
-    "xp": 90,
-    "karma": 4
-   },
-   "ed": "lite",
-   "tier": 2
-  },
-  {
-   "id": "pilot2",
-   "giver": "n_pilot",
-   "obj": {
-    "type": "have",
-    "item": "herb",
-    "n": 3
-   },
-   "req": {
-    "done": "pilot1"
-   },
-   "rew": {
-    "coins": 70,
-    "xp": 60,
-    "karma": 3
-   },
-   "ed": "lite",
-   "tier": 2
-  },
-  {
-   "id": "pilot3",
-   "giver": "n_pilot",
-   "obj": {
-    "type": "shrine",
-    "shrine": "mist"
-   },
-   "req": {
-    "done": "pilot2"
-   },
-   "rew": {
-    "ess": 1,
-    "xp": 100,
-    "karma": 4
-   },
-   "ed": "lite",
-   "tier": 2
-  },
-  {
-   "id": "pilot4",
-   "giver": "n_pilot",
-   "obj": {
-    "type": "kill",
-    "spot": "e_pilot_boss"
-   },
-   "req": {
-    "done": "pilot3"
-   },
-   "rew": {
-    "coins": 240,
-    "ess": 2,
-    "xp": 220,
-    "karma": 7
-   },
-   "ed": "lite",
-   "tier": 2
-  }
- ]
+  ]
 }
