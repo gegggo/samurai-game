@@ -369,7 +369,7 @@ try:
         // The serialized payload contains the three new systems and the in-game day.
         const payload=S.data();
         out.payload=!!payload.rel&&!!payload.village&&!!payload.gather&&payload.time.day===1&&
-          payload.village.built.storehouse===1&&payload.village.built.watchtower===1&&
+          payload.village.built.includes('storehouse')&&payload.village.built.includes('watchtower')&&
           payload.gather.nodes[candidate.x+','+candidate.y]===1&&payload.rel.n_fisher<=-100;
         S.save();
         // Clear all in-memory data, then run the same loader used after a page restart.
@@ -1312,6 +1312,24 @@ try:
     rec('Phase 0.57: Alle Bossphasen nutzen vorhandene Angriffe mit lesbarer Vorwarnzeit und steigender Intensitaet',
         bool(phase_checks) and all(all(v for k,v in p.items() if k != 'name') for p in phase_checks),
         json.dumps(phase_checks, ensure_ascii=False))
+    # Phase 0.59: statische Referenzpruefung der gesamten Questdaten.
+    quest_data = json.load(open('data/quests.json', encoding='utf-8'))['quests']
+    world_data = json.load(open('data/world.json', encoding='utf-8'))
+    item_data = json.load(open('data/items.json', encoding='utf-8'))['items']
+    npc_ids = {x['id'] for x in world_data['npcs']}
+    spot_ids = {x['id'] for x in world_data['spots']}
+    shrine_ids = {x['id'] for x in world_data['shrines']}
+    item_ids = {x['id'] for x in item_data}
+    invalid_refs = []
+    for q in quest_data:
+        if q.get('giver') not in npc_ids: invalid_refs.append({'quest': q.get('id'), 'giver': q.get('giver')})
+        o = q.get('obj', {})
+        if o.get('type') == 'kill' and o.get('spot') not in spot_ids: invalid_refs.append({'quest': q.get('id'), 'spot': o.get('spot')})
+        if o.get('type') == 'shrine' and o.get('shrine') not in shrine_ids: invalid_refs.append({'quest': q.get('id'), 'shrine': o.get('shrine')})
+        if o.get('type') == 'have' and o.get('item') not in item_ids: invalid_refs.append({'quest': q.get('id'), 'item': o.get('item')})
+        if o.get('type') not in ('kill','shrine','have','inscriptions','gate','seals','altar'): invalid_refs.append({'quest': q.get('id'), 'type': o.get('type')})
+    rec('Phase 0.59: Alle Quest-Geber-, Gegner-, Schrein- und Gegenstandsreferenzen sind gueltig',
+        not invalid_refs, json.dumps(invalid_refs, ensure_ascii=False))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:
