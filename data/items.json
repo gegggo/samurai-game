@@ -665,6 +665,41 @@
         "The violet seal recovered from the Amethyst Dragon Guard."
       ],
       "ed": "lite"
+    },
+    {
+      "id": "blade_heaven",
+      "rar": "legendary",
+      "slot": "main",
+      "type": "weapon",
+      "fx": {
+        "atk": 0.42,
+        "crit": 8,
+        "critDmg": 0.6,
+        "counter": 0.4,
+        "parry": 0.06
+      },
+      "en": [
+        "Heaven's Edge",
+        "The final blade, earned through the Master's three postgame trials."
+      ],
+      "ed": "lite"
+    },
+    {
+      "id": "armor_celestial",
+      "rar": "legendary",
+      "slot": "armor",
+      "type": "armor",
+      "fx": {
+        "def": 4.2,
+        "hp": 65,
+        "counter": 0.35,
+        "parry": 0.04
+      },
+      "en": [
+        "Celestial Plate",
+        "The strongest armor, awarded after the final postgame trial."
+      ],
+      "ed": "lite"
     }
   ]
 }
