@@ -1,5 +1,5 @@
 'use strict';
-// Startbildschirm + Spielstandauswahl (Phase 6). Namensraum SW.Title. Schlicht und funktional; Gestaltung folgt in Phase 29.
+// Startbildschirm + Spielstandauswahl (Phase 6/29). Namensraum SW.Title.
 // Fortsetzen / Spielstand laden (Tausch, nichts geht verloren) / Neues Spiel (mit Warnung) / Sprache.
 SW.Title = (function () {
   const H = SW.Menus.h, el = H.el, add = H.add, btn = H.btn, T = (k, n) => SW.t(k, n), S = SW.Save, X = {};

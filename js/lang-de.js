@@ -268,3 +268,16 @@ Object.assign(SW.TEXT.de, {
   qn_postgame_oni: 'Prüfung des Oni', qd_postgame_oni: 'Stelle dich dem Oni der Höhlen ein zweites Mal. Nur wer ihn besiegt, erhält die himmlische Rüstung.', qo_postgame_oni: 'Besiege den Höhlen-Oni erneut', qdone_postgame_oni: 'Du hast die letzte Prüfung bestanden. Die himmlische Rüstung ist dein.',
   completion_title: 'Weltabschluss', completion_quests: 'Quests', completion_shrines: 'Schreine', completion_scrolls: 'Schriftrollen', completion_bosses: 'Bosse', completion_gear: 'Legendäre Postgame-Ausrüstung'
 });
+
+// Phase 29: Audio- und Startbildschirmtexte.
+Object.assign(SW.TEXT.de, {
+  audio_title: 'Audio', audio_sfx_on: 'Soundeffekte: an', audio_sfx_off: 'Soundeffekte: aus', audio_music_on: 'Musik: an', audio_music_off: 'Musik: aus', audio_volume: 'Lautstärke',
+  title_subtitle: 'Eine stille Reise durch eine Welt im Konflikt'
+});
+
+
+// Phase 31: Grafikprofile.
+Object.assign(SW.TEXT.de, {
+  visual_title: 'Grafikstil', visual_pixel: '16-Bit-Pixel-Art', visual_lite: 'Lite – bisheriger Stil',
+  visual_hint: 'Echte 16-Bit-Sprites, strukturierte Bodentexturen und detailreiche Weltobjekte. Lite behält den bisherigen Renderer.'
+});

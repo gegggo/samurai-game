@@ -43,6 +43,7 @@ SW.Gather = (function () {
     if (!Object.keys(rewards).length) return false;
     Object.keys(rewards).forEach(id => SW.Inv.add(id, rewards[id]));
     G.used[key(node.x, node.y)] = day();
+    if (SW.Audio) SW.Audio.play('harvest');
     if (SW.Save) SW.Save.touch();
     return { x: node.x, y: node.y, rewards };
   };

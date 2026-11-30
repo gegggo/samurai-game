@@ -1,7 +1,7 @@
 'use strict';
 // Globaler Namespace, Konstanten, zentrale Texte (Sprachsystem folgt Phase 6).
 const SW = {
-  version: '0.59.0',
+  version: '0.61.0',
   CFG: { W: 8000, H: 5200, SPEED: 5, OV: 8 }, // Welt wächst nach rechts/unten (Ursprung oben links); neue Regionen als Segment js/layout-<name>.js
   lang: (function () { try { const l = localStorage.getItem('sw_lang'); return l === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } })(),
   paused: false,
@@ -29,6 +29,7 @@ const SW = {
     hud_hp: 'HP', hud_ki: 'Stamina', coins: 'Ryō', drop_iron: 'Iron ×{n}', fx_rwind: 'Ranged wind-up -{n}%',
     set_save: 'Save data', set_wipe: 'Delete save', set_wipe_ask: 'Delete all progress? This cannot be undone.', set_wipe_yes: 'Delete', set_wipe_no: 'Cancel',
     set_lang: 'Language', lang_en: 'English', lang_de: 'Deutsch',
+    audio_title: 'Audio', audio_sfx_on: 'Sound effects: on', audio_sfx_off: 'Sound effects: off', audio_music_on: 'Music: on', audio_music_off: 'Music: off', audio_volume: 'Volume', title_subtitle: 'A quiet journey through a world in conflict', visual_title: 'Visual style', visual_pixel: '16-bit Pixel Art', visual_lite: 'Lite – current style', visual_hint: 'Hand-pixeled 16-bit sprites, textured terrain and detailed world objects. Lite keeps the earlier renderer.',
     it_blade_heaven: "Heaven's Edge", itd_blade_heaven: "The final blade, earned through the Master's three postgame trials.",
     it_armor_celestial: 'Celestial Plate', itd_armor_celestial: 'The strongest armor, awarded after the final postgame trial.',
     qn_postgame_warden: 'Trial of the Warden', qd_postgame_warden: 'Defeat the Ruin Warden once more. This time he will show no mercy.', qo_postgame_warden: 'Defeat the Ruin Warden again', qdone_postgame_warden: "You have proven your mastery. Heaven's Edge is yours.",

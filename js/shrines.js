@@ -109,6 +109,7 @@ SW.Shrines = (function () {
   S.activate = function (id) {
     if (!S.get(id) || S.on.has(id)) return false;
     S.found.add(id); S.on.add(id);
+    if (SW.Audio) SW.Audio.play('shrine');
     const m = SW.Char.addXp(S.XP);
     if (SW.UI) SW.UI.banner(SW.t('shrine_on', S.name(id)) + (m.length ? ' ' + m.join(' ') : ''));
     SW.Save.touch(); return true;

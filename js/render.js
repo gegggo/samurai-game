@@ -2,8 +2,107 @@
 // Rendering: stilisierte schräge Draufsicht (Canvas 2D). Nur sichtbare Kacheln/Objekte.
 SW.Render = (function () {
   const W = SW.World, T = W.T, O = W.O, TAU = 6.2832;
-  const R = { tile: 40 };
+  const R = { tile: 40, pixelTileDivisor: 7.5 };
+  const TREE_SPRITE_SCALE = 1.7;
   let shades = null, vign = null, vw = 0, vh = 0;
+
+  // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
+  // erstellten Samurai-Wanderer-Asset-Sheet.
+  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image() };
+  ART.tiles.src = 'assets/images/world/world-tiles-full.svg?v=2';
+  ART.props.src = 'assets/images/world/world-props.png?v=32';
+  ART.actors.src = 'assets/images/world/world-actors.svg?v=1';
+  ART.biomes.src = 'assets/images/world/world-biome-overlays.svg?v=2';
+  ART.details.src = 'assets/images/world/world-water-cliffs.svg?v=2';
+  const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
+  function drawTileSprite(c, type, dx, dy, size, variant) {
+    if (type < 0 || type > 18) return false;
+    const v = Math.max(0, Math.min(2, variant | 0));
+    c.save(); c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    if (artLoaded(ART.tiles)) {
+      const i = type * 3 + v;
+      c.drawImage(ART.tiles, (i % 8) * 64, Math.floor(i / 8) * 64, 64, 64,
+        Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+      c.restore(); return true;
+    }
+    // Safe fallback: missing art must never clear the world into a flat canvas.
+    const rgb = W.PAL[type] || [96, 96, 96];
+    c.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
+    c.fillRect(Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+    c.restore(); return false;
+  }
+  function drawBiomeOverlay(c, region, dx, dy, size, variant) {
+    if (!artLoaded(ART.biomes)) return false;
+    const column = region === 17 ? 0 : (region === 12 || region === 22) ? 1 : region === 1 ? 2 : region === 18 ? 3 : -1;
+    if (column < 0) return false;
+    c.save(); c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    c.drawImage(ART.biomes, column * 64, (Math.max(0, Math.min(2, variant | 0))) * 64, 64, 64, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+    c.restore(); return true;
+  }
+  function drawWaterCliffDetail(c, x, y, dx, dy, size, variant) {
+    if (!artLoaded(ART.details)) return false;
+    const type = W.t(x, y), dirs = [[0,-1],[1,0],[0,1],[-1,0]];
+    const isWater = t => t === T.WATER || t === T.DEEP || t === T.SEA;
+    const isRock = t => t === T.ROCK;
+    let drawn = false;
+    c.save(); c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    for (let d = 0; d < 4; d++) {
+      const n = W.t(x + dirs[d][0], y + dirs[d][1]);
+      let cell = -1;
+      if (!isWater(type) && isWater(n)) cell = d * 4 + (variant & 3);
+      else if (isRock(type) && !isRock(n)) cell = 16 + d * 4 + (variant & 3);
+      if (cell < 0) continue;
+      c.drawImage(ART.details, (cell % 8) * 64, Math.floor(cell / 8) * 64, 64, 64,
+        Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+      drawn = true;
+    }
+    c.restore(); return drawn;
+  }
+  function drawPropSprite(c, id, cx, baseY, u, widthTiles, heightTiles) {
+    if (!artLoaded(ART.props) || id < 0 || id >= 10) return false;
+    const w = u * widthTiles, h = u * heightTiles, sx = (id % 4) * 72, sy = Math.floor(id / 4) * 72;
+    c.save(); c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    c.drawImage(ART.props, sx, sy, 72, 72, Math.round(cx - w / 2), Math.round(baseY - h), Math.ceil(w), Math.ceil(h));
+    c.restore(); return true;
+  }
+  function drawActorSprite(c, sx, sy, u, kind, frame, dir, scale) {
+    if (!artLoaded(ART.actors)) return false;
+    const rows = { samurai: 0, bandit: 1, ronin: 2, armored: 3, oni: 4, monk: 5, elder: 6, merchant: 7 };
+    const row = rows[kind] === undefined ? 2 : rows[kind], f = ((frame | 0) % 4 + 4) % 4;
+    const k = scale || 1, w = u * .86 * k, h = u * 1.3 * k, dx = Math.round(sx - w / 2), dy = Math.round(sy - h);
+    c.save(); c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    if (dir < 0) { c.translate(Math.round(sx * 2), 0); c.scale(-1, 1); }
+    c.drawImage(ART.actors, f * 32, row * 48, 32, 48, dx, dy, Math.ceil(w), Math.ceil(h));
+    c.restore(); return true;
+  }
+  R.treeSpriteScale = TREE_SPRITE_SCALE;
+  R.drawTile = drawTileSprite;
+  R.drawBiomeOverlay = drawBiomeOverlay;
+  R.drawWaterCliffDetail = drawWaterCliffDetail;
+  R.drawProp = drawPropSprite;
+  R.drawActor = drawActorSprite;
+  R.artStatus = function () {
+    const inspect = img => ({
+      loaded: artLoaded(img), complete: !!img && !!img.complete,
+      naturalWidth: img ? img.naturalWidth || 0 : 0,
+      naturalHeight: img ? img.naturalHeight || 0 : 0,
+      src: img ? (img.currentSrc || img.src || '') : ''
+    });
+    const assets = {
+      tiles: inspect(ART.tiles), props: inspect(ART.props), actors: inspect(ART.actors),
+      biomes: inspect(ART.biomes), details: inspect(ART.details)
+    };
+    const tiles = assets.tiles.loaded, props = assets.props.loaded, actors = assets.actors.loaded,
+      biomes = assets.biomes.loaded, details = assets.details.loaded;
+    return { tiles, props, actors, biomes, details, assets,
+      ready: tiles && props && actors && biomes && details,
+      tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 8, actorFrames: 4 };
+  };
 
   function mkShades() {
     shades = W.PAL.map(c => { const a = []; for (let i = 0; i < 8; i++) { const k = .9 + i * .026; a.push('rgb(' + (c[0] * k | 0) + ',' + (c[1] * k | 0) + ',' + (c[2] * k | 0) + ')'); } return a; });
@@ -11,8 +110,42 @@ SW.Render = (function () {
   function shadow(c, x, y, rx, ry) { c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
   function poly(c, pts, bx, by, u) { c.beginPath(); c.moveTo(bx + pts[0][0] * u, by + pts[0][1] * u); for (let i = 1; i < pts.length; i++) c.lineTo(bx + pts[i][0] * u, by + pts[i][1] * u); c.closePath(); c.fill(); }
 
+  // Phase 1.2: pixel-stepped terrain borders; active only in the Pixel profile.
+  const EDGE_COLORS=['#5f8c46','#355e36','#779653','#77777e','#3a80a8','#225886','#b49663','#825c3a','#d6c292','#969496','#3a3442','#967a56','#e8eef4','#4a3e3c','#e25c22','#e2be78','#b0aaa0','#a08a6e','#1a5277'];
+  function transitionMask(type,n,e,s,w){return(n!==type?1:0)|(e!==type?2:0)|(s!==type?4:0)|(w!==type?8:0);}
+  R.transitionMask=transitionMask;
+  function paintTerrainTransitions(c,x0,x1,y0,y1,ox,oy,u){
+    if(!SW.Visual||!SW.Visual.isPixel())return;
+    const step=Math.max(2,Math.round(u/8)),base=Math.max(2,Math.round(u*.13));
+    c.save();c.imageSmoothingEnabled=false;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const type=W.t(x,y),px=Math.round(x*u+ox),py=Math.round(y*u+oy),ns=[W.t(x,y-1),W.t(x+1,y),W.t(x,y+1),W.t(x-1,y)],mask=transitionMask(type,ns[0],ns[1],ns[2],ns[3]);
+      if(!mask)continue;
+      for(let edge=0;edge<4;edge++)if(mask&(1<<edge)){
+        c.fillStyle=EDGE_COLORS[ns[edge]]||'#777777';const count=Math.ceil(u/step);
+        for(let n=0;n<count;n++){
+          const jitter=W.h(x*13+n,y*17+edge,912+type*19+ns[edge]),depth=Math.max(1,Math.round(base*(.72+jitter*.9))),a=n*step,len=Math.min(step+1,u-a+1);
+          if(edge===0)c.fillRect(px+a,py,len,depth);else if(edge===1)c.fillRect(px+u-depth,py+a,depth,len);else if(edge===2)c.fillRect(px+a,py+u-depth,len,depth);else c.fillRect(px,py+a,depth,len);
+        }
+        c.fillStyle='rgba(255,239,197,.20)';const hi=Math.max(1,Math.round(u/32));
+        for(let n=0;n<count;n+=2){const a=n*step,len=Math.min(step,u-a);if(edge===0)c.fillRect(px+a,py+base,len,hi);else if(edge===1)c.fillRect(px+u-base-hi,py+a,hi,len);else if(edge===2)c.fillRect(px+a,py+u-base-hi,len,hi);else c.fillRect(px+base,py+a,hi,len);}
+      }
+    }
+    c.restore();
+  }
+
   // ---------- Terrain ----------
   function drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time) {
+    if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles)) {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const type = W.t(x, y), variant = Math.floor(W.h(x, y, 81) * 3);
+        drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant);
+        drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant);
+        drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant);
+      }
+      paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
+      return;
+    }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const t = W.t(x, y), v = W.h(x, y, 3), px = x * u + ox, py = y * u + oy;
       c.fillStyle = shades[t][(v * 8) | 0]; c.fillRect(px, py, u + 1, u + 1);
@@ -54,35 +187,41 @@ SW.Render = (function () {
         c.fillStyle = 'rgba(90,70,40,.35)'; c.beginPath(); c.arc(px + u * W.h(x, y, 8), py + u * .6, u * .05, 0, TAU); c.fill();
       }
     }
+    paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
   }
 
   // ---------- Objekte ----------
-  function tree(c, bx, by, u, v, sn, pk) {
-    const s = .85 + v * .45, maple = v > .9;
+  function tree(c, bx, by, u, v, sn, pk, time) {
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, pk ? 0 : 1, bx, by, u,
+      (pk ? 1.9 : 1.55) * TREE_SPRITE_SCALE, (pk ? 2.0 : 2.25) * TREE_SPRITE_SCALE)) return;
+    const s = .85 + v * .45, maple = v > .9, wind = Math.sin(time * .92 + bx * .013 + by * .009) * u * .045;
     shadow(c, bx + u * .18, by, u * .42 * s, u * .14 * s);
     c.fillStyle = '#4a3424'; c.fillRect(bx - u * .07 * s, by - u * .45 * s, u * .14 * s, u * .45 * s);
     const g = sn ? ['#3f5f58', '#6a8c86', '#e4eef2'] : pk ? ['#b8607e', '#e48eaa', '#f8c8d8'] : maple ? ['#8f3a2a', '#b04a2c', '#d0653a'] : ['#2f6b3a', '#3a8244', '#4b9a52'];
     for (let i = 0; i < 3; i++) {
-      const w = (.62 - i * .14) * u * s, top = by - u * (1.05 + i * .5) * s, bot = by - u * (.35 + i * .5) * s;
-      c.fillStyle = g[i]; c.beginPath(); c.moveTo(bx, top); c.lineTo(bx + w, bot); c.lineTo(bx - w, bot); c.closePath(); c.fill();
+      const w = (.62 - i * .14) * u * s, top = by - u * (1.05 + i * .5) * s, bot = by - u * (.35 + i * .5) * s, lean = wind * (.45 + i * .28);
+      c.fillStyle = g[i]; c.beginPath(); c.moveTo(bx + lean, top); c.lineTo(bx + w + lean * .55, bot); c.lineTo(bx - w + lean * .55, bot); c.closePath(); c.fill();
     }
   }
-  function bamboo(c, bx, by, u, v) {
+  function bamboo(c, bx, by, u, v, time) {
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 6, bx, by, u, 1.65, 2.2)) return;
     shadow(c, bx + u * .15, by, u * .35, u * .1);
     for (let i = 0; i < 3; i++) {
-      const f = (v * 7 + i * .37) % 1, ox = (i - 1) * .22 * u + (v - .5) * .1 * u, hg = (2.2 + f) * u, lean = (i - 1) * .04 * u;
-      c.strokeStyle = i === 1 ? '#6fae4b' : '#5f9b43'; c.lineWidth = Math.max(2, u * .09); c.beginPath(); c.moveTo(bx + ox, by); c.lineTo(bx + ox + lean, by - hg); c.stroke();
+      const f = (v * 7 + i * .37) % 1, ox = (i - 1) * .22 * u + (v - .5) * .1 * u, hg = (2.2 + f) * u, lean = (i - 1) * .04 * u, sway = Math.sin(time * 1.18 + v * 9 + i * 1.7) * u * .07;
+      c.strokeStyle = i === 1 ? '#6fae4b' : '#5f9b43'; c.lineWidth = Math.max(2, u * .09); c.beginPath(); c.moveTo(bx + ox, by); c.lineTo(bx + ox + lean + sway, by - hg); c.stroke();
       c.strokeStyle = '#3f6f2c'; c.lineWidth = Math.max(1, u * .03); c.beginPath();
-      for (let k = 1; k * .55 * u < hg; k++) { const yy = by - k * .55 * u, xx = bx + ox + lean * (k * .55 * u / hg); c.moveTo(xx - u * .06, yy); c.lineTo(xx + u * .06, yy); } c.stroke();
-      c.fillStyle = '#8cc75a'; c.beginPath(); c.ellipse(bx + ox + lean + u * .14, by - hg + u * .1, u * .2, u * .06, -.5, 0, TAU); c.ellipse(bx + ox + lean - u * .14, by - hg + u * .3, u * .2, u * .06, .5, 0, TAU); c.fill();
+      for (let k = 1; k * .55 * u < hg; k++) { const ratio = k * .55 * u / hg, yy = by - k * .55 * u, xx = bx + ox + (lean + sway) * ratio; c.moveTo(xx - u * .06, yy); c.lineTo(xx + u * .06, yy); } c.stroke();
+      c.fillStyle = '#8cc75a'; c.beginPath(); c.ellipse(bx + ox + lean + sway + u * .14, by - hg + u * .1, u * .2, u * .06, -.5, 0, TAU); c.ellipse(bx + ox + lean + sway - u * .14, by - hg + u * .3, u * .2, u * .06, .5, 0, TAU); c.fill();
     }
   }
   function boulder(c, bx, by, u, v) {
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 7, bx, by, u, 1.25, 1.08)) return;
     const s = (.8 + v * .5) * u; shadow(c, bx + u * .15, by, u * .45 * (s / u), u * .13);
     c.fillStyle = '#6f737b'; poly(c, [[-.42,0],[-.5,-.35],[-.2,-.7],[.25,-.72],[.5,-.38],[.42,0]], bx, by, s);
     c.fillStyle = '#9a9ea6'; poly(c, [[-.2,-.7],[.25,-.72],[.1,-.4],[-.3,-.35]], bx, by, s);
   }
   function pillar(c, bx, by, u, v) {
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 5, bx, by, u, 1.05, 1.72)) return;
     const hg = (.9 + v * .6) * u; shadow(c, bx + u * .15, by, u * .3, u * .1);
     c.fillStyle = '#8f8a7e'; c.fillRect(bx - u * .22, by - hg, u * .44, hg);
     c.fillStyle = '#6d695f'; c.fillRect(bx + u * .05, by - hg, u * .17, hg);
@@ -96,6 +235,11 @@ SW.Render = (function () {
   };
   function building(c, s, sx, sy, u) {
     const P = PALS[s.type], w = s.w * u, hh = s.h * u, bot = sy + hh, wallH = Math.min(1.5, s.h * .45) * u;
+    if (SW.Visual && SW.Visual.isPixel()) {
+      const id = s.type === 'shrine' ? 4 : s.type === 'hut' ? 9 : 8;
+      const width = Math.min(s.w * .9, s.h * 1.18), height = Math.min(s.h * .94, s.w * .9);
+      if (drawPropSprite(c, id, sx + w / 2, bot, u, width, height)) return;
+    }
     c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(sx + u * .3, bot - u * .15, w, u * .35);
     c.fillStyle = P[0]; c.fillRect(sx + u * .1, bot - wallH, w - u * .2, wallH);
     c.fillStyle = P[2];
@@ -181,6 +325,10 @@ SW.Render = (function () {
   }
   function drawStruct(c, s, ox, oy, u) {
     const sx = s.x * u + ox, sy = s.y * u + oy;
+    if (SW.Visual && SW.Visual.isPixel() && (s.type === 'toriipost' || s.type === 'lintel') && artLoaded(ART.props)) {
+      if (s.type === 'lintel') drawPropSprite(c, 3, sx + s.w * u / 2, sy + u, u, 6.5, 3.5);
+      return;
+    }
     switch (s.type) {
       case 'house': case 'hall': case 'hut': case 'tower': case 'shrine': if (s.in) interior(c, s, sx, sy, u); else building(c, s, sx, sy, u); break;
       case 'tent': tent(c, s, sx, sy, u); break;
@@ -210,6 +358,10 @@ SW.Render = (function () {
   // ---------- Schreine und Nachtlicht (Phase 5a) ----------
   function shrineObj(c, s, sx, sy, u, time) {
     const on = SW.Shrines.isOn(s.id);
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 2, sx, sy, u, 1.15, 1.68)) {
+      if (on) { c.fillStyle = 'rgba(255,215,112,.82)'; c.fillRect(Math.round(sx - u * .035), Math.round(sy - u * 1.28), Math.max(2, Math.round(u * .07)), Math.max(2, Math.round(u * .07))); }
+      return;
+    }
     shadow(c, sx, sy, u * .55, u * .14);
     c.fillStyle = '#6e6a64'; c.fillRect(sx - u * .42, sy - u * .16, u * .84, u * .16);
     c.fillStyle = '#8a867e'; c.fillRect(sx - u * .3, sy - u * .46, u * .6, u * .3);
@@ -238,24 +390,88 @@ SW.Render = (function () {
   // ---------- NPCs (Phase 4b) ----------
   function npc(c, s, sx, sy, u, time) {
     shadow(c, sx, sy, u * .3, u * .1);
-    const by = sy - Math.abs(Math.sin(time * 2 + s.x)) * u * .02;
-    c.fillStyle = '#2b2b33'; c.fillRect(sx - u * .14, by - u * .4, u * .28, u * .4);
-    c.fillStyle = s.robe; c.beginPath(); c.moveTo(sx - u * .24, by - u * .38); c.lineTo(sx + u * .24, by - u * .38); c.lineTo(sx + u * .17, by - u * .95); c.lineTo(sx - u * .17, by - u * .95); c.closePath(); c.fill();
-    if (s.role === 'smith') { c.fillStyle = '#3a2a22'; c.fillRect(sx - u * .14, by - u * .75, u * .28, u * .36); c.fillStyle = '#9a9aa2'; c.fillRect(sx + u * .2, by - u * .7, u * .22, u * .09); }
-    if (s.role === 'weapon') { c.strokeStyle = '#d9e0e6'; c.lineWidth = u * .04; c.beginPath(); c.moveTo(sx - u * .3, by - u * .2); c.lineTo(sx - u * .3, by - u * .9); c.stroke(); }
-    c.fillStyle = '#e3bf9a'; c.beginPath(); c.arc(sx, by - u * 1.08, u * .13, 0, TAU); c.fill();
-    c.fillStyle = s.hat; c.beginPath(); c.moveTo(sx - u * .24, by - u * 1.12); c.lineTo(sx, by - u * 1.38); c.lineTo(sx + u * .24, by - u * 1.12); c.closePath(); c.fill();
+    const role = String(s.role || '');
+    const kind = /merchant|weapon|armor|general|herb|smith/.test(role) ? 'merchant' : 'elder';
+    if (!(SW.Visual && SW.Visual.isPixel() && drawActorSprite(c, sx, sy, u, kind, Math.floor(time * .7 + s.x) % 4, 1, 1))) {
+      const by = sy - Math.abs(Math.sin(time * 2 + s.x)) * u * .02;
+      c.fillStyle = '#2b2b33'; c.fillRect(sx - u * .14, by - u * .4, u * .28, u * .4);
+      c.fillStyle = s.robe; c.beginPath(); c.moveTo(sx - u * .24, by - u * .38); c.lineTo(sx + u * .24, by - u * .38); c.lineTo(sx + u * .17, by - u * .95); c.lineTo(sx - u * .17, by - u * .95); c.closePath(); c.fill();
+      if (role === 'smith') { c.fillStyle = '#3a2a22'; c.fillRect(sx - u * .14, by - u * .75, u * .28, u * .36); c.fillStyle = '#9a9aa2'; c.fillRect(sx + u * .2, by - u * .7, u * .22, u * .09); }
+      if (role === 'weapon') { c.strokeStyle = '#d9e0e6'; c.lineWidth = u * .04; c.beginPath(); c.moveTo(sx - u * .3, by - u * .2); c.lineTo(sx - u * .3, by - u * .9); c.stroke(); }
+      c.fillStyle = '#e3bf9a'; c.beginPath(); c.arc(sx, by - u * 1.08, u * .13, 0, TAU); c.fill();
+      c.fillStyle = s.hat; c.beginPath(); c.moveTo(sx - u * .24, by - u * 1.12); c.lineTo(sx, by - u * 1.38); c.lineTo(sx + u * .24, by - u * 1.12); c.closePath(); c.fill();
+    }
     if (s.amb) return;
-    if (s.role === 'smith' && SW.Village && SW.Village.stage >= 4) { c.fillStyle = 'rgba(255,' + Math.round(110 + Math.sin(time * 9 + 1) * 40) + ',30,.9)'; c.fillRect(sx + u * .3, by - u * .3, u * .14, u * .1); }
-    const mk = SW.Quests ? SW.Quests.mark(s.id) : 0; // 2 = Abgabe bereit, 1 = neue Quest
+    if (role === 'smith' && SW.Village && SW.Village.stage >= 4) { c.fillStyle = 'rgba(255,' + Math.round(110 + Math.sin(time * 9 + 1) * 40) + ',30,.9)'; c.fillRect(sx + u * .3, sy - u * .3, u * .14, u * .1); }
+    const mk = SW.Quests ? SW.Quests.mark(s.id) : 0;
     if (s.q && !mk) return;
-    const my = by - u * 1.6 + Math.sin(time * 3 + s.x) * u * .04, r = mk ? u * .15 : u * .1;
+    const my = sy - u * 1.6 + Math.sin(time * 3 + s.x) * u * .04, r = mk ? u * .15 : u * .1;
     c.fillStyle = mk === 2 ? '#6fd36f' : '#f2c14e'; c.beginPath(); c.moveTo(sx, my - r); c.lineTo(sx + r, my); c.lineTo(sx, my + r); c.lineTo(sx - r, my); c.fill();
     if (mk) { c.save(); c.fillStyle = '#1a1208'; c.font = '700 ' + Math.round(u * .19) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(mk === 2 ? '?' : '!', sx, my + 1); c.restore(); }
   }
 
   // ---------- Spieler ----------
+  function drawPixelSamurai(c, sx, sy, u, p) {
+    const rows = [
+      '....HHHH....',
+      '...HHHHHH...',
+      '...HFFFFH...',
+      '....FFFF....',
+      '..RRRRRRRR..',
+      '.BBBBBBBBBB.',
+      '.BBBBBBBBBB.',
+      '.BBBGGBBBBB.',
+      '.BBBBGBBBBB.',
+      '..BBBBBBBB..',
+      '..DD....DD..',
+      '..DD....DD..',
+      '.DDD....DDD.',
+      '.DD......DD.',
+      '............',
+      '............',
+      '............',
+      '............'
+    ];
+    const palette = {
+      H:'#171419', F:'#d7ad87', R:'#762b31', B:'#344b72',
+      G:'#c8a86a', D:'#29232a', W:'#dbe3e4', S:'#70503a'
+    };
+    const px = u / 14, bob = p.moving ? Math.abs(Math.sin(p.anim)) * px : 0;
+    c.fillStyle = 'rgba(0,0,0,.36)';
+    c.fillRect(Math.round(sx - u * .22), Math.round(sy - u * .035), Math.max(3, Math.round(u * .44)), Math.max(2, Math.round(px * 1.4)));
+    for (let y = 0; y < rows.length; y++) for (let x = 0; x < 12; x++) {
+      const ch = rows[y][x];
+      if (ch === '.') continue;
+      const col = p.dir < 0 ? 11 - x : x;
+      const xx = Math.round(sx + (col - 6) * px);
+      const yy = Math.round(sy - (rows.length - y) * px - bob);
+      c.fillStyle = palette[ch];
+      c.fillRect(xx, yy, Math.ceil(px), Math.ceil(px));
+    }
+    const sq = SW.WCombat && SW.WCombat.swingQ && SW.WCombat.swingQ();
+    if (sq) {
+      const q = Math.max(0, Math.min(1, sq.q));
+      const bladeX = sx + (p.dir < 0 ? -1 : 1) * u * (.42 + q * .42);
+      const bladeY = sy - u * (.72 + q * .12);
+      c.fillStyle = '#e2e8e7';
+      c.fillRect(Math.round(bladeX), Math.round(bladeY), Math.max(2, Math.round(px)), Math.max(2, Math.round(px * 3)));
+      c.fillStyle = '#b99858';
+      c.fillRect(Math.round(bladeX - px), Math.round(bladeY + px), Math.max(2, Math.round(px)), Math.max(2, Math.round(px)));
+    }
+  }
   function drawPlayer(c, sx, sy, u, p) {
+    const sq = SW.WCombat && SW.WCombat.swingQ && SW.WCombat.swingQ();
+    if (SW.Visual && SW.Visual.isPixel()) {
+      shadow(c, sx, sy, u * .3, u * .1);
+      const frame = p.moving ? Math.floor((p.anim || 0) * 2.4) % 4 : 0;
+      if (!drawActorSprite(c, sx, sy, u, 'samurai', frame, p.dir, 1)) drawPixelSamurai(c, sx, sy, u, p);
+      if (sq) {
+        const q = Math.max(0, Math.min(1, sq.q)), dx = p.dir < 0 ? -1 : 1;
+        c.fillStyle = '#edf1e8'; c.fillRect(Math.round(sx + dx * u * (.38 + q * .34)), Math.round(sy - u * .78), Math.max(2, Math.round(u * .06)), Math.max(3, Math.round(u * .52)));
+        c.fillStyle = '#c9a45f'; c.fillRect(Math.round(sx + dx * u * .34), Math.round(sy - u * .48), Math.max(2, Math.round(u * .1)), Math.max(2, Math.round(u * .1)));
+      }
+      return;
+    }
     const d = p.dir, a = p.anim, bob = p.moving ? Math.abs(Math.sin(a)) * u * .05 : 0, sw = p.moving ? Math.sin(a) * u * .14 : 0;
     shadow(c, sx, sy, u * .3, u * .1);
     c.lineCap = 'round';
@@ -266,7 +482,6 @@ SW.Render = (function () {
     c.fillStyle = '#c9b57a'; c.fillRect(sx - u * .2, by - u * .55, u * .4, u * .08);
     c.strokeStyle = '#1b1b1f'; c.lineWidth = u * .07; c.beginPath(); c.moveTo(sx - d * u * .22, by - u * .5 + u * .05); c.lineTo(sx + d * u * .38, by - u * .5 - u * .22); c.stroke();
     c.strokeStyle = '#c9b57a'; c.lineWidth = u * .03; c.beginPath(); c.moveTo(sx - d * u * .22, by - u * .45); c.lineTo(sx - d * u * .3, by - u * .42); c.stroke();
-    const sq = SW.WCombat && SW.WCombat.swingQ && SW.WCombat.swingQ(); // 0.12.0 Schwerthieb: Klinge schwingt in einem Bogen (Platzhalter bis Phase 29)
     if (sq) {
       const ag = sq.a - 1.1 + sq.q * 2.2, hx = sx + d * u * .1, hy = by - u * .55;
       c.strokeStyle = '#e6ecf2'; c.lineWidth = u * .07; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(ag) * u * .85, hy + Math.sin(ag) * u * .5 - u * .1); c.stroke();
@@ -276,19 +491,84 @@ SW.Render = (function () {
     c.beginPath(); c.arc(sx - d * u * .1, by - u * 1.28, u * .07, 0, TAU); c.fill();
   }
 
+  // ---------- Atmosphaere: Sakura, Schnee und weltgebundene Gluehwuermchen ----------
+  function hash01(x, y, region, salt) {
+    const n = Math.sin(x * 127.1 + y * 311.7 + region * 74.7 + salt * 19.19) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function fireflyPoints(region, x0, x1, y0, y1, time) {
+    const points = [], size = 4;
+    const gx0 = Math.floor(x0 / size) - 1, gx1 = Math.floor(x1 / size) + 1;
+    const gy0 = Math.floor(y0 / size) - 1, gy1 = Math.floor(y1 / size) + 1;
+    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+      const density = hash01(gx, gy, region, 0);
+      if (density < .43) continue;
+      const phase = hash01(gx, gy, region, 1) * TAU;
+      const baseX = gx * size + .35 + hash01(gx, gy, region, 2) * (size - .7);
+      const baseY = gy * size + .35 + hash01(gx, gy, region, 3) * (size - .7);
+      // Bewegung bleibt klein und an den Weltpunkt gebunden; die Kamera kann am Spieler bleiben,
+      // die Lichtpunkte selbst laufen aber nicht mit dem Spieler mit.
+      points.push({
+        cellX: gx, cellY: gy,
+        x: baseX + Math.sin(time * .62 + phase) * .16,
+        y: baseY + Math.cos(time * .53 + phase) * .12,
+        phase
+      });
+    }
+    return points;
+  }
+  R.fireflyPoints = fireflyPoints; // deterministische Weltpunkte für Regressionstests
+  function atmosphere(c, cw, ch, time, p, u, ox, oy) {
+    const region = W.regionAt(Math.floor(p.x), Math.floor(p.y));
+    c.save();
+    if (region === 17) {
+      for (let i = 0; i < 13; i++) {
+        const seed = hash01(i, 0, region, 4), unit = seed;
+        const x = ((unit * cw + Math.sin(time * .55 + i * 1.8) * 24 + i * 17) % (cw + 36)) - 18;
+        const y = ((unit * ch + time * (12 + i % 4 * 3)) % (ch + 36)) - 18;
+        c.save(); c.translate(Math.round(x), Math.round(y)); c.rotate(time * .72 + i * 1.9);
+        c.globalAlpha = .3 + (i % 3) * .12; c.fillStyle = i % 2 ? '#f5b7cd' : '#f8d9e3';
+        c.beginPath(); c.ellipse(0, 0, Math.max(2, u * .12), Math.max(1, u * .045), 0, 0, TAU); c.fill(); c.restore();
+      }
+    } else if (region === 12 || region === 22) {
+      for (let i = 0; i < 15; i++) {
+        const unit = hash01(i, 0, region, 5);
+        const x = (unit * cw + Math.sin(time * .25 + i) * 12) % cw, y = (unit * ch + time * (8 + i % 3 * 3)) % ch;
+        c.globalAlpha = .28 + (i % 4) * .08; c.fillStyle = '#e6f4ff'; c.beginPath(); c.arc(x, y, Math.max(1, u * .025), 0, TAU); c.fill();
+      }
+    }
+    if (SW.Time.period() === 'night') {
+      const x0 = Math.floor(p.x - cw / (2 * u)), x1 = Math.ceil(p.x + cw / (2 * u));
+      const y0 = Math.floor(p.y - ch / (2 * u)), y1 = Math.ceil(p.y + ch / (2 * u));
+      const points = fireflyPoints(region, x0, x1, y0, y1, time);
+      for (let i = 0; i < points.length; i++) {
+        const q = points[i], x = Math.round(q.x * u + ox), y = Math.round(q.y * u + oy);
+        if (x < -5 || y < -5 || x > cw + 5 || y > ch + 5) continue;
+        const pulse = .38 + .48 * (.5 + .5 * Math.sin(time * 2.2 + q.phase));
+        const size = Math.max(2, Math.round(u * .075));
+        c.globalAlpha = pulse * .2; c.fillStyle = '#b7d58b';
+        c.fillRect(x - size, y - size, size * 2, size * 2);
+        c.globalAlpha = pulse; c.fillStyle = '#e6f4b0';
+        c.fillRect(x - 1, y - 1, 2, 2);
+      }
+    }
+    c.restore();
+  }
+
   // ---------- Frame ----------
   const items = [];
   R.resize = function (w, h) { vign = null; vw = w; vh = h; };
   R.resume = function () { glowSpr = null; vign = null; }; // iOS verwirft Offscreen-Canvas
-  R.draw = function (c, cw, ch, time) {
+  function drawScene(c, cw, ch, time) {
     if (!shades) mkShades();
-    const u = R.tile = Math.max(28, Math.round(ch / 9.5)), cam = SW.cam, p = SW.Player;
+    const tileDivisor = SW.Visual && SW.Visual.isPixel() ? R.pixelTileDivisor : 9.5;
+    const u = R.tile = Math.max(12, Math.round(ch / tileDivisor)), cam = SW.cam, p = SW.Player;
     const ox = Math.round(cw / 2 - cam.x * u), oy = Math.round(ch / 2 - cam.y * u);
     const x0 = Math.floor(cam.x - cw / 2 / u) - 1, x1 = Math.ceil(cam.x + cw / 2 / u) + 1;
     const y0 = Math.floor(cam.y - ch / 2 / u) - 1, y1 = Math.ceil(cam.y + ch / 2 / u) + 1;
     drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time);
     items.length = 0; glows.length = 0;
-    for (let y = y0; y <= y1 + 3; y++) for (let x = x0; x <= x1; x++) { const o = W.o(x, y); if (o) items.push({ k: o, x, y, key: y + .85 }); }
+    for (let y = y0; y <= y1 + 5; y++) for (let x = x0 - 2; x <= x1 + 2; x++) { const o = W.o(x, y); if (o) items.push({ k: o, x, y, key: y + .85 }); }
     for (let i = 0; i < W.S.length; i++) {
       const s = W.S[i];
       if (s.x + s.w < x0 - 2 || s.x > x1 + 2 || s.y + s.h < y0 - 1 || s.y - 4 > y1 + 1) continue;
@@ -328,7 +608,7 @@ SW.Render = (function () {
       if (it.k === -4) { chest(c, it.s, Math.round(it.s.x * u + ox), Math.round((it.s.y + .3) * u + oy), u, time); continue; }
       if (it.k === -3) { SW.Combat.drawWorld(c, Math.round(it.s.x * u + ox), Math.round((it.s.y + .3) * u + oy), u, time, it.s); continue; }
       const bx = it.x * u + ox + u / 2, by = (it.y + .85) * u + oy, v = W.h(it.x, it.y, 12);
-      if (it.k === O.TREE) tree(c, bx, by, u, v, W.t(it.x, it.y) === T.SNOW, W.regionAt(it.x, it.y) === 17); else if (it.k === O.BAMBOO) bamboo(c, bx, by, u, v);
+      if (it.k === O.TREE) tree(c, bx, by, u, v, W.t(it.x, it.y) === T.SNOW, W.regionAt(it.x, it.y) === 17, time); else if (it.k === O.BAMBOO) bamboo(c, bx, by, u, v, time);
       else if (it.k === O.BOULDER) boulder(c, bx, by, u, v); else if (it.k === O.PILLAR) pillar(c, bx, by, u, v);
     }
     const tn = SW.Time.tint();
@@ -338,16 +618,49 @@ SW.Render = (function () {
       for (let i = 0; i < glows.length; i += 3) { const r = glows[i + 2] * u; c.drawImage(sp, glows[i] * u + ox - r, glows[i + 1] * u + oy - r, r * 2, r * 2); }
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
+    atmosphere(c, cw, ch, time, p, u, ox, oy);
     if (!vign || vw !== cw || vh !== ch) {
       vw = cw; vh = ch; vign = c.createRadialGradient(cw / 2, ch / 2, ch * .45, cw / 2, ch / 2, Math.max(cw, ch) * .75);
-      vign.addColorStop(0, 'rgba(0,0,0,0)'); vign.addColorStop(1, 'rgba(8,6,14,.45)');
+      vign.addColorStop(0, 'rgba(0,0,0,0)');
+      // Pixel-Art bleibt auch nachts lesbar; Lite behält die bisherige Vignette.
+      vign.addColorStop(1, 'rgba(8,6,14,' + (SW.Visual && SW.Visual.isPixel() ? '.08' : '.45') + ')');
     }
     c.fillStyle = vign; c.fillRect(0, 0, cw, ch);
-    const j = SW.Input.joy, dpr = SW.dpr || 1;
+    const j = SW.Input.joy, dpr = (SW.dpr || 1) / (SW.Visual && SW.Visual.isPixel() ? (SW.Visual.renderScale || 2) : 1);
     if (j.active) {
       c.strokeStyle = 'rgba(232,224,208,.5)'; c.lineWidth = 3 * dpr; c.beginPath(); c.arc(j.bx * dpr, j.by * dpr, SW.Input.RAD * dpr, 0, TAU); c.stroke();
       c.fillStyle = 'rgba(232,224,208,.35)'; c.beginPath(); c.arc(j.cx * dpr, j.cy * dpr, 26 * dpr, 0, TAU); c.fill();
     }
+  };
+
+  let pixelCanvas = null;
+  R.pixelPass = function (c, cw, ch, draw) {
+    if (!SW.Visual || !SW.Visual.isPixel()) {
+      draw(c, cw, ch);
+      return;
+    }
+    const scale = SW.Visual.renderScale || 2;
+    const w = Math.max(160, Math.round(cw / scale));
+    const h = Math.max(90, Math.round(ch / scale));
+    if (!pixelCanvas) pixelCanvas = document.createElement('canvas');
+    if (pixelCanvas.width !== w || pixelCanvas.height !== h) {
+      pixelCanvas.width = w; pixelCanvas.height = h;
+    }
+    const low = pixelCanvas.getContext('2d', { alpha: false });
+    low.imageSmoothingEnabled = false;
+    low.clearRect(0, 0, w, h);
+    draw(low, w, h);
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, cw, ch);
+    c.drawImage(pixelCanvas, 0, 0, w, h, 0, 0, cw, ch);
+    c.restore();
+  };
+  R.draw = function (c, cw, ch, time, overlay) {
+    R.pixelPass(c, cw, ch, (target, w, h) => {
+      drawScene(target, w, h, time);
+      if (typeof overlay === 'function') overlay(target, w, h);
+    });
   };
   R.drawPlayer = drawPlayer;
   return R;

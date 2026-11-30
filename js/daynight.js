@@ -4,13 +4,17 @@
 SW.Time = (function () {
   const T = { DAY: 720, h: 8, per: '', day: 0 };
   // Stunde -> Färbung (RGB, multipliziert mit der Szene). 255,255,255 = keine Änderung.
+  // Lite behält die bisherige Nachtfärbung; Pixel erhält eine angehobene, besser lesbare Nachtpalette.
   const KEY = [[0, 70, 82, 150], [5, 78, 90, 155], [6.5, 255, 205, 170], [8, 255, 236, 212], [10, 255, 255, 255],
     [16, 255, 250, 236], [18.5, 255, 190, 150], [20.5, 120, 104, 156], [22, 72, 84, 150], [24, 70, 82, 150]];
+  const KEY_PIXEL = [[0, 200, 208, 225], [5, 205, 212, 228], [6.5, 255, 232, 210], [8, 255, 246, 232], [10, 255, 255, 255],
+    [16, 255, 252, 242], [18.5, 248, 226, 205], [20.5, 220, 210, 224], [22, 200, 208, 225], [24, 200, 208, 225]];
   const NAMES = [[5, 'morning'], [10, 'noon'], [16, 'evening'], [21, 'night']];
   T.period = function () { const h = T.h; return h >= 21 || h < 5 ? 'night' : h >= 16 ? 'evening' : h >= 10 ? 'noon' : 'morning'; };
   T.tint = function () {
-    const h = T.h; let i = 1; while (i < KEY.length - 1 && KEY[i][0] < h) i++;
-    const a = KEY[i - 1], b = KEY[i], f = (h - a[0]) / (b[0] - a[0]);
+    const h = T.h, palette = SW.Visual && SW.Visual.isPixel() ? KEY_PIXEL : KEY;
+    let i = 1; while (i < palette.length - 1 && palette[i][0] < h) i++;
+    const a = palette[i - 1], b = palette[i], f = (h - a[0]) / (b[0] - a[0]);
     const r = Math.round(a[1] + (b[1] - a[1]) * f), g = Math.round(a[2] + (b[2] - a[2]) * f), bl = Math.round(a[3] + (b[3] - a[3]) * f);
     // lamp: 0 bei Tag, 1 bei tiefer Nacht (Stärke der Lichter)
     const lamp = Math.max(0, Math.min(1, (1 - (r + g + bl) / 765) * 2.6 - .25));
