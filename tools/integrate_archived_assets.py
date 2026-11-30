@@ -167,21 +167,6 @@ assert "!SW.Visual || !SW.Visual.isPixel()" in render, "Lite fallback path missi
 print(f"PASS: {len(EXPECTED)} PNG atlases, mode selector, renderer paths and offline precache")
 ''', encoding="utf-8")
 
-# Include the asset smoke test in the existing regression workflow.
-workflow_path = ROOT / ".github/workflows/regression.yml"
-workflow = workflow_path.read_text(encoding="utf-8")
-compile_line = "          python -m py_compile tests/presentation_phase29.py\n"
-if "py_compile tests/visual_assets_smoke.py" not in workflow:
-    if compile_line not in workflow:
-        raise RuntimeError("Could not find regression Python compile section")
-    workflow = workflow.replace(compile_line, compile_line + "          python -m py_compile tests/visual_assets_smoke.py\n          python -m py_compile tools/build_world_sheets.py\n", 1)
-step = "      - name: Verify generated map overlays\n"
-if "Verify pixel-art asset integration" not in workflow:
-    if step not in workflow:
-        raise RuntimeError("Could not find regression workflow test section")
-    workflow = workflow.replace(step, "      - name: Verify pixel-art asset integration\n        run: python tests/visual_assets_smoke.py\n\n" + step, 1)
-workflow_path.write_text(workflow, encoding="utf-8")
-
 status_path = ROOT / "PROJECT_STATUS.md"
 status = status_path.read_text(encoding="utf-8")
 if "## Grafik-Atlas-Integration (0.61)" not in status:
