@@ -44,6 +44,9 @@ try:
         result = page.evaluate("""
           (() => {
             const status = SW.Render.artStatus();
+            const tileAtlas64 = status.assets.tiles.naturalWidth === 512 && status.assets.tiles.naturalHeight === 512;
+            const biomeAtlas64 = status.assets.biomes.naturalWidth === 256 && status.assets.biomes.naturalHeight === 192;
+            const detailAtlas64 = status.assets.details.naturalWidth === 512 && status.assets.details.naturalHeight === 256;
             const stats = canvas => {
               const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
               let alpha = 0;
@@ -63,25 +66,25 @@ try:
             };
 
             // Alle 57 Terrainzellen muessen einzeln zeichnbar und sichtbar sein.
-            const tileCanvas = makeCanvas(32, 32);
+            const tileCanvas = makeCanvas(64, 64);
             const tileCells = [];
             for (let type = 0; type < 19; type++) {
               for (let variant = 0; variant < 3; variant++) {
                 const ctx = tileCanvas.getContext('2d');
-                ctx.clearRect(0, 0, 32, 32);
-                const drawn = SW.Render.drawTile(ctx, type, 0, 0, 32, variant);
+                ctx.clearRect(0, 0, 64, 64);
+                const drawn = SW.Render.drawTile(ctx, type, 0, 0, 64, variant);
                 const pixels = stats(tileCanvas);
                 tileCells.push({ type, variant, drawn, alpha: pixels.alpha, colors: pixels.colors });
               }
             }
             const emptyTileCells = tileCells.filter(q => !q.drawn || q.alpha < 80 || q.colors < 2);
-            const underfilledTileCells = tileCells.filter(q => q.alpha < Math.ceil(32 * 32 * .8));
+            const underfilledTileCells = tileCells.filter(q => q.alpha < Math.ceil(64 * 64 * .8));
 
             // Screenshot-Referenzposition: Region 6 nahe den Ruinen (Terrain-Zelle muss vollflächig sein).
             const sampleX = 710, sampleY = 2286;
             const sampleType = SW.World.t(sampleX, sampleY);
-            const sampleCanvas = makeCanvas(32, 32);
-            const sampleDrawn = SW.Render.drawTile(sampleCanvas.getContext('2d'), sampleType, 0, 0, 32, 1);
+            const sampleCanvas = makeCanvas(64, 64);
+            const sampleDrawn = SW.Render.drawTile(sampleCanvas.getContext('2d'), sampleType, 0, 0, 64, 1);
             const samplePixels = stats(sampleCanvas);
             const sampleTypeName = Object.keys(SW.World.T).find(k => SW.World.T[k] === sampleType) || 'unknown';
             const worldSample = {
@@ -138,13 +141,14 @@ try:
               transition(4,4,4,5,4) === 4 &&
               transition(7,6,7,8,7) === 5;
             return {
+              tileAtlas64, biomeAtlas64, detailAtlas64,
               tilesLoaded: status.tiles, propsLoaded: status.props, actorsLoaded: status.actors,
               biomesLoaded: status.biomes, detailsLoaded: status.details, fullAtlasReady: status.ready,
               assetDimensions: Object.fromEntries(Object.entries(status.assets).map(([k,v]) => [k,[v.naturalWidth,v.naturalHeight]])),
               terrainTypes: status.tileTypes, terrainVariants: status.tileVariants,
               propCount: status.propCount, actorRows: status.actorRows, actorFrames: status.actorFrames,
               tileCellCount: tileCells.length, emptyTileCells, underfilledTileCells, tileMinAlpha: Math.min(...tileCells.map(q=>q.alpha)),
-              tileMinCoveragePct: Math.round(Math.min(...tileCells.map(q=>q.alpha)) / 1024 * 100),
+              tileMinCoveragePct: Math.round(Math.min(...tileCells.map(q=>q.alpha)) / 4096 * 100),
               worldSample,
               tileMinColors: Math.min(...tileCells.map(q=>q.colors)),
               biomeDrawn, biomePixels: biomeStats.alpha, propDrawn, propPixels: propStats.alpha,
@@ -160,7 +164,7 @@ try:
         expected = [
             "tilesLoaded", "propsLoaded", "actorsLoaded", "biomesLoaded", "detailsLoaded", "fullAtlasReady",
             "biomeDrawn", "propDrawn", "oniDrawn", "monkDrawn", "detailFoundShore", "detailDrawn",
-            "pixelProfile", "terrainTransitions"
+            "pixelProfile", "terrainTransitions", "tileAtlas64", "biomeAtlas64", "detailAtlas64"
         ]
         failed = [key for key in expected if result.get(key) is not True]
         if result.get("tileCellCount") != 57 or result.get("emptyTileCells"):
