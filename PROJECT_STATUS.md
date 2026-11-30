@@ -1,3 +1,10 @@
+## Grafikrevision – besser lesbar, größerer Bildausschnitt (30.11.2026)
+- Pixel-Profil rendert die Welt mit 2,5-facher interner Pixel-Skalierung statt 2-fach; dadurch werden Pixelcluster sichtbar größer.
+- Weltkacheln werden im Pixel-Profil mit Faktor 1/7,5 statt 1/9,5 der internen Canvas-Höhe berechnet. Das vergrößert die Kacheln und zeigt ungefähr 20 % weniger Weltfläche auf einmal. Lite behält den bisherigen Zoom.
+- Pixel-Terrain, Biome, Wasser-/Felsdetails, Props und Figuren werden mit brightness 1.14 / saturation 1.08 etwas heller und klarer gezeichnet.
+- Pixel-Nachtpalette wurde angehoben; die Randabdunklung sinkt von 20 % auf 8 %. Tag-/Nachtmechanik bleibt erhalten. Lite-Farbpalette und Vignette bleiben unverändert.
+- Cache-Versionen in index.html aktualisiert. Phase-32-Regression prüft Pixel-Skalierung und Zoomparameter. GitHub-Actions-Prüfung steht noch aus; iPhone-Sichttest bleibt erforderlich.
+
 ## Grafikrevision – 64×64-Weltatlanten (30.11.2026)
 - Grundterrain-Atlas auf 512×512 Pixel mit 8×8 Raster und 64×64 Pixel großen Quellzellen umgestellt; 57 belegte Zellen für 19 Geländetypen × 3 Varianten.
 - Biome-Overlays auf 256×192 Pixel mit 4×3 Zellen à 64×64 Pixel umgestellt.
