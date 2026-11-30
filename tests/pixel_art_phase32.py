@@ -44,6 +44,8 @@ try:
         result = page.evaluate("""
           (() => {
             const status = SW.Render.artStatus();
+            const pixelScale = SW.Visual.renderScale === 2.5;
+            const pixelTileZoom = SW.Render.pixelTileDivisor === 7.5;
             const tileAtlas64 = status.assets.tiles.naturalWidth === 512 && status.assets.tiles.naturalHeight === 512;
             const biomeAtlas64 = status.assets.biomes.naturalWidth === 256 && status.assets.biomes.naturalHeight === 192;
             const detailAtlas64 = status.assets.details.naturalWidth === 512 && status.assets.details.naturalHeight === 256;
@@ -141,7 +143,7 @@ try:
               transition(4,4,4,5,4) === 4 &&
               transition(7,6,7,8,7) === 5;
             return {
-              tileAtlas64, biomeAtlas64, detailAtlas64,
+              tileAtlas64, biomeAtlas64, detailAtlas64, pixelScale, pixelTileZoom,
               tilesLoaded: status.tiles, propsLoaded: status.props, actorsLoaded: status.actors,
               biomesLoaded: status.biomes, detailsLoaded: status.details, fullAtlasReady: status.ready,
               assetDimensions: Object.fromEntries(Object.entries(status.assets).map(([k,v]) => [k,[v.naturalWidth,v.naturalHeight]])),
@@ -164,7 +166,7 @@ try:
         expected = [
             "tilesLoaded", "propsLoaded", "actorsLoaded", "biomesLoaded", "detailsLoaded", "fullAtlasReady",
             "biomeDrawn", "propDrawn", "oniDrawn", "monkDrawn", "detailFoundShore", "detailDrawn",
-            "pixelProfile", "terrainTransitions", "tileAtlas64", "biomeAtlas64", "detailAtlas64"
+            "pixelProfile", "terrainTransitions", "tileAtlas64", "biomeAtlas64", "detailAtlas64", "pixelScale", "pixelTileZoom"
         ]
         failed = [key for key in expected if result.get(key) is not True]
         if result.get("tileCellCount") != 57 or result.get("emptyTileCells"):
