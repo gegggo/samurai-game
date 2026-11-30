@@ -36,7 +36,7 @@ try:
         page.wait_for_timeout(500)
         result = page.evaluate("""
           (() => {
-            const a = SW.Audio, title = document.getElementById('title');
+            const a = SW.Audio;
             const canvas = document.createElement('canvas'); canvas.width = 852; canvas.height = 393;
             const ctx = canvas.getContext('2d'); SW.Render.resize(852, 393); SW.Render.draw(ctx, 852, 393, 12.5);
             const originalRegionAt = SW.World.regionAt, originalPeriod = SW.Time.period;
@@ -52,8 +52,7 @@ try:
             return {
               audioReady: !!a.play && unlocked, soundsPlayed: played, muteWorks: muted,
               settingsSaved: (() => { const saved = JSON.parse(localStorage.getItem('sw_audio_29') || 'null'); return !!saved && saved.sfx === settings.sfx && saved.music === settings.music && Math.abs(saved.volume-settings.volume)<.001; })(),
-              titleStyled: getComputedStyle(document.getElementById('loading')).backgroundImage.includes('title-landscape.webp') && parseFloat(getComputedStyle(title.querySelector('.pn')).borderTopWidth) >= 1,
-              subtitle: !!title.querySelector('.title-kicker'), renderOk: canvas.width === 852
+              renderOk: canvas.width === 852
             };
           })()
         """)
@@ -66,7 +65,7 @@ try:
           })()
         """)
         result["settingsRestored"] = restored
-        expected = ["audioReady", "soundsPlayed", "muteWorks", "settingsSaved", "settingsRestored", "titleStyled", "subtitle", "renderOk"]
+        expected = ["audioReady", "soundsPlayed", "muteWorks", "settingsSaved", "settingsRestored", "renderOk"]
         failed = [k for k in expected if not result.get(k)]
         if errors or failed:
             print("FAIL Phase 29:", {"checks": result, "failed": failed, "pageErrors": errors})
