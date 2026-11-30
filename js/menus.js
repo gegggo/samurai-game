@@ -279,40 +279,6 @@ SW.Menus = (function () {
     add(root, el('b', '', T('set_lang')));
     ['en', 'de'].forEach(l => add(row, btn(T('lang_' + l), SW.lang === l ? 'on' : '', () => { SW.setLang(l); SW.UI.relabel(); refresh(); })));
     add(root, row);
-    const visual = SW.Visual;
-    if (visual) {
-      add(root, el('b', '', T('visual_title')));
-      const visualRow = el('div', 'row visual-mode-row');
-      ['pixel', 'lite'].forEach(mode => {
-        const key = mode === 'pixel' ? 'visual_pixel' : 'visual_lite';
-        add(visualRow, btn(T(key), visual.mode === mode ? 'on' : '', () => {
-          visual.setMode(mode);
-          refresh();
-        }));
-      });
-      add(root, visualRow);
-      add(root, el('div', 'dim visual-hint', T('visual_hint')));
-    }
-    const audio = SW.Audio;
-    if (audio) {
-      add(root, el('b', '', T('audio_title')));
-      const controls = el('div', 'row');
-      const sfxBtn = btn('', '', () => { audio.setSfx(!audio.sfxEnabled); labelAudio(); });
-      const musicBtn = btn('', '', () => { audio.setMusic(!audio.musicEnabled); labelAudio(); });
-      const labelAudio = () => {
-        sfxBtn.textContent = T(audio.sfxEnabled ? 'audio_sfx_on' : 'audio_sfx_off');
-        musicBtn.textContent = T(audio.musicEnabled ? 'audio_music_on' : 'audio_music_off');
-        sfxBtn.classList.toggle('on', audio.sfxEnabled);
-        musicBtn.classList.toggle('on', audio.musicEnabled);
-      };
-      labelAudio(); add(controls, sfxBtn, musicBtn); add(root, controls);
-      const volumeRow = el('div', 'row audio-volume-row');
-      add(volumeRow, el('span', 'dim', T('audio_volume')));
-      const volume = el('input', 'audio-volume'); volume.type = 'range'; volume.min = '0'; volume.max = '1'; volume.step = '.05'; volume.value = String(audio.volume);
-      volume.setAttribute('aria-label', T('audio_volume'));
-      volume.addEventListener('input', () => audio.setVolume(volume.value));
-      add(volumeRow, volume); add(root, volumeRow);
-    }
     add(root, el('b', '', T('set_save')));
     const box = el('div', 'row'), ask = () => {
       box.innerHTML = '';
