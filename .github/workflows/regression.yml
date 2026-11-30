@@ -40,7 +40,7 @@ jobs:
           python tests/visual_assets_smoke.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A add assets/images/world js/visual.js js/menus.js js/render.js index.html sw.js PROJECT_STATUS.md tests/visual_assets_smoke.py tools/build_world_sheets.py .github/workflows
+          git add -A add assets/images/world js/visual.js js/menus.js js/render.js index.html sw.js PROJECT_STATUS.md tests/visual_assets_smoke.py tools/build_world_sheets.py
           if ! git diff --cached --quiet; then
             git commit -m "Integrate 0.61 world art assets [assets-integrated]"
             git push origin HEAD:${{ github.event.pull_request.head.ref }}
@@ -59,9 +59,14 @@ jobs:
           python -m py_compile tests/regression.py
           python -m py_compile tests/exploit_regression.py
           python -m py_compile tests/presentation_phase29.py
+          python -m py_compile tests/visual_assets_smoke.py
+          python -m py_compile tools/build_world_sheets.py
           python -m py_compile tools/make_layout_interstice.py
           python -m py_compile tools/make_layout_gap_temple.py
           python -m py_compile tools/make_layout_coastline.py
+
+      - name: Verify pixel-art asset integration
+        run: python tests/visual_assets_smoke.py
 
       - name: Verify generated map overlays
         run: |
