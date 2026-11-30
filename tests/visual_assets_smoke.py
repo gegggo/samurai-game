@@ -11,6 +11,7 @@ EXPECTED = {
     "world-actors.png": (128, 384),
     "world-biome-overlays.png": (256, 192),
     "world-water-cliffs.png": (512, 256),
+    "world-extra-tiles.png": (256, 192),
 }
 for name, dimensions in EXPECTED.items():
     path = WORLD / name
@@ -36,6 +37,9 @@ assert "mode: 'pixel'" in visual and "V.set" in visual
 assert "SW.Visual.isPixel()" in render, "Pixel renderer path missing"
 assert "drawRegionTransitionHalf" in render and "regionTransitionInfo" in render, "Region-transition renderer path missing"
 assert "regionTransitionPairs: 4" in render, "Expected four material-pair transitions"
+assert "EXTRA_TILE_VARIANTS" in render, "Extra terrain tile mapping missing"
+assert "drawExtraTransitionEdge" in render, "Extra shoreline/cliff renderer missing"
+assert "extra: inspect(ART.extra)" in render, "Extra atlas status missing"
 assert "!SW.Visual || !SW.Visual.isPixel()" in render, "Lite fallback path missing"
 print(f"PASS: {len(EXPECTED)} PNG atlases, mode selector, renderer paths and offline precache")
 

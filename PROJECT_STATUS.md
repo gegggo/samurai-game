@@ -147,3 +147,12 @@ Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration
 - Lite bleibt unverändert. Der neue Atlas wird auch im Service-Worker-Offline-Cache vorgemerkt.
 - Reproduzierbarer Atlas-Build: `python tools/build_region_transitions.py --source <1254x1254-Quellbild>`.
 - Asset-Smoke-Test prüft Abmessungen, Referenzen, Renderer-Pfad und Offline-Caching.
+
+
+## Zusatz-Atlas für Gelände und Küsten (Phase 0.61)
+- Neuer 8×6-Atlas mit 32×32-Kacheln für Wald, Tiefwasser, Meer, Höhle, Asche, Lava, Düne und Treppen.
+- Acht Küsten-/Felskanten-Zellen werden an angrenzenden Wasser- und Felskacheln verwendet; der bisherige Kanten-Atlas bleibt Fallback.
+- Die Zuordnung nutzt bestehende Terrain-IDs; Weltlayout und Gameplay bleiben unverändert.
+- Der Zusatzatlas wird im Service-Worker-Offline-Cache vorgeladen. Lite bleibt beim bisherigen Renderer.
+- Build-Script: tools/build_extra_world_tiles.py --source 768x512-Quellatlas.
+- Asset-Smoke-Test prüft Abmessungen, Referenzen, Renderer-Pfade und Offline-Cache.

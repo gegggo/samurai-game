@@ -46,6 +46,7 @@ jobs:
           python -m py_compile tests/visual_assets_smoke.py
           python -m py_compile tools/build_world_sheets.py
           python -m py_compile tools/build_region_transitions.py
+          python -m py_compile tools/build_extra_world_tiles.py
           python -m py_compile tools/make_layout_interstice.py
           python -m py_compile tools/make_layout_gap_temple.py
           python -m py_compile tools/make_layout_coastline.py

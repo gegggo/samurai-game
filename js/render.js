@@ -8,19 +8,32 @@ SW.Render = (function () {
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
-  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image(), regionTransitions: new Image() };
+  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image(), regionTransitions: new Image(), extra: new Image() };
   ART.tiles.src = 'assets/images/world/world-tiles-full.png?v=3';
   ART.props.src = 'assets/images/world/world-props.png?v=33';
   ART.actors.src = 'assets/images/world/world-actors.png?v=2';
   ART.biomes.src = 'assets/images/world/world-biome-overlays.png?v=3';
   ART.details.src = 'assets/images/world/world-water-cliffs.png?v=3';
   ART.regionTransitions.src = 'assets/images/world/world-region-transitions.svg?v=1';
+  ART.extra.src = 'assets/images/world/world-extra-tiles.png?v=1';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
+  const EXTRA_TILE_VARIANTS = new Map([
+    [T.FOREST, [4, 5, 6]], [T.DEEP, [8, 9, 10]], [T.SEA, [12, 13, 14]],
+    [T.CAVE, [16, 17, 18]], [T.ASH, [20, 21, 22]], [T.LAVA, [24, 25, 26]],
+    [T.DUNE, [28, 29, 30]], [T.STAIR, [32, 34, 36]]
+  ]);
   function drawTileSprite(c, type, dx, dy, size, variant) {
     if (type < 0 || type > 18) return false;
     const v = Math.max(0, Math.min(2, variant | 0));
     c.save(); c.imageSmoothingEnabled = false;
     c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    const extraVariants = EXTRA_TILE_VARIANTS.get(type);
+    if (extraVariants && artLoaded(ART.extra)) {
+      const cell = extraVariants[v];
+      c.drawImage(ART.extra, (cell % 8) * 32, Math.floor(cell / 8) * 32, 32, 32,
+        Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+      c.restore(); return true;
+    }
     if (artLoaded(ART.tiles)) {
       const i = type * 3 + v;
       c.drawImage(ART.tiles, (i % 8) * 64, Math.floor(i / 8) * 64, 64, 64,
@@ -42,23 +55,37 @@ SW.Render = (function () {
     c.drawImage(ART.biomes, column * 64, (Math.max(0, Math.min(2, variant | 0))) * 64, 64, 64, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
     c.restore(); return true;
   }
+  function drawExtraTransitionEdge(c, cell, direction, dx, dy, size) {
+    if (!artLoaded(ART.extra)) return false;
+    const px = Math.round(dx), py = Math.round(dy), s = Math.ceil(size + 1), band = Math.max(2, Math.round(s * .48));
+    c.save(); c.imageSmoothingEnabled = false; c.beginPath();
+    if (direction === 0) c.rect(px, py, s, band);
+    else if (direction === 1) c.rect(px + s - band, py, band, s);
+    else if (direction === 2) c.rect(px, py + s - band, s, band);
+    else c.rect(px, py, band, s);
+    c.clip(); c.drawImage(ART.extra, (cell % 8) * 32, Math.floor(cell / 8) * 32, 32, 32, px, py, s, s);
+    c.restore(); return true;
+  }
   function drawWaterCliffDetail(c, x, y, dx, dy, size, variant) {
-    if (!artLoaded(ART.details)) return false;
+    const hasExtra = artLoaded(ART.extra), hasDetails = artLoaded(ART.details);
+    if (!hasExtra && !hasDetails) return false;
     const type = W.t(x, y), dirs = [[0,-1],[1,0],[0,1],[-1,0]];
     const isWater = t => t === T.WATER || t === T.DEEP || t === T.SEA;
-    const isRock = t => t === T.ROCK;
-    let drawn = false;
+    const isRock = t => t === T.ROCK; let drawn = false;
     c.save(); c.imageSmoothingEnabled = false;
     c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
     for (let d = 0; d < 4; d++) {
-      const n = W.t(x + dirs[d][0], y + dirs[d][1]);
-      let cell = -1;
-      if (!isWater(type) && isWater(n)) cell = d * 4 + (variant & 3);
-      else if (isRock(type) && !isRock(n)) cell = 16 + d * 4 + (variant & 3);
-      if (cell < 0) continue;
-      c.drawImage(ART.details, (cell % 8) * 64, Math.floor(cell / 8) * 64, 64, 64,
-        Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
-      drawn = true;
+      const n = W.t(x + dirs[d][0], y + dirs[d][1]); let legacyCell = -1;
+      if (!isWater(type) && isWater(n)) {
+        if (hasExtra && drawExtraTransitionEdge(c, 40 + d, d, dx, dy, size)) { drawn = true; continue; }
+        legacyCell = d * 4 + (variant & 3);
+      } else if (isRock(type) && !isRock(n)) {
+        if (hasExtra && drawExtraTransitionEdge(c, 44 + d, d, dx, dy, size)) { drawn = true; continue; }
+        legacyCell = 16 + d * 4 + (variant & 3);
+      }
+      if (legacyCell < 0 || !hasDetails) continue;
+      c.drawImage(ART.details, (legacyCell % 8) * 64, Math.floor(legacyCell / 8) * 64, 64, 64,
+        Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1)); drawn = true;
     }
     c.restore(); return drawn;
   }
@@ -97,13 +124,15 @@ SW.Render = (function () {
     const assets = {
       tiles: inspect(ART.tiles), props: inspect(ART.props), actors: inspect(ART.actors),
       biomes: inspect(ART.biomes), details: inspect(ART.details),
-      regionTransitions: inspect(ART.regionTransitions)
+      regionTransitions: inspect(ART.regionTransitions), extra: inspect(ART.extra)
     };
     const tiles = assets.tiles.loaded, props = assets.props.loaded, actors = assets.actors.loaded,
-      biomes = assets.biomes.loaded, details = assets.details.loaded, regionTransitions = assets.regionTransitions.loaded;
-    return { tiles, props, actors, biomes, details, regionTransitions, assets,
-      ready: tiles && props && actors && biomes && details && regionTransitions,
-      tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 8, actorFrames: 4, regionTransitionPairs: 4 };
+      biomes = assets.biomes.loaded, details = assets.details.loaded,
+      regionTransitions = assets.regionTransitions.loaded, extra = assets.extra.loaded;
+    return { tiles, props, actors, biomes, details, regionTransitions, extra, assets,
+      ready: tiles && props && actors && biomes && details && regionTransitions && extra,
+      tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 8, actorFrames: 4,
+      regionTransitionPairs: 4, extraTerrainTypes: 8, shorelineVariants: 8 };
   };
 
   function mkShades() {
