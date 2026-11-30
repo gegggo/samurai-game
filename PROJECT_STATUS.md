@@ -1,3 +1,9 @@
+## Grafikrevision – Bodencluster und größere Bäume (30.11.2026)
+- Terrainatlas `world-tiles-full.svg` visuell neu aufgebaut: 57 deckende 64×64-Zellen für 19 Terrainarten × 3 Varianten. Gras, Wald, Bambus, Fels, Erde, Sand, Schnee, Pflaster, Wasser und weitere Materialien verwenden größere zusammenhängende Pixelcluster mit klaren Konturen und Highlights statt verstreuter gleichförmiger Pixelpunkte.
+- Pixel-Profil zeichnet Sakura- und Nadelbäume mit 1,7-facher Breite/Höhe gegenüber der bisherigen Pixel-Spritegröße. Der Weltobjekt-Sichtbereich ist erweitert, damit größere Baumkronen am Bildschirmrand nicht abgeschnitten werden.
+- Terrain-Zuordnung, Zellindex, Weltkoordinaten, Kollisionen und Lite-Profil bleiben unverändert.
+- Phase-32-Regression prüft die Baum-Skalierung zusätzlich zu 64×64-Atlasdimensionen. CI-Lauf 348 steht aus; iPhone-Sichtprüfung bleibt erforderlich.
+
 ## Grafikrevision – besser lesbar, größerer Bildausschnitt (30.11.2026)
 - Pixel-Profil rendert die Welt mit 2,5-facher interner Pixel-Skalierung statt 2-fach; dadurch werden Pixelcluster sichtbar größer.
 - Weltkacheln werden im Pixel-Profil mit Faktor 1/7,5 statt 1/9,5 der internen Canvas-Höhe berechnet. Das vergrößert die Kacheln und zeigt ungefähr 20 % weniger Weltfläche auf einmal. Lite behält den bisherigen Zoom.
