@@ -25,7 +25,7 @@ SW.Visual = (function () {
     isPixel() { return mode === 'pixel'; },
     setMode,
     apply,
-    renderScale: 2
+    renderScale: 2.5
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply, { once: true });
   else apply();
