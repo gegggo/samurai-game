@@ -1,3 +1,10 @@
+## Grafikrevision – 64×64-Weltatlanten (30.11.2026)
+- Grundterrain-Atlas auf 512×512 Pixel mit 8×8 Raster und 64×64 Pixel großen Quellzellen umgestellt; 57 belegte Zellen für 19 Geländetypen × 3 Varianten.
+- Biome-Overlays auf 256×192 Pixel mit 4×3 Zellen à 64×64 Pixel umgestellt.
+- Wasser-/Ufer-/Felsdetail-Atlas auf 512×256 Pixel mit 8×4 Zellen à 64×64 Pixel umgestellt.
+- Renderer-Quellrechtecke und Cache-Versionen angepasst. Welt-Sprites werden im Pixel-Profil leicht aufgehellt (brightness 1.08, saturation 1.04); Lite bleibt unverändert. Figurenframes (32×48) und Props (72×72) behalten ihre spezialisierten Zellformate.
+- Phase-32-Test prüft die drei Atlas-Dimensionen sowie 64×64-Terrainzellen. CI-Lauf 337 läuft; visuelle iPhone-Prüfung steht noch aus.
+
 ## Paket 1 – Terrain und Wasser (29.11.2026)
 - Die erste Atlas-Prüfung fand vollständig transparente Zellen für Treppe, Mauer und Meer. Danach zeigte die Deckungsmessung auch bei weiteren Kacheln zu viele transparente Pixel (Minimum 384/1024); der vorherige Test hatte nur auf „nicht leer“ geprüft.
 - Der Pixel-Renderer nutzt nun `assets/images/world/world-tiles-full.svg`: ein 256×256-Pixel-Atlas mit 57 vollständig ausgefüllten 32×32-Terrain-Zellen (19 Terrain-Typen × 3 Varianten).
