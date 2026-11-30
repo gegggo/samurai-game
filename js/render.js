@@ -8,12 +8,13 @@ SW.Render = (function () {
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
-  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image() };
+  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image(), regionTransitions: new Image() };
   ART.tiles.src = 'assets/images/world/world-tiles-full.png?v=3';
   ART.props.src = 'assets/images/world/world-props.png?v=33';
   ART.actors.src = 'assets/images/world/world-actors.png?v=2';
   ART.biomes.src = 'assets/images/world/world-biome-overlays.png?v=3';
   ART.details.src = 'assets/images/world/world-water-cliffs.png?v=3';
+  ART.regionTransitions.src = 'assets/images/world/world-region-transitions.png?v=1';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   function drawTileSprite(c, type, dx, dy, size, variant) {
     if (type < 0 || type > 18) return false;
@@ -95,13 +96,14 @@ SW.Render = (function () {
     });
     const assets = {
       tiles: inspect(ART.tiles), props: inspect(ART.props), actors: inspect(ART.actors),
-      biomes: inspect(ART.biomes), details: inspect(ART.details)
+      biomes: inspect(ART.biomes), details: inspect(ART.details),
+      regionTransitions: inspect(ART.regionTransitions)
     };
     const tiles = assets.tiles.loaded, props = assets.props.loaded, actors = assets.actors.loaded,
-      biomes = assets.biomes.loaded, details = assets.details.loaded;
-    return { tiles, props, actors, biomes, details, assets,
-      ready: tiles && props && actors && biomes && details,
-      tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 8, actorFrames: 4 };
+      biomes = assets.biomes.loaded, details = assets.details.loaded, regionTransitions = assets.regionTransitions.loaded;
+    return { tiles, props, actors, biomes, details, regionTransitions, assets,
+      ready: tiles && props && actors && biomes && details && regionTransitions,
+      tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 8, actorFrames: 4, regionTransitionPairs: 4 };
   };
 
   function mkShades() {
@@ -114,14 +116,63 @@ SW.Render = (function () {
   const EDGE_COLORS=['#5f8c46','#355e36','#779653','#77777e','#3a80a8','#225886','#b49663','#825c3a','#d6c292','#969496','#3a3442','#967a56','#e8eef4','#4a3e3c','#e25c22','#e2be78','#b0aaa0','#a08a6e','#1a5277'];
   function transitionMask(type,n,e,s,w){return(n!==type?1:0)|(e!==type?2:0)|(s!==type?4:0)|(w!==type?8:0);}
   R.transitionMask=transitionMask;
+  // Region borders use hand-authored texture transitions; unsupported pairs keep the procedural fallback.
+  const REGION_TRANSITION_PAIRS = [
+    [T.GRASS, T.DIRT, 0],
+    [T.GRASS, T.SAND, 1],
+    [T.GRASS, T.ROCK, 2],
+    [T.DIRT, T.SNOW, 3]
+  ];
+  function regionTransitionInfo(type, neighbor, axis) {
+    for (let i = 0; i < REGION_TRANSITION_PAIRS.length; i++) {
+      const pair = REGION_TRANSITION_PAIRS[i];
+      if (type === pair[0] && neighbor === pair[1]) return { row: pair[2], col: axis === 'x' ? 0 : 2 };
+      if (type === pair[1] && neighbor === pair[0]) return { row: pair[2], col: axis === 'x' ? 1 : 3 };
+    }
+    return null;
+  }
+  R.regionTransitionInfo = regionTransitionInfo;
+  function drawRegionTransitionHalf(c, pair, axis, dx, dy, u, flip) {
+    if (!artLoaded(ART.regionTransitions)) return false;
+    const px = Math.round(dx), py = Math.round(dy), size = Math.ceil(u + 1), half = Math.floor(size / 2);
+    const sx = pair.col * 64, sy = pair.row * 64;
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    c.beginPath();
+    if (axis === 'x') c.rect(px + half, py, size - half, size);
+    else c.rect(px, py + half, size, size - half);
+    c.clip();
+    // Mirror only along the transition line; material sides stay in the same order.
+    if (flip && axis === 'x') {
+      c.translate(0, 2 * py + size); c.scale(1, -1);
+    } else if (flip && axis === 'y') {
+      c.translate(2 * px + size, 0); c.scale(-1, 1);
+    }
+    c.drawImage(ART.regionTransitions, sx, sy, 64, 64, px, py, size, size);
+    c.restore();
+    return true;
+  }
   function paintTerrainTransitions(c,x0,x1,y0,y1,ox,oy,u){
     if(!SW.Visual||!SW.Visual.isPixel())return;
     const step=Math.max(2,Math.round(u/8)),base=Math.max(2,Math.round(u*.13));
+    const hasRegionAtlas = artLoaded(ART.regionTransitions);
     c.save();c.imageSmoothingEnabled=false;
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-      const type=W.t(x,y),px=Math.round(x*u+ox),py=Math.round(y*u+oy),ns=[W.t(x,y-1),W.t(x+1,y),W.t(x,y+1),W.t(x-1,y)],mask=transitionMask(type,ns[0],ns[1],ns[2],ns[3]);
+      const type=W.t(x,y),px=Math.round(x*u+ox),py=Math.round(y*u+oy),
+        ns=[W.t(x,y-1),W.t(x+1,y),W.t(x,y+1),W.t(x-1,y)],
+        mask=transitionMask(type,ns[0],ns[1],ns[2],ns[3]);
       if(!mask)continue;
+      if(hasRegionAtlas){
+        const east=regionTransitionInfo(type,ns[1],'x');
+        const south=regionTransitionInfo(type,ns[2],'y');
+        const flip=W.h(x,y,927)>.5;
+        if(east)drawRegionTransitionHalf(c,east,'x',px,py,u,flip);
+        if(south)drawRegionTransitionHalf(c,south,'y',px,py,u,flip);
+      }
       for(let edge=0;edge<4;edge++)if(mask&(1<<edge)){
+        const axis=(edge===1||edge===3)?'x':'y';
+        if(hasRegionAtlas && regionTransitionInfo(type,ns[edge],axis))continue;
         c.fillStyle=EDGE_COLORS[ns[edge]]||'#777777';const count=Math.ceil(u/step);
         for(let n=0;n<count;n++){
           const jitter=W.h(x*13+n,y*17+edge,912+type*19+ns[edge]),depth=Math.max(1,Math.round(base*(.72+jitter*.9))),a=n*step,len=Math.min(step+1,u-a+1);
@@ -133,7 +184,6 @@ SW.Render = (function () {
     }
     c.restore();
   }
-
   // ---------- Terrain ----------
   function drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time) {
     if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles)) {

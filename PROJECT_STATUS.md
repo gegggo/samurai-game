@@ -139,3 +139,11 @@ Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration
 - Pixel-Art ist über Einstellungen auswählbar; Lite bleibt als bisheriger Renderer verfügbar.
 - Atlanten werden beim Service-Worker-Install vorab in den Offline-Cache aufgenommen.
 - Technische Asset-Prüfung: `python tests/visual_assets_smoke.py`.
+
+
+## Regionale Übergänge (Phase 0.61)
+- Neuer 4×4-Atlas mit 16 handgearbeiteten 64×64-Zellen für Gras↔Erde, Gras↔Sand, Gras↔Fels und Erde↔Schnee.
+- Der Pixel-Renderer verwendet die Übergangstexturen an angrenzenden Terrain-Zonen; nicht abgedeckte Terrain-Paare behalten den bisherigen prozeduralen Rand.
+- Lite bleibt unverändert. Der neue Atlas wird auch im Service-Worker-Offline-Cache vorgemerkt.
+- Reproduzierbarer Atlas-Build: `python tools/build_region_transitions.py --source <1254x1254-Quellbild>`.
+- Asset-Smoke-Test prüft Abmessungen, Referenzen, Renderer-Pfad und Offline-Caching.
