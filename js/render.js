@@ -2,7 +2,7 @@
 // Rendering: stilisierte schräge Draufsicht (Canvas 2D). Nur sichtbare Kacheln/Objekte.
 SW.Render = (function () {
   const W = SW.World, T = W.T, O = W.O, TAU = 6.2832;
-  const R = { tile: 40 };
+  const R = { tile: 40, pixelTileDivisor: 7.5 };
   let shades = null, vign = null, vw = 0, vh = 0;
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
@@ -18,7 +18,7 @@ SW.Render = (function () {
     if (type < 0 || type > 18) return false;
     const v = Math.max(0, Math.min(2, variant | 0));
     c.save(); c.imageSmoothingEnabled = false;
-    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.08) saturate(1.04)' : 'none';
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
     if (artLoaded(ART.tiles)) {
       const i = type * 3 + v;
       c.drawImage(ART.tiles, (i % 8) * 64, Math.floor(i / 8) * 64, 64, 64,
@@ -36,7 +36,7 @@ SW.Render = (function () {
     const column = region === 17 ? 0 : (region === 12 || region === 22) ? 1 : region === 1 ? 2 : region === 18 ? 3 : -1;
     if (column < 0) return false;
     c.save(); c.imageSmoothingEnabled = false;
-    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.08) saturate(1.04)' : 'none';
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
     c.drawImage(ART.biomes, column * 64, (Math.max(0, Math.min(2, variant | 0))) * 64, 64, 64, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
     c.restore(); return true;
   }
@@ -47,7 +47,7 @@ SW.Render = (function () {
     const isRock = t => t === T.ROCK;
     let drawn = false;
     c.save(); c.imageSmoothingEnabled = false;
-    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.08) saturate(1.04)' : 'none';
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
     for (let d = 0; d < 4; d++) {
       const n = W.t(x + dirs[d][0], y + dirs[d][1]);
       let cell = -1;
@@ -64,7 +64,7 @@ SW.Render = (function () {
     if (!artLoaded(ART.props) || id < 0 || id >= 10) return false;
     const w = u * widthTiles, h = u * heightTiles, sx = (id % 4) * 72, sy = Math.floor(id / 4) * 72;
     c.save(); c.imageSmoothingEnabled = false;
-    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.08) saturate(1.04)' : 'none';
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
     c.drawImage(ART.props, sx, sy, 72, 72, Math.round(cx - w / 2), Math.round(baseY - h), Math.ceil(w), Math.ceil(h));
     c.restore(); return true;
   }
@@ -74,7 +74,7 @@ SW.Render = (function () {
     const row = rows[kind] === undefined ? 2 : rows[kind], f = ((frame | 0) % 4 + 4) % 4;
     const k = scale || 1, w = u * .86 * k, h = u * 1.3 * k, dx = Math.round(sx - w / 2), dy = Math.round(sy - h);
     c.save(); c.imageSmoothingEnabled = false;
-    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.08) saturate(1.04)' : 'none';
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
     if (dir < 0) { c.translate(Math.round(sx * 2), 0); c.scale(-1, 1); }
     c.drawImage(ART.actors, f * 32, row * 48, 32, 48, dx, dy, Math.ceil(w), Math.ceil(h));
     c.restore(); return true;
@@ -558,7 +558,8 @@ SW.Render = (function () {
   R.resume = function () { glowSpr = null; vign = null; }; // iOS verwirft Offscreen-Canvas
   function drawScene(c, cw, ch, time) {
     if (!shades) mkShades();
-    const u = R.tile = Math.max(12, Math.round(ch / 9.5)), cam = SW.cam, p = SW.Player;
+    const tileDivisor = SW.Visual && SW.Visual.isPixel() ? R.pixelTileDivisor : 9.5;
+    const u = R.tile = Math.max(12, Math.round(ch / tileDivisor)), cam = SW.cam, p = SW.Player;
     const ox = Math.round(cw / 2 - cam.x * u), oy = Math.round(ch / 2 - cam.y * u);
     const x0 = Math.floor(cam.x - cw / 2 / u) - 1, x1 = Math.ceil(cam.x + cw / 2 / u) + 1;
     const y0 = Math.floor(cam.y - ch / 2 / u) - 1, y1 = Math.ceil(cam.y + ch / 2 / u) + 1;
@@ -619,7 +620,7 @@ SW.Render = (function () {
       vw = cw; vh = ch; vign = c.createRadialGradient(cw / 2, ch / 2, ch * .45, cw / 2, ch / 2, Math.max(cw, ch) * .75);
       vign.addColorStop(0, 'rgba(0,0,0,0)');
       // Pixel-Art bleibt auch nachts lesbar; Lite behält die bisherige Vignette.
-      vign.addColorStop(1, 'rgba(8,6,14,' + (SW.Visual && SW.Visual.isPixel() ? '.20' : '.45') + ')');
+      vign.addColorStop(1, 'rgba(8,6,14,' + (SW.Visual && SW.Visual.isPixel() ? '.08' : '.45') + ')');
     }
     c.fillStyle = vign; c.fillRect(0, 0, cw, ch);
     const j = SW.Input.joy, dpr = (SW.dpr || 1) / (SW.Visual && SW.Visual.isPixel() ? (SW.Visual.renderScale || 2) : 1);
