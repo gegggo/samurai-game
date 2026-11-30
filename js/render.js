@@ -3,6 +3,7 @@
 SW.Render = (function () {
   const W = SW.World, T = W.T, O = W.O, TAU = 6.2832;
   const R = { tile: 40, pixelTileDivisor: 7.5 };
+  const TREE_SPRITE_SCALE = 1.7;
   let shades = null, vign = null, vw = 0, vh = 0;
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
@@ -190,7 +191,6 @@ SW.Render = (function () {
   }
 
   // ---------- Objekte ----------
-  const TREE_SPRITE_SCALE = 1.7;
   function tree(c, bx, by, u, v, sn, pk, time) {
     if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, pk ? 0 : 1, bx, by, u,
       (pk ? 1.9 : 1.55) * TREE_SPRITE_SCALE, (pk ? 2.0 : 2.25) * TREE_SPRITE_SCALE)) return;
