@@ -8,19 +8,20 @@ SW.Render = (function () {
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
   const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image() };
-  ART.tiles.src = 'assets/images/world/world-tiles-full.svg?v=1';
+  ART.tiles.src = 'assets/images/world/world-tiles-full.svg?v=2';
   ART.props.src = 'assets/images/world/world-props.png?v=32';
   ART.actors.src = 'assets/images/world/world-actors.svg?v=1';
-  ART.biomes.src = 'assets/images/world/world-biome-overlays.svg?v=1';
-  ART.details.src = 'assets/images/world/world-water-cliffs.svg?v=1';
+  ART.biomes.src = 'assets/images/world/world-biome-overlays.svg?v=2';
+  ART.details.src = 'assets/images/world/world-water-cliffs.svg?v=2';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   function drawTileSprite(c, type, dx, dy, size, variant) {
     if (type < 0 || type > 18) return false;
     const v = Math.max(0, Math.min(2, variant | 0));
     c.save(); c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.08) saturate(1.04)' : 'none';
     if (artLoaded(ART.tiles)) {
       const i = type * 3 + v;
-      c.drawImage(ART.tiles, (i % 8) * 32, Math.floor(i / 8) * 32, 32, 32,
+      c.drawImage(ART.tiles, (i % 8) * 64, Math.floor(i / 8) * 64, 64, 64,
         Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
       c.restore(); return true;
     }
@@ -35,7 +36,8 @@ SW.Render = (function () {
     const column = region === 17 ? 0 : (region === 12 || region === 22) ? 1 : region === 1 ? 2 : region === 18 ? 3 : -1;
     if (column < 0) return false;
     c.save(); c.imageSmoothingEnabled = false;
-    c.drawImage(ART.biomes, column * 32, (Math.max(0, Math.min(2, variant | 0))) * 32, 32, 32, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.08) saturate(1.04)' : 'none';
+    c.drawImage(ART.biomes, column * 64, (Math.max(0, Math.min(2, variant | 0))) * 64, 64, 64, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
     c.restore(); return true;
   }
   function drawWaterCliffDetail(c, x, y, dx, dy, size, variant) {
@@ -45,13 +47,14 @@ SW.Render = (function () {
     const isRock = t => t === T.ROCK;
     let drawn = false;
     c.save(); c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.08) saturate(1.04)' : 'none';
     for (let d = 0; d < 4; d++) {
       const n = W.t(x + dirs[d][0], y + dirs[d][1]);
       let cell = -1;
       if (!isWater(type) && isWater(n)) cell = d * 4 + (variant & 3);
       else if (isRock(type) && !isRock(n)) cell = 16 + d * 4 + (variant & 3);
       if (cell < 0) continue;
-      c.drawImage(ART.details, (cell % 8) * 32, Math.floor(cell / 8) * 32, 32, 32,
+      c.drawImage(ART.details, (cell % 8) * 64, Math.floor(cell / 8) * 64, 64, 64,
         Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
       drawn = true;
     }
@@ -61,6 +64,7 @@ SW.Render = (function () {
     if (!artLoaded(ART.props) || id < 0 || id >= 10) return false;
     const w = u * widthTiles, h = u * heightTiles, sx = (id % 4) * 72, sy = Math.floor(id / 4) * 72;
     c.save(); c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.08) saturate(1.04)' : 'none';
     c.drawImage(ART.props, sx, sy, 72, 72, Math.round(cx - w / 2), Math.round(baseY - h), Math.ceil(w), Math.ceil(h));
     c.restore(); return true;
   }
@@ -70,6 +74,7 @@ SW.Render = (function () {
     const row = rows[kind] === undefined ? 2 : rows[kind], f = ((frame | 0) % 4 + 4) % 4;
     const k = scale || 1, w = u * .86 * k, h = u * 1.3 * k, dx = Math.round(sx - w / 2), dy = Math.round(sy - h);
     c.save(); c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.08) saturate(1.04)' : 'none';
     if (dir < 0) { c.translate(Math.round(sx * 2), 0); c.scale(-1, 1); }
     c.drawImage(ART.actors, f * 32, row * 48, 32, 48, dx, dy, Math.ceil(w), Math.ceil(h));
     c.restore(); return true;
