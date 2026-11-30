@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Smoke checks for the optional pixel-art atlas renderer and Lite fallback."""
+from pathlib import Path
+import struct
+
+ROOT = Path(__file__).resolve().parents[1]
+WORLD = ROOT / "assets/images/world"
+EXPECTED = {
+    "world-tiles-full.png": (512, 512),
+    "world-props.png": (288, 216),
+    "world-actors.png": (128, 384),
+    "world-biome-overlays.png": (256, 192),
+    "world-water-cliffs.png": (512, 256),
+}
+for name, dimensions in EXPECTED.items():
+    path = WORLD / name
+    assert path.is_file() and path.stat().st_size > 1000, f"Missing/empty atlas: {name}"
+    with path.open("rb") as image:
+        header = image.read(24)
+    assert header[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid PNG: {name}"
+    actual = struct.unpack(">II", header[16:24])
+    assert actual == dimensions, f"{name}: expected {dimensions}, got {actual}"
+
+index = (ROOT / "index.html").read_text()
+render = (ROOT / "js/render.js").read_text()
+menus = (ROOT / "js/menus.js").read_text()
+visual = (ROOT / "js/visual.js").read_text()
+worker = (ROOT / "sw.js").read_text()
+assert 'js/visual.js?v=1' in index
+assert index.index('js/visual.js') < index.index('js/render.js')
+for name in EXPECTED:
+    assert name in render, f"Renderer does not reference {name}"
+    assert name in worker, f"Service worker does not precache {name}"
+assert "['pixel', 'lite']" in menus and "SW.Visual.set(m)" in menus
+assert "mode: 'pixel'" in visual and "V.set" in visual
+assert "SW.Visual.isPixel()" in render, "Pixel renderer path missing"
+assert "!SW.Visual || !SW.Visual.isPixel()" in render, "Lite fallback path missing"
+print(f"PASS: {len(EXPECTED)} PNG atlases, mode selector, renderer paths and offline precache")

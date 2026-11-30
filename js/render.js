@@ -9,11 +9,11 @@ SW.Render = (function () {
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
   const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image() };
-  ART.tiles.src = 'assets/images/world/world-tiles-full.svg?v=2';
-  ART.props.src = 'assets/images/world/world-props.png?v=32';
-  ART.actors.src = 'assets/images/world/world-actors.svg?v=1';
-  ART.biomes.src = 'assets/images/world/world-biome-overlays.svg?v=2';
-  ART.details.src = 'assets/images/world/world-water-cliffs.svg?v=2';
+  ART.tiles.src = 'assets/images/world/world-tiles-full.png?v=3';
+  ART.props.src = 'assets/images/world/world-props.png?v=33';
+  ART.actors.src = 'assets/images/world/world-actors.png?v=2';
+  ART.biomes.src = 'assets/images/world/world-biome-overlays.png?v=3';
+  ART.details.src = 'assets/images/world/world-water-cliffs.png?v=3';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   function drawTileSprite(c, type, dx, dy, size, variant) {
     if (type < 0 || type > 18) return false;
