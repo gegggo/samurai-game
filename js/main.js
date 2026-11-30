@@ -32,6 +32,8 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
 // Start und Hauptschleife.
 (function () {
   const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+  // State used by lifecycle callbacks must exist before listeners can fire.
+  let last = performance.now(), time = 0, gapTicks = 0;
   SW.cam = { x: SW.Player.x, y: SW.Player.y };
   function resize() {
     SW.dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -102,7 +104,7 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
   // iOS-Fehler: Layout-Höhe bleibt kleiner als der Bildschirm (schwarzer Balken unten, z. B. nach Leiste/Screenshot/Tabwechsel).
   // Erkennung nur auf iOS (window.orientation ist eine Zahl), Querformat, Höhe dauerhaft (3 Prüfungen) kleiner als die kurze Seite: Höhe der Vollbild-Ebenen fest setzen.
   const FITIDS = ['game', 'cbt', 'menu', 'shop', 'dlg', 'title'];
-  let fitted = 0, gapTicks = 0;
+  let fitted = 0;
   function fitH() {
     if (typeof window.orientation !== 'number') return;
     const vv = window.visualViewport, ih = Math.max(window.innerHeight, vv ? vv.height : 0, document.documentElement.clientHeight), sh = Math.min(screen.width, screen.height);
@@ -144,7 +146,6 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
   setTimeout(() => document.getElementById('loading').classList.add('done'), Math.max(0, 4000 - performance.now())); // Ladebildschirm: mindestens 4 s sichtbar
   // Schutz: ist css/main.css veraltet oder fehlt, erscheint eine Warnung im Spiel
   const cssOk = () => getComputedStyle(document.getElementById('mini')).position === 'fixed';
-  let last = performance.now(), time = 0;
   let lastFrameAt = performance.now();
   function step(now) {
     lastFrameAt = performance.now();
