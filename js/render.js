@@ -79,6 +79,7 @@ SW.Render = (function () {
     c.drawImage(ART.actors, f * 32, row * 48, 32, 48, dx, dy, Math.ceil(w), Math.ceil(h));
     c.restore(); return true;
   }
+  R.treeSpriteScale = TREE_SPRITE_SCALE;
   R.drawTile = drawTileSprite;
   R.drawBiomeOverlay = drawBiomeOverlay;
   R.drawWaterCliffDetail = drawWaterCliffDetail;
@@ -189,8 +190,10 @@ SW.Render = (function () {
   }
 
   // ---------- Objekte ----------
+  const TREE_SPRITE_SCALE = 1.7;
   function tree(c, bx, by, u, v, sn, pk, time) {
-    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, pk ? 0 : 1, bx, by, u, pk ? 1.9 : 1.55, pk ? 2.0 : 2.25)) return;
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, pk ? 0 : 1, bx, by, u,
+      (pk ? 1.9 : 1.55) * TREE_SPRITE_SCALE, (pk ? 2.0 : 2.25) * TREE_SPRITE_SCALE)) return;
     const s = .85 + v * .45, maple = v > .9, wind = Math.sin(time * .92 + bx * .013 + by * .009) * u * .045;
     shadow(c, bx + u * .18, by, u * .42 * s, u * .14 * s);
     c.fillStyle = '#4a3424'; c.fillRect(bx - u * .07 * s, by - u * .45 * s, u * .14 * s, u * .45 * s);
@@ -565,7 +568,7 @@ SW.Render = (function () {
     const y0 = Math.floor(cam.y - ch / 2 / u) - 1, y1 = Math.ceil(cam.y + ch / 2 / u) + 1;
     drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time);
     items.length = 0; glows.length = 0;
-    for (let y = y0; y <= y1 + 3; y++) for (let x = x0; x <= x1; x++) { const o = W.o(x, y); if (o) items.push({ k: o, x, y, key: y + .85 }); }
+    for (let y = y0; y <= y1 + 5; y++) for (let x = x0 - 2; x <= x1 + 2; x++) { const o = W.o(x, y); if (o) items.push({ k: o, x, y, key: y + .85 }); }
     for (let i = 0; i < W.S.length; i++) {
       const s = W.S[i];
       if (s.x + s.w < x0 - 2 || s.x > x1 + 2 || s.y + s.h < y0 - 1 || s.y - 4 > y1 + 1) continue;
