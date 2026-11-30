@@ -27,7 +27,6 @@ SW.Title = (function () {
   function main() {
     body.innerHTML = ''; const has = S.has(), sl = S.slots(), m = sl.find(s => s.main && s.ok);
     add(body, el('h1', '', 'Samurai Wanderer'));
-    add(body, el('div', 'title-kicker', T('title_subtitle')));
     if (S.damaged) add(body, el('div', 'no', T('t_broken')));
     if (S.recovered) add(body, el('div', 'ok', T('t_recovered')));
     if (m) add(body, el('div', 'dim', label(m) + ': ' + T('lvl') + ' ' + m.lvl + ' · ' + dur(m.pt) + ' · ' + date(m.ts)));
