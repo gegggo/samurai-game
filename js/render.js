@@ -14,7 +14,7 @@ SW.Render = (function () {
   ART.actors.src = 'assets/images/world/world-actors.png?v=2';
   ART.biomes.src = 'assets/images/world/world-biome-overlays.png?v=3';
   ART.details.src = 'assets/images/world/world-water-cliffs.png?v=3';
-  ART.regionTransitions.src = 'assets/images/world/world-region-transitions.png?v=1';
+  ART.regionTransitions.src = 'assets/images/world/world-region-transitions.svg?v=1';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   function drawTileSprite(c, type, dx, dy, size, variant) {
     if (type < 0 || type > 18) return false;

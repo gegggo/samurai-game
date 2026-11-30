@@ -11,7 +11,6 @@ EXPECTED = {
     "world-actors.png": (128, 384),
     "world-biome-overlays.png": (256, 192),
     "world-water-cliffs.png": (512, 256),
-    "world-region-transitions.png": (256, 256),
 }
 for name, dimensions in EXPECTED.items():
     path = WORLD / name
@@ -39,3 +38,10 @@ assert "drawRegionTransitionHalf" in render and "regionTransitionInfo" in render
 assert "regionTransitionPairs: 4" in render, "Expected four material-pair transitions"
 assert "!SW.Visual || !SW.Visual.isPixel()" in render, "Lite fallback path missing"
 print(f"PASS: {len(EXPECTED)} PNG atlases, mode selector, renderer paths and offline precache")
+
+# The hand-authored region transition atlas is SVG so it remains crisp at every zoom.
+from pathlib import Path as _RegionPath
+_region_svg = _RegionPath(__file__).resolve().parents[1] / "assets/images/world/world-region-transitions.svg"
+_region_text = _region_svg.read_text(encoding="utf-8")
+assert 'viewBox="0 0 256 256"' in _region_text, "Region-transition SVG must use a 256x256 atlas"
+assert _region_text.count('<g transform="translate(') >= 16, "Region-transition SVG must contain 16 cells"
