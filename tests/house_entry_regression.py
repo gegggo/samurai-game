@@ -40,6 +40,9 @@ try:
           P.x = room.x - .6; P.y = bot - .6; W.trackRooms(P.x, P.y);
           for (let i = 0; i < 80; i++) P.update(.05, {x:1, y:0});
           out.sideBlocked = room.entered === false && P.x < room.x + .6;
+          // 7 Schwelle: Spieler im Tuerkanal wird vor dem Gebaeude gezeichnet
+          P.x = dx; P.y = bot - .7; W.trackRooms(P.x, P.y);
+          out.doorwayDrawn = W.roomInDoorway(room, P.x, P.y) === true && W.roomInDoorway(room, room.x + .5, bot - .7) === false;
           P.x = old.x; P.y = old.y; room.entered = false;
           return out;
         }""")
@@ -51,6 +54,7 @@ try:
           "walk in through door opens interior": r.get("enteredViaDoor") is True,
           "walk out through door closes interior": r.get("leftViaDoor") is True,
           "side walls block without entering": r.get("sideBlocked") is True,
+          "player drawn in front on threshold": r.get("doorwayDrawn") is True,
           "no runtime errors": not errors,
         }
         for n, ok in checks.items(): print(("PASS " if ok else "FAIL ") + n)
