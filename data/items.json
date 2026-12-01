@@ -596,6 +596,19 @@
     },
     {
       "fx": {},
+      "id": "berry",
+      "rar": "common",
+      "slot": null,
+      "type": "res",
+      "heal": 0.2,
+      "en": [
+        "Wild Berries",
+        "Sweet and tart. Restores life outside combat."
+      ],
+      "ed": "lite"
+    },
+    {
+      "fx": {},
       "id": "herb",
       "rar": "common",
       "slot": null,
