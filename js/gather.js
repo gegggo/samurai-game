@@ -47,13 +47,69 @@ SW.Gather = (function () {
     if (SW.Save) SW.Save.touch();
     return { x: node.x, y: node.y, rewards };
   };
+  // Baeume/Bambus werden mit dem ausgeruesteten Schwert gehackt: jeder Schlag kostet 1 Haltbarkeit.
+  const HITS = 4, hits = {};
+  G.isChop = node => !!node && (node.type === W.O.TREE || node.type === W.O.BAMBOO);
+  G.chop = function (node) {
+    if (!G.isChop(node) || G.isDepleted(node.x, node.y)) return false;
+    if (!SW.Inv.eq.main) return { noWeapon: true };
+    SW.Inv.wear(['main']);
+    const k = key(node.x, node.y), n = hits[k] = (hits[k] || 0) + 1;
+    if (n < HITS) { if (SW.Audio) SW.Audio.play('hit'); return { hits: n, max: HITS }; }
+    delete hits[k];
+    return G.harvest(node);
+  };
+  // Bodenobjekte (Stein, Eisen, alte Muenze, Beeren): pro 16x16-Chunk hoechstens eines, Ort/Art aus Hash. Aufgesammelte kommen am naechsten Tag zurueck.
+  const CH = 16, KINDS = [['stone', .3], ['iron', .5], ['coin', .75], ['berry', 1]], cache = {}, taken = {};
+  G.KINDS = KINDS.map(k => k[0]);
+  const chunk = (cx, cy) => {
+    const ck = key(cx, cy); if (ck in cache) return cache[ck];
+    let r = null;
+    if (W.h(cx, cy, 91) < .55) {
+      const x = cx * CH + Math.floor(W.h(cx, cy, 92) * CH), y = cy * CH + Math.floor(W.h(cx, cy, 93) * CH), f = W.h(cx, cy, 94);
+      if (x > 0 && y > 0 && x < W.WIDTH - 1 && y < W.HEIGHT - 1 && !W.solid(x, y) && W.t(x, y) !== W.T.WATER && W.t(x, y) !== W.T.DEEP && W.t(x, y) !== W.T.SEA && W.t(x, y) !== W.T.LAVA)
+        r = { x, y, kind: KINDS.find(k => f < k[1])[0] };
+    }
+    return (cache[ck] = r);
+  };
+  const gone = p => taken[key(p.x, p.y)] >= day();
+  G.pickups = function (x0, x1, y0, y1) {
+    const out = [];
+    for (let cy = Math.floor(y0 / CH); cy <= Math.floor(y1 / CH); cy++) for (let cx = Math.floor(x0 / CH); cx <= Math.floor(x1 / CH); cx++) {
+      const p = chunk(cx, cy); if (p && !gone(p)) out.push(p);
+    }
+    return out;
+  };
+  G.pick = function (pl) {
+    if (!pl || SW.paused || (SW.Combat && SW.Combat.active)) return null;
+    const cx = Math.floor(pl.x / CH), cy = Math.floor(pl.y / CH);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const p = chunk(cx + dx, cy + dy);
+      if (!p || gone(p) || Math.hypot(p.x + .5 - pl.x, p.y + .5 - pl.y) > .9) continue;
+      let reward;
+      if (p.kind === 'coin') reward = { coins: SW.Inv.addCoins(8 + Math.floor(W.h(p.x, p.y, 95) * 25)) };
+      else {
+        const n = p.kind === 'stone' ? 1 + Math.floor(W.h(p.x, p.y, 96) * 2) : p.kind === 'berry' ? 2 : 1;
+        if ((SW.Inv.bag[p.kind] || 0) >= SW.Inv.MAXSTACK) return null; // voller Stapel: liegen lassen
+        SW.Inv.add(p.kind, n); reward = { [p.kind]: n };
+      }
+      taken[key(p.x, p.y)] = day();
+      if (SW.Audio) SW.Audio.play('harvest');
+      if (SW.Save) SW.Save.touch();
+      return { x: p.x, y: p.y, kind: p.kind, rewards: reward };
+    }
+    return null;
+  };
   G.dump = function () {
-    const nodes = {};
+    const nodes = {}, pick = {};
     Object.keys(G.used).forEach(k => { if (G.used[k] >= day()) nodes[k] = G.used[k]; });
-    return { nodes };
+    Object.keys(taken).forEach(k => { if (taken[k] >= day()) pick[k] = taken[k]; });
+    return { nodes, pick };
   };
   G.load = function (data) {
-    G.used = {};
+    G.used = {}; Object.keys(taken).forEach(k => delete taken[k]);
+    const pk = data && data.pick;
+    if (pk && typeof pk === 'object' && !Array.isArray(pk)) Object.keys(pk).slice(0, 2500).forEach(k => { if (/^\d{1,5},\d{1,5}$/.test(k) && Math.floor(pk[k]) === day()) taken[k] = day(); });
     const nodes = data && data.nodes;
     if (!nodes || typeof nodes !== 'object' || Array.isArray(nodes)) return;
     Object.keys(nodes).slice(0, 2500).forEach(k => {

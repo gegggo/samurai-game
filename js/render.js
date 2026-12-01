@@ -8,7 +8,7 @@ SW.Render = (function () {
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
-  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image(), regionTransitions: new Image(), extra: new Image() };
+  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image(), regionTransitions: new Image(), extra: new Image(), pickups: new Image() };
   ART.tiles.src = 'assets/images/world/world-tiles-full.png?v=3';
   ART.props.src = 'assets/images/world/world-props.png?v=33';
   ART.actors.src = 'assets/images/world/world-actors.png?v=2';
@@ -16,6 +16,7 @@ SW.Render = (function () {
   ART.details.src = 'assets/images/world/world-water-cliffs.png?v=3';
   ART.regionTransitions.src = 'assets/images/world/world-region-transitions.svg?v=1';
   ART.extra.src = 'assets/images/world/world-extra-tiles.png?v=1';
+  ART.pickups.src = 'assets/images/world/world-pickups.png?v=1';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   const EXTRA_TILE_VARIANTS = new Map([
     [T.GRASS, [0, 1, 2]], [T.FOREST, [4, 5, 6]], [T.DEEP, [8, 9, 10]], [T.SEA, [12, 13, 14]],
@@ -802,7 +803,7 @@ SW.Render = (function () {
       if (s.x + s.w < x0 - 2 || s.x > x1 + 2 || s.y + s.h < y0 - 1 || s.y - 4 > y1 + 1) continue;
       if (W.trackRoom) W.trackRoom(s, p.x, p.y);
       s.in = W.roomInteriorActive ? W.roomInteriorActive(s, p.x, p.y) : !!s.door && p.x > s.x + .42 && p.x < s.x + s.w - .42 && p.y > s.y + .42 && p.y < s.y + s.h - .42; // Cutaway erst nach sicherem Eintritt, nicht beim Umrunden
-      items.push({ k: -1, s, key: s.in ? s.y - 100 : s.y + s.h - .01 });
+      items.push({ k: -1, s, key: s.in || (W.roomInDoorway && W.roomInDoorway(s, p.x, p.y)) ? s.y - 100 : s.y + s.h - .01 });
       if (GLOWTYPES[s.type]) glows.push(s.x + s.w / 2, s.y + s.h - .4, s.type === 'tent' ? 2.4 : 3.2);
     }
     const sp = SW.Combat.spots;
@@ -822,12 +823,14 @@ SW.Render = (function () {
       // Nach dem Einsetzen der fünf Edelsteine ersetzt das Endportal das alte Tor an exakt derselben Stelle.
       if (SW.Inscriptions.gateVisible() && !(SW.Seals && SW.Seals.isOpen())) { const e = SW.Inscriptions.gate; if (e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 2) { items.push({ k: -8, s: e, key: e.y + .3 }); glows.push(e.x, e.y - 1, SW.Inscriptions.isGateOpened() ? 4 : 1.6); } }
     }
+    if (SW.Gather && SW.Gather.pickups && artLoaded(ART.pickups)) SW.Gather.pickups(x0, x1, y0, y1).forEach(e => items.push({ k: -11, s: e, key: e.y + .6 }));
     items.push({ k: -2, key: p.y + .3 });
     items.sort((a, b) => a.key - b.key);
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (it.k === -2) { drawPlayer(c, Math.round(p.x * u + ox), Math.round((p.y + .3) * u + oy), u, p); continue; }
       if (it.k === -1) { drawStruct(c, it.s, ox, oy, u); continue; }
+      if (it.k === -11) { const s = u * .9, i = SW.Gather.KINDS.indexOf(it.s.kind); c.imageSmoothingEnabled = false; c.drawImage(ART.pickups, i * 16, 0, 16, 16, Math.round((it.s.x + .5) * u + ox - s / 2), Math.round((it.s.y + .9) * u + oy - s), s, s); continue; }
       if (it.k === -10) { SW.Seals.drawPortal(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,time); continue; }
       if (it.k === -9) { SW.Seals.drawAltar(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,time); continue; }
       if (it.k === -8) { forgottenGate(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,SW.Inscriptions.isGateOpened(),time); continue; }

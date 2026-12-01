@@ -4,6 +4,7 @@
 SW.TEXT.de = Object.assign(SW.TEXT.de || {}, {
   menu: 'Menü', close: 'Schließen', locked: 'Kommt in Phase {n}', enter_final_portal: 'Portal betreten',
   reg_19: 'Flüsterklamm', poi_mist: 'Flüsterklamm', shr_mist: 'Nebel-Schrein', reg_20: 'Drachenwall', reg_21: 'Tal der Geister', reg_22: 'Frostwall', reg_23: 'Wolkensteppe', reg_24: 'Jadehochland', reg_25: 'Grünes Becken', poi_dragonwall: 'Drachenwall', poi_spiritvalley: 'Tal der Geister', poi_frostwall: 'Frostwall', poi_cloudsteppe: 'Wolkensteppe', poi_jadehighlands: 'Jadehochland', poi_gaptemple: 'Gezeitentempel', poi_pilotcamp: 'Räuberlager', poi_pilotdungeon: 'Versunkener Schrein-Dungeon',
+  it_berry: 'Wilde Beeren', itd_berry: 'Süß und herb. Heilt außerhalb des Kampfs.',
   it_seal_gem_ruby: 'Rubin-Siegelstein', itd_seal_gem_ruby: 'Der rote Edelstein des Rubin-Bergwächters.',
   it_seal_gem_emerald: 'Smaragd-Siegelstein', itd_seal_gem_emerald: 'Der grüne Edelstein des Smaragd-Schlangendämons.',
   it_seal_gem_onyx: 'Onyx-Siegelstein', itd_seal_gem_onyx: 'Der dunkle Edelstein des Onyx-Schattenkriegers.',
@@ -117,7 +118,7 @@ Object.assign(SW.TEXT.de, {
   hi_weapon: 'Feine Klingen für einen wandernden Schwertkämpfer.', hi_armor: 'Gute Rüstung hält dich am Leben.',
   hi_general: 'Holz, Eisen, Stein. Was immer du brauchst.', hi_herb: 'Kräuter für Heiler und Kranke.',
   hi_smith: 'Ich schmiede und verbessere Ausrüstung. Bring Eisen und Ryō.',
-  drop_got: 'Legendärer Gegenstand: {n}', gather: 'Sammeln', npc_elder: 'Dorfältester', npc_hermit: 'Einsiedler', npc_fisher: 'Fischer', npc_watch: 'Nachtwächter',
+  drop_got: 'Legendärer Gegenstand: {n}', gather: 'Sammeln', use: 'Benutzen', hp_full: 'Leben ist bereits voll.', chop: 'Hacken', need_weapon: 'Du brauchst eine Waffe zum Hacken.', npc_elder: 'Dorfältester', npc_hermit: 'Einsiedler', npc_fisher: 'Fischer', npc_watch: 'Nachtwächter',
   dl_watch_neu: 'Ruhige Nächte sind selten. Südlich des Dorfes streift nach Einbruch der Dunkelheit etwas umher.',
   dl_watch_pos: 'Hinode schläft ruhiger mit dir. Hilfst du mir heute Nacht noch einmal?',
   dl_watch_neg: 'Halte Abstand. Ich beobachte dich, Wanderer.',

@@ -24,7 +24,7 @@ SW.Data = SW.Data || {};
     return { coins: Math.round(50 * (lvl + 1) * m * priceFactor), iron: lvl + 1 };
   };
   Object.assign(SW.TEXT.en, {
-    talk: 'Talk', gather: 'Gather', buy: 'Buy', sell: 'Sell', shop_upgrade: 'Upgrade', shop_craft: 'Craft', craft: 'Craft', upgrade: 'Upgrade',
+    talk: 'Talk', gather: 'Gather', chop: 'Chop', need_weapon: 'You need a weapon to chop.', buy: 'Buy', sell: 'Sell', shop_upgrade: 'Upgrade', shop_craft: 'Craft', craft: 'Craft', upgrade: 'Upgrade',
     max_lvl: 'Maximum level', cannot_sell: 'Cannot be sold', nothing_sell: 'Nothing to sell.', cost: 'Cost', owned: 'Owned',
     shop_repair: 'Repair', repair_none: 'All weapons are in good condition.', repair_bag: 'In bag',
     up_hint_w: 'Each level: damage +5%.', up_hint_a: 'Each level: defense +0.25.', no_upgrade: 'You own no weapon or armor to improve.',

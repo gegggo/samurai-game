@@ -422,6 +422,8 @@ SW.World = (function () {
     const m = ROOM_ENTRY_MARGIN;
     return !!s && !!s.door && x > s.x + m && x < s.x + s.w - m && y > s.y + m && y < s.y + s.h - m;
   }
+  // Spieler steht im Türkanal (Schwelle): muss vor dem Gebäudesprite gezeichnet werden, sonst unsichtbar.
+  function roomInDoorway(s, x, y) { return !!s.door && x >= s.x + s.d0 && x < s.x + s.d1 + 1 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH && y < s.y + s.h; }
   function roomInteriorActive(s, x, y) { return !!s && !!s.entered && roomInsideBox(s, x, y); }
   function trackRoom(s, x, y) {
     if (!s.door) return;
@@ -553,6 +555,6 @@ SW.World = (function () {
   }
   build();
   return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt,
-    roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, trackRooms, trackRoom,
+    roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, roomInDoorway, trackRooms, trackRoom,
     buildVillageFence, addProjectStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();

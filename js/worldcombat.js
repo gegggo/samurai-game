@@ -340,6 +340,11 @@ SW.WCombat = (function () {
     }
     c.restore();
   };
+  // Heilen ausserhalb des Kampfs (Beeren u.a.): liefert geheilte Lebenspunkte, 0 = nicht moeglich/voll.
+  X.heal = function (frac) {
+    if (K.active || P.php <= 0 || P.php >= P.pmax) return 0;
+    const h = Math.min(Math.round(P.pmax * frac), Math.ceil(P.pmax - P.php)); P.php += h; return h;
+  };
   X.pose = function () { return P; }; // nur für Tests
   X.swingQ = () => X.active && P.swing > 0 ? { q: 1 - P.swing / SWING, a: P.fa } : null; // 0.12.0 Schnittstelle für die Schwertanimation (render.js)
   window.addEventListener('keydown', e => {

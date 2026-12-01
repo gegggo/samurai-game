@@ -262,13 +262,15 @@ SW.Shop = (function () {
         const sh = SW.Shrines && SW.Shrines.near(SW.Player); if (sh) { SW.Shrines.interact(sh); return; }
         const node = SW.Gather && SW.Gather.near(SW.Player);
         if (node) {
-          const result = SW.Gather.harvest(node);
-          if (result && SW.UI) SW.UI.banner(Object.keys(result.rewards).map(k => '+' + result.rewards[k] + ' ' + T('it_' + k)).join(' · '));
+          const result = SW.Gather.isChop(node) ? SW.Gather.chop(node) : SW.Gather.harvest(node);
+          if (result && SW.UI) SW.UI.banner(result.noWeapon ? T('need_weapon') : result.rewards ? Object.keys(result.rewards).map(k => '+' + result.rewards[k] + ' ' + T('it_' + k)).join(' · ') : T('chop') + ' ' + result.hits + '/' + result.max);
         }
       });
       document.body.appendChild(act);
     }
     const busy = SW.paused || SW.Combat.active || (SW.Trials && SW.Trials.active);
+    const got = (busy || !SW.Gather) ? null : SW.Gather.pick(p);
+    if (got && SW.UI) SW.UI.banner(Object.keys(got.rewards).map(k => '+' + got.rewards[k] + ' ' + T(k === 'coins' ? 'coins' : 'it_' + k)).join(' · '));
     const portal = (busy || !SW.Seals) ? null : SW.Seals.nearPortal(p);
     const altar = (busy || portal || !SW.Seals) ? null : SW.Seals.nearAltar(p);
     const n = (busy || portal || altar) ? null : S.near(p);
@@ -279,7 +281,7 @@ SW.Shop = (function () {
     const canEnter = !!(activated && SW.Trials && SW.Trials.can(sh.id));
     const node = (busy || portal || altar || n || glyph || gate || sh || !SW.Gather) ? null : SW.Gather.near(p);
     const want = (portal || altar || n || glyph || gate || sh || node) ? 'block' : 'none';
-    const lbl = portal ? T('enter_final_portal') : altar ? T('open_seal_altar') : n ? T('talk') : glyph ? T('read_glyph') : gate ? T('open_gate') : sh ? (activated ? (canEnter ? T('tr_enter') : T('tr_done')) : T('pray')) : node ? T('gather') : '';
+    const lbl = portal ? T('enter_final_portal') : altar ? T('open_seal_altar') : n ? T('talk') : glyph ? T('read_glyph') : gate ? T('open_gate') : sh ? (activated ? (canEnter ? T('tr_enter') : T('tr_done')) : T('pray')) : node ? T(SW.Gather.isChop(node) ? 'chop' : 'gather') : '';
     act.disabled = !!(sh && activated && !canEnter);
     if (act.style.display !== want) act.style.display = want;
     if (act.textContent !== lbl) act.textContent = lbl;

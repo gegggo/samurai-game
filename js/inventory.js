@@ -52,6 +52,11 @@ SW.Inv = (function () {
     const a = I.dur[id]; if (a) for (let k = 0; k < n; k++) a.splice(i !== undefined ? i : a.indexOf(Math.min(...a)), 1); if (a && !a.length) delete I.dur[id];
     touch(); return true;
   };
+  I.use = function (id) {
+    const d = it(id), h = d && d.heal && (I.bag[id] || 0) > 0 && SW.WCombat ? SW.WCombat.heal(d.heal) : 0;
+    if (h) { I.remove(id, 1); if (SW.UI) SW.UI.banner('+' + h + ' ' + T('hud_hp')); }
+    return h;
+  };
   I.spend = function (n) { if (!(n >= 0) || I.coins < n) return false; I.coins -= n; touch(); return true; };
   I.owned = id => (I.bag[id] > 0) || D.slots.some(s => I.eq[s] === id);
   I.lvl = id => I.up[id] || 0;
@@ -265,6 +270,7 @@ SW.Inv = (function () {
       else if (cur.v === 0) add(det, el('div', 'no', T('repair_required')));
       else add(det, btn(T('equip'), 'pri', () => { I.equip(cur.id, cur.i); refresh(); }));
     }
+    if (d.heal) add(det, btn(T('use'), 'pri', () => { if (!I.use(cur.id)) { if (SW.UI) SW.UI.banner(T('hp_full')); } refresh(); }));
     add(split, grid, det); add(root, split);
   };
 
