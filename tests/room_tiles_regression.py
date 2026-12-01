@@ -23,17 +23,19 @@ try:
           const obstacle = room.roomItems.find(d => d.solid);
           const target = {x:room.x + obstacle.x + obstacle.w/2, y:room.y + obstacle.y + obstacle.h/2};
           const old = {x:P.x,y:P.y};
+          room.entered = true; // Innenraum nur nach Betreten durch die Tür aktiv
           P.x = room.x + room.w/2; P.y = room.y + room.h/2;
           const furnitureBlocksInside = W.solidAt(target.x,target.y);
           const centerLaneClear = !W.solidAt(room.x + room.w/2, room.y + room.h - 1.5);
           const doorClear = !W.solidAt(room.x + (room.d0+room.d1+1)/2, room.y + room.h - .05);
+          room.entered = false;
           P.x = room.x - 1; P.y = room.y + room.h/2;
           const furnitureDoesNotBlockOutside = !W.solidAt(target.x,target.y);
-          const outsideFootprintWalkable = !W.solidAt(room.x + room.w/2, room.y + room.h/2);
+          const outsideFootprintWalkable = !W.solidAt(room.x + room.w/2, room.y + .3) && W.solidAt(room.x + 1, room.y + room.h - .5);
           const outsideSideWalkable = !W.solidAt(room.x + .28, room.y + room.h/2);
-          const wallBlocks = W.solidAt(room.x + .05, room.y + room.h/2);
+          room.entered = true; const wallBlocks = W.solidAt(room.x + .05, room.y + room.h/2); room.entered = false;
           const edgeBandOutside = !W.roomInteriorActive(room, room.x + room.w - .1, room.y + room.h/2);
-          const roomViewInside = W.roomInteriorActive(room, room.x + room.w/2, room.y + room.h/2);
+          room.entered = true; const roomViewInside = W.roomInteriorActive(room, room.x + room.w/2, room.y + room.h/2); room.entered = false;
           const thinWall = W.roomWallThickness <= .2 && W.roomWallThickness > .1;
           P.x = room.x + room.w + .32; P.y = room.y + room.h + .2;
           const beforeCornerWalk = {x:P.x,y:P.y};
