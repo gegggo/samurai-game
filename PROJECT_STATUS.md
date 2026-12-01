@@ -1,3 +1,13 @@
+Phase 0.62 – Hauseingang, Türflügel, Außenkollision (30.11.2026)
+- Status: Dateien gesendet – Prüfung auf iPhone ausstehend.
+- Türflügel-Balken behoben (render.js: Breite war Pixel×Pixel statt Tiles).
+- Eingang sichtbar: Boden läuft durch die Türöffnung, Schwelle markiert (render.js interior()).
+- Unsichtbare Wand weg (world.js): von außen nur sichtbarer Gebäudekörper solide, Türkanal frei, restlicher Grundriss begehbar. Innenraum erst nach Betreten durch die Tür (s.entered), Verlassen schließt ihn. Neue API: W.trackRoom/W.trackRooms.
+- Dateien: js/world.js (v124), js/player.js (v123), js/render.js (v148), index.html, tests/room_tiles_regression.py (angepasst), tests/house_entry_regression.py (neu), .github/workflows/regression.yml.
+- Getestet (Headless-Chromium): house_entry_regression 7/7 PASS, room_tiles_regression 10/10 PASS, Sichtprüfung Screenshots. Volle regression.py NICHT gelaufen. Nicht auf iPhone getestet.
+- Hinweis: Altes SW-Cache kann alte Dateien liefern (Screenshot 3 zeigte dicke Wände); Home-Screen-App einmal komplett schließen/neu laden.
+- Offen: Körperform-Konstanten ROOM_BODY_TOP=.62 und Kanaltiefe sind Platzhalter, per Gerät feinjustieren. Option "Innenräume als Subplace" nicht umgesetzt.
+
 Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration (29.11.2026)
 - Yin und Yang bleiben dauerhafte Freischaltvoraussetzungen; Skilllernen und Schriftrollen verbrauchen sie nicht.
 - Bäume, Bambus und Felsen können direkt in der Welt geerntet werden. Es gibt Holz, Stein sowie mit geringerer Chance Kräuter und Eisen. Geerntete Knoten regenerieren nach einem vollständigen Ingame-Tag.
