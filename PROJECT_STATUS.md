@@ -132,3 +132,49 @@ Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration
 - Die Himmelsklinge wird nach der ersten Prüfung vergeben; die himmlische Rüstung nach der letzten. Beide Gegenstände sind legendär und werden als Questbelohnungen nur einmal vergeben.
 - Das Quest-Menü zeigt eine Fortschrittsübersicht für Quests, Schreine, Schriftrollen, Bosse und die beiden Postgame-Ausrüstungsteile.
 - Save-/Load-Verhalten und doppelte Belohnungen werden durch Regression geprüft. iPhone-Gerätetest bleibt erforderlich.
+
+
+## Grafik-Atlas-Integration (0.61)
+- Fünf PNG-Atlanten für Terrain, Props, Figuren, Biome und Wasser/Felskanten eingebunden.
+- Pixel-Art ist über Einstellungen auswählbar; Lite bleibt als bisheriger Renderer verfügbar.
+- Atlanten werden beim Service-Worker-Install vorab in den Offline-Cache aufgenommen.
+- Technische Asset-Prüfung: `python tests/visual_assets_smoke.py`.
+
+
+## Regionale Übergänge (Phase 0.61)
+- Neuer 4×4-Atlas mit 16 handgearbeiteten 64×64-Zellen für Gras↔Erde, Gras↔Sand, Gras↔Fels und Erde↔Schnee.
+- Der Pixel-Renderer verwendet die Übergangstexturen an angrenzenden Terrain-Zonen; nicht abgedeckte Terrain-Paare behalten den bisherigen prozeduralen Rand.
+- Lite bleibt unverändert. Der neue Atlas wird auch im Service-Worker-Offline-Cache vorgemerkt.
+- Reproduzierbarer Atlas-Build: `python tools/build_region_transitions.py --source <1254x1254-Quellbild>`.
+- Asset-Smoke-Test prüft Abmessungen, Referenzen, Renderer-Pfad und Offline-Caching.
+
+
+## Zusatz-Atlas für Gelände und Küsten (Phase 0.61)
+- Neuer 8×6-Atlas mit 32×32-Kacheln für Wald, Tiefwasser, Meer, Höhle, Asche, Lava, Düne und Treppen.
+- Acht Küsten-/Felskanten-Zellen werden an angrenzenden Wasser- und Felskacheln verwendet; der bisherige Kanten-Atlas bleibt Fallback.
+- Die Zuordnung nutzt bestehende Terrain-IDs; Weltlayout und Gameplay bleiben unverändert.
+- Der Zusatzatlas wird im Service-Worker-Offline-Cache vorgeladen. Lite bleibt beim bisherigen Renderer.
+- Build-Script: tools/build_extra_world_tiles.py --source 768x512-Quellatlas.
+- Asset-Smoke-Test prüft Abmessungen, Referenzen, Renderer-Pfade und Offline-Cache.
+
+
+## Haus-Innenräume und regionale Tile-Variation
+- Hauswände verwenden für den Spieler präzise Kollisionsstreifen statt ganzer leerer Rand-Tiles; Türöffnung und Mittelgang bleiben frei.
+- Möbel blockieren nur dann, wenn der Spieler tatsächlich im jeweiligen Raum steht. Außerhalb des Hauses gibt es keine unsichtbaren Möbel-Kollisionen.
+- Häuser, Hütten, Hallen und Schreine erhalten individuelle Innenraum-Dekorationen: Betten, Tische, Teppiche, Bilder/Schriftrollen, Fenster, Laternen, Fässer, Schränke und Altäre.
+- Der Pixel-Renderer verwendet bis zu 12 Varianten pro nicht richtungsgebundenem Tile (3 Quellvarianten × 4 Spiegelungen) und regionale Farbprofile. Gerichtetet Tiles behalten ihre Ausrichtung.
+- Neue Laufzeitprüfung: `python tests/room_tiles_regression.py`; Asset-Smoke-Test und vollständige Regression bleiben aktiv.
+
+
+## Haus-Ecken und Innenraum-Geometrie (Folgefix)
+- Innenansicht und Möbelkollision aktivieren erst nach sicherem Eintritt in die Raumfläche (0,42 Tile Abstand zum Außenrand); beim Vorbeigehen an einer Hausecke bleibt die Außenansicht aktiv.
+- Innenwand-Visualisierung nutzt dieselbe Wandstärke wie die Kollisionsgeometrie (0,18 Tile) statt eines ganzen Tiles. Die Bodenfläche nutzt dadurch fast die komplette Hausgrundfläche.
+- Spieler-Kollisionskörper verwendet einen runden 8-Punkt-Rand plus Mittelpunkt statt einer quadratischen 4-Ecken-Box, damit Hausecken leichter umrundet werden können.
+- Erweiterter Laufzeittest prüft Cutaway-Aktivierung, Wandstärke und tatsächliche Bewegung um die äußere Hausecke.
+
+
+## Außenkollision und sichtbare Innentür (Folgefix)
+- Ursache der blockierten Außenfläche: `solidAt()` rief über `terrainSolid()` zusätzlich die grobe ganzzahlige Strukturkollision auf. Dadurch wurde das komplette Haus-Tile-Footprint blockiert, obwohl die präzise Wandkollision bereits vorhanden war.
+- Strukturkollision und Terrainkollision sind jetzt getrennt: `solidAt()` verwendet die sub-tile-genaue Wand-/Möbelprüfung. Das freie Gelände innerhalb der alten Rechteckgrenzen bleibt von außen begehbar; nur tatsächliche Wände und Möbel im betretenen Raum blockieren.
+- Im Innenraum wird am unteren Ausgang wieder ein sichtbares, seitlich geöffnetes Türblatt mit Rahmen und Griff gezeichnet. Der Türdurchgang bleibt kollisionsfrei.
+- Laufzeittest ergänzt: prüft begehbare Außenfläche innerhalb des alten Haus-Rechtecks sowie die bestehenden Wand-, Möbel- und Türdurchgangsprüfungen.

@@ -3,6 +3,8 @@
 SW.World = (function () {
   const T = { GRASS: 0, FOREST: 1, BAMBOO: 2, ROCK: 3, WATER: 4, DEEP: 5, PATH: 6, BRIDGE: 7, SAND: 8, STONE: 9, CAVE: 10, DIRT: 11, SNOW: 12, ASH: 13, LAVA: 14, DUNE: 15, STAIR: 16, WALL: 17, SEA: 18 };
   const O = { NONE: 0, TREE: 1, BAMBOO: 2, BOULDER: 3, PILLAR: 4 };
+  // Shared geometry for room rendering, entry detection and player collision.
+  const ROOM_WALL_THICKNESS = .18, ROOM_ENTRY_MARGIN = .42;
   const PAL = [[98,142,70],[58,102,58],[118,150,84],[112,108,112],[58,128,168],[34,88,134],[180,150,100],[130,92,58],[214,196,146],[150,148,150],[58,52,66],[150,122,86],[232,238,244],[74,62,60],[226,92,34],[226,190,120],[176,170,160],[160,138,110],[0,0,0]];
   // Regionen 0-8: Dorf, Bambus, Schrein, Wald, See, Gebirge, Ruinen, Banditen, Höhlen; 9-16 siehe Namen reg_N. Mitten aus dem Layout (CEN).
   const ROCKY = [2, 2, .66, 2, 2, .56, 2, 2, .58, 2, 2, 2];
@@ -182,6 +184,50 @@ SW.World = (function () {
 
   // ---------- Strukturen ----------
   const S = [], B = new Map(), bk = (bx, by) => bx + by * 1000;
+  function roomFurnishings(s) {
+    const items = [], put = (kind, x, y, w, h, solid) => items.push({ kind, x, y, w, h, solid: !!solid });
+    const center = s.w / 2, small = s.w <= 4 || s.h <= 4;
+    if (small) {
+      put('rug', center - .45, s.h - 1.85, .9, .34, false);
+      put('scroll', center - .72, .05, 1.44, .54, false);
+      put('bedroll', 1.12, 1.15, .68, .52, true);
+      put('pot', Math.max(2.12, s.w - 1.72), 1.18, .46, .48, true);
+      put('crate', 1.12, s.h - 1.82, .48, .48, true);
+      put('lantern', s.w - .92, .08, .42, .62, false);
+      return items;
+    }
+    if (s.type === 'shrine') {
+      put('runner', center - 1.05, s.h / 2 + .05, 2.1, 1.25, false);
+      put('scroll', center - .95, .04, 1.9, .62, false);
+      put('altar', 1.35, 1.08, 1.8, .9, true);
+      put('incense', s.w - 2.05, 1.16, .64, .62, true);
+      put('offering', 1.35, s.h - 1.88, 1.0, .64, true);
+      put('cabinet', s.w - 2.0, s.h - 1.92, .72, .7, true);
+      put('lantern', center - .3, .08, .6, .7, false);
+      return items;
+    }
+    if (s.type === 'hall') {
+      put('runner', center - 1.35, s.h / 2 + .1, 2.7, 1.35, false);
+      put('painting', center - 1.05, .04, 2.1, .66, false);
+      put('table', 1.45, 1.3, 2.15, .95, true);
+      put('bench', 1.55, 2.45, 1.95, .48, true);
+      put('cabinet', s.w - 2.15, 1.35, .85, .82, true);
+      put('barrel', s.w - 2.0, s.h - 1.95, .66, .7, true);
+      put('window', .42, .1, .66, .5, false);
+      put('lantern', s.w - 1.05, .08, .54, .7, false);
+      return items;
+    }
+    // Standard houses: a clear central aisle stays open from the door to the back wall.
+    put('rug', center - .86, s.h / 2 - .35, 1.72, .9, false);
+    put('painting', center - .78, .04, 1.56, .58, false);
+    put('window', .42, .08, .58, .48, false);
+    put('lantern', s.w - 1.02, .08, .54, .66, false);
+    put('bed', 1.08, 1.12, 1.48, .86, true);
+    put('table', s.w - 1.98, 1.18, .84, .82, true);
+    put('barrel', 1.16, s.h - 1.94, .64, .68, true);
+    put(s.v > .5 ? 'crate' : 'cabinet', s.w - 1.86, s.h - 1.92, .68, .68, true);
+    return items;
+  }
   function add(type, x, y, w, hh, solid) {
     if (type === 'tent') {
       // Das gesamte Zelt-Footprint muss auf begehbarem Land liegen; Felswände sind ausgeschlossen.
@@ -202,7 +248,10 @@ SW.World = (function () {
       }
     }
     const s = { type, x, y, w, h: hh, solid: solid !== false, v: h(x, y, 9) };
-    if (s.solid && w >= 4 && hh >= 3 && (type === 'house' || type === 'hall' || type === 'hut' || type === 'shrine')) { s.door = true; s.d0 = Math.floor((w - 1) / 2); s.d1 = Math.floor(w / 2); } // 0.15.0 begehbar: Wandring solid, Tür unten Mitte, Innenraum frei
+    if (s.solid && w >= 4 && hh >= 3 && (type === 'house' || type === 'hall' || type === 'hut' || type === 'shrine')) {
+      s.door = true; s.d0 = Math.floor((w - 1) / 2); s.d1 = Math.floor(w / 2);
+      s.roomItems = roomFurnishings(s); // Interior props are only active while this room is occupied.
+    }
     S.push(s); return s;
   }
   function land(x, y) { const t = terrain(x, y); return t !== T.WATER && t !== T.DEEP && t !== T.ROCK && t !== T.WALL && t !== T.LAVA && t !== T.BRIDGE && t !== T.SEA; }
@@ -360,6 +409,37 @@ SW.World = (function () {
     } }
     return false;
   }
+  // A room is active only after the player has cleared the exterior wall by a safe margin.
+  // This prevents the cutaway/furniture collision from activating while brushing past an outside corner.
+  function roomInteriorActive(s, x, y) {
+    const m = ROOM_ENTRY_MARGIN;
+    return !!s && !!s.door && x > s.x + m && x < s.x + s.w - m &&
+      y > s.y + m && y < s.y + s.h - m;
+  }
+  // Precise collision geometry for the player: thin wall strips match the visible interior frame.
+  // Interior furniture is solid only while the player is safely inside the room.
+  function structSolidAt(x, y) {
+    const l = B.get(bk(Math.floor(x / 32), Math.floor(y / 32)));
+    if (!l) return false;
+    const player = SW.Player;
+    for (let i = 0; i < l.length; i++) {
+      const s = l[i];
+      if (!s.solid || x < s.x || x >= s.x + s.w || y < s.y || y >= s.y + s.h) continue;
+      if (!s.door) return true;
+      const dx = x - s.x, dy = y - s.y, wall = ROOM_WALL_THICKNESS;
+      const top = dy < wall, left = dx < wall, right = dx >= s.w - wall, bottom = dy >= s.h - wall;
+      const doorway = bottom && dx >= s.d0 + .04 && dx < s.d1 + 1 - .04;
+      if ((top || left || right || bottom) && !doorway) return true;
+      if (player && roomInteriorActive(s, player.x, player.y) && Array.isArray(s.roomItems)) {
+        for (let j = 0; j < s.roomItems.length; j++) {
+          const item = s.roomItems[j];
+          if (item.solid && x >= s.x + item.x && x < s.x + item.x + item.w &&
+              y >= s.y + item.y && y < s.y + item.y + item.h) return true;
+        }
+      }
+    }
+    return false;
+  }
   function nearSolid(x, y, m) {
     for (let bx = Math.floor((x - m) / 32); bx <= Math.floor((x + m) / 32); bx++)
       for (let by = Math.floor((y - m) / 32); by <= Math.floor((y + m) / 32); by++) {
@@ -420,15 +500,33 @@ SW.World = (function () {
     if (SW.Gather && SW.Gather.isDepleted && SW.Gather.isDepleted(x, y)) return 0;
     return chunk(x >> 4, y >> 4).o[(y & 15) * 16 + (x & 15)];
   }
-  function solid(x, y) {
-    // Das geoeffnete Schriftzeichen-Tor muss den darunterliegenden Karten-/Struktur-Tile freigeben.
-    // Sonst bleibt der Durchgang trotz aufgehobener Tor-Kollision durch das Weltobjekt blockiert.
-    if (SW.Inscriptions && SW.Inscriptions.isGateOpened() &&
-        Math.abs(x - SW.Inscriptions.gate.x) < 1.6 &&
-        Math.abs(y - SW.Inscriptions.gate.y) < .8) return false;
+  function gateOpenAt(x, y) {
+    return !!(SW.Inscriptions && SW.Inscriptions.isGateOpened() &&
+      Math.abs(x - SW.Inscriptions.gate.x) < 1.6 && Math.abs(y - SW.Inscriptions.gate.y) < .8);
+  }
+  function terrainSolid(x, y) {
+    if (gateOpenAt(x, y)) return false;
     const tt = t(x, y);
-    return tt === T.ROCK || tt === T.WALL || tt === T.LAVA || tt === T.WATER || tt === T.DEEP || tt === T.SEA || (o(x, y) !== 0 && o(x, y) !== O.BAMBOO) || structSolid(x, y) || !!(SW.Inscriptions && SW.Inscriptions.blocks(x, y)) || !!(SW.Seals && SW.Seals.blocks(x, y));
+    // Terrain collision only. Structure footprints are handled separately:
+    // solidAt() must use precise sub-tile wall geometry, never the coarse tile AABB.
+    return tt === T.ROCK || tt === T.WALL || tt === T.LAVA || tt === T.WATER || tt === T.DEEP || tt === T.SEA ||
+      (o(x, y) !== 0 && o(x, y) !== O.BAMBOO) ||
+      !!(SW.Inscriptions && SW.Inscriptions.blocks(x, y)) || !!(SW.Seals && SW.Seals.blocks(x, y));
+  }
+  function solid(x, y) {
+    if (gateOpenAt(x, y)) return false;
+    return terrainSolid(x, y) || structSolid(x, y);
+  }
+  function solidAt(x, y) {
+    const tx = Math.floor(x), ty = Math.floor(y);
+    if (gateOpenAt(tx, ty)) return false;
+    // Keep terrain tile collision, but evaluate houses at the actual sub-tile position.
+    // Previously terrainSolid() also called structSolid(), making the entire house tile
+    // footprint solid and preventing the player from walking around the exterior.
+    return terrainSolid(tx, ty) || structSolidAt(x, y);
   }
   build();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, buildVillageFence, addProjectStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt,
+    roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive,
+    buildVillageFence, addProjectStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();

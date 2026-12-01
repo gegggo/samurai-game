@@ -279,6 +279,10 @@ SW.Menus = (function () {
     add(root, el('b', '', T('set_lang')));
     ['en', 'de'].forEach(l => add(row, btn(T('lang_' + l), SW.lang === l ? 'on' : '', () => { SW.setLang(l); SW.UI.relabel(); refresh(); })));
     add(root, row);
+    add(root, el('b', '', T('visual_title')));
+    const vrow = el('div', 'row');
+    ['pixel', 'lite'].forEach(m => add(vrow, btn(T('visual_' + m), SW.Visual.mode === m ? 'on' : '', () => { SW.Visual.set(m); refresh(); })));
+    add(root, vrow, el('small', '', T('visual_hint')));
     add(root, el('b', '', T('set_save')));
     const box = el('div', 'row'), ask = () => {
       box.innerHTML = '';
