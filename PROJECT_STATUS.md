@@ -1,3 +1,23 @@
+Phase 0.63c – Schritt 3b: Bodenobjekte zum Sammeln (01.12.2026)
+- Neue Bodenobjekte: Stein, Eisenklumpen, alte Münze (Ryō), Beeren. Eigene Sprites (assets/images/world/world-pickups.png, 4x16px; Beeren-Icon berry.png). Erzeugt mit tools/build_pickups.py.
+- Platzierung: pro 16x16-Chunk max. 1 Objekt aus Hash (kein Weltdatenumbau), nur begehbar, nicht im Wasser/Lava. Aufheben automatisch beim Drüberlaufen (Radius 0,9), Banner zeigt Gewinn. Respawn nächster Ingame-Tag; Status im Spielstand (gather.pick). Voller Stapel: bleibt liegen.
+- Heilsystem außerhalb Kampf: Beeren (items.json „heal": 0.2) → Inventar > Ressourcen > „Benutzen" heilt 20 % LP (WCombat.heal). Bei vollen LP kein Verbrauch.
+- Dateien: js/gather.js (v4), shops.js (v125), inventory.js, worldcombat.js, render.js (v150), items-data.js, lang-de.js, index.html, sw.js, data/items.json, tests/pickup_regression.py (neu).
+- Getestet (Headless-Chromium): pickup_regression 7/7, chop_regression 5/5, house_entry_regression 8/8, validate_data 0 Fehler. Screenshot Stein sichtbar. Volle regression.py NICHT gelaufen. iPhone-Test offen.
+- Offen: Münz-/Beeren-Sprite nur im Spiel-Screenshot von Stein geprüft; Balance (Dichte 55 %/Chunk, Heilung 20 %) Platzhalter; Herb heilt noch nicht. Nächstes: Nr. 4 Regionsübergänge.
+
+Phase 0.63b – Schritt 3a: Bäume hacken (01.12.2026)
+- Bäume/Bambus: Knopf heißt jetzt „Hacken". 4 Schläge fällen den Baum (+3 Holz wie bisher), jeder Schlag kostet 1 Haltbarkeit der Hauptwaffe. Ohne Waffe: Hinweis, kein Schlag.
+- Felsen bleiben „Sammeln". Schlagzähler pro Baum nur im Speicher (nicht gespeichert).
+- Dateien: js/gather.js (v3), js/shops.js (v124), js/shops-data.js (v117), js/lang-de.js (v129), index.html, tests/chop_regression.py (neu).
+- Getestet: chop_regression 4/4; regression.py bis Abbruch (Zeitlimit) 45 PASS, 0 FAIL. iPhone-Test offen.
+- Offen (3b): Sammeln für Kleinkram (Steine, Eisenklumpen, alte Münzen, Beeren zum Heilen) als neue Bodenobjekte.
+
+Phase 0.63 – Schritt 1: Türschwelle (01.12.2026)
+- Spieler im Türkanal war hinter dem Gebäudesprite verdeckt. Jetzt wird das Gebäude dort hinter dem Spieler gezeichnet (world.js roomInDoorway, render.js Sortierung).
+- Dateien: js/world.js (v125), js/render.js (v149), index.html, tests/house_entry_regression.py.
+- Getestet: house_entry_regression 8/8. iPhone-Test offen.
+
 Phase 0.62 – Hauseingang, Türflügel, Außenkollision (30.11.2026)
 - Status: Dateien gesendet – Prüfung auf iPhone ausstehend.
 - Türflügel-Balken behoben (render.js: Breite war Pixel×Pixel statt Tiles).
