@@ -508,27 +508,37 @@ SW.Render = (function () {
         break;
     }
   }
-  function interior(c, s, sx, sy, u) { // Innenräume mit Möbeln; Kollisionsflächen sind an s.roomItems gekoppelt.
+  function interior(c, s, sx, sy, u) { // Innenraum passt exakt zur Hausgrundfläche und zur Kollisionsgeometrie.
     const P = PALS[s.type], w = s.w * u, hh = s.h * u, wood = P ? P[2] : '#4a3220';
-    c.fillStyle = s.type === 'shrine' ? '#766d5d' : '#806348'; c.fillRect(sx, sy, w, hh);
-    // Bodenbretter und Tatami-Fugen: die Grundfläche bleibt vollständig begehbar.
+    const wall = (W.roomWallThickness || .18) * u, floorX = sx + wall, floorY = sy + wall;
+    const floorW = Math.max(1, w - wall * 2), floorH = Math.max(1, hh - wall * 2);
+    // Außenwand nur als dünner Rand; die begehbare Bodenfläche nutzt fast die gesamte Hausgröße.
+    c.fillStyle = wood; c.fillRect(sx, sy, w, hh);
+    c.fillStyle = s.type === 'shrine' ? '#766d5d' : '#806348';
+    c.fillRect(floorX, floorY, floorW, floorH);
+    c.save();
+    c.beginPath(); c.rect(floorX, floorY, floorW, floorH); c.clip();
+    // Bodenbretter/Tatami-Fugen auf der inneren Fläche, nicht über die Wand ziehen.
     c.strokeStyle = 'rgba(35,24,17,.22)'; c.lineWidth = Math.max(1, u * .025); c.beginPath();
-    for (let i = 1; i < s.h; i++) { c.moveTo(sx + u * .08, sy + i * u); c.lineTo(sx + w - u * .08, sy + i * u); }
-    for (let i = 1; i < s.w; i++) { c.moveTo(sx + i * u, sy + u * .1); c.lineTo(sx + i * u, sy + hh - u * .1); }
+    for (let i = 1; i < s.h; i++) { const y = sy + i * u; c.moveTo(floorX, y); c.lineTo(floorX + floorW, y); }
+    for (let i = 1; i < s.w; i++) { const x = sx + i * u; c.moveTo(x, floorY); c.lineTo(x, floorY + floorH); }
     c.stroke();
     for (let i = 0; i < s.h; i++) {
       c.fillStyle = i % 2 ? 'rgba(226,202,155,.055)' : 'rgba(35,22,14,.04)';
-      c.fillRect(sx + u, sy + i * u + u * .12, w - u * 2, u * .76);
+      c.fillRect(floorX, sy + i * u + u * .12, floorW, u * .76);
     }
     // Teppiche zuerst zeichnen, Möbel kommen danach.
     (s.roomItems || []).filter(d => d.kind === 'rug' || d.kind === 'runner').forEach(d => roomItem(c, d, s, sx, sy, u));
-    c.fillStyle = wood;
-    c.fillRect(sx, sy, w, u); c.fillRect(sx, sy, u, hh); c.fillRect(sx + w - u, sy, u, hh);
-    const d0 = s.d0 * u, d1 = (s.d1 + 1) * u;
-    c.fillRect(sx, sy + hh - u, d0, u); c.fillRect(sx + d1, sy + hh - u, w - d1, u);
-    c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(sx + u, sy + u, w - u * 2, u * .12);
-    // Wandbilder, Fenster, Laternen, Betten und Stauraum sind in jedem betretenen Raum sichtbar.
+    c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(floorX, floorY, floorW, Math.max(1, u * .08));
     (s.roomItems || []).filter(d => d.kind !== 'rug' && d.kind !== 'runner').forEach(d => roomItem(c, d, s, sx, sy, u));
+    c.restore();
+    // The doorway is the only opening in the lower wall, identical to the collision gap.
+    const d0 = s.d0 * u, d1 = (s.d1 + 1) * u, wallY = sy + hh - wall;
+    c.fillStyle = wood;
+    c.fillRect(sx, sy, w, wall); c.fillRect(sx, sy, wall, hh);
+    c.fillRect(sx + w - wall, sy, wall, hh);
+    c.fillRect(sx, wallY, d0, wall);
+    c.fillRect(sx + d1, wallY, Math.max(0, w - d1), wall);
   }
   function drawStruct(c, s, ox, oy, u) {
     const sx = s.x * u + ox, sy = s.y * u + oy;
@@ -779,7 +789,7 @@ SW.Render = (function () {
     for (let i = 0; i < W.S.length; i++) {
       const s = W.S[i];
       if (s.x + s.w < x0 - 2 || s.x > x1 + 2 || s.y + s.h < y0 - 1 || s.y - 4 > y1 + 1) continue;
-      s.in = !!s.door && p.x > s.x + .2 && p.x < s.x + s.w - .2 && p.y > s.y + .2 && p.y < s.y + s.h - .2; // Spieler im Haus -> Innenansicht zuerst zeichnen
+      s.in = W.roomInteriorActive ? W.roomInteriorActive(s, p.x, p.y) : !!s.door && p.x > s.x + .42 && p.x < s.x + s.w - .42 && p.y > s.y + .42 && p.y < s.y + s.h - .42; // Cutaway erst nach sicherem Eintritt, nicht beim Umrunden
       items.push({ k: -1, s, key: s.in ? s.y - 100 : s.y + s.h - .01 });
       if (GLOWTYPES[s.type]) glows.push(s.x + s.w / 2, s.y + s.h - .4, s.type === 'tent' ? 2.4 : 3.2);
     }

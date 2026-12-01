@@ -3,10 +3,17 @@
 SW.Player = (function () {
   const W = SW.World, RAD = .28;
   const p = { x: W.spawn.x, y: W.spawn.y, face: Math.PI / 2, dir: 1, anim: 0, moving: false, mul: 1, stamina: 100, maxStamina: 100, sprinting: false, sprintLocked: false, stepT: 0 }; // mul = Tempofaktor (Weltkampf)
+  // A rounded footprint avoids catching the samurai on square AABB corners of buildings.
+  const BODY_POINTS = [[0,0],[1,0],[-1,0],[0,1],[0,-1],
+    [.70710678,.70710678],[-.70710678,.70710678],
+    [.70710678,-.70710678],[-.70710678,-.70710678]];
   function blocked(x, y) {
     const solid = W.solidAt || ((sx, sy) => W.solid(Math.floor(sx), Math.floor(sy)));
-    return solid(x - RAD, y - RAD) || solid(x + RAD, y - RAD) ||
-           solid(x - RAD, y + RAD) || solid(x + RAD, y + RAD);
+    for (let i = 0; i < BODY_POINTS.length; i++) {
+      const point = BODY_POINTS[i];
+      if (solid(x + point[0] * RAD, y + point[1] * RAD)) return true;
+    }
+    return false;
   }
   p.update = function (dt, v) {
     const m = Math.hypot(v.x, v.y);

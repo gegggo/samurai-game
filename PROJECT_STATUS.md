@@ -164,3 +164,10 @@ Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration
 - Häuser, Hütten, Hallen und Schreine erhalten individuelle Innenraum-Dekorationen: Betten, Tische, Teppiche, Bilder/Schriftrollen, Fenster, Laternen, Fässer, Schränke und Altäre.
 - Der Pixel-Renderer verwendet bis zu 12 Varianten pro nicht richtungsgebundenem Tile (3 Quellvarianten × 4 Spiegelungen) und regionale Farbprofile. Gerichtetet Tiles behalten ihre Ausrichtung.
 - Neue Laufzeitprüfung: `python tests/room_tiles_regression.py`; Asset-Smoke-Test und vollständige Regression bleiben aktiv.
+
+
+## Haus-Ecken und Innenraum-Geometrie (Folgefix)
+- Innenansicht und Möbelkollision aktivieren erst nach sicherem Eintritt in die Raumfläche (0,42 Tile Abstand zum Außenrand); beim Vorbeigehen an einer Hausecke bleibt die Außenansicht aktiv.
+- Innenwand-Visualisierung nutzt dieselbe Wandstärke wie die Kollisionsgeometrie (0,18 Tile) statt eines ganzen Tiles. Die Bodenfläche nutzt dadurch fast die komplette Hausgrundfläche.
+- Spieler-Kollisionskörper verwendet einen runden 8-Punkt-Rand plus Mittelpunkt statt einer quadratischen 4-Ecken-Box, damit Hausecken leichter umrundet werden können.
+- Erweiterter Laufzeittest prüft Cutaway-Aktivierung, Wandstärke und tatsächliche Bewegung um die äußere Hausecke.

@@ -3,6 +3,8 @@
 SW.World = (function () {
   const T = { GRASS: 0, FOREST: 1, BAMBOO: 2, ROCK: 3, WATER: 4, DEEP: 5, PATH: 6, BRIDGE: 7, SAND: 8, STONE: 9, CAVE: 10, DIRT: 11, SNOW: 12, ASH: 13, LAVA: 14, DUNE: 15, STAIR: 16, WALL: 17, SEA: 18 };
   const O = { NONE: 0, TREE: 1, BAMBOO: 2, BOULDER: 3, PILLAR: 4 };
+  // Shared geometry for room rendering, entry detection and player collision.
+  const ROOM_WALL_THICKNESS = .18, ROOM_ENTRY_MARGIN = .42;
   const PAL = [[98,142,70],[58,102,58],[118,150,84],[112,108,112],[58,128,168],[34,88,134],[180,150,100],[130,92,58],[214,196,146],[150,148,150],[58,52,66],[150,122,86],[232,238,244],[74,62,60],[226,92,34],[226,190,120],[176,170,160],[160,138,110],[0,0,0]];
   // Regionen 0-8: Dorf, Bambus, Schrein, Wald, See, Gebirge, Ruinen, Banditen, Höhlen; 9-16 siehe Namen reg_N. Mitten aus dem Layout (CEN).
   const ROCKY = [2, 2, .66, 2, 2, .56, 2, 2, .58, 2, 2, 2];
@@ -407,8 +409,15 @@ SW.World = (function () {
     } }
     return false;
   }
-  // Precise collision geometry for the player: wall strips follow the visible house footprint,
-  // not whole empty edge tiles. Interior furniture is solid only while the player is inside.
+  // A room is active only after the player has cleared the exterior wall by a safe margin.
+  // This prevents the cutaway/furniture collision from activating while brushing past an outside corner.
+  function roomInteriorActive(s, x, y) {
+    const m = ROOM_ENTRY_MARGIN;
+    return !!s && !!s.door && x > s.x + m && x < s.x + s.w - m &&
+      y > s.y + m && y < s.y + s.h - m;
+  }
+  // Precise collision geometry for the player: thin wall strips match the visible interior frame.
+  // Interior furniture is solid only while the player is safely inside the room.
   function structSolidAt(x, y) {
     const l = B.get(bk(Math.floor(x / 32), Math.floor(y / 32)));
     if (!l) return false;
@@ -417,12 +426,11 @@ SW.World = (function () {
       const s = l[i];
       if (!s.solid || x < s.x || x >= s.x + s.w || y < s.y || y >= s.y + s.h) continue;
       if (!s.door) return true;
-      const dx = x - s.x, dy = y - s.y, wall = .26;
+      const dx = x - s.x, dy = y - s.y, wall = ROOM_WALL_THICKNESS;
       const top = dy < wall, left = dx < wall, right = dx >= s.w - wall, bottom = dy >= s.h - wall;
       const doorway = bottom && dx >= s.d0 + .04 && dx < s.d1 + 1 - .04;
       if ((top || left || right || bottom) && !doorway) return true;
-      if (player && player.x > s.x + .25 && player.x < s.x + s.w - .25 &&
-          player.y > s.y + .25 && player.y < s.y + s.h - .25 && Array.isArray(s.roomItems)) {
+      if (player && roomInteriorActive(s, player.x, player.y) && Array.isArray(s.roomItems)) {
         for (let j = 0; j < s.roomItems.length; j++) {
           const item = s.roomItems[j];
           if (item.solid && x >= s.x + item.x && x < s.x + item.x + item.w &&
@@ -513,5 +521,7 @@ SW.World = (function () {
     return terrainSolid(tx, ty) || structSolidAt(x, y);
   }
   build();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt, buildVillageFence, addProjectStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt,
+    roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive,
+    buildVillageFence, addProjectStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();
