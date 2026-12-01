@@ -507,6 +507,8 @@ SW.World = (function () {
   function terrainSolid(x, y) {
     if (gateOpenAt(x, y)) return false;
     const tt = t(x, y);
+    // Terrain collision only. Structure footprints are handled separately:
+    // solidAt() must use precise sub-tile wall geometry, never the coarse tile AABB.
     return tt === T.ROCK || tt === T.WALL || tt === T.LAVA || tt === T.WATER || tt === T.DEEP || tt === T.SEA ||
       (o(x, y) !== 0 && o(x, y) !== O.BAMBOO) ||
       !!(SW.Inscriptions && SW.Inscriptions.blocks(x, y)) || !!(SW.Seals && SW.Seals.blocks(x, y));
@@ -518,6 +520,9 @@ SW.World = (function () {
   function solidAt(x, y) {
     const tx = Math.floor(x), ty = Math.floor(y);
     if (gateOpenAt(tx, ty)) return false;
+    // Keep terrain tile collision, but evaluate houses at the actual sub-tile position.
+    // Previously terrainSolid() also called structSolid(), making the entire house tile
+    // footprint solid and preventing the player from walking around the exterior.
     return terrainSolid(tx, ty) || structSolidAt(x, y);
   }
   build();

@@ -539,6 +539,14 @@ SW.Render = (function () {
     c.fillRect(sx + w - wall, sy, wall, hh);
     c.fillRect(sx, wallY, d0, wall);
     c.fillRect(sx + d1, wallY, Math.max(0, w - d1), wall);
+    // Clearly visible, open interior door leaf at the exit. It sits to one side
+    // of the doorway, leaving the collision-free passage unobstructed.
+    const doorX = sx + d0 + wall * .35, doorY = wallY - u * .58;
+    const doorW = Math.max(u * .52, (d1 - d0) * u * .72), doorH = u * .12;
+    c.fillStyle = '#382318'; c.fillRect(doorX - u * .035, doorY - u * .035, doorW + u * .07, doorH + u * .07);
+    c.fillStyle = '#9a6037'; c.fillRect(doorX, doorY, doorW, doorH);
+    c.fillStyle = '#c18a50'; c.fillRect(doorX + u * .06, doorY + doorH * .22, doorW - u * .12, Math.max(1, doorH * .2));
+    c.fillStyle = '#e5bd69'; c.beginPath(); c.arc(doorX + doorW * .78, doorY + doorH * .52, Math.max(1, u * .035), 0, Math.PI * 2); c.fill();
   }
   function drawStruct(c, s, ox, oy, u) {
     const sx = s.x * u + ox, sy = s.y * u + oy;

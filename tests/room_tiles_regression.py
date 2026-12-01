@@ -29,6 +29,8 @@ try:
           const doorClear = !W.solidAt(room.x + (room.d0+room.d1+1)/2, room.y + room.h - .05);
           P.x = room.x - 1; P.y = room.y + room.h/2;
           const furnitureDoesNotBlockOutside = !W.solidAt(target.x,target.y);
+          const outsideFootprintWalkable = !W.solidAt(room.x + room.w/2, room.y + room.h/2);
+          const outsideSideWalkable = !W.solidAt(room.x + .28, room.y + room.h/2);
           const wallBlocks = W.solidAt(room.x + .05, room.y + room.h/2);
           const edgeBandOutside = !W.roomInteriorActive(room, room.x + room.w - .1, room.y + room.h/2);
           const roomViewInside = W.roomInteriorActive(room, room.x + room.w/2, room.y + room.h/2);
@@ -41,7 +43,8 @@ try:
           const everyRoomDecorated = rooms.length > 0 && rooms.every(s => s.roomItems.length >= 5);
           return {
             roomCount:rooms.length, everyRoomDecorated, furnitureBlocksInside,
-            furnitureDoesNotBlockOutside, centerLaneClear, doorClear, wallBlocks,
+            furnitureDoesNotBlockOutside, outsideFootprintWalkable, outsideSideWalkable,
+            centerLaneClear, doorClear, wallBlocks,
             edgeBandOutside, roomViewInside, thinWall, outsideCornerWalks,
             roomWallThickness:W.roomWallThickness, roomEntryMargin:W.roomEntryMargin,
             grassVariants:R.tileVariantCount(W.T.GRASS), forestVariants:R.tileVariantCount(W.T.FOREST),
@@ -52,6 +55,7 @@ try:
         checks = {
           "rooms have furniture": result.get("everyRoomDecorated") is True,
           "furniture blocks only inside": result.get("furnitureBlocksInside") is True and result.get("furnitureDoesNotBlockOutside") is True,
+          "outside house footprint remains walkable": result.get("outsideFootprintWalkable") is True and result.get("outsideSideWalkable") is True,
           "central route and door stay open": result.get("centerLaneClear") is True and result.get("doorClear") is True,
           "visible house wall blocks": result.get("wallBlocks") is True,
           "outside edge does not trigger interior": result.get("edgeBandOutside") is True and result.get("roomViewInside") is True,
