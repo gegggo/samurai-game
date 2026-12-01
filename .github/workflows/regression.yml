@@ -45,6 +45,7 @@ jobs:
           python -m py_compile tests/presentation_phase29.py
           python -m py_compile tests/visual_assets_smoke.py
           python -m py_compile tests/room_tiles_regression.py
+          python -m py_compile tests/house_entry_regression.py
           python -m py_compile tools/build_world_sheets.py
           python -m py_compile tools/build_region_transitions.py
           python -m py_compile tools/build_extra_world_tiles.py
@@ -57,6 +58,9 @@ jobs:
 
       - name: Verify house interiors and regional tile variants
         run: python tests/room_tiles_regression.py
+
+      - name: Verify house entry and exterior collision
+        run: python tests/house_entry_regression.py
 
       - name: Verify generated map overlays
         run: |
