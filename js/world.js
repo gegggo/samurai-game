@@ -409,12 +409,31 @@ SW.World = (function () {
     } }
     return false;
   }
-  // A room is active only after the player has cleared the exterior wall by a safe margin.
-  // This prevents the cutaway/furniture collision from activating while brushing past an outside corner.
-  function roomInteriorActive(s, x, y) {
+  // Sichtbarer Gebäudekörper (deckt sich mit dem Sprite in render.js: Breite/Höhe, unten mittig).
+  // Nur dieser Teil ist von außen solide; der übrige Grundriss ist begehbar (kein unsichtbarer Wandkasten).
+  const ROOM_BODY_TOP = .62, ROOM_DOOR_DEPTH = .75;
+  function roomBody(s) {
+    const width = Math.min(s.w * .9, s.h * 1.18), height = Math.min(s.h * .94, s.w * .9);
+    return { x0: s.x + s.w / 2 - width / 2 + .12, x1: s.x + s.w / 2 + width / 2 - .12,
+             y0: s.y + s.h - height * ROOM_BODY_TOP, y1: s.y + s.h };
+  }
+  // Innenraum ist nur aktiv, wenn der Spieler ihn durch die Tür betreten hat (s.entered) und sicher drin steht.
+  function roomInsideBox(s, x, y) {
     const m = ROOM_ENTRY_MARGIN;
-    return !!s && !!s.door && x > s.x + m && x < s.x + s.w - m &&
-      y > s.y + m && y < s.y + s.h - m;
+    return !!s && !!s.door && x > s.x + m && x < s.x + s.w - m && y > s.y + m && y < s.y + s.h - m;
+  }
+  function roomInteriorActive(s, x, y) { return !!s && !!s.entered && roomInsideBox(s, x, y); }
+  function trackRoom(s, x, y) {
+    if (!s.door) return;
+    if (!roomInsideBox(s, x, y)) { s.entered = false; return; }
+    if (!s.entered && y >= roomBody(s).y0) s.entered = true; // von außen nur über den Türkanal erreichbar; auch für Laden/Teleport
+  }
+  function trackRooms(x, y) {
+    for (let bx = Math.floor((x - 1) / 32); bx <= Math.floor((x + 1) / 32); bx++)
+      for (let by = Math.floor((y - 1) / 32); by <= Math.floor((y + 1) / 32); by++) {
+        const l = B.get(bk(bx, by)); if (!l) continue;
+        for (let i = 0; i < l.length; i++) if (l[i].door) trackRoom(l[i], x, y);
+      }
   }
   // Precise collision geometry for the player: thin wall strips match the visible interior frame.
   // Interior furniture is solid only while the player is safely inside the room.
@@ -426,6 +445,13 @@ SW.World = (function () {
       const s = l[i];
       if (!s.solid || x < s.x || x >= s.x + s.w || y < s.y || y >= s.y + s.h) continue;
       if (!s.door) return true;
+      if (!s.entered) { // Außenansicht: nur sichtbarer Körper, Türkanal bleibt frei
+        const b = roomBody(s);
+        if (x < b.x0 || x >= b.x1 || y < b.y0) continue;
+        const inChannel = x >= s.x + s.d0 + .04 && x < s.x + s.d1 + 1 - .04 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH;
+        if (!inChannel) return true;
+        continue;
+      }
       const dx = x - s.x, dy = y - s.y, wall = ROOM_WALL_THICKNESS;
       const top = dy < wall, left = dx < wall, right = dx >= s.w - wall, bottom = dy >= s.h - wall;
       const doorway = bottom && dx >= s.d0 + .04 && dx < s.d1 + 1 - .04;
@@ -527,6 +553,6 @@ SW.World = (function () {
   }
   build();
   return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt,
-    roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive,
+    roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, trackRooms, trackRoom,
     buildVillageFence, addProjectStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();

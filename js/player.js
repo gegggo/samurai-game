@@ -45,6 +45,7 @@ SW.Player = (function () {
     for (let i = 0; i < steps; i++) {
       if (!blocked(p.x + sx, p.y)) p.x += sx;
       if (!blocked(p.x, p.y + sy)) p.y += sy;
+      if (W.trackRooms) W.trackRooms(p.x, p.y);
     }
   };
   // Verschiebung mit Kollision (Ausweichrolle, Rückstoß)

@@ -539,10 +539,13 @@ SW.Render = (function () {
     c.fillRect(sx + w - wall, sy, wall, hh);
     c.fillRect(sx, wallY, d0, wall);
     c.fillRect(sx + d1, wallY, Math.max(0, w - d1), wall);
+    // Eingang: Boden läuft durch die Türöffnung nach außen, Schwelle markiert den Durchgang.
+    c.fillStyle = s.type === 'shrine' ? '#766d5d' : '#806348'; c.fillRect(sx + d0, wallY, d1 - d0, wall + 1);
+    c.fillStyle = '#382318'; c.fillRect(sx + d0, wallY + wall - Math.max(1, u * .04), d1 - d0, Math.max(1, u * .04));
     // Clearly visible, open interior door leaf at the exit. It sits to one side
     // of the doorway, leaving the collision-free passage unobstructed.
     const doorX = sx + d0 + wall * .35, doorY = wallY - u * .58;
-    const doorW = Math.max(u * .52, (d1 - d0) * u * .72), doorH = u * .12;
+    const doorW = Math.max(u * .52, (d1 - d0) * .72), doorH = u * .12;
     c.fillStyle = '#382318'; c.fillRect(doorX - u * .035, doorY - u * .035, doorW + u * .07, doorH + u * .07);
     c.fillStyle = '#9a6037'; c.fillRect(doorX, doorY, doorW, doorH);
     c.fillStyle = '#c18a50'; c.fillRect(doorX + u * .06, doorY + doorH * .22, doorW - u * .12, Math.max(1, doorH * .2));
@@ -797,6 +800,7 @@ SW.Render = (function () {
     for (let i = 0; i < W.S.length; i++) {
       const s = W.S[i];
       if (s.x + s.w < x0 - 2 || s.x > x1 + 2 || s.y + s.h < y0 - 1 || s.y - 4 > y1 + 1) continue;
+      if (W.trackRoom) W.trackRoom(s, p.x, p.y);
       s.in = W.roomInteriorActive ? W.roomInteriorActive(s, p.x, p.y) : !!s.door && p.x > s.x + .42 && p.x < s.x + s.w - .42 && p.y > s.y + .42 && p.y < s.y + s.h - .42; // Cutaway erst nach sicherem Eintritt, nicht beim Umrunden
       items.push({ k: -1, s, key: s.in ? s.y - 100 : s.y + s.h - .01 });
       if (GLOWTYPES[s.type]) glows.push(s.x + s.w / 2, s.y + s.h - .4, s.type === 'tent' ? 2.4 : 3.2);
