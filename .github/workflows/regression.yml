@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: regression-${{ github.workflow }}-${{ github.ref }}
+  group: regression-\${{ github.workflow }}-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -45,7 +45,7 @@ jobs:
           python -m py_compile tests/presentation_phase29.py
           python -m py_compile tests/visual_assets_smoke.py
           python -m py_compile tests/room_tiles_regression.py
-          python -m py_compile tests/shouse_entry_regression.py
+          python -m py_compile tests/house_entry_regression.py
           python -m py_compile tools/build_world_sheets.py
           python -m py_compile tools/build_region_transitions.py
           python -m py_compile tools/build_extra_world_tiles.py
@@ -53,13 +53,11 @@ jobs:
           python -m py_compile tools/make_layout_gap_temple.py
           python -m py_compile tools/make_layout_coastline.py
 
-
       - name: Verify pixel-art asset integration
         run: python tests/visual_assets_smoke.py
 
       - name: Verify house interiors and regional tile variants
         run: python tests/room_tiles_regression.py
-
 
       - name: Verify house entry and exterior collision
         run: python tests/house_entry_regression.py
@@ -67,16 +65,16 @@ jobs:
       - name: Verify generated map overlays
         run: |
           python tools/make_layout_interstice.py
-          python tools/make_layout_gap_temples.py
+          python tools/make_layout_gap_temple.py
           python tools/make_layout_coastline.py
           git diff --exit-code -- js/layout-interstice.js js/layout-gap-temples.js js/layout-coastline.js
-
 
       - name: Run full regression suite
         run: python tests/regression.py
 
       - name: Run Phase 29 presentation regression
         run: python tests/presentation_phase29.py
+
 
 
 
