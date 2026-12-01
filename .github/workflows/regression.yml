@@ -33,7 +33,7 @@ jobs:
       - name: Install Playwright
         run: |
           python -m pip install --upgrade pip
-          python -m pip install playwright
+          python -m pip install playwright pillow
 
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
@@ -46,12 +46,20 @@ jobs:
           python -m py_compile tests/visual_assets_smoke.py
           python -m py_compile tests/room_tiles_regression.py
           python -m py_compile tests/house_entry_regression.py
+          python -m py_compile tests/pickup_regression.py
+          python -m py_compile tests/chop_regression.py
+          python -m py_compile tools/build_pickups.py
           python -m py_compile tools/build_world_sheets.py
           python -m py_compile tools/build_region_transitions.py
           python -m py_compile tools/build_extra_world_tiles.py
           python -m py_compile tools/make_layout_interstice.py
           python -m py_compile tools/make_layout_gap_temple.py
           python -m py_compile tools/make_layout_coastline.py
+
+      - name: Regenerate and verify pickup sprites
+        run: |
+          python tools/build_pickups.py
+          git diff --exit-code -- assets/images/world/world-pickups.png assets/images/items/icons/berry.png
 
       - name: Verify pixel-art asset integration
         run: python tests/visual_assets_smoke.py
@@ -61,6 +69,12 @@ jobs:
 
       - name: Verify house entry and exterior collision
         run: python tests/house_entry_regression.py
+
+      - name: Verify tree chopping
+        run: python tests/chop_regression.py
+
+      - name: Verify collectible pickups and berry healing
+        run: python tests/pickup_regression.py
 
       - name: Verify generated map overlays
         run: |
