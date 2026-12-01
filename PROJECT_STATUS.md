@@ -156,3 +156,11 @@ Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration
 - Der Zusatzatlas wird im Service-Worker-Offline-Cache vorgeladen. Lite bleibt beim bisherigen Renderer.
 - Build-Script: tools/build_extra_world_tiles.py --source 768x512-Quellatlas.
 - Asset-Smoke-Test prüft Abmessungen, Referenzen, Renderer-Pfade und Offline-Cache.
+
+
+## Haus-Innenräume und regionale Tile-Variation
+- Hauswände verwenden für den Spieler präzise Kollisionsstreifen statt ganzer leerer Rand-Tiles; Türöffnung und Mittelgang bleiben frei.
+- Möbel blockieren nur dann, wenn der Spieler tatsächlich im jeweiligen Raum steht. Außerhalb des Hauses gibt es keine unsichtbaren Möbel-Kollisionen.
+- Häuser, Hütten, Hallen und Schreine erhalten individuelle Innenraum-Dekorationen: Betten, Tische, Teppiche, Bilder/Schriftrollen, Fenster, Laternen, Fässer, Schränke und Altäre.
+- Der Pixel-Renderer verwendet bis zu 12 Varianten pro nicht richtungsgebundenem Tile (3 Quellvarianten × 4 Spiegelungen) und regionale Farbprofile. Gerichtetet Tiles behalten ihre Ausrichtung.
+- Neue Laufzeitprüfung: `python tests/room_tiles_regression.py`; Asset-Smoke-Test und vollständige Regression bleiben aktiv.

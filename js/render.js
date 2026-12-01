@@ -18,32 +18,55 @@ SW.Render = (function () {
   ART.extra.src = 'assets/images/world/world-extra-tiles.png?v=1';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   const EXTRA_TILE_VARIANTS = new Map([
-    [T.FOREST, [4, 5, 6]], [T.DEEP, [8, 9, 10]], [T.SEA, [12, 13, 14]],
+    [T.GRASS, [0, 1, 2]], [T.FOREST, [4, 5, 6]], [T.DEEP, [8, 9, 10]], [T.SEA, [12, 13, 14]],
     [T.CAVE, [16, 17, 18]], [T.ASH, [20, 21, 22]], [T.LAVA, [24, 25, 26]],
     [T.DUNE, [28, 29, 30]], [T.STAIR, [32, 34, 36]]
   ]);
-  function drawTileSprite(c, type, dx, dy, size, variant) {
+  const TRANSFORMABLE_TILES = new Set([T.GRASS, T.FOREST, T.BAMBOO, T.ROCK, T.SAND, T.STONE, T.CAVE, T.DIRT, T.SNOW, T.ASH, T.LAVA, T.DUNE]);
+  const REGION_TILE_FILTERS = {
+    1: 'hue-rotate(8deg) saturate(.94) brightness(1.02)',
+    3: 'hue-rotate(-5deg) saturate(1.12) brightness(.99)',
+    6: 'saturate(.72) brightness(.94)',
+    17: 'hue-rotate(7deg) saturate(1.04) brightness(1.06)',
+    19: 'hue-rotate(4deg) saturate(.92) brightness(.97)',
+    21: 'hue-rotate(18deg) saturate(.88) brightness(.93)',
+    23: 'saturate(.82) brightness(1.12)',
+    24: 'hue-rotate(14deg) saturate(1.18) brightness(1.03)',
+    25: 'saturate(1.2) brightness(1.04)'
+  };
+  function tileVariantCount(type) { return TRANSFORMABLE_TILES.has(type) ? 12 : 3; }
+  R.tileVariantCount = tileVariantCount;
+  R.regionTileFilters = REGION_TILE_FILTERS;
+  function drawTileSprite(c, type, dx, dy, size, variant, region) {
     if (type < 0 || type > 18) return false;
-    const v = Math.max(0, Math.min(2, variant | 0));
+    const count = tileVariantCount(type), v = ((variant | 0) % count + count) % count;
+    const sourceVariant = v % 3, transform = TRANSFORMABLE_TILES.has(type) ? Math.floor(v / 3) : 0;
     c.save(); c.imageSmoothingEnabled = false;
-    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    const regionFilter = REGION_TILE_FILTERS[region];
+    c.filter = SW.Visual && SW.Visual.isPixel()
+      ? (regionFilter || 'brightness(1.14) saturate(1.08)') : 'none';
+    const destX = Math.round(dx), destY = Math.round(dy), destSize = Math.ceil(size + 1);
+    const drawCell = (img, sx, sy, cellSize) => {
+      if (transform) {
+        c.translate(destX + destSize / 2, destY + destSize / 2);
+        c.scale(transform & 1 ? -1 : 1, transform & 2 ? -1 : 1);
+        c.drawImage(img, sx, sy, cellSize, cellSize, -destSize / 2, -destSize / 2, destSize, destSize);
+      } else c.drawImage(img, sx, sy, cellSize, cellSize, destX, destY, destSize, destSize);
+    };
     const extraVariants = EXTRA_TILE_VARIANTS.get(type);
     if (extraVariants && artLoaded(ART.extra)) {
-      const cell = extraVariants[v];
-      c.drawImage(ART.extra, (cell % 8) * 32, Math.floor(cell / 8) * 32, 32, 32,
-        Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+      const cell = extraVariants[sourceVariant];
+      drawCell(ART.extra, (cell % 8) * 32, Math.floor(cell / 8) * 32, 32);
       c.restore(); return true;
     }
     if (artLoaded(ART.tiles)) {
-      const i = type * 3 + v;
-      c.drawImage(ART.tiles, (i % 8) * 64, Math.floor(i / 8) * 64, 64, 64,
-        Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+      const i = type * 3 + sourceVariant;
+      drawCell(ART.tiles, (i % 8) * 64, Math.floor(i / 8) * 64, 64);
       c.restore(); return true;
     }
-    // Safe fallback: missing art must never clear the world into a flat canvas.
     const rgb = W.PAL[type] || [96, 96, 96];
     c.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
-    c.fillRect(Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+    c.fillRect(destX, destY, destSize, destSize);
     c.restore(); return false;
   }
   function drawBiomeOverlay(c, region, dx, dy, size, variant) {
@@ -51,8 +74,8 @@ SW.Render = (function () {
     const column = region === 17 ? 0 : (region === 12 || region === 22) ? 1 : region === 1 ? 2 : region === 18 ? 3 : -1;
     if (column < 0) return false;
     c.save(); c.imageSmoothingEnabled = false;
-    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
-    c.drawImage(ART.biomes, column * 64, (Math.max(0, Math.min(2, variant | 0))) * 64, 64, 64, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+    c.filter = SW.Visual && SW.Visual.isPixel() ? (REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)') : 'none';
+    c.drawImage(ART.biomes, column * 64, (Math.max(0, Math.min(2, (variant | 0) % 3))) * 64, 64, 64, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
     c.restore(); return true;
   }
   function drawExtraTransitionEdge(c, cell, direction, dx, dy, size) {
@@ -132,7 +155,8 @@ SW.Render = (function () {
     return { tiles, props, actors, biomes, details, regionTransitions, extra, assets,
       ready: tiles && props && actors && biomes && details && regionTransitions && extra,
       tileTypes: 19, tileVariants: 3, propCount: 10, actorRows: 8, actorFrames: 4,
-      regionTransitionPairs: 4, extraTerrainTypes: 8, shorelineVariants: 8 };
+      regionTransitionPairs: 4, extraTerrainTypes: 9, shorelineVariants: 8,
+      tileVariants: 3, renderedTileVariants: 12, regionTileFilters: Object.keys(REGION_TILE_FILTERS).length };
   };
 
   function mkShades() {
@@ -217,10 +241,11 @@ SW.Render = (function () {
   function drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time) {
     if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles)) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        const type = W.t(x, y), variant = Math.floor(W.h(x, y, 81) * 3);
-        drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant);
-        drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant);
-        drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant);
+        const type = W.t(x, y), region = W.terrainRegionAt ? W.terrainRegionAt(x, y) : W.regionAt(x, y);
+        const variant = Math.floor(W.h(x, y, 81 + region * 97) * tileVariantCount(type));
+        drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant, region);
+        drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant % 3);
+        drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant % 4);
       }
       paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
       return;
@@ -392,15 +417,118 @@ SW.Render = (function () {
     c.beginPath(); c.arc(x, b - u * 1.55, u * .2, 0, 6.3); c.fill();
     c.fillStyle = '#a9442f'; c.fillRect(x - u * .24, b - u * .85, u * .48, u * .1);
   }
-  function interior(c, s, sx, sy, u) { // 0.15.0 Spieler im Haus: Dach/Fassade weg, Boden + Wandring (Platzhalter bis Phase 29)
-    const P = PALS[s.type], w = s.w * u, hh = s.h * u;
-    c.fillStyle = '#7a5c3c'; c.fillRect(sx, sy, w, hh);
-    c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = Math.max(1, u * .03); c.beginPath();
-    for (let i = 1; i < s.w; i++) { c.moveTo(sx + i * u, sy); c.lineTo(sx + i * u, sy + hh); } c.stroke();
-    c.fillStyle = P[2]; c.fillRect(sx, sy, w, u); c.fillRect(sx, sy, u, hh); c.fillRect(sx + w - u, sy, u, hh);
-    const d0 = (s.d0) * u, d1 = (s.d1 + 1) * u;
+  function roomItem(c, item, s, sx, sy, u) {
+    const x = sx + item.x * u, y = sy + item.y * u, w = item.w * u, h = item.h * u;
+    const wood = s.v > .5 ? '#68452b' : '#795132', light = '#b58a54', dark = '#3b281d';
+    const rect = (color, rx, ry, rw, rh) => { c.fillStyle = color; c.fillRect(Math.round(rx), Math.round(ry), Math.max(1, Math.round(rw)), Math.max(1, Math.round(rh))); };
+    const line = (color, x1, y1, x2, y2, width) => { c.strokeStyle = color; c.lineWidth = Math.max(1, width); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+    switch (item.kind) {
+      case 'rug': case 'runner':
+        rect('#4a3028',x,y,w,h); rect(s.v>.5?'#9b5540':'#a47b42',x+u*.06,y+u*.06,w-u*.12,h-u*.12);
+        rect('#d3b47a',x+u*.14,y+u*.14,w-u*.28,Math.max(2,u*.045));
+        rect('#d3b47a',x+u*.14,y+h-u*.19,w-u*.28,Math.max(2,u*.045));
+        for(let i=1;i<5;i++) rect('#704333',x+w*i/5,y+h*.28,Math.max(1,u*.035),h*.44);
+        break;
+      case 'painting': case 'scroll':
+        rect(dark,x,y,w,h); rect('#c49a5e',x+u*.055,y+u*.055,w-u*.11,h-u*.11);
+        rect(s.v>.5?'#8f5b50':'#57725c',x+u*.12,y+u*.12,w-u*.24,h-u*.24);
+        if(item.kind==='scroll'){
+          line('#e1c98b',x+w*.48,y+h*.23,x+w*.48,y+h*.76,Math.max(1,u*.035));
+          line('#e1c98b',x+w*.36,y+h*.42,x+w*.61,y+h*.42,Math.max(1,u*.035));
+        } else {
+          rect('#e3d29c',x+w*.2,y+h*.2,w*.6,h*.08);
+          line('#273f36',x+w*.28,y+h*.74,x+w*.5,y+h*.35,Math.max(1,u*.05));
+          line('#273f36',x+w*.5,y+h*.35,x+w*.73,y+h*.74,Math.max(1,u*.05));
+          rect('#d6b66f',x+w*.43,y+h*.58,w*.14,h*.12);
+        }
+        break;
+      case 'window':
+        rect(dark,x,y,w,h); rect('#6b8c91',x+u*.07,y+u*.06,w-u*.14,h-u*.12);
+        rect('#c7a36d',x+w*.46,y+u*.06,Math.max(2,u*.07),h-u*.12);
+        rect('#c7a36d',x+u*.07,y+h*.46,w-u*.14,Math.max(2,u*.07));
+        break;
+      case 'lantern':
+        line(dark,x+w*.5,y,x+w*.5,y+u*.18,Math.max(1,u*.04));
+        rect('#6a482b',x+w*.18,y+u*.17,w*.64,h*.13);
+        rect('#d8a34d',x+w*.25,y+u*.3,w*.5,h*.45);
+        rect('#f7d58b',x+w*.38,y+u*.34,w*.24,h*.35);
+        rect('#6a482b',x+w*.18,y+h-u*.18,w*.64,u*.12);
+        break;
+      case 'bed': case 'bedroll':
+        rect(dark,x+u*.04,y+h-u*.22,w-u*.08,u*.18);
+        rect(wood,x,y+h-u*.34,w,u*.18); rect(s.v>.5?'#6c7180':'#8c9a9b',x+u*.06,y+u*.12,w-u*.12,h-u*.42);
+        rect('#e4d7b8',x+u*.1,y+u*.13,w*.34,Math.max(2,h*.2));
+        rect(s.v>.5?'#a34d43':'#4b647b',x+w*.42,y+h*.48,w*.52,h*.22);
+        line(light,x+u*.04,y+h-u*.35,x+w-u*.04,y+h-u*.35,Math.max(1,u*.04));
+        break;
+      case 'table': case 'altar': case 'offering':
+        rect(dark,x+u*.12,y+h*.28,w-u*.24,h*.16);
+        rect(wood,x+u*.08,y+h*.12,w-u*.16,h*.2);
+        rect(light,x+u*.1,y+h*.12,w-u*.2,Math.max(1,h*.045));
+        rect(dark,x+u*.18,y+h*.3,u*.1,h*.65); rect(dark,x+w-u*.28,y+h*.3,u*.1,h*.65);
+        if(item.kind!=='table'){
+          rect('#a94438',x+w*.22,y+h*.08,w*.56,h*.12);
+          rect('#e2bd76',x+w*.42,y+h*.02,w*.16,h*.1);
+        } else {
+          rect('#d9c18f',x+w*.38,y+h*.02,w*.24,h*.1);
+          rect('#7b3025',x+w*.46,y-h*.02,w*.08,h*.08);
+        }
+        break;
+      case 'barrel':
+        rect(dark,x+w*.12,y+h*.07,w*.76,h*.85);
+        rect('#8c623d',x+w*.18,y+h*.1,w*.64,h*.78);
+        rect('#b38a54',x+w*.18,y+h*.1,w*.64,Math.max(1,h*.08));
+        rect('#593b29',x+w*.18,y+h*.48,w*.64,Math.max(1,h*.07));
+        line('#4a3022',x+w*.34,y+h*.15,x+w*.34,y+h*.82,Math.max(1,u*.03));
+        line('#4a3022',x+w*.66,y+h*.15,x+w*.66,y+h*.82,Math.max(1,u*.03));
+        break;
+      case 'cabinet':
+        rect(dark,x,y,w,h); rect(wood,x+u*.05,y+u*.05,w-u*.1,h-u*.1);
+        rect('#987044',x+u*.11,y+u*.12,w*.35,h*.68); rect('#987044',x+w*.54,y+u*.12,w*.35,h*.68);
+        rect('#e2c47d',x+w*.46,y+h*.42,Math.max(2,u*.06),Math.max(2,u*.07));
+        rect(light,x+u*.05,y+u*.05,w-u*.1,Math.max(1,u*.05));
+        break;
+      case 'crate':
+        rect(dark,x,y,w,h); rect('#9b7041',x+u*.06,y+u*.06,w-u*.12,h-u*.12);
+        line('#503321',x+u*.08,y+u*.08,x+w-u*.08,y+h-u*.08,Math.max(1,u*.07));
+        line('#503321',x+w-u*.08,y+u*.08,x+u*.08,y+h-u*.08,Math.max(1,u*.07));
+        break;
+      case 'pot': case 'incense':
+        rect('#49332a',x+w*.22,y+h*.28,w*.56,h*.58);
+        rect(item.kind==='incense'?'#9c7650':'#a8583e',x+w*.16,y+h*.24,w*.68,h*.55);
+        rect('#d6a86e',x+w*.2,y+h*.22,w*.6,Math.max(1,h*.07));
+        rect('#33251f',x+w*.26,y+h*.3,w*.48,h*.1);
+        if(item.kind==='incense'){line('#d8d1b4',x+w*.5,y+h*.1,x+w*.5,y+h*.24,Math.max(1,u*.025));}
+        break;
+      case 'bench':
+        rect(dark,x+u*.05,y+h*.72,w-u*.1,h*.18);
+        rect(wood,x,y+h*.38,w,h*.24);
+        rect(light,x,y+h*.35,w,Math.max(1,h*.05));
+        rect(dark,x+u*.1,y+h*.58,u*.1,h*.4); rect(dark,x+w-u*.2,y+h*.58,u*.1,h*.4);
+        break;
+    }
+  }
+  function interior(c, s, sx, sy, u) { // Innenräume mit Möbeln; Kollisionsflächen sind an s.roomItems gekoppelt.
+    const P = PALS[s.type], w = s.w * u, hh = s.h * u, wood = P ? P[2] : '#4a3220';
+    c.fillStyle = s.type === 'shrine' ? '#766d5d' : '#806348'; c.fillRect(sx, sy, w, hh);
+    // Bodenbretter und Tatami-Fugen: die Grundfläche bleibt vollständig begehbar.
+    c.strokeStyle = 'rgba(35,24,17,.22)'; c.lineWidth = Math.max(1, u * .025); c.beginPath();
+    for (let i = 1; i < s.h; i++) { c.moveTo(sx + u * .08, sy + i * u); c.lineTo(sx + w - u * .08, sy + i * u); }
+    for (let i = 1; i < s.w; i++) { c.moveTo(sx + i * u, sy + u * .1); c.lineTo(sx + i * u, sy + hh - u * .1); }
+    c.stroke();
+    for (let i = 0; i < s.h; i++) {
+      c.fillStyle = i % 2 ? 'rgba(226,202,155,.055)' : 'rgba(35,22,14,.04)';
+      c.fillRect(sx + u, sy + i * u + u * .12, w - u * 2, u * .76);
+    }
+    // Teppiche zuerst zeichnen, Möbel kommen danach.
+    (s.roomItems || []).filter(d => d.kind === 'rug' || d.kind === 'runner').forEach(d => roomItem(c, d, s, sx, sy, u));
+    c.fillStyle = wood;
+    c.fillRect(sx, sy, w, u); c.fillRect(sx, sy, u, hh); c.fillRect(sx + w - u, sy, u, hh);
+    const d0 = s.d0 * u, d1 = (s.d1 + 1) * u;
     c.fillRect(sx, sy + hh - u, d0, u); c.fillRect(sx + d1, sy + hh - u, w - d1, u);
-    c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(sx + u, sy + u, w - 2 * u, u * .25);
+    c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(sx + u, sy + u, w - u * 2, u * .12);
+    // Wandbilder, Fenster, Laternen, Betten und Stauraum sind in jedem betretenen Raum sichtbar.
+    (s.roomItems || []).filter(d => d.kind !== 'rug' && d.kind !== 'runner').forEach(d => roomItem(c, d, s, sx, sy, u));
   }
   function drawStruct(c, s, ox, oy, u) {
     const sx = s.x * u + ox, sy = s.y * u + oy;
@@ -651,7 +779,7 @@ SW.Render = (function () {
     for (let i = 0; i < W.S.length; i++) {
       const s = W.S[i];
       if (s.x + s.w < x0 - 2 || s.x > x1 + 2 || s.y + s.h < y0 - 1 || s.y - 4 > y1 + 1) continue;
-      s.in = !!s.door && p.x > s.x && p.x < s.x + s.w && p.y > s.y && p.y < s.y + s.h; // Spieler im Haus -> Innenansicht zuerst zeichnen
+      s.in = !!s.door && p.x > s.x + .2 && p.x < s.x + s.w - .2 && p.y > s.y + .2 && p.y < s.y + s.h - .2; // Spieler im Haus -> Innenansicht zuerst zeichnen
       items.push({ k: -1, s, key: s.in ? s.y - 100 : s.y + s.h - .01 });
       if (GLOWTYPES[s.type]) glows.push(s.x + s.w / 2, s.y + s.h - .4, s.type === 'tent' ? 2.4 : 3.2);
     }

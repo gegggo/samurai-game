@@ -4,8 +4,9 @@ SW.Player = (function () {
   const W = SW.World, RAD = .28;
   const p = { x: W.spawn.x, y: W.spawn.y, face: Math.PI / 2, dir: 1, anim: 0, moving: false, mul: 1, stamina: 100, maxStamina: 100, sprinting: false, sprintLocked: false, stepT: 0 }; // mul = Tempofaktor (Weltkampf)
   function blocked(x, y) {
-    return W.solid(Math.floor(x - RAD), Math.floor(y - RAD)) || W.solid(Math.floor(x + RAD), Math.floor(y - RAD)) ||
-           W.solid(Math.floor(x - RAD), Math.floor(y + RAD)) || W.solid(Math.floor(x + RAD), Math.floor(y + RAD));
+    const solid = W.solidAt || ((sx, sy) => W.solid(Math.floor(sx), Math.floor(sy)));
+    return solid(x - RAD, y - RAD) || solid(x + RAD, y - RAD) ||
+           solid(x - RAD, y + RAD) || solid(x + RAD, y + RAD);
   }
   p.update = function (dt, v) {
     const m = Math.hypot(v.x, v.y);
