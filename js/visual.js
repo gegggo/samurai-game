@@ -9,17 +9,22 @@ SW.Visual = (function () {
   } catch (e) { /* Einstellung optional, Standard bleibt Pixel */ }
   V.isPixel = () => V.mode === 'pixel';
   V.onChange = fn => { if (typeof fn === 'function') V.listeners.push(fn); };
-  let transitionTimer = 0;
+  let transitionTimer = 0, transitionLoading = null, transitionHideAfter = false;
   V.set = function (mode) {
     if (MODES.indexOf(mode) < 0 || mode === V.mode) return false;
-    if (transitionTimer) { clearTimeout(transitionTimer); transitionTimer = 0; }
+    if (transitionTimer) {
+      clearTimeout(transitionTimer); transitionTimer = 0;
+      if (transitionLoading && transitionHideAfter) transitionLoading.classList.add('done');
+      transitionLoading = null; transitionHideAfter = false;
+    }
     if (V.mode === 'lite' && mode === 'pixel') {
       const loading = document.getElementById('loading');
       const hideAfter = !!(loading && loading.classList.contains('done'));
+      transitionLoading = loading; transitionHideAfter = hideAfter;
       if (loading) loading.classList.remove('done');
       transitionTimer = setTimeout(() => {
         if (loading && hideAfter) loading.classList.add('done');
-        transitionTimer = 0;
+        transitionTimer = 0; transitionLoading = null; transitionHideAfter = false;
       }, 2500);
     }
     V.mode = mode;
