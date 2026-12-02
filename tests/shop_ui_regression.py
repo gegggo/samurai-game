@@ -64,11 +64,18 @@ try:
           const lite = [...document.querySelectorAll('#menu-tabs button')].map(b => b.dataset.k);
           SW.Visual.set('pixel');
           const pixel = [...document.querySelectorAll('#menu-tabs button')].map(b => b.dataset.k);
+          const loading = document.getElementById('loading');
+          const loaderShown = !loading.classList.contains('done');
+          SW.Visual.set('lite');
+          const interruptedHidden = loading.classList.contains('done');
+          SW.Visual.set('pixel');
           return {
             liteHasExtra: lite.includes('character') || lite.includes('karma'),
             pixelHasCharacter: pixel.includes('character'),
             pixelHasKarma: pixel.includes('karma'),
-            loaderShown: !document.getElementById('loading').classList.contains('done')
+            loaderShown: loaderShown,
+            interruptedTransitionResets: interruptedHidden,
+            secondTransitionShown: !loading.classList.contains('done')
           };
         }""")
         page.wait_for_timeout(2700)
@@ -82,6 +89,7 @@ try:
           "repair rows show item icons": repair_icon,
           "Character and Karma tabs are Pixel-only": not tabs["liteHasExtra"] and tabs["pixelHasCharacter"] and tabs["pixelHasKarma"],
           "Lite-to-Pixel loading overlay lasts about 2.5s": tabs["loaderShown"] and loader_hidden,
+          "interrupted mode switch restores the loading overlay state": tabs["interruptedTransitionResets"] and tabs["secondTransitionShown"],
           "no runtime errors": not errors
         }
         for name, ok in checks.items():
