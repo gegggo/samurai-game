@@ -1,3 +1,12 @@
+Phase 0.67 / PR 37 – Sprite-Atlas und Weltdekoration (02.12.2026)
+- Neu: 46 Sprite-Assets in vier kompakten WebP-Atlanten mit Manifest: fünf Truhen-Seltenheiten je offen/geschlossen, vier Lagerfeuer-Frames, fünf Höhlen-/Gittervarianten, 22 Deko-Sprites sowie fünf Ergänzungen aus dem neuen Sheet (Zielscheibe, Trainingspuppe, Kiste, Sack, kleines Torii).
+- Renderer: Lazy-Loading der Atlanten; Truhen zeichnen abhängig vom gespeicherten open-Status die passende Variante. Lagerfeuer nutzt vier Animationsframes und einen weichen Lichtschein. Trainingspuppen und dekorative Zielscheiben werden am Trainingsplatz gezeigt.
+- Weltdekoration: deterministische Deko pro 8x8-Chunk; Wild-Deko bleibt auf passierbarem Gelände, Dorfobjekte erscheinen bei Gebäuden. Nur Pixel-Modus; Lite-Modus behält die bisherige Vektorzeichnung. Keine Änderung an Truhen-Inhalten, Save-Format oder Kollisionen.
+- Offline: Service Worker lädt Manifest und Atlanten mit vor.
+- Cave-Varianten mit Tür/Gitter sind als Assets enthalten, werden aber bis zur Prüfung der tatsächlichen Höhlen-/Tempel-Zugangslogik nicht zusätzlich als interaktive Weltobjekte platziert.
+- Tests: Atlas-Smoke-Test und JS-Syntaxprüfungen; Browser-/iPhone-Regression ist separat noch erforderlich.
+- Dateien: js/render.js, js/world.js, js/decor.js, index.html, sw.js, assets/images/sprites/props-atlas*.webp, props-atlas.json, tests/sprite_assets_smoke.py.
+
 Phase 0.63c – Schritt 3b: Bodenobjekte zum Sammeln (01.12.2026)
 - Neue Bodenobjekte: Stein, Eisenklumpen, alte Münze (Ryō), Beeren. Eigene Sprites (assets/images/world/world-pickups.png, 4x16px; Beeren-Icon berry.png). Erzeugt mit tools/build_pickups.py.
 - Platzierung: pro 16x16-Chunk max. 1 Objekt aus Hash (kein Weltdatenumbau), nur begehbar, nicht im Wasser/Lava. Aufheben automatisch beim Drüberlaufen (Radius 0,9), Banner zeigt Gewinn. Respawn nächster Ingame-Tag; Status im Spielstand (gather.pick). Voller Stapel: bleibt liegen.

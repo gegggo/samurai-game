@@ -137,6 +137,29 @@ SW.Render = (function () {
   R.drawBiomeOverlay = drawBiomeOverlay;
   R.drawWaterCliffDetail = drawWaterCliffDetail;
   R.drawProp = drawPropSprite;
+  // Compact sprite atlases: individual sprites are cropped from a few WebP sheets.
+  const SPR = { man: null, img: [] };
+  fetch('assets/images/sprites/props-atlas.json?v=1')
+    .then(r => r.ok ? r.json() : null)
+    .then(m => { if (m && Array.isArray(m.sheets) && m.sprites) SPR.man = m; })
+    .catch(() => { /* Optional pixel-art sprites; vector fallback remains active. */ });
+  R.sprites = SPR;
+  R.spriteImg = function (id) {
+    const m = SPR.man, e = m && m.sprites && m.sprites[id];
+    if (!e || !m.sheets[e.sheet]) return null;
+    let im = SPR.img[e.sheet];
+    if (!im) { im = SPR.img[e.sheet] = new Image(); im.src = m.sheets[e.sheet]; return null; }
+    return artLoaded(im) ? im : null;
+  };
+  R.drawSprite = function (ctx, id, cx, baseY, widthTiles, tileSize) {
+    const im = R.spriteImg(id), m = SPR.man, e = m && m.sprites && m.sprites[id];
+    if (!im || !e) return false;
+    const w = tileSize * widthTiles, h = w * e.h / e.w, k = m.scale || 1;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(im, e.x * k, e.y * k, e.w * k, e.h * k,
+      Math.round(cx - w / 2), Math.round(baseY - h), Math.ceil(w), Math.ceil(h));
+    ctx.restore(); return true;
+  };
   R.drawActor = drawActorSprite;
   R.artStatus = function () {
     const inspect = img => ({
@@ -410,7 +433,8 @@ SW.Render = (function () {
       c.fillStyle = '#a87949'; c.fillRect(x + i * u - u * .04, y - u * .36, u * .05, u * .58);
     }
   }
-  function dummy(c, s, sx, sy, u) { // Trainingspuppe (Platzhalter bis Phase 29)
+  function dummy(c, s, sx, sy, u) { // Trainingspuppe
+    if (SW.Visual && SW.Visual.isPixel() && R.drawSprite(c, 'deco_training_dummy', sx + u / 2, sy + u * .9, 1.05, u)) return;
     const x = sx + u / 2 + (s.fl > 0 ? Math.sin(s.fl * 60) * u * .06 : 0), b = sy + u * .9;
     shadow(c, x, b, u * .4, u * .1);
     c.fillStyle = '#6a4a2c'; c.fillRect(x - u * .07, b - u * 1.5, u * .14, u * 1.5); c.fillRect(x - u * .4, b - u * 1.15, u * .8, u * .12);
@@ -577,6 +601,8 @@ SW.Render = (function () {
   function chest(c, s, sx, sy, u, time) {
     const rc = SW.Data.rarityCol[s.rar] || '#b9b2a2', w = u * .72, h = u * .4, x = sx - w / 2, y = sy - h;
     shadow(c, sx, sy, u * .4, u * .1);
+    const spriteId = 'prop_chest_' + (s.rar || 'common') + (s.open ? '_open' : '_closed');
+    if (SW.Visual && SW.Visual.isPixel() && R.drawSprite(c, spriteId, sx, sy + u * .04, .95, u)) return;
     if (!s.open && s.rar !== 'common') { c.save(); c.globalAlpha = .25 + .15 * Math.sin(time * 3 + s.x); c.fillStyle = rc; c.beginPath(); c.ellipse(sx, sy - h * .5, u * .6, u * .45, 0, 0, TAU); c.fill(); c.restore(); }
     c.fillStyle = s.open ? '#4a3626' : '#7a5230'; c.fillRect(x, y, w, h);
     c.fillStyle = rc; c.fillRect(x, y + h * .42, w, h * .12); c.fillRect(x + w * .1, y, w * .08, h); c.fillRect(x + w * .82, y, w * .08, h);
@@ -824,12 +850,21 @@ SW.Render = (function () {
       if (SW.Inscriptions.gateVisible() && !(SW.Seals && SW.Seals.isOpen())) { const e = SW.Inscriptions.gate; if (e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 2) { items.push({ k: -8, s: e, key: e.y + .3 }); glows.push(e.x, e.y - 1, SW.Inscriptions.isGateOpened() ? 4 : 1.6); } }
     }
     if (SW.Gather && SW.Gather.pickups && artLoaded(ART.pickups)) SW.Gather.pickups(x0, x1, y0, y1).forEach(e => items.push({ k: -11, s: e, key: e.y + .6 }));
+    if (SW.Decor && SW.Visual && SW.Visual.isPixel()) SW.Decor.list(x0, x1, y0, y1).forEach(e => items.push({ k: -12, s: e, key: e.y + .5 }));
     items.push({ k: -2, key: p.y + .3 });
     items.sort((a, b) => a.key - b.key);
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (it.k === -2) { drawPlayer(c, Math.round(p.x * u + ox), Math.round((p.y + .3) * u + oy), u, p); continue; }
       if (it.k === -1) { drawStruct(c, it.s, ox, oy, u); continue; }
+      if (it.k === -12 && it.s.id === 'deco_campfire') {
+        const fx = Math.round((it.s.x + .5) * u + ox), fy = Math.round((it.s.y + .9) * u + oy);
+        c.save(); c.globalAlpha = .22 + .06 * Math.sin(time * 9 + it.s.x);
+        c.drawImage(glowSprite(), fx - u * 1.3, fy - u * 1.2, u * 2.6, u * 2.6); c.restore();
+        const frame = ((Math.floor(time * 7 + it.s.x) % 4) + 4) % 4;
+        if (R.drawSprite(c, 'prop_campfire_' + frame, fx, fy, it.s.w, u)) continue;
+      }
+      if (it.k === -12) { R.drawSprite(c, it.s.id, Math.round((it.s.x + .5) * u + ox), Math.round((it.s.y + .9) * u + oy), it.s.w, u); continue; }
       if (it.k === -11) { const s = u * .9, i = SW.Gather.KINDS.indexOf(it.s.kind); c.imageSmoothingEnabled = false; c.drawImage(ART.pickups, i * 16, 0, 16, 16, Math.round((it.s.x + .5) * u + ox - s / 2), Math.round((it.s.y + .9) * u + oy - s), s, s); continue; }
       if (it.k === -10) { SW.Seals.drawPortal(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,time); continue; }
       if (it.k === -9) { SW.Seals.drawAltar(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,time); continue; }
