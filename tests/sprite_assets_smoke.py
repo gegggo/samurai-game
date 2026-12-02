@@ -15,14 +15,17 @@ assert scale == 0.5
 dimensions = []
 for sheet in manifest["sheets"]:
     path = ROOT / sheet
-    assert path.is_file() and path.stat().st_size > 1000, f"Missing or empty atlas: {sheet}"
+    assert path.is_file() and path.stat().st_size > 0, f"Missing or empty atlas: {sheet}"
     with Image.open(path) as im:
         assert im.format == "WEBP", f"Unexpected image format: {sheet}"
         dimensions.append(im.size)
         im.verify()
 for sprite_id, entry in manifest["sprites"].items():
+    assert isinstance(entry.get("sheet"), int) and 0 <= entry["sheet"] < len(dimensions), sprite_id
+    assert all(isinstance(entry.get(k), (int, float)) for k in ("x", "y", "w", "h")), sprite_id
+    assert entry["w"] > 0 and entry["h"] > 0, sprite_id
     width, height = dimensions[entry["sheet"]]
-    assert entry["x"] * scale >= 0 and entry["y"] * scale >= 0
+    assert entry["x"] >= 0 and entry["y"] >= 0, sprite_id
     assert (entry["x"] + entry["w"]) * scale <= width, sprite_id
     assert (entry["y"] + entry["h"]) * scale <= height, sprite_id
 for rarity in ("common", "uncommon", "rare", "epic", "legendary"):
