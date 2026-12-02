@@ -6,6 +6,7 @@ Phase 0.68 / PR 37 – Händler-UI, Baumfäll-Fokus und Pixel-Menü (02.12.2026)
 - Pixel-Menü: Charakter- und Karma/Yin-Yang-Seiten werden als zusätzliche Tabs nur im Pixel-Modus angeboten.
 - Grafikwechsel: Lite -> Pixel zeigt 2,5 Sekunden den vorhandenen Ladebildschirm.
 - Tests: Baumfälltest mit zwei nahen Bäumen und Shop-/Pixel-UI-Regression ergänzt.
+- Validierung: geänderte JavaScript-Dateien syntaktisch geprüft; Händler-, Baumfäll- und Grafikwechsel-Logik isoliert ausgeführt. Vollständiger Browser-/iPhone-Test auf dem aktuellen Commit bleibt offen.
 - Version: 0.68.0.
 
 Phase 0.67 / PR 37 – Sprite-Atlas und Weltdekoration (02.12.2026)
