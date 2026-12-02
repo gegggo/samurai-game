@@ -9,8 +9,19 @@ SW.Visual = (function () {
   } catch (e) { /* Einstellung optional, Standard bleibt Pixel */ }
   V.isPixel = () => V.mode === 'pixel';
   V.onChange = fn => { if (typeof fn === 'function') V.listeners.push(fn); };
+  let transitionTimer = 0;
   V.set = function (mode) {
     if (MODES.indexOf(mode) < 0 || mode === V.mode) return false;
+    if (transitionTimer) { clearTimeout(transitionTimer); transitionTimer = 0; }
+    if (V.mode === 'lite' && mode === 'pixel') {
+      const loading = document.getElementById('loading');
+      const hideAfter = !!(loading && loading.classList.contains('done'));
+      if (loading) loading.classList.remove('done');
+      transitionTimer = setTimeout(() => {
+        if (loading && hideAfter) loading.classList.add('done');
+        transitionTimer = 0;
+      }, 2500);
+    }
     V.mode = mode;
     try { localStorage.setItem(KEY, JSON.stringify({ mode })); } catch (e) { /* Speicher kann gesperrt sein */ }
     V.listeners.forEach(fn => { try { fn(mode); } catch (e) { /* Listener darf Wechsel nicht stoppen */ } });
