@@ -1,3 +1,13 @@
+Phase 0.68 / PR 37 – Händler-UI, Baumfäll-Fokus und Pixel-Menü (02.12.2026)
+- Rüstungshändler: Ausrüstungskäufe sind Einzelkäufe; vorhandene Bestände sperren weitere Käufe. Schmied-Upgrades, Reparaturen und Crafting bleiben separat.
+- Händler: Kräuter- und Allgemeinwaren werden an einem Händler angeboten. Separate Kräuterhändler-Interaktionen werden ausgeblendet; NPC-Daten und Spielstandschema bleiben erhalten.
+- Shop-Oberfläche: Item-Icons in Kaufen, Verkaufen, Reparieren, Aufwerten und Crafting; Beschreibungen umbrechen mehrzeilig. Aktionen bleiben in einer eigenen, stabilen Spalte.
+- Baumfällen: Zielbaum bleibt über alle vier Schläge fixiert, solange er in Reichweite ist; bei vier Treffern wird das Ziel freigegeben.
+- Pixel-Menü: Charakter- und Karma/Yin-Yang-Seiten werden als zusätzliche Tabs nur im Pixel-Modus angeboten.
+- Grafikwechsel: Lite -> Pixel zeigt 2,5 Sekunden den vorhandenen Ladebildschirm.
+- Tests: Baumfälltest mit zwei nahen Bäumen und Shop-/Pixel-UI-Regression ergänzt.
+- Version: 0.68.0.
+
 Phase 0.67 / PR 37 – Sprite-Atlas und Weltdekoration (02.12.2026)
 - Neu: 46 Sprite-Assets in vier kompakten WebP-Atlanten mit Manifest: fünf Truhen-Seltenheiten je offen/geschlossen, vier Lagerfeuer-Frames, fünf Höhlen-/Gittervarianten, 22 Deko-Sprites sowie fünf Ergänzungen aus dem neuen Sheet (Zielscheibe, Trainingspuppe, Kiste, Sack, kleines Torii).
 - Renderer: Lazy-Loading der Atlanten; Truhen zeichnen abhängig vom gespeicherten open-Status die passende Variante. Lagerfeuer nutzt vier Animationsframes und einen weichen Lichtschein. Trainingspuppen und dekorative Zielscheiben werden am Trainingsplatz gezeigt.
