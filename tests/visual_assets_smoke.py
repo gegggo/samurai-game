@@ -27,7 +27,7 @@ berry_icon = ROOT / "assets/images/items/icons/berry.png"
 assert berry_icon.is_file() and berry_icon.stat().st_size > 1000, "Missing berry inventory icon"
 with berry_icon.open("rb") as image:
     header = image.read(24)
-assert header[:8] == b"\\x89PNG\\r\\n\\x1a\\n", "Invalid berry icon PNG"
+assert header[:8] == b"\x89PNG\r\n\x1a\n", "Invalid berry icon PNG"
 assert struct.unpack(">II", header[16:24]) == (256, 256), "Berry icon must be 256x256"
 
 index = (ROOT / "index.html").read_text()
