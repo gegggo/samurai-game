@@ -17,25 +17,18 @@ try:
         page.wait_for_timeout(400)
         r = page.evaluate("""() => {
           const W = SW.World, G = SW.Gather, I = SW.Inv, P = SW.Player, out = {};
-          let pair = null;
-          for (let y = 850; y < 1500 && !pair; y++) {
-            for (let x = 650; x < 1450 && !pair; x++) {
-              if (W.o(x, y) !== W.O.TREE) continue;
-              for (let dy = -2; dy <= 2 && !pair; dy++) {
-                for (let dx = -2; dx <= 2; dx++) {
-                  if (!dx && !dy) continue;
-                  const xx = x + dx, yy = y + dy;
-                  if (W.o(xx, yy) === W.O.TREE && Math.hypot(dx, dy) <= 2.5) {
-                    pair = [{x, y, type: W.O.TREE}, {x: xx, y: yy, type: W.O.TREE}];
-                    break;
-                  }
-                }
-              }
+          let a = null;
+          for (let y = 1000; y < 1300 && !a; y++) {
+            for (let x = 800; x < 1000; x++) {
+              if (W.o(x, y) === W.O.TREE) { a = {x, y, type: W.O.TREE}; break; }
             }
           }
-          out.pairFound = !!pair;
-          if (!pair) return out;
-          const [a, b] = pair, x0 = P.x, y0 = P.y;
+          out.pairFound = !!a;
+          if (!a) return out;
+          // Force a second adjacent tree in the test world so the focus regression is deterministic.
+          const b = {x: a.x + 2, y: a.y, type: W.O.TREE}, originalObjectAt = W.o.bind(W);
+          W.o = (x, y) => (x === a.x && y === a.y) || (x === b.x && y === b.y) ? W.O.TREE : originalObjectAt(x, y);
+          const x0 = P.x, y0 = P.y;
           const maxDur = I.DUR[SW.Data.itemMap[I.eq.main].rar];
           I.edur.main = maxDur;
           const wood0 = I.bag.wood || 0;
