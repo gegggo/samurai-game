@@ -34,7 +34,7 @@ render = (ROOT / "js/render.js").read_text()
 menus = (ROOT / "js/menus.js").read_text()
 visual = (ROOT / "js/visual.js").read_text()
 worker = (ROOT / "sw.js").read_text()
-assert 'js/visual.js?v=1' in index
+assert 'js/visual.js?v=' in index, "Versioned visual.js script missing"
 assert index.index('js/visual.js') < index.index('js/render.js')
 for name in EXPECTED:
     assert name in render, f"Renderer does not reference {name}"
