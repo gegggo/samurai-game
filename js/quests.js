@@ -135,6 +135,7 @@ SW.Quests = (function () {
     add(root, head, body); document.body.appendChild(root);
   }
   const go = v => { view = v; render(); };
+  const after = key => { if (SW.Dialog && SW.Dialog.has(key)) { const n = cur; Q.close(); SW.Dialog.play(key, n); } else go(null); }; // Story-Szene nach Annehmen/Abschluss, sonst zurück ins Menü
   const needText = q => {
     const r = q.req || [], p = [];
     if (r.level) p.push(T('lvl') + ' ' + r.level);
@@ -149,14 +150,14 @@ SW.Quests = (function () {
     if (s === 'avail') {
       if (q.choice) { add(body, el('div', 'dim', T('q_choose'))); q.choice.forEach(ch => add(body, el('div', 'dim', Q.rewText(ch.rew)))); }
       else if (hasReward) add(body, el('div', 'ok', T('q_reward') + ': ' + Q.rewText(q.rew)));
-      add(body, add(el('div', 'row'), btn(T('q_accept'), 'pri', () => { Q.accept(id); go(null); }), btn(T('q_back'), '', () => go(null))));
+      add(body, add(el('div', 'row'), btn(T('q_accept'), 'pri', () => { Q.accept(id); after(id + ':accept'); }), btn(T('q_back'), '', () => go(null))));
     } else if (s === 'ready') {
       if (q.choice) {
         add(body, el('div', 'dim', T('q_choose')));
-        q.choice.forEach(c => add(body, add(el('div', 'row card'), btn(T('qc_' + id + '_' + c.id), 'pri', () => { Q.complete(id, c.id); go(null); }), el('span', 'dim', Q.rewText(c.rew)))));
+        q.choice.forEach(c => add(body, add(el('div', 'row card'), btn(T('qc_' + id + '_' + c.id), 'pri', () => { Q.complete(id, c.id); after(id + ':done'); }), el('span', 'dim', Q.rewText(c.rew)))));
       } else {
         if (hasReward) add(body, el('div', 'ok', T('q_reward') + ': ' + Q.rewText(q.rew)));
-        add(body, btn(T('q_complete'), 'pri', () => { Q.complete(id); go(null); }));
+        add(body, btn(T('q_complete'), 'pri', () => { Q.complete(id); after(id + ':done'); }));
       }
       add(body, btn(T('q_back'), '', () => go(null)));
     } else add(body, btn(T('q_back'), '', () => go(null)));
@@ -179,8 +180,9 @@ SW.Quests = (function () {
     });
     if (refused) add(body, el('div', 'no', T('q_refuse')));
   }
-  Q.open = function (n) {
+  Q.open = function (n, skipScene) {
     if (!n || SW.paused || SW.Combat.active) return false;
+    const sc = !skipScene && SW.Dialog && SW.Dialog.find(n); if (sc) { SW.Dialog.play(sc, n, () => Q.open(n, true)); return true; } // Story-Szene beim ersten Ansprechen
     ensure(); cur = n; view = null;
     SW.paused = true; SW.Input.reset(); root.classList.add('open'); render(); return true;
   };

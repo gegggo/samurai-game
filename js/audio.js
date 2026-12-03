@@ -60,6 +60,7 @@ SW.Audio = (function () {
       case 'harvest': tone(170,.11,'triangle',.2,86,0,sfxBus); tone(310,.07,'sine',.08,220,.035,sfxBus); break;
       case 'chest': tone(523.25,.22,'sine',.19,null,0,sfxBus); tone(659.25,.25,'sine',.17,null,.1,sfxBus); tone(783.99,.34,'sine',.16,null,.2,sfxBus); break;
       case 'shrine': [392,493.88,587.33,783.99].forEach((f,i)=>tone(f,.48,'sine',.16,null,i*.12,sfxBus)); break;
+      case 'talk': tone(190 + Math.random() * 70, .035, 'square', .05, null, 0, sfxBus); break;
       case 'swing': tone(720,.13,'sawtooth',.12,160,0,sfxBus); break;
       case 'enemy_swing': tone(360,.16,'triangle',.12,90,0,sfxBus); break;
       case 'hit': tone(125,.09,'square',.16,58,0,sfxBus); tone(760,.045,'triangle',.07,360,.01,sfxBus); break;

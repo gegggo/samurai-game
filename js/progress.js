@@ -164,7 +164,7 @@ SW.Save = (function () {
     v: VER, gv: SW.version, char: SW.Char.dump(), ess: SW.Essence.dump(), yy: SW.YinYang.dump(), karma: SW.Karma.dump(), rel: SW.Relations.dump(), skills: SW.Skills.dump(),
     inv: SW.Inv ? SW.Inv.dump() : null,
     shr: SW.Shrines ? SW.Shrines.dump() : null, tr: SW.Trials ? SW.Trials.dump() : null, q: SW.Quests ? SW.Quests.dump() : null,
-    village: SW.Village ? SW.Village.dump() : null, gather: SW.Gather ? SW.Gather.dump() : null, time: SW.Time ? SW.Time.dump() : null,
+    village: SW.Village ? SW.Village.dump() : null, dlg: SW.Dialog ? SW.Dialog.dump() : null, gather: SW.Gather ? SW.Gather.dump() : null, time: SW.Time ? SW.Time.dump() : null,
     pos: SW.Player ? { x: Math.round(SW.Player.x * 100) / 100, y: Math.round(SW.Player.y * 100) / 100 } : null,
     defeated: SW.Combat.spots.filter(s => s.dead && !s.respawn).map(s => s.id), pt: Math.floor(pt),
     disc: SW.UI ? [...SW.UI.disc] : [], seen: SW.UI ? [...SW.UI.seen] : [], pins: SW.UI ? SW.UI.dumpPins() : []
@@ -308,6 +308,7 @@ SW.Save = (function () {
     if (SW.Shrines) step(() => SW.Shrines.load(d.shr));
     if (SW.Quests) step(() => SW.Quests.load(d.q));
     if (SW.Village) step(() => SW.Village.load(d.village));
+    if (SW.Dialog) step(() => SW.Dialog.load(d.dlg));
     if (SW.Trials) step(() => SW.Trials.load(d.tr));
     if (SW.Time) step(() => SW.Time.load(d.time));
     if (SW.Gather) step(() => SW.Gather.load(d.gather));
