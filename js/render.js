@@ -8,13 +8,14 @@ SW.Render = (function () {
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
-  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image(), regionTransitions: new Image(), extra: new Image(), pickups: new Image() };
+  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image(), regionTransitions: new Image(), mountainEdges: new Image(), extra: new Image(), pickups: new Image() };
   ART.tiles.src = 'assets/images/world/world-tiles-full.png?v=3';
   ART.props.src = 'assets/images/world/world-props.png?v=33';
   ART.actors.src = 'assets/images/world/world-actors.png?v=2';
   ART.biomes.src = 'assets/images/world/world-biome-overlays.png?v=3';
   ART.details.src = 'assets/images/world/world-water-cliffs.png?v=3';
-  ART.regionTransitions.src = 'assets/images/world/world-region-transitions.svg?v=1';
+  ART.regionTransitions.src = 'assets/images/world/world-region-transitions.svg?v=3';
+  ART.mountainEdges.src = 'assets/images/world/world-mountain-edges.svg?v=2';
   ART.extra.src = 'assets/images/world/world-extra-tiles.png?v=1';
   ART.pickups.src = 'assets/images/world/world-pickups.png?v=1';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
@@ -90,9 +91,18 @@ SW.Render = (function () {
     c.clip(); c.drawImage(ART.extra, (cell % 8) * 32, Math.floor(cell / 8) * 32, 32, 32, px, py, s, s);
     c.restore(); return true;
   }
+  function drawMountainEdge(c, direction, dx, dy, size) {
+    if (!artLoaded(ART.mountainEdges)) return false;
+    const s = Math.ceil(size + 1);
+    c.save(); c.imageSmoothingEnabled = false;
+    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    c.drawImage(ART.mountainEdges, direction * 64, 0, 64, 64,
+      Math.round(dx), Math.round(dy), s, s);
+    c.restore(); return true;
+  }
   function drawWaterCliffDetail(c, x, y, dx, dy, size, variant) {
     const hasExtra = artLoaded(ART.extra), hasDetails = artLoaded(ART.details);
-    if (!hasExtra && !hasDetails) return false;
+    if (!hasExtra && !hasDetails && !artLoaded(ART.mountainEdges)) return false;
     const type = W.t(x, y), dirs = [[0,-1],[1,0],[0,1],[-1,0]];
     const isWater = t => t === T.WATER || t === T.DEEP || t === T.SEA;
     const isRock = t => t === T.ROCK; let drawn = false;
@@ -104,6 +114,7 @@ SW.Render = (function () {
         if (hasExtra && drawExtraTransitionEdge(c, 40 + d, d, dx, dy, size)) { drawn = true; continue; }
         legacyCell = d * 4 + (variant & 3);
       } else if (isRock(type) && !isRock(n)) {
+        if (drawMountainEdge(c, d, dx, dy, size)) { drawn = true; continue; }
         if (hasExtra && drawExtraTransitionEdge(c, 44 + d, d, dx, dy, size)) { drawn = true; continue; }
         legacyCell = 16 + d * 4 + (variant & 3);
       }
