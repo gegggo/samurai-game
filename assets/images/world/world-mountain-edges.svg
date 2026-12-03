@@ -12,14 +12,14 @@
  </pattern>
 </defs>
 <!-- Base sprite: vertical mountain escarpment on the right; rotated for the other three orientations. -->
-<g id="edge">
+<g id="edge" transform="rotate(-90 32 32)">
  <path d="M30 0 L34 4 31 8 37 12 32 16 36 20 30 24 35 28 31 32 37 36 32 40 36 44 31 48 35 52 30 56 34 60 31 64 L64 64 64 0Z" fill="url(#stone)"/>
  <path d="M30 0 L34 4 31 8 37 12 32 16 36 20 30 24 35 28 31 32 37 36 32 40 36 44 31 48 35 52 30 56 34 60 31 64" fill="none" stroke="#2b3432" stroke-width="2"/>
  <path d="M27 0l3 4-2 4 4 4-3 4 4 4-4 4 4 4-4 4 4 4-3 4 4 4-4 4 3 4-4 4 4 4" fill="none" stroke="#a6a18f" stroke-width="1"/>
  <path d="M37 5h8v2h-5v3h-3zM43 18h10v2h-6v3h-4zM39 34h9v2h-5v3h-4zM42 49h12v2h-7v3h-5z" fill="#717a75"/>
  <path d="M51 9h6v2h-6zM55 29h5v2h-5zM49 43h8v2h-8z" fill="#3e4847"/>
-</g><g transform="translate(0 0) rotate(-90 32 32)"><use xlink:href="#edge"/></g>
-<g transform="translate(64 0)"><use xlink:href="#edge"/></g>
-<g transform="translate(128 0) rotate(90 160 32)"><use xlink:href="#edge"/></g>
-<g transform="translate(192 0) rotate(180 224 32)"><use xlink:href="#edge"/></g>
+</g>
+<g transform="translate(64 0)"><use xlink:href="#edge" transform="rotate(90 32 32)"/></g>
+<g transform="translate(128 0)"><use xlink:href="#edge" transform="rotate(180 32 32)"/></g>
+<g transform="translate(192 0)"><use xlink:href="#edge"/></g>
 </svg>
