@@ -160,6 +160,16 @@ SW.Render = (function () {
       Math.round(cx - w / 2), Math.round(baseY - h), Math.ceil(w), Math.ceil(h));
     ctx.restore(); return true;
   };
+  // Waffen-Icons (assets/images/items/icons/<id>.png, 256x256, diagonal): Spitze zeigt je nach Icon nach links unten oder rechts oben.
+  const WIMG = {}, TIP_TR = { spear: 1, naginata: 1, naginata_monk: 1, tanto: 1, blade_heaven: 1 };
+  R.weaponImg = id => { let e = WIMG[id]; if (!e) { e = WIMG[id] = new Image(); e.src = 'assets/images/items/icons/' + id + '.png'; } return artLoaded(e) ? e : null; };
+  // Zeichnet die Waffe mit Griff bei (hx,hy), Spitze in Richtung ang (rad), len = Klingenlänge in px. false, solange das Icon lädt/fehlt.
+  R.drawWeapon = function (c, id, hx, hy, ang, len, al) {
+    const im = id && R.weaponImg(id); if (!im) return false;
+    const full = len * 1.25, size = full / 272 * 256, cx = hx + Math.cos(ang) * full * .3, cy = hy + Math.sin(ang) * full * .3;
+    c.save(); if (al !== undefined) c.globalAlpha *= al; c.imageSmoothingEnabled = false; c.translate(cx, cy);
+    c.rotate(ang - (TIP_TR[id] ? -Math.PI / 4 : Math.PI * .75)); c.drawImage(im, -size / 2, -size / 2, size, size); c.restore(); return true;
+  };
   R.drawActor = drawActorSprite;
   R.artStatus = function () {
     const inspect = img => ({
@@ -280,7 +290,9 @@ SW.Render = (function () {
         // Ordnung: Fels/Weg -> Mitte = Füllkachel 0 (ungespiegelt), Rand (Nachbar anderer Typ) = Kachel 1/2. shortcut: Zelle-Zuordnung nach Sheet ungeprüft (assets fehlen im Zip), bei falscher Optik Indizes tauschen.
         if (type === T.ROCK || type === T.PATH) {
           const edge = W.t(x - 1, y) !== type || W.t(x + 1, y) !== type || W.t(x, y - 1) !== type || W.t(x, y + 1) !== type;
-          variant = edge ? 1 + (variant & 1) + (type === T.ROCK ? 3 * Math.floor(W.h(x, y, 9) * 4) : 0) : 0;
+          const flip = 3 * Math.floor(W.h(x, y, 9) * 4); // Spiegelung 0-3 (nur Fels): bricht das Raster auf
+          // Fels: Mitte = Pflasterkachel (0/2 gespiegelt), Rand = Felskante (1). Weg: Mitte 0, Rand 1/2.
+          variant = type === T.ROCK ? (edge ? 1 : (variant & 1 ? 2 : 0)) + flip : edge ? 1 + (variant & 1) : 0;
         }
         const gid = SW.Mix && SW.Mix.ground(type, region, x, y), gim = gid && R.spriteImg(gid);
         if (gim) { c.save(); c.imageSmoothingEnabled = false; c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; c.drawImage(gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
@@ -731,6 +743,8 @@ SW.Render = (function () {
     const sq = SW.WCombat && SW.WCombat.swingQ && SW.WCombat.swingQ();
     if (sq) {
       const q = Math.max(0, Math.min(1, sq.q));
+      const wid = SW.Inv && SW.Inv.eq && SW.Inv.eq.main, fa = (sq.a !== undefined ? sq.a : (p.dir < 0 ? Math.PI : 0)) - 1 + q * 2; // Schlagrichtung, Hieb von einer Seite zur anderen
+      if (R.drawWeapon(c, wid, sx, sy - u * .55, fa, u * .8)) return;
       const bladeX = sx + (p.dir < 0 ? -1 : 1) * u * (.42 + q * .42);
       const bladeY = sy - u * (.72 + q * .12);
       c.fillStyle = '#e2e8e7';

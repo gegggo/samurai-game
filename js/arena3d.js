@@ -361,13 +361,13 @@ SW.Arena = (function () {
       else if (t < m.wind + SWING) o = G.pmix(Ra, E, (t - m.wind) / SWING);
       else o = G.pmix(E, G.REST, ease(clamp((t - m.wind - SWING) / (pm.rec - SWING), 0, 1)));
       const tt = t;
-      if (tt >= m.wind && tt < m.wind + SWING) { const qq = (tt - m.wind) / SWING; for (let i = 3; i >= 1; i--) G.blade(c, cw, ch, G.pmix(Ra, E, clamp(qq - i * .12, 0, 1)), .16, null, false); }
+      if (tt >= m.wind && tt < m.wind + SWING) { const qq = (tt - m.wind) / SWING; for (let i = 3; i >= 1; i--) G.blade(c, cw, ch, G.pmix(Ra, E, clamp(qq - i * .12, 0, 1)), .16, null, false, G.weaponId(pm)); }
     }
     if (S.bl > 0) o = G.pmix(o, G.BLOCK, ease(S.bl));
     if (S.breath) o.hy += .05;
     o.hx += Math.sin(time * 1.7) * .004; o.hy += Math.cos(time * 1.3) * .004 + Math.abs(Math.sin(S.bob)) * .012;
     const glow = pm ? (pm.m.glow || (pm.name === 'special' ? '#7fd0ff' : pm.name === 'counter' ? '#ffe27a' : null)) : null;
-    G.blade(c, cw, ch, o, 1, glow, true);
+    G.blade(c, cw, ch, o, 1, glow, true, G.weaponId(pm));
     // Wurfgeschoss Richtung Boss
     if (pm && pm.name === 'shot' && pm.t < pm.m.wind + SWING) {
       const b = proj(S.boss.x, S.boss.y, 1.1), q = clamp(pm.t / (pm.m.wind + SWING * .4), 0, 1);

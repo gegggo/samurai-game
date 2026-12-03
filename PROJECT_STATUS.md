@@ -1,5 +1,6 @@
 Phase 0.69 (Version 0.69.0): Merge main -> PR 37 (03.12.2026)
 - Version 0.69.0 (js/config.js). Regression: page.goto in start() mit 90 s Timeout + 1 Wiederholung (CI-Flake in Phase 19 danach).
+- Waffen-Icons (assets/images/items/icons/<id>.png) in Arena, Duell, Welt-Schwung (R.drawWeapon, K.gfx.weaponId). Felsen: Rand=Crag, Innen=Cobble. Shop/Schmied-Icons geprüft (Headless: alle Zeilen mit Bild). Offen: iPhone-Sichtprüfung, Berg-Sprites (Seamless-Fills+Kanten+Ecken), seal_gem_* ohne Icon.
 - main (Dialogsystem 0.68, Ninja-Wellen, Fels/Weg-Ordnung, 50/50-Übergang, Dialog-Test) in Branch fix/phase-0.63c-regression-pickups gemergt. Bei Doppelungen gewinnt der PR-Stand: Sprite-Atlas (props-atlas.json), decor.js, Truhen-/Lagerfeuer-Rendering.
 - Erweiterte Talk-Szenen (dialogs_expanded_flavor) eingebaut: 138 Szenen; *_after_oni einmalig, danach wiederholbare Szenen; Dialog.find wählt erst ungesehene einmalige, sonst die zuletzt definierte wiederholbare.
 - Item-Icons (berry, armor_oni, blade_heaven, armor_celestial) im PR.
