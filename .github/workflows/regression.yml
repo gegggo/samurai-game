@@ -46,6 +46,12 @@ jobs:
           python -m py_compile tests/visual_assets_smoke.py
           python -m py_compile tests/room_tiles_regression.py
           python -m py_compile tests/house_entry_regression.py
+          python -m py_compile tests/dialog_regression.py
+          python -m py_compile tests/chop_regression.py
+          python -m py_compile tests/pickup_regression.py
+          python -m py_compile tests/decor_regression.py
+          python -m py_compile tests/spritemix_regression.py
+          python -m py_compile tests/props_regression.py
           python -m py_compile tools/build_world_sheets.py
           python -m py_compile tools/build_region_transitions.py
           python -m py_compile tools/build_extra_world_tiles.py
@@ -61,6 +67,24 @@ jobs:
 
       - name: Verify house entry and exterior collision
         run: python tests/house_entry_regression.py
+
+      - name: Verify dialog system and ninja waves
+        run: python tests/dialog_regression.py
+
+      - name: Verify wood chopping
+        run: python tests/chop_regression.py
+
+      - name: Verify ground pickups
+        run: python tests/pickup_regression.py
+
+      - name: Verify terrain decor
+        run: python tests/decor_regression.py
+
+      - name: Verify sprite mix
+        run: python tests/spritemix_regression.py
+
+      - name: Verify props
+        run: python tests/props_regression.py
 
       - name: Verify generated map overlays
         run: |
