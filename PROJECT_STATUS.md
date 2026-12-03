@@ -1,3 +1,55 @@
+Phase 0.68 – Dialogsystem + Ninja-Wellen + Boden-Ordnung (02.12.2026)
+- Status: Dateien erstellt, Logik per Headless-Test geprüft (Szene, Auswahl, Beziehung, Speichern); iPhone offen. Porträt-Sprites nicht sichtbar getestet (assets fehlten).
+- Neu: js/dialog.js (SW.Dialog): Textbox unten, Porträt (Actor-Sprite), Schreibmaschine + Sprechton (Audio 'talk'), Kamera-Zoom auf NPC (SW.zoom in render.js), Antwortwahl mit Karma/Beziehung, Szenen einmalig + gespeichert (progress.js dlg). Daten: data/dialogs.json (in data/index.json), Format: STORY_BRIEFING.md. Auslöser: <quest>:accept / <quest>:done (quests.js after()) und talk-Szenen beim ersten Ansprechen von Quest-NPCs (Q.open).
+- Beispielszenen: talk_elder_intro, elder1:accept/done, main_glyphs:accept. Story-Texte schreibt Grok nach STORY_BRIEFING.md.
+- Ninjas (combat.js): Schattenclan-Hinterhalt unabhängig vom Karma, alle 20 Min Echtzeit eine Welle 1-3, erste 20 Min nach Sitzungsstart, Timer nicht gespeichert.
+- Boden (render.js): Fels/Weg: Mitte = Füllkachel, Rand = Kachel 1/2; 50/50-Übergang für Boden-Paare ohne Handübergang (BLEND). Optik ungeprüft.
+- Bekannt: Dialoge nur bei Quest-NPCs (Händler/Schmied nicht); Zellzuordnung Fels/Weg geraten; Timer läuft auch in Menüs; volle regression.py nicht gelaufen.
+- Dialoge: Grok-Szenen (Haupt- + Nebenquests, 92 Szenen) in data/dialogs.json; Zeilen-"to" unterstützt; once:false-Szenen laufen vor jedem Menü (Q.open skipScene gegen Schleife). Alle 54 Quests haben Szenen; offenes Ende (main_final:done mit 3 Schlussantworten, ohne Folgen), längere Hauptquest-Dialoge; Oni-Wendepunkt (gebrochener Eid) in main_altar:done/main_final.
+- CI: tests/dialog_regression.py (15 Checks, lokal PASS) + chop/pickup/decor/spritemix/props-Tests in .github/workflows/regression.yml eingetragen (die 5 älteren dort nicht lokal geprüft, assets fehlten).
+- Dateien: js/dialog.js, js/quests.js, js/progress.js, js/render.js, js/combat.js, js/audio.js, css/main.css, data/dialogs.json, data/index.json, index.html, STORY_BRIEFING.md.
+
+Phase 0.63h – Truhen, Lagerfeuer, Höhleneingang (02.12.2026)
+- Status: Dateien gesendet – Prüfung auf iPhone ausstehend.
+- Neu: 19 freigestellte Sprites (assets/images/sprites/props/*.png, Manifest prop_*): Truhen 5 Seltenheiten x zu/offen (common/uncommon/rare/epic/legendary), Lagerfeuer 4 Frames, Höhle a/b/c, Tür-/Gitter-Eingang (cave_door/cave_grate, noch nicht platziert). Tool: tools/cut_props.py.
+- Truhen: render.js chest() nutzt Sprite je Seltenheit + Zustand (offen/zu aus Spielstand wie bisher); Fallback = alte Zeichnung, solange Sprite lädt oder Pixelmodus aus. Truhenlogik unverändert.
+- Lagerfeuer: Decor-Feuer animiert (4 Frames, ~7/s) + weiches Glühen. Kein Licht ins Tag/Nacht-System, kein Spielstand.
+- Höhle: decor.js setzt prop_cave_a rein optisch am POI 'cave' (nächste freie Zelle). Keine Kollision, kein Zugang.
+- Getestet (Headless): tests/props_regression.py PASS (Manifest vollständig, 1 Höhle, keine JS-Fehler); Screenshots Truhe zu/offen + Höhle ok; decor, spritemix, pickup, chop, house_entry PASS. Volle regression.py NICHT gelaufen. iPhone offen.
+- Bekannt: Sprite-Kontur hat leichten dunklen Rand (KI-Sheet); Höhle ohne Funktion; Tür-/Gitter-Eingang, Fässer/Kisten/Wagen, Torii, Steinlaternen, Zielscheibe, Puppe, 2. Brunnen aus neuem Sheet NICHT eingebaut. Truhengröße (.95 Tile) Platzhalter.
+- Dateien: js/render.js (v155), js/decor.js (v2), index.html, assets/images/sprites/props/**, assets/images/sprites/manifest.json (v4), tools/cut_props.py, tests/props_regression.py.
+
+Phase 0.63g – Deko-Kleinteile (02.12.2026)
+- Neu: 22 freigestellte Deko-Sprites (assets/images/sprites/deco/*.png, Manifest deco_*): Blumen x4, Steine x3, Lagerfeuer, Grabsteine x2, Laterne x2, Schild, Banner x2, Brunnen, Fässer x2, Krug, Urne, Topf, Karren. Tool: tools/cut_deco.py.
+- js/decor.js (SW.Decor, neu): pro 8x8-Chunk deterministisch aus W.h, bis zu 3 Teile; Dorf-Teile (Fässer, Laternen, Schild, Banner, Karren, Brunnen) nur nahe Gebäuden (nearStruct 2,5), Wild-Teile (Blumen, Steine, selten Lagerfeuer/Grabsteine) nur abseits. Keine Kollision, kein Spielstand, nur Pixel-Optik. world.js exportiert nearStruct; render.js (v154) zeichnet sie y-sortiert.
+- Nicht eingebaut: Truhen-Sprites (Truhenlogik hat eigenes Rendering), Höhleneingang (großes Objekt), Lagerfeuer ohne Flammen-Animation/Licht.
+- Getestet (Headless): decor_regression PASS (228 Teile im Testbereich, deterministisch, nie auf Hindernis/Wasser/Weg/Gebäude, Dorf/Wild korrekt getrennt), spritemix/chop/pickup/house_entry PASS. Volle regression.py NICHT gelaufen. iPhone offen.
+- Bekannt: Dichte (~50 % pro Versuch) und Größen sind Platzhalter; Teile können Türen/Wege nahe Gebäuden optisch verdecken (Weg-Tiles selbst bleiben frei); Grabsteine ohne Kontext (Ort/Region).
+- Dateien: js/decor.js (neu), js/world.js (v126), js/render.js (v154), index.html, assets/images/sprites/deco/**, assets/images/sprites/manifest.json (v3), tools/cut_deco.py, tests/decor_regression.py.
+
+Phase 0.63f – Nahtlose Boden-Tiles (02.12.2026)
+- Neu: 20 nahtlose Boden-Tiles (Gras, Erde, Sand, Schnee, Stein je 4) aus Boden-Sheet, assets/images/sprites/seam/*.png, Manifest-Gruppen seam_*. Tool: tools/cut_seamless.py (nach classify_sprites.py erneut laufen lassen).
+- spritemix.json: default ground nutzt seam_* für Gras/Erde/Sand/Schnee; mix.js: Stein (T.STONE) neu. Regionen 12/22: Gras -> Schnee-Boden; Region 17: Sakura 65 % + seam_grass 35 %. Prozente Platzhalter.
+- Getestet (Headless): spritemix_regression PASS (inkl. seam-Gruppen), chop 4/4, pickup, house_entry PASS, validate_data 0 Fehler. Volle regression.py NICHT gelaufen. iPhone offen.
+- Bekannt: KI-Tiles, leichte Wiederholung/feine Bandierung sichtbar; Nähte nur im Screenshot geprüft. Wege/Übergänge/Brücken/Figuren/Kleinteile/Häuser aus den neuen Sheets NICHT eingebunden.
+- Entscheidung Wege: später schmale Wege (1 Tile) mit Auto-Verbindung, Look wie BOTW (teils mit Gras überwachsen, weicher Rand). Braucht Weltumbau (world.js Zeile 171, Breite jetzt ~3 Tiles) + echte Kurven-Tiles. Noch nicht begonnen.
+- Dateien: assets/images/sprites/seam/**, assets/images/sprites/manifest.json, data/spritemix.json, js/mix.js (v2), js/render.js (v153), index.html, tools/cut_seamless.py, tests/spritemix_regression.py.
+
+Phase 0.63e – Prozent-Mix Sprites pro Region (02.12.2026)
+- Vorher: Tile-Varianten nur zufällig gleichverteilt, kein Prozent-System. Neu: data/spritemix.json (Region -> Gruppe -> %), js/mix.js (SW.Mix, deterministisch per W.h), Hooks in render.js (v152): Bäume, Häuser/Hütten (Hütte erzwingt Stroh, Schneetile erzwingt Schneebaum), Boden.
+- Gruppen: Baum green/conifer/bamboo/sakura/autumn/snow; Haus tile/thatch; Boden grass/sakura/autumn/dirt/sand/stone/lava/water (Auto-Klassifizierung per Farbe/Form: tools/classify_sprites.py, schreibt cat/grp in manifest.json).
+- Boden-Sprites nicht nahtlos -> default ground leer (alte Tiles); nur Region 17 mischt Sakura-Boden 65 %. Prozentwerte sind Platzhalter.
+- Getestet (Headless): tests/spritemix_regression.py PASS (Sakura-Baum 82 % bei Soll 80, deterministisch, keine JS-Fehler), Screenshot Baumbereich ok. Volle regression.py NICHT gelaufen. iPhone offen.
+- Bekannt: Klassifizierung unsauber (einige Haus-/Strauch-Sprites unter Baum; wenige Stroh-Häuser (2), Bambus 2, Nadel 6, Sand 2, Schnee-Boden 0). Sprites 42 MB.
+- Dateien: js/mix.js (neu), js/render.js, index.html, data/spritemix.json (neu), data/index.json, assets/images/sprites/manifest.json (+sprites.zip), tools/classify_sprites.py, tests/spritemix_regression.py.
+
+Phase 0.63d – Einzel-Sprites (02.12.2026)
+- 13 KI-Sheets automatisch in 2316 Einzel-Sprites zerlegt: assets/images/sprites/sNN/NNN.png + manifest.json (Name sNN_NNN -> Datei, Größe). Tool: tools/cut_sprites.py.
+- Spiel: SW.Render.drawSprite(ctx, id, cx, baseY, breiteInTiles, u) lädt Bilder erst bei Bedarf (nicht im SW-Cache, nicht vorgeladen). Noch KEINE Sprite im Weltlayout/Platzierung ersetzt – nur Schnittstelle + Material bereit.
+- Dateien: js/render.js (v151), index.html, tools/cut_sprites.py, assets/images/sprites/**.
+- Getestet: nur Kontaktbögen von Sheet 1,2,3,12 gesichtet. Spiel/Regression NICHT gelaufen. iPhone offen.
+- Bekannt: einzelne Beschriftungs-/Banner-Reste und 2x2-Tilegruppen in Sheets 3–4; Sprites sind groß (42 MB gesamt) -> vor Release verkleinern/Atlas. Zuordnung Sprite->Spielobjekt offen (nächster Schritt).
+
 Phase 0.63c – Schritt 3b: Bodenobjekte zum Sammeln (01.12.2026)
 - Neue Bodenobjekte: Stein, Eisenklumpen, alte Münze (Ryō), Beeren. Eigene Sprites (assets/images/world/world-pickups.png, 4x16px; Beeren-Icon berry.png). Erzeugt mit tools/build_pickups.py.
 - Platzierung: pro 16x16-Chunk max. 1 Objekt aus Hash (kein Weltdatenumbau), nur begehbar, nicht im Wasser/Lava. Aufheben automatisch beim Drüberlaufen (Radius 0,9), Banner zeigt Gewinn. Respawn nächster Ingame-Tag; Status im Spielstand (gather.pick). Voller Stapel: bleibt liegen.
