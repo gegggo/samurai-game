@@ -137,19 +137,38 @@ SW.Render = (function () {
   R.drawBiomeOverlay = drawBiomeOverlay;
   R.drawWaterCliffDetail = drawWaterCliffDetail;
   R.drawProp = drawPropSprite;
-  // Einzel-Sprites (assets/images/sprites, tools/cut_sprites.py): Manifest + Bilder werden erst bei Bedarf geladen.
-  const SPR = { man: null, img: {} };
-  fetch('assets/images/sprites/manifest.json?v=4').then(r => r.ok ? r.json() : null).then(m => { SPR.man = m; }).catch(() => { /* Sprites optional */ });
+  // Compact sprite atlases: individual sprites are cropped from a few WebP sheets.
+  const SPR = { man: null, img: [] };
+  fetch('assets/images/sprites/props-atlas.json?v=1')
+    .then(r => r.ok ? r.json() : null)
+    .then(m => { if (m && Array.isArray(m.sheets) && m.sprites) SPR.man = m; })
+    .catch(() => { /* Optional pixel-art sprites; vector fallback remains active. */ });
   R.sprites = SPR;
-  R.spriteImg = function (id) { // geladenes Bild oder null (startet Laden beim ersten Aufruf)
-    const e = SPR.man && SPR.man[id]; if (!e) return null;
-    let im = SPR.img[id]; if (!im) { im = SPR.img[id] = new Image(); im.src = 'assets/images/sprites/' + e.f; return null; }
+  R.spriteImg = function (id) {
+    const m = SPR.man, e = m && m.sprites && m.sprites[id];
+    if (!e || !m.sheets[e.sheet]) return null;
+    let im = SPR.img[e.sheet];
+    if (!im) { im = SPR.img[e.sheet] = new Image(); im.src = m.sheets[e.sheet]; return null; }
     return artLoaded(im) ? im : null;
   };
-  R.drawSprite = function (c, id, cx, baseY, widthTiles, u) { // gibt false zurück, solange Sprite noch lädt/fehlt
-    const im = R.spriteImg(id), e = im && SPR.man[id]; if (!im) return false;
-    const w = u * widthTiles, h = w * e.h / e.w; c.save(); c.imageSmoothingEnabled = false;
-    c.drawImage(im, Math.round(cx - w / 2), Math.round(baseY - h), Math.ceil(w), Math.ceil(h)); c.restore(); return true;
+  R.drawSprite = function (ctx, id, cx, baseY, widthTiles, tileSize) {
+    const im = R.spriteImg(id), m = SPR.man, e = m && m.sprites && m.sprites[id];
+    if (!im || !e) return false;
+    const w = tileSize * widthTiles, h = w * e.h / e.w, k = m.scale || 1;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(im, e.x * k, e.y * k, e.w * k, e.h * k,
+      Math.round(cx - w / 2), Math.round(baseY - h), Math.ceil(w), Math.ceil(h));
+    ctx.restore(); return true;
+  };
+  // Waffen-Icons (assets/images/items/icons/<id>.png, 256x256, diagonal): Spitze zeigt je nach Icon nach links unten oder rechts oben.
+  const WIMG = {}, TIP_TR = { spear: 1, naginata: 1, naginata_monk: 1, tanto: 1, blade_heaven: 1 };
+  R.weaponImg = id => { let e = WIMG[id]; if (!e) { e = WIMG[id] = new Image(); e.src = 'assets/images/items/icons/' + id + '.png'; } return artLoaded(e) ? e : null; };
+  // Zeichnet die Waffe mit Griff bei (hx,hy), Spitze in Richtung ang (rad), len = Klingenlänge in px. false, solange das Icon lädt/fehlt.
+  R.drawWeapon = function (c, id, hx, hy, ang, len, al) {
+    const im = id && R.weaponImg(id); if (!im) return false;
+    const full = len * 1.25, size = full / 272 * 256, cx = hx + Math.cos(ang) * full * .3, cy = hy + Math.sin(ang) * full * .3;
+    c.save(); if (al !== undefined) c.globalAlpha *= al; c.imageSmoothingEnabled = false; c.translate(cx, cy);
+    c.rotate(ang - (TIP_TR[id] ? -Math.PI / 4 : Math.PI * .75)); c.drawImage(im, -size / 2, -size / 2, size, size); c.restore(); return true;
   };
   R.drawActor = drawActorSprite;
   R.artStatus = function () {
@@ -271,7 +290,9 @@ SW.Render = (function () {
         // Ordnung: Fels/Weg -> Mitte = Füllkachel 0 (ungespiegelt), Rand (Nachbar anderer Typ) = Kachel 1/2. shortcut: Zelle-Zuordnung nach Sheet ungeprüft (assets fehlen im Zip), bei falscher Optik Indizes tauschen.
         if (type === T.ROCK || type === T.PATH) {
           const edge = W.t(x - 1, y) !== type || W.t(x + 1, y) !== type || W.t(x, y - 1) !== type || W.t(x, y + 1) !== type;
-          variant = edge ? 1 + (variant & 1) + (type === T.ROCK ? 3 * Math.floor(W.h(x, y, 9) * 4) : 0) : 0;
+          const flip = 3 * Math.floor(W.h(x, y, 9) * 4); // Spiegelung 0-3 (nur Fels): bricht das Raster auf
+          // Fels: Mitte = Pflasterkachel (0/2 gespiegelt), Rand = Felskante (1). Weg: Mitte 0, Rand 1/2.
+          variant = type === T.ROCK ? (edge ? 1 : (variant & 1 ? 2 : 0)) + flip : edge ? 1 + (variant & 1) : 0;
         }
         const gid = SW.Mix && SW.Mix.ground(type, region, x, y), gim = gid && R.spriteImg(gid);
         if (gim) { c.save(); c.imageSmoothingEnabled = false; c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; c.drawImage(gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
@@ -449,7 +470,8 @@ SW.Render = (function () {
       c.fillStyle = '#a87949'; c.fillRect(x + i * u - u * .04, y - u * .36, u * .05, u * .58);
     }
   }
-  function dummy(c, s, sx, sy, u) { // Trainingspuppe (Platzhalter bis Phase 29)
+  function dummy(c, s, sx, sy, u) { // Trainingspuppe
+    if (SW.Visual && SW.Visual.isPixel() && R.drawSprite(c, 'deco_training_dummy', sx + u / 2, sy + u * .9, 1.05, u)) return;
     const x = sx + u / 2 + (s.fl > 0 ? Math.sin(s.fl * 60) * u * .06 : 0), b = sy + u * .9;
     shadow(c, x, b, u * .4, u * .1);
     c.fillStyle = '#6a4a2c'; c.fillRect(x - u * .07, b - u * 1.5, u * .14, u * 1.5); c.fillRect(x - u * .4, b - u * 1.15, u * .8, u * .12);
@@ -616,9 +638,9 @@ SW.Render = (function () {
   function chest(c, s, sx, sy, u, time) {
     const rc = SW.Data.rarityCol[s.rar] || '#b9b2a2', w = u * .72, h = u * .4, x = sx - w / 2, y = sy - h;
     shadow(c, sx, sy, u * .4, u * .1);
-    const spr = SW.Visual && SW.Visual.isPixel() && R.spriteImg('prop_chest_' + (s.rar || 'common') + (s.open ? '_open' : '_closed')) ? 'prop_chest_' + (s.rar || 'common') + (s.open ? '_open' : '_closed') : null; // Phase 0.63h
+    const spriteId = 'prop_chest_' + (s.rar || 'common') + (s.open ? '_open' : '_closed');
+    if (SW.Visual && SW.Visual.isPixel() && R.drawSprite(c, spriteId, sx, sy + u * .04, .95, u)) return;
     if (!s.open && s.rar !== 'common') { c.save(); c.globalAlpha = .25 + .15 * Math.sin(time * 3 + s.x); c.fillStyle = rc; c.beginPath(); c.ellipse(sx, sy - h * .5, u * .6, u * .45, 0, 0, TAU); c.fill(); c.restore(); }
-    if (spr && R.drawSprite(c, spr, sx, sy + u * .04, .95, u)) return;
     c.fillStyle = s.open ? '#4a3626' : '#7a5230'; c.fillRect(x, y, w, h);
     c.fillStyle = rc; c.fillRect(x, y + h * .42, w, h * .12); c.fillRect(x + w * .1, y, w * .08, h); c.fillRect(x + w * .82, y, w * .08, h);
     if (s.open) { c.fillStyle = '#1c130c'; c.fillRect(x + w * .06, y - h * .05, w * .88, h * .22); c.fillStyle = '#5a3d24'; c.fillRect(x, y - h * .55, w, h * .22); }
@@ -721,6 +743,8 @@ SW.Render = (function () {
     const sq = SW.WCombat && SW.WCombat.swingQ && SW.WCombat.swingQ();
     if (sq) {
       const q = Math.max(0, Math.min(1, sq.q));
+      const wid = SW.Inv && SW.Inv.eq && SW.Inv.eq.main, fa = (sq.a !== undefined ? sq.a : (p.dir < 0 ? Math.PI : 0)) - 1 + q * 2; // Schlagrichtung, Hieb von einer Seite zur anderen
+      if (R.drawWeapon(c, wid, sx, sy - u * .55, fa, u * .8)) return;
       const bladeX = sx + (p.dir < 0 ? -1 : 1) * u * (.42 + q * .42);
       const bladeY = sy - u * (.72 + q * .12);
       c.fillStyle = '#e2e8e7';
@@ -872,7 +896,13 @@ SW.Render = (function () {
       const it = items[i];
       if (it.k === -2) { drawPlayer(c, Math.round(p.x * u + ox), Math.round((p.y + .3) * u + oy), u, p); continue; }
       if (it.k === -1) { drawStruct(c, it.s, ox, oy, u); continue; }
-      if (it.k === -12 && it.s.id === 'deco_campfire') { const fx = Math.round((it.s.x + .5) * u + ox), fy = Math.round((it.s.y + .9) * u + oy); c.save(); c.globalAlpha = .22 + .06 * Math.sin(time * 9 + it.s.x); c.drawImage(glowSprite(), fx - u * 1.3, fy - u * 1.2, u * 2.6, u * 2.6); c.restore(); R.drawSprite(c, 'prop_campfire_' + (Math.floor(time * 7 + it.s.x) % 4 + 4) % 4, fx, fy, it.s.w, u); continue; }
+      if (it.k === -12 && it.s.id === 'deco_campfire') {
+        const fx = Math.round((it.s.x + .5) * u + ox), fy = Math.round((it.s.y + .9) * u + oy);
+        c.save(); c.globalAlpha = .22 + .06 * Math.sin(time * 9 + it.s.x);
+        c.drawImage(glowSprite(), fx - u * 1.3, fy - u * 1.2, u * 2.6, u * 2.6); c.restore();
+        const frame = ((Math.floor(time * 7 + it.s.x) % 4) + 4) % 4;
+        if (R.drawSprite(c, 'prop_campfire_' + frame, fx, fy, it.s.w, u)) continue;
+      }
       if (it.k === -12) { R.drawSprite(c, it.s.id, Math.round((it.s.x + .5) * u + ox), Math.round((it.s.y + .9) * u + oy), it.s.w, u); continue; }
       if (it.k === -11) { const s = u * .9, i = SW.Gather.KINDS.indexOf(it.s.kind); c.imageSmoothingEnabled = false; c.drawImage(ART.pickups, i * 16, 0, 16, 16, Math.round((it.s.x + .5) * u + ox - s / 2), Math.round((it.s.y + .9) * u + oy - s), s, s); continue; }
       if (it.k === -10) { SW.Seals.drawPortal(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,time); continue; }

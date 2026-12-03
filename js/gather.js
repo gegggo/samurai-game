@@ -6,6 +6,16 @@ SW.Gather = (function () {
   const key = (x, y) => x + ',' + y;
   const day = () => SW.Time && Number.isFinite(SW.Time.day) ? SW.Time.day : 0;
   const valid = o => o === W.O.TREE || o === W.O.BAMBOO || o === W.O.BOULDER;
+  const HITS = 4, hits = {};
+  let chopTarget = null;
+  function liveChopTarget() {
+    if (!chopTarget) return null;
+    const k = key(chopTarget.x, chopTarget.y), current = W.o(chopTarget.x, chopTarget.y);
+    if ((current !== W.O.TREE && current !== W.O.BAMBOO) || current !== chopTarget.type || G.isDepleted(chopTarget.x, chopTarget.y)) {
+      delete hits[k]; chopTarget = null; return null;
+    }
+    return chopTarget;
+  }
 
   G.isDepleted = function (x, y) {
     const last = G.used[key(x, y)];
@@ -13,7 +23,13 @@ SW.Gather = (function () {
   };
   G.near = function (p) {
     if (!p || SW.paused || (SW.Combat && SW.Combat.active)) return null;
-    const cx = Math.floor(p.x), cy = Math.floor(p.y), range = 2.65;
+    const range = 2.65, locked = liveChopTarget();
+    if (locked) {
+      const d = Math.hypot(locked.x + .5 - p.x, locked.y + .5 - p.y);
+      if (d < range) return { x: locked.x, y: locked.y, type: locked.type, distance: d };
+      chopTarget = null;
+    }
+    const cx = Math.floor(p.x), cy = Math.floor(p.y);
     let best = null, bd = range;
     for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) {
       const o = W.o(x, y);
@@ -48,16 +64,20 @@ SW.Gather = (function () {
     return { x: node.x, y: node.y, rewards };
   };
   // Baeume/Bambus werden mit dem ausgeruesteten Schwert gehackt: jeder Schlag kostet 1 Haltbarkeit.
-  const HITS = 4, hits = {};
   G.isChop = node => !!node && (node.type === W.O.TREE || node.type === W.O.BAMBOO);
   G.chop = function (node) {
-    if (!G.isChop(node) || G.isDepleted(node.x, node.y)) return false;
+    const locked = liveChopTarget();
+    if (locked) node = locked;
+    if (!G.isChop(node) || W.o(node.x, node.y) !== node.type || G.isDepleted(node.x, node.y)) return false;
     if (!SW.Inv.eq.main) return { noWeapon: true };
+    if (!chopTarget) chopTarget = { x: node.x, y: node.y, type: node.type };
+    const k = key(chopTarget.x, chopTarget.y), n = hits[k] = (hits[k] || 0) + 1;
     SW.Inv.wear(['main']);
-    const k = key(node.x, node.y), n = hits[k] = (hits[k] || 0) + 1;
-    if (n < HITS) { if (SW.Audio) SW.Audio.play('hit'); return { hits: n, max: HITS }; }
+    if (n < HITS) { if (SW.Audio) SW.Audio.play('hit'); return { hits: n, max: HITS, target: k }; }
     delete hits[k];
-    return G.harvest(node);
+    const result = G.harvest(chopTarget);
+    chopTarget = null;
+    return result;
   };
   // Bodenobjekte (Stein, Eisen, alte Muenze, Beeren): pro 16x16-Chunk hoechstens eines, Ort/Art aus Hash. Aufgesammelte kommen am naechsten Tag zurueck.
   const CH = 16, KINDS = [['stone', .3], ['iron', .5], ['coin', .75], ['berry', 1]], cache = {}, taken = {};

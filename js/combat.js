@@ -529,14 +529,17 @@ SW.Combat = (function () {
     o.hx += Math.sin(time * 1.7) * .004; o.hy += Math.cos(time * 1.3) * .004;
     return o;
   }
-  function blade(c, cw, ch, o, al, glow, hands) {
+  function blade(c, cw, ch, o, al, glow, hands, wid) {
     const hx = o.hx * cw, hy = o.hy * ch, L = o.l * ch, dx = Math.cos(o.a), dy = Math.sin(o.a), tx = hx + dx * L, ty = hy + dy * L;
     c.save(); c.lineCap = 'round'; c.globalAlpha = al;
     if (glow) { c.globalAlpha = al * .45; c.strokeStyle = glow; c.lineWidth = ch * .06; c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx, ty); c.stroke(); c.globalAlpha = al; }
+    const icon = wid && SW.Visual && SW.Visual.isPixel() && SW.Render.drawWeapon(c, wid, hx, hy, o.a, L); // echtes Waffen-Icon, sonst Strich-Klinge
+    if (!icon) {
     c.strokeStyle = '#2a2024'; c.lineWidth = ch * .032; c.beginPath(); c.moveTo(hx - dx * ch * .2, hy - dy * ch * .2); c.lineTo(hx, hy); c.stroke();
     c.strokeStyle = '#d9e0e6'; c.lineWidth = ch * .026; c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx, ty); c.stroke();
     c.strokeStyle = '#fff'; c.lineWidth = ch * .007; c.beginPath(); c.moveTo(hx + dy * ch * .007, hy - dx * ch * .007); c.lineTo(tx + dy * ch * .004, ty - dx * ch * .004); c.stroke();
     c.fillStyle = '#b8923a'; c.beginPath(); c.arc(hx, hy, ch * .027, 0, TAU); c.fill();
+    }
     if (hands) {
       for (const k of [.07, .16]) {
         const px = hx - dx * ch * k, py = hy - dy * ch * k;
@@ -548,7 +551,8 @@ SW.Combat = (function () {
   }
 
   // ---------- Darstellung: Frame ----------
-  K.gfx = { blade, REST, RAISE, END, BLOCK, pmix, pmT, SWING }; // von arena3d.js genutzt (Waffe in Ego-Ansicht)
+  const weaponId = pm => !pm ? SW.Inv.eq.main : pm.anim === 'shot' ? null : SW.Inv.eq[pm.m.weaponSlot || 'main'] || SW.Inv.eq.main;
+  K.gfx = { weaponId, blade, REST, RAISE, END, BLOCK, pmix, pmT, SWING }; // von arena3d.js genutzt (Waffe in Ego-Ansicht)
   function bar(c, x, y, w, h, r, col, back) {
     c.fillStyle = back || 'rgba(0,0,0,.55)'; c.fillRect(x - 2, y - 2, w + 4, h + 4);
     c.fillStyle = col; c.fillRect(x, y, w * clamp(r, 0, 1), h);
@@ -577,10 +581,10 @@ SW.Combat = (function () {
     const tt = S.pm ? pmT(S.pm) : 0;
     if (S.pm && tt >= S.pm.m.wind && tt < S.pm.m.wind + SWING) {
       const q = (tt - S.pm.m.wind) / SWING, Ra = RAISE[S.pm.anim], E = END[S.pm.anim];
-      for (let i = 3; i >= 1; i--) blade(c, cw, ch, pmix(Ra, E, clamp(q - i * .12, 0, 1)), .16, null, false);
+      for (let i = 3; i >= 1; i--) blade(c, cw, ch, pmix(Ra, E, clamp(q - i * .12, 0, 1)), .16, null, false, weaponId(S.pm));
     }
     const glow = S.pm ? (S.pm.m.glow || (S.pm.name === 'special' ? '#7fd0ff' : S.pm.name === 'counter' ? '#ffe27a' : null)) : null;
-    blade(c, cw, ch, pp, 1, glow, true);
+    blade(c, cw, ch, pp, 1, glow, true, weaponId(S.pm));
     // Geschoss (Wurfstern oder Pfeil) fliegt zum Gegner, solange der Vorlauf läuft
     if (S.pm && S.pm.name === 'shot' && tt < S.pm.m.wind + SWING) {
       const q = clamp(tt / (S.pm.m.wind + SWING * .4), 0, 1), ax = cw * .72, ay = ch * .95, bx = fx, by = ch * .46;

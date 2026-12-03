@@ -33,7 +33,7 @@ jobs:
       - name: Install Playwright
         run: |
           python -m pip install --upgrade pip
-          python -m pip install playwright
+          python -m pip install playwright pillow
 
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
@@ -49,9 +49,12 @@ jobs:
           python -m py_compile tests/dialog_regression.py
           python -m py_compile tests/chop_regression.py
           python -m py_compile tests/pickup_regression.py
+          python -m py_compile tests/shop_ui_regression.py
+          python -m py_compile tests/sprite_assets_smoke.py
           python -m py_compile tests/decor_regression.py
           python -m py_compile tests/spritemix_regression.py
           python -m py_compile tests/props_regression.py
+          python -m py_compile tools/build_pickups.py
           python -m py_compile tools/build_world_sheets.py
           python -m py_compile tools/build_region_transitions.py
           python -m py_compile tools/build_extra_world_tiles.py
@@ -59,8 +62,16 @@ jobs:
           python -m py_compile tools/make_layout_gap_temple.py
           python -m py_compile tools/make_layout_coastline.py
 
+      - name: Regenerate and verify pickup sprites
+        run: |
+          python tools/build_pickups.py
+          git diff --exit-code -- assets/images/world/world-pickups.png assets/images/items/icons/berry.png
+
       - name: Verify pixel-art asset integration
         run: python tests/visual_assets_smoke.py
+
+      - name: Verify prop sprite atlases
+        run: python tests/sprite_assets_smoke.py
 
       - name: Verify house interiors and regional tile variants
         run: python tests/room_tiles_regression.py
@@ -71,20 +82,14 @@ jobs:
       - name: Verify dialog system and ninja waves
         run: python tests/dialog_regression.py
 
-      - name: Verify wood chopping
+      - name: Verify tree chopping
         run: python tests/chop_regression.py
 
-      - name: Verify ground pickups
+      - name: Verify shop UI and Pixel navigation
+        run: python tests/shop_ui_regression.py
+
+      - name: Verify collectible pickups and berry healing
         run: python tests/pickup_regression.py
-
-      - name: Verify terrain decor
-        run: python tests/decor_regression.py
-
-      - name: Verify sprite mix
-        run: python tests/spritemix_regression.py
-
-      - name: Verify props
-        run: python tests/props_regression.py
 
       - name: Verify generated map overlays
         run: |

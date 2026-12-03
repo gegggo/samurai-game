@@ -31,5 +31,4 @@ def berry(d, ox):
 sheet = Image.new('RGBA', (64, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(sheet)
 for i, f in enumerate((stone, iron, coin, berry)): f(d, i * 16)
 sheet.save('assets/images/world/world-pickups.png')
-icon = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); berry(ImageDraw.Draw(icon), 0)
-icon.resize((256, 256), Image.NEAREST).save('assets/images/items/icons/berry.png')
+# The inventory berry icon is hand-authored and must not be overwritten by this atlas generator.

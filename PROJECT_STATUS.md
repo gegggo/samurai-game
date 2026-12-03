@@ -1,4 +1,33 @@
-Phase 0.68 – Dialogsystem + Ninja-Wellen + Boden-Ordnung (02.12.2026)
+Phase 0.69 (Version 0.69.0): Merge main -> PR 37 (03.12.2026)
+- Version 0.69.0 (js/config.js). Regression: page.goto in start() mit 90 s Timeout + 1 Wiederholung (CI-Flake in Phase 19 danach).
+- Waffen-Icons (assets/images/items/icons/<id>.png) in Arena, Duell, Welt-Schwung (R.drawWeapon, K.gfx.weaponId). Felsen: Rand=Crag, Innen=Cobble. Shop/Schmied-Icons geprüft (Headless: alle Zeilen mit Bild). Offen: iPhone-Sichtprüfung, Berg-Sprites (Seamless-Fills+Kanten+Ecken), seal_gem_* ohne Icon.
+- main (Dialogsystem 0.68, Ninja-Wellen, Fels/Weg-Ordnung, 50/50-Übergang, Dialog-Test) in Branch fix/phase-0.63c-regression-pickups gemergt. Bei Doppelungen gewinnt der PR-Stand: Sprite-Atlas (props-atlas.json), decor.js, Truhen-/Lagerfeuer-Rendering.
+- Erweiterte Talk-Szenen (dialogs_expanded_flavor) eingebaut: 138 Szenen; *_after_oni einmalig, danach wiederholbare Szenen; Dialog.find wählt erst ungesehene einmalige, sonst die zuletzt definierte wiederholbare.
+- Item-Icons (berry, armor_oni, blade_heaven, armor_celestial) im PR.
+- CI: decor_/spritemix_/props_regression NICHT in der CI: sie prüfen die alte Einzel-Sprite-Pipeline (assets/images/sprites/manifest.json, nicht im Repo). mix.js bleibt, greift ohne Einzel-Sprites auf Fallback.
+- Offen: iPhone-Test; volle regression.py nach Merge siehe CI.
+
+Phase 0.68 / PR 37 – Händler-UI, Baumfäll-Fokus und Pixel-Menü (02.12.2026)
+- Rüstungshändler: Ausrüstungskäufe sind Einzelkäufe; vorhandene Bestände sperren weitere Käufe. Schmied-Upgrades, Reparaturen und Crafting bleiben separat.
+- Händler: Kräuter- und Allgemeinwaren werden an einem Händler angeboten. Separate Kräuterhändler-Interaktionen werden ausgeblendet; NPC-Daten und Spielstandschema bleiben erhalten.
+- Shop-Oberfläche: Item-Icons in Kaufen, Verkaufen, Reparieren, Aufwerten und Crafting; Beschreibungen umbrechen mehrzeilig. Aktionen bleiben in einer eigenen, stabilen Spalte.
+- Baumfällen: Zielbaum bleibt über alle vier Schläge fixiert, solange er in Reichweite ist; bei vier Treffern wird das Ziel freigegeben.
+- Pixel-Menü: Charakter- und Karma/Yin-Yang-Seiten werden als zusätzliche Tabs nur im Pixel-Modus angeboten.
+- Grafikwechsel: Lite -> Pixel zeigt 2,5 Sekunden den vorhandenen Ladebildschirm.
+- Tests: Baumfälltest mit zwei nahen Bäumen und Shop-/Pixel-UI-Regression ergänzt.
+- Validierung: geänderte JavaScript-Dateien syntaktisch geprüft; Händler-, Baumfäll- und Grafikwechsel-Logik isoliert ausgeführt. Vollständiger Browser-/iPhone-Test auf dem aktuellen Commit bleibt offen.
+- Version: 0.68.0.
+
+Phase 0.67 / PR 37 – Sprite-Atlas und Weltdekoration (02.12.2026)
+- Neu: 46 Sprite-Assets in vier kompakten WebP-Atlanten mit Manifest: fünf Truhen-Seltenheiten je offen/geschlossen, vier Lagerfeuer-Frames, fünf Höhlen-/Gittervarianten, 22 Deko-Sprites sowie fünf Ergänzungen aus dem neuen Sheet (Zielscheibe, Trainingspuppe, Kiste, Sack, kleines Torii).
+- Renderer: Lazy-Loading der Atlanten; Truhen zeichnen abhängig vom gespeicherten open-Status die passende Variante. Lagerfeuer nutzt vier Animationsframes und einen weichen Lichtschein. Trainingspuppen und dekorative Zielscheiben werden am Trainingsplatz gezeigt.
+- Weltdekoration: deterministische Deko pro 8x8-Chunk; Wild-Deko bleibt auf passierbarem Gelände, Dorfobjekte erscheinen bei Gebäuden. Nur Pixel-Modus; Lite-Modus behält die bisherige Vektorzeichnung. Keine Änderung an Truhen-Inhalten, Save-Format oder Kollisionen.
+- Offline: Service Worker lädt Manifest und Atlanten mit vor.
+- Cave-Varianten mit Tür/Gitter sind als Assets enthalten, werden aber bis zur Prüfung der tatsächlichen Höhlen-/Tempel-Zugangslogik nicht zusätzlich als interaktive Weltobjekte platziert.
+- Tests: Atlas-Smoke-Test und JS-Syntaxprüfungen; Browser-/iPhone-Regression ist separat noch erforderlich.
+- Dateien: js/render.js, js/world.js, js/decor.js, index.html, sw.js, assets/images/sprites/props-atlas*.webp, props-atlas.json, tests/sprite_assets_smoke.py.
+
+Phase 0.69 – Dialogsystem + Ninja-Wellen + Boden-Ordnung (02.12.2026)
 - Status: Dateien erstellt, Logik per Headless-Test geprüft (Szene, Auswahl, Beziehung, Speichern); iPhone offen. Porträt-Sprites nicht sichtbar getestet (assets fehlten).
 - Neu: js/dialog.js (SW.Dialog): Textbox unten, Porträt (Actor-Sprite), Schreibmaschine + Sprechton (Audio 'talk'), Kamera-Zoom auf NPC (SW.zoom in render.js), Antwortwahl mit Karma/Beziehung, Szenen einmalig + gespeichert (progress.js dlg). Daten: data/dialogs.json (in data/index.json), Format: STORY_BRIEFING.md. Auslöser: <quest>:accept / <quest>:done (quests.js after()) und talk-Szenen beim ersten Ansprechen von Quest-NPCs (Q.open).
 - Beispielszenen: talk_elder_intro, elder1:accept/done, main_glyphs:accept. Story-Texte schreibt Grok nach STORY_BRIEFING.md.
@@ -260,3 +289,5 @@ Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration
 - Strukturkollision und Terrainkollision sind jetzt getrennt: `solidAt()` verwendet die sub-tile-genaue Wand-/Möbelprüfung. Das freie Gelände innerhalb der alten Rechteckgrenzen bleibt von außen begehbar; nur tatsächliche Wände und Möbel im betretenen Raum blockieren.
 - Im Innenraum wird am unteren Ausgang wieder ein sichtbares, seitlich geöffnetes Türblatt mit Rahmen und Griff gezeichnet. Der Türdurchgang bleibt kollisionsfrei.
 - Laufzeittest ergänzt: prüft begehbare Außenfläche innerhalb des alten Haus-Rechtecks sowie die bestehenden Wand-, Möbel- und Türdurchgangsprüfungen.
+
+- CI: GitHub Actions enthält Regressionen für Händler, Baumfäll-Fokus und Pixel-Menü.

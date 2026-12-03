@@ -1,5 +1,5 @@
 'use strict';
-// Dialogsystem (Phase 0.68): Textbox unten mit Porträt, Schreibmaschine + Sprechtöne, Kamera-Zoom auf den NPC, Antwortwahl mit Karma-/Beziehungsfolgen.
+// Dialogsystem (Phase 0.69): Textbox unten mit Porträt, Schreibmaschine + Sprechtöne, Kamera-Zoom auf den NPC, Antwortwahl mit Karma-/Beziehungsfolgen.
 // Daten: data/dialogs.json (Format siehe STORY_BRIEFING.md). Auslöser: '<questId>:accept', '<questId>:done' (aus quests.js) oder trigger.type 'talk' (Dialog.find beim Ansprechen eines Quest-NPCs).
 // Nur gesehene Szenen werden gespeichert (dump/load); Szenen laufen einmalig, außer "once": false.
 SW.Dialog = (function () {
@@ -58,8 +58,10 @@ SW.Dialog = (function () {
     SW.paused = false; SW.Input.reset(); if (SW.Save) SW.Save.touch(); const f = cb; cb = null; if (f) f();
   }
   D.has = id => !!S()[id] && (S()[id].once === false || !D.seen[id]);
-  D.find = n => Object.keys(S()).find(k => { const s = S()[k], t = s.trigger || {}, w = s.when || {}, Q = SW.Quests;
-    return t.type === 'talk' && t.npc === n.id && D.has(k) && (!w.done || (Q && Q.status(w.done) === 'done')) && (!w.active || (Q && Q.status(w.active) === 'active')) && (!w.ready || (Q && Q.status(w.ready) === 'ready')); }) || null;
+  D.find = n => { // passende Talk-Szenen: erst ungesehene einmalige (Reihenfolge der Datei), sonst die zuletzt definierte wiederholbare
+    const m = Object.keys(S()).filter(k => { const s = S()[k], t = s.trigger || {}, w = s.when || {}, Q = SW.Quests;
+      return t.type === 'talk' && t.npc === n.id && D.has(k) && (!w.done || (Q && Q.status(w.done) === 'done')) && (!w.active || (Q && Q.status(w.active) === 'active')) && (!w.ready || (Q && Q.status(w.ready) === 'ready')); });
+    return m.find(k => S()[k].once !== false) || m[m.length - 1] || null; };
   D.play = function (id, n, done) {
     if (!D.has(id) || D.active || SW.paused || (SW.Combat && SW.Combat.active)) { if (done) done(); return false; }
     ensure(); sc = Object.assign({ id }, S()[id]); idx = 0; npc = n || null; cb = done || null; D.seen[id] = 1; D.active = true;

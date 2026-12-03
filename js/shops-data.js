@@ -29,7 +29,7 @@ SW.Data = SW.Data || {};
     shop_repair: 'Repair', repair_none: 'All weapons are in good condition.', repair_bag: 'In bag',
     up_hint_w: 'Each level: damage +5%.', up_hint_a: 'Each level: defense +0.25.', no_upgrade: 'You own no weapon or armor to improve.',
     npc_weapon: 'Weapon Merchant', npc_armor: 'Armor Merchant', npc_general: 'General Merchant', npc_herb: 'Herbalist', npc_smith: 'Blacksmith',
-    hi_weapon: 'Fine blades for a wandering swordsman.', hi_armor: 'Good armor keeps you alive.', hi_general: 'Wood, iron, stone. Whatever you need.',
+    hi_weapon: 'Fine blades for a wandering swordsman.', hi_armor: 'Good armor keeps you alive.', hi_general: 'Wood, iron, stone, and herbs. Whatever you need.',
     hi_herb: 'Herbs for healers and the sick.', hi_smith: 'I forge and improve gear. Bring iron and Ryō.',
     drop_got: 'Item dropped: {n}', drop_iron: 'Iron found: ×{n}', fx_rwind: 'Ranged wind-up -{n}%'
   });

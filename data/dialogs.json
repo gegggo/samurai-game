@@ -585,75 +585,6 @@
     }
    ]
   },
-  "talk_master_questions": {
-   "trigger": {
-    "type": "talk",
-    "npc": "n_master"
-   },
-   "when": {
-    "done": "main_glyphs"
-   },
-   "once": false,
-   "lines": [
-    {
-     "en": "The stones still whisper. What do you want to know?",
-     "de": "Die Steine flüstern noch. Was willst du wissen?",
-     "ch": [
-      {
-       "en": "Who are you?",
-       "de": "Wer bist du?",
-       "to": 1
-      },
-      {
-       "en": "What is the Oni?",
-       "de": "Was ist der Oni?",
-       "to": 3
-      },
-      {
-       "en": "Why me?",
-       "de": "Warum ich?",
-       "to": 6
-      },
-      {
-       "en": "Nothing more.",
-       "de": "Nichts weiter.",
-       "to": -1
-      }
-     ]
-    },
-    {
-     "en": "A keeper of old names. Once a warrior. Now only a voice between the gates.",
-     "de": "Ein Hüter alter Namen. Einst Krieger. Jetzt nur noch eine Stimme zwischen den Toren."
-    },
-    {
-     "en": "That is enough of me.",
-     "de": "Das genügt über mich.",
-     "to": 0
-    },
-    {
-     "en": "A debt given form. Long ago a bargain was struck to protect this land.",
-     "de": "Eine Schuld in Gestalt. Vor langer Zeit wurde ein Handel geschlossen, um dieses Land zu schützen."
-    },
-    {
-     "en": "The Oni kept its word. The one who bound it did not. He fled and left the creature chained.",
-     "de": "Der Oni hielt sein Wort. Der, der ihn band, nicht. Er floh und ließ die Kreatur gefesselt zurück."
-    },
-    {
-     "en": "When the last seal breaks, the debt comes due. Someone must answer for the broken oath.",
-     "de": "Wenn das letzte Siegel bricht, wird die Schuld fällig. Jemand muss für den gebrochenen Eid antworten.",
-     "to": 0
-    },
-    {
-     "en": "You walked the western woods and did not look away. That is rarer than you think.",
-     "de": "Du bist durch die westlichen Wälder gegangen und hast nicht weggesehen. Das ist seltener, als du denkst."
-    },
-    {
-     "en": "The stones chose the next step. I only watched.",
-     "de": "Die Steine wählten den nächsten Schritt. Ich habe nur zugesehen.",
-     "to": 0
-    }
-   ]
-  },
   "elder2:accept": {
    "lines": [
     {
@@ -1608,6 +1539,452 @@
     {
      "en": "Water does not forgive. It only waits.",
      "de": "Wasser vergibt nicht. Es wartet nur."
+    }
+   ]
+  },
+  "talk_elder_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_elder"
+   },
+   "when": {
+    "done": "elder3"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The bandits grew bold only after the old shrines went quiet. I noticed it years ago.",
+     "de": "Die Banditen wurden erst dreist, nachdem die alten Schreine verstummten. Ich habe es vor Jahren bemerkt."
+    },
+    {
+     "en": "Something in the land shifted. The roads felt thinner. Fewer travelers came.",
+     "de": "Etwas im Land hat sich verschoben. Die Straßen fühlten sich dünner an. Weniger Reisende kamen."
+    },
+    {
+     "who": "player",
+     "en": "Do you know what caused it?",
+     "de": "Weißt du, was es verursacht hat?"
+    },
+    {
+     "en": "I am old, not wise. I only know the village breathes easier since you walked these paths.",
+     "de": "Ich bin alt, nicht weise. Ich weiß nur, dass das Dorf leichter atmet, seit du diese Wege gehst."
+    }
+   ]
+  },
+  "talk_hermit_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_hermit"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "This mountain used to sing. Not with voice. With weight. You could feel it in the chest.",
+     "de": "Dieser Berg hat früher gesungen. Nicht mit Stimme. Mit Gewicht. Man spürte es in der Brust."
+    },
+    {
+     "en": "Then the song grew thin. Year by year. I stayed to listen for what remained.",
+     "de": "Dann wurde der Gesang dünner. Jahr für Jahr. Ich blieb, um zu hören, was übrig war."
+    },
+    {
+     "who": "player",
+     "en": "Has it returned?",
+     "de": "Ist er zurückgekehrt?"
+    },
+    {
+     "en": "A little. Since the seals stirred. The mountain remembers more than it speaks.",
+     "de": "Ein wenig. Seit die Siegel sich gerührt haben. Der Berg erinnert sich an mehr, als er spricht."
+    }
+   ]
+  },
+  "talk_sage_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_sage"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The wind has carried the same names for longer than any of us have lived.",
+     "de": "Der Wind trägt dieselben Namen schon länger, als irgendeiner von uns gelebt hat."
+    },
+    {
+     "en": "Lately it has grown restless. As if it is searching for a word it has forgotten how to say.",
+     "de": "In letzter Zeit ist er unruhig geworden. Als suchte er ein Wort, das er nicht mehr auszusprechen weiß."
+    },
+    {
+     "who": "player",
+     "en": "What word?",
+     "de": "Welches Wort?"
+    },
+    {
+     "en": "I do not know. But when you stood before the gate, the wind paused. That is rare.",
+     "de": "Ich weiß es nicht. Aber als du vor dem Tor standest, hielt der Wind inne. Das ist selten."
+    }
+   ]
+  },
+  "talk_watch_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_watch"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "I have watched these roads since before the last chief of the bandits was born.",
+     "de": "Ich beobachte diese Straßen, seit bevor der letzte Häuptling der Banditen geboren wurde."
+    },
+    {
+     "en": "Most who pass are dust. A few leave footprints that the rain cannot wash away.",
+     "de": "Die meisten, die vorbeikommen, sind Staub. Ein paar hinterlassen Fußspuren, die der Regen nicht abwaschen kann."
+    },
+    {
+     "en": "Yours are still settling. I have not decided what they mean.",
+     "de": "Deine setzen sich noch. Ich habe noch nicht entschieden, was sie bedeuten."
+    }
+   ]
+  },
+  "talk_dragonkeeper_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_dragonkeeper"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "Someone I knew climbed into those caves years ago. He did not return.",
+     "de": "Jemand, den ich kannte, ist vor Jahren in diese Höhlen gestiegen. Er ist nicht zurückgekehrt."
+    },
+    {
+     "en": "I stayed to keep the heights from taking more. That is all the reason I need.",
+     "de": "Ich bin geblieben, damit die Höhen nicht noch mehr nehmen. Das ist Grund genug."
+    },
+    {
+     "who": "player",
+     "en": "Do you still look for him?",
+     "de": "Suchst du ihn noch?"
+    },
+    {
+     "en": "The caves keep what they take. I only make sure they take less.",
+     "de": "Die Höhlen behalten, was sie nehmen. Ich sorge nur dafür, dass sie weniger nehmen."
+    }
+   ]
+  },
+  "talk_spiritguide_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_spiritguide"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The restless do not always know they are restless. They only know the path feels unfinished.",
+     "de": "Die Ruhelosen wissen nicht immer, dass sie ruhelos sind. Sie wissen nur, dass der Weg sich unvollendet anfühlt."
+    },
+    {
+     "en": "I walk the crossings so they do not walk them alone. Some nights that is enough. Some nights it is not.",
+     "de": "Ich gehe die Übergänge, damit sie sie nicht allein gehen. Manche Nächte genügt das. Manche nicht."
+    }
+   ]
+  },
+  "talk_frostwarden_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_frostwarden"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The ice keeps records. Every step, every fall, every name spoken too loudly.",
+     "de": "Das Eis führt Aufzeichnungen. Jeden Schritt, jeden Sturz, jeden zu laut gesprochenen Namen."
+    },
+    {
+     "en": "I have learned to walk quietly. The cold respects those who do not ask too much of it.",
+     "de": "Ich habe gelernt, leise zu gehen. Die Kälte respektiert jene, die nicht zu viel von ihr verlangen."
+    }
+   ]
+  },
+  "talk_cloudhermit_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_cloudhermit"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "From up here the world looks unfinished. Roads that stop for no reason. Villages that lean into the wind.",
+     "de": "Von hier oben sieht die Welt unfertig aus. Straßen, die ohne Grund enden. Dörfer, die sich in den Wind lehnen."
+    },
+    {
+     "en": "I used to think someone would finish it. Now I think the sky prefers it this way.",
+     "de": "Früher dachte ich, jemand würde sie fertigstellen. Jetzt glaube ich, der Himmel mag es so."
+    }
+   ]
+  },
+  "talk_jadeenvoy_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_jadeenvoy"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The valley does not speak in words. It speaks in what grows and what withers.",
+     "de": "Das Tal spricht nicht in Worten. Es spricht in dem, was wächst und dem, was welkt."
+    },
+    {
+     "en": "I only translate what little I understand. Most of it is still silence.",
+     "de": "Ich übersetze nur, was ich verstehe. Das meiste ist noch Stille."
+    }
+   ]
+  },
+  "talk_basinwarden_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_basinwarden"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "There was a year the water turned black. Fish floated. The banks stank of old iron.",
+     "de": "Es gab ein Jahr, in dem das Wasser schwarz wurde. Fische trieben. Die Ufer stanken nach altem Eisen."
+    },
+    {
+     "en": "We never learned why. The basin simply decided to forgive us the next spring.",
+     "de": "Wir haben nie erfahren, warum. Das Becken hat uns im nächsten Frühling einfach verziehen."
+    },
+    {
+     "en": "I stayed to make sure it never has to forgive us again.",
+     "de": "Ich bin geblieben, damit es uns nie wieder verzeihen muss."
+    }
+   ]
+  },
+  "talk_sailor_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_sailor"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The tide used to keep better time. Since the great silence it arrives when it wants.",
+     "de": "Die Flut hat früher besser Takt gehalten. Seit dem großen Schweigen kommt sie, wann sie will."
+    },
+    {
+     "en": "I do not blame the sea. Something deeper changed its mind. We only live with the result.",
+     "de": "Ich mache dem Meer keinen Vorwurf. Etwas Tieferes hat seine Meinung geändert. Wir leben nur mit dem Ergebnis."
+    }
+   ]
+  },
+  "talk_master_after_oni": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_master"
+   },
+   "when": {
+    "done": "main_final"
+   },
+   "once": true,
+   "lines": [
+    {
+     "en": "The stones are quieter now. I had grown used to their restlessness.",
+     "de": "Die Steine sind jetzt stiller. Ich hatte mich an ihre Unruhe gewöhnt."
+    },
+    {
+     "who": "player",
+     "en": "Is it over?",
+     "de": "Ist es vorbei?"
+    },
+    {
+     "en": "Nothing of this kind is ever over. It only grows still for a while.",
+     "de": "Nichts von dieser Art ist je vorbei. Es wird nur eine Weile still."
+    },
+    {
+     "en": "You carried the debt to its end. That is rarer than the stones themselves.",
+     "de": "Du hast die Schuld zu ihrem Ende getragen. Das ist seltener als die Steine selbst."
+    },
+    {
+     "en": "Go where you will. The land will remember the shape of your steps.",
+     "de": "Geh, wohin du willst. Das Land wird sich an die Form deiner Schritte erinnern."
+    }
+   ]
+  },
+  "talk_elder_after_oni": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_elder"
+   },
+   "when": {
+    "done": "main_final"
+   },
+   "once": true,
+   "lines": [
+    {
+     "en": "The air feels different. Lighter. As if something heavy has finally left the valley.",
+     "de": "Die Luft fühlt sich anders an. Leichter. Als wäre etwas Schweres endlich aus dem Tal gegangen."
+    },
+    {
+     "en": "I do not know what you did. I only know the children sleep without stirring now.",
+     "de": "Ich weiß nicht, was du getan hast. Ich weiß nur, dass die Kinder jetzt ohne sich zu rühren schlafen."
+    },
+    {
+     "en": "Whatever it was… Hinode is grateful.",
+     "de": "Was auch immer es war… Hinode ist dankbar."
+    }
+   ]
+  },
+  "talk_hermit_after_oni": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_hermit"
+   },
+   "when": {
+    "done": "main_final"
+   },
+   "once": true,
+   "lines": [
+    {
+     "en": "The mountain sings a little clearer these days. Not loud. Just… present.",
+     "de": "Der Berg singt in diesen Tagen etwas klarer. Nicht laut. Nur… anwesend."
+    },
+    {
+     "en": "I think it noticed what you finished. Mountains notice more than people believe.",
+     "de": "Ich glaube, er hat bemerkt, was du beendet hast. Berge bemerken mehr, als die Leute glauben."
+    }
+   ]
+  },
+  "talk_sage_after_oni": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_sage"
+   },
+   "when": {
+    "done": "main_final"
+   },
+   "once": true,
+   "lines": [
+    {
+     "en": "The wind has stopped searching. For the first time in years it simply moves.",
+     "de": "Der Wind hat aufgehört zu suchen. Zum ersten Mal seit Jahren bewegt er sich einfach."
+    },
+    {
+     "en": "Whatever word it was looking for… I think it found an answer.",
+     "de": "Welches Wort er auch gesucht hat… ich glaube, er hat eine Antwort gefunden."
+    }
+   ]
+  },
+  "talk_watch_after_oni": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_watch"
+   },
+   "when": {
+    "done": "main_final"
+   },
+   "once": true,
+   "lines": [
+    {
+     "en": "The roads feel wider. Or perhaps I am only less tired of watching them.",
+     "de": "Die Straßen fühlen sich weiter an. Oder vielleicht bin ich nur weniger müde, sie zu beobachten."
+    },
+    {
+     "en": "Your footprints have settled. I know what they mean now.",
+     "de": "Deine Fußspuren haben sich gesetzt. Ich weiß jetzt, was sie bedeuten."
+    }
+   ]
+  },
+  "talk_master_questions_expanded": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_master"
+   },
+   "when": {
+    "done": "main_glyphs"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The stones still have room for questions. What do you want to know?",
+     "de": "Die Steine haben noch Platz für Fragen. Was willst du wissen?",
+     "ch": [
+      {
+       "en": "Who are you really?",
+       "de": "Wer bist du wirklich?",
+       "to": 1
+      },
+      {
+       "en": "What is the Oni?",
+       "de": "Was ist der Oni?",
+       "to": 4
+      },
+      {
+       "en": "What happened to the warrior who fled?",
+       "de": "Was ist mit dem Krieger geschehen, der floh?",
+       "to": 8
+      },
+      {
+       "en": "Will the gate ever close again?",
+       "de": "Wird das Tor jemals wieder schließen?",
+       "to": 11
+      },
+      {
+       "en": "Nothing more for now.",
+       "de": "Fürs Erste nichts weiter.",
+       "to": -1
+      }
+     ]
+    },
+    {
+     "en": "A keeper of names that should not be spoken lightly. Once I carried a blade. Now I carry only memory.",
+     "de": "Ein Hüter von Namen, die man nicht leichtfertig aussprechen sollte. Einst trug ich eine Klinge. Jetzt trage ich nur Erinnerung."
+    },
+    {
+     "en": "I was there when the first seal was set. I will be here when the last echo fades.",
+     "de": "Ich war dabei, als das erste Siegel gesetzt wurde. Ich werde hier sein, wenn das letzte Echo verhallt."
+    },
+    {
+     "en": "That is enough of me.",
+     "de": "Das genügt über mich.",
+     "to": 0
+    },
+    {
+     "en": "A debt given form. Bound long ago to protect what could not protect itself.",
+     "de": "Eine Schuld in Gestalt. Vor langer Zeit gebunden, um zu schützen, was sich nicht selbst schützen konnte."
+    },
+    {
+     "en": "The Oni kept every word of the bargain. The one who made it did not.",
+     "de": "Der Oni hat jedes Wort des Handels gehalten. Der, der ihn schloss, nicht."
+    },
+    {
+     "en": "When the seals broke, the debt came due. You answered it.",
+     "de": "Als die Siegel brachen, wurde die Schuld fällig. Du hast sie beantwortet."
+    },
+    {
+     "en": "That is the whole of the story the stones are willing to tell.",
+     "de": "Das ist die ganze Geschichte, die die Steine zu erzählen bereit sind.",
+     "to": 0
+    },
+    {
+     "en": "His name was taken as part of the price. Even the stones no longer hold it.",
+     "de": "Sein Name wurde als Teil des Preises genommen. Selbst die Steine halten ihn nicht mehr."
+    },
+    {
+     "en": "He fled into death thinking the chain would hold without him. It did. For a time.",
+     "de": "Er floh in den Tod und dachte, die Kette würde ohne ihn halten. Das tat sie. Eine Zeit lang."
+    },
+    {
+     "en": "What remains of him is only the shape of the debt. And even that is quieter now.",
+     "de": "Was von ihm bleibt, ist nur die Form der Schuld. Und selbst die ist jetzt stiller.",
+     "to": 0
+    },
+    {
+     "en": "Doors remember who opens them. Some close of their own accord. Some never do.",
+     "de": "Türen erinnern sich, wer sie öffnet. Manche schließen von allein. Manche nie."
+    },
+    {
+     "en": "This one will stay open until the land itself decides otherwise. I do not expect to see that day.",
+     "de": "Dieses wird offen bleiben, bis das Land selbst anders entscheidet. Ich erwarte nicht, diesen Tag zu sehen.",
+     "to": 0
     }
    ]
   }

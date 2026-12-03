@@ -17,7 +17,7 @@ SW.Shop = (function () {
     return { x, y };
   }
   S.free = free;
-  D.npcs.forEach(n => { const p = free(n.x, n.y); S.npcs.push({ id: n.id, role: n.role, q: !!n.q, night: !!n.night, gone: n.gone, kmin: n.kmin, rmin: n.rmin, x: p.x, y: p.y, robe: n.robe, hat: n.hat }); });
+  D.npcs.forEach(n => { if (n.role === 'herb') return; const p = free(n.x, n.y); S.npcs.push({ id: n.id, role: n.role, q: !!n.q, night: !!n.night, gone: n.gone, kmin: n.kmin, rmin: n.rmin, x: p.x, y: p.y, robe: n.robe, hat: n.hat }); });
 
   // Karma wirkt auf Preise: guter Ruf = Rabatt, schlechter Ruf = Aufschlag; bei sehr schlechtem Ruf verweigern Kräuter- und Allgemeinhändler
   const KM = { revered: .8, honored: .9, neutral: 1, distrusted: 1.2, despised: 1.35 };
@@ -28,7 +28,11 @@ SW.Shop = (function () {
   };
   S.price = id => { const p = D.price(id); return p > 0 ? Math.max(1, Math.round(p * S.mul())) : 0; };
   S.refuses = role => (SW.Karma.rank() === 'despised' && (role === 'herb' || role === 'general' || role === 'armor')) || !!(S.cur && S.cur.role === role && SW.Relations && SW.Relations.get(S.cur.id) <= -70);
-  S.list = role => D.stock[role].concat((D.stockK[role] || []).filter(e => SW.Karma.v >= e.k).map(e => e.id)); // Basisware + Karma-Ware
+  S.list = role => {
+    const stock = (D.stock[role] || []).slice();
+    if (role === 'general') stock.push(...(D.stock.herb || []));
+    return stock.concat((D.stockK[role] || []).filter(e => SW.Karma.v >= e.k).map(e => e.id));
+  }; // Allgemeiner Händler führt auch Kräuter
 
   // ---------- Geschäftslogik (ohne Oberfläche, testbar) ----------
   S.buy = function (id, amount) {
@@ -36,8 +40,9 @@ SW.Shop = (function () {
     if (S.cur && S.refuses(S.cur.role)) return false;
     const p = S.price(id), have = I.bag[id] || 0, item = it(id);
     amount = Math.floor(Number(amount) || 1);
-    if (item && item.type === 'weapon' && I.owned(id)) return false;
-    amount = Math.min(amount, item && item.type === 'weapon' ? 1 : I.MAXSTACK - have, p > 0 ? Math.floor(I.coins / p) : 0);
+    const singlePurchase = !!(item && (item.type === 'weapon' || (S.cur && S.cur.role === 'armor' && item.type === 'armor')));
+    if (singlePurchase && I.owned(id)) return false;
+    amount = Math.min(amount, singlePurchase ? 1 : I.MAXSTACK - have, p > 0 ? Math.floor(I.coins / p) : 0);
     if (!it(id) || p <= 0 || list.indexOf(id) < 0 || amount < 1) return false;
     if (!I.spend(p * amount)) return false;
     return I.add(id, amount);
@@ -131,8 +136,28 @@ SW.Shop = (function () {
   }
   const tabsFor = role => role === 'smith' ? ['upgrade', 'repair', 'craft'] : role === 'master' ? [] : ['buy', 'sell'];
   const costTxt = o => Object.keys(o).map(k => o[k] + ' ' + T('it_' + k)).join(', ');
-  const nameChip = id => el('span', 'chip r_' + it(id).rar, I.name(id));
-  const info = id => el('span', 'dim', I.fxLines(it(id).fx).join(' · '));
+  const itemIcon = id => {
+    if (id.indexOf('seal_gem_') === 0) {
+      const gem = el('span', 'shop-item-glyph', '◆');
+      gem.style.color = ({ ruby: '#e64b58', emerald: '#55d68a', onyx: '#a5a9b5', sapphire: '#62b8f2', amethyst: '#c18aff' })[id.slice(9)] || '#e6d8ff';
+      return gem;
+    }
+    const img = document.createElement('img');
+    img.className = 'shop-item-icon'; img.src = 'assets/images/items/icons/' + id + '.png';
+    img.alt = I.name(id); img.loading = 'lazy';
+    img.onerror = () => {
+      const d = it(id), fallback = el('span', 'shop-item-glyph', d && d.type === 'weapon' ? '⚔' : d && d.type === 'armor' ? '🛡' : '◆');
+      img.replaceWith(fallback);
+    };
+    return img;
+  };
+  const nameChip = id => { const wrap = el('span', 'shop-item-name'); add(wrap, itemIcon(id), el('span', 'chip r_' + it(id).rar, I.name(id))); return wrap; };
+  const info = id => el('span', 'dim shop-item-description', I.fxLines(it(id).fx).join(' · '));
+  function itemRow(id) {
+    const root = el('div', 'shop-item-row card'), meta = el('div', 'shop-item-meta'), actions = el('div', 'shop-item-actions');
+    add(meta, nameChip(id)); add(root, meta, actions);
+    return { root, meta, actions };
+  }
   function quantityInput(max) {
     const input = el('input', 'shop-quantity');
     input.type = 'number'; input.inputMode = 'numeric'; input.min = '1';
@@ -174,58 +199,67 @@ SW.Shop = (function () {
     if (S.mul() !== 1 && S.tab === 'buy') add(body, el('div', S.mul() < 1 ? 'ok' : 'no', T('karma_price', (S.mul() < 1 ? '' : '+') + Math.round((S.mul() - 1) * 100) + '%')));
     if (S.tab === 'buy') {
       S.list(role).forEach(id => {
-        const p = S.price(id), r = add(el('div', 'row card'), nameChip(id), info(id));
-        if (it(id).type === 'weapon' ? I.owned(id) : I.bag[id]) add(r, el('span', 'dim', it(id).type === 'weapon' ? T('owned') : T('owned') + ' ' + I.bag[id]));
-        const max = it(id).type === 'weapon' && I.owned(id) ? 0 : Math.min(it(id).type === 'weapon' ? 1 : I.MAXSTACK - (I.bag[id] || 0), Math.floor(I.coins / Math.max(1, p)));
-        const qty = quantityInput(max);
-        add(r, btn(T('buy') + ' ' + p, 'pri', () => { S.buy(id, 1); render(); }, max < 1));
-        add(r, qty, btn('Buy X', 'pri', () => { S.buy(id, qty.value); render(); }, max < 1));
-        add(r, btn('Buy Max', '', () => { S.buyMax(id); render(); }, max < 1));
-        add(body, r);
+        const p = S.price(id), row = itemRow(id), r = row.meta, actions = row.actions;
+        add(r, info(id));
+        const oneOnly = it(id).type === 'weapon' || (role === 'armor' && it(id).type === 'armor');
+        const owned = oneOnly ? I.owned(id) : I.bag[id] > 0;
+        if (owned) add(r, el('span', 'dim', oneOnly ? T('owned') + ((I.bag[id] || 0) > 1 ? ' ' + I.bag[id] : '') : T('owned') + ' ' + I.bag[id]));
+        const max = oneOnly && I.owned(id) ? 0 : Math.min(oneOnly ? 1 : I.MAXSTACK - (I.bag[id] || 0), Math.floor(I.coins / Math.max(1, p)));
+        add(actions, btn(T('buy') + ' ' + p, 'pri', () => { S.buy(id, 1); render(); }, max < 1));
+        if (!oneOnly) {
+          const qty = quantityInput(max);
+          add(actions, qty, btn('Buy X', 'pri', () => { S.buy(id, qty.value); render(); }, max < 1));
+          add(actions, btn('Buy Max', '', () => { S.buyMax(id); render(); }, max < 1));
+        }
+        add(body, row.root);
       });
     } else if (S.tab === 'sell') {
       const ids = Object.keys(I.bag).filter(id => I.bag[id] > 0 && it(id));
       if (!ids.length) add(body, el('div', 'dim', T('nothing_sell')));
       ids.forEach(id => {
-        const v = D.sellPrice(id), r = add(el('div', 'row card'), nameChip(id), el('span', 'dim', '×' + I.bag[id]));
+        const v = D.sellPrice(id), row = itemRow(id), r = row.meta, actions = row.actions;
+        add(r, info(id), el('span', 'dim', '×' + I.bag[id]));
         if (v) {
           const qty = quantityInput(I.bag[id]);
-          add(r, btn(T('sell') + ' ' + v, '', () => { S.sell(id, 1); render(); }));
-          add(r, qty, btn('Sell X', '', () => { S.sell(id, qty.value); render(); }));
-          add(r, btn('Sell All', '', () => { S.sellAll(id); render(); }));
-        } else add(r, el('span', 'dim', T('cannot_sell')));
-        add(body, r);
+          add(actions, btn(T('sell') + ' ' + v, '', () => { S.sell(id, 1); render(); }));
+          add(actions, qty, btn('Sell X', '', () => { S.sell(id, qty.value); render(); }));
+          add(actions, btn('Sell All', '', () => { S.sellAll(id); render(); }));
+        } else add(actions, el('span', 'dim', T('cannot_sell')));
+        add(body, row.root);
       });
     } else if (S.tab === 'repair') {
       const targets = S.repairTargets();
       if (!targets.length) add(body, el('div', 'dim', T('repair_none')));
       targets.forEach(target => {
         const c = S.repairCost(target), place = target.slot ? T('eqs_' + target.slot) : T('repair_bag');
-        const r = add(el('div', 'row card'), nameChip(target.id), el('span', 'dim', target.current + '/' + target.max), el('span', 'dim', place));
-        add(r, el('span', 'dim', T('cost') + ': ' + c.coins + ' ' + T('coins') + ', ' + c.iron + ' ' + T('it_iron')));
-        add(r, btn(T('shop_repair'), 'pri', () => { S.repair(target); render(); }, !S.canRepair(target)));
-        add(body, r);
+        const row = itemRow(target.id), r = row.meta, actions = row.actions;
+        add(r, el('span', 'dim', target.current + '/' + target.max), el('span', 'dim', place));
+        add(r, el('span', 'dim shop-item-description', T('cost') + ': ' + c.coins + ' ' + T('coins') + ', ' + c.iron + ' ' + T('it_iron')));
+        add(actions, btn(T('shop_repair'), 'pri', () => { S.repair(target); render(); }, !S.canRepair(target)));
+        add(body, row.root);
       });
     } else if (S.tab === 'upgrade') {
       const ids = D.items.filter(d => S.upgradable(d.id)).map(d => d.id);
       if (!ids.length) add(body, el('div', 'dim', T('no_upgrade')));
       else add(body, el('div', 'dim', T('up_hint_w') + ' ' + T('up_hint_a')));
       ids.forEach(id => {
-        const l = I.lvl(id), r = add(el('div', 'row card'), nameChip(id), info(id));
-        if (l >= D.upMax) add(r, el('span', 'ok', T('max_lvl')));
-        else { const c = D.upCost(id, l); add(r, el('span', 'dim', T('cost') + ': ' + c.coins + ' ' + T('coins') + ', ' + c.iron + ' ' + T('it_iron')), btn(T('upgrade'), 'pri', () => { S.upgrade(id); render(); }, !S.canUpgrade(id))); }
-        add(body, r);
+        const l = I.lvl(id), row = itemRow(id), r = row.meta, actions = row.actions;
+        add(r, info(id));
+        if (l >= D.upMax) add(actions, el('span', 'ok', T('max_lvl')));
+        else { const c = D.upCost(id, l); add(r, el('span', 'dim shop-item-description', T('cost') + ': ' + c.coins + ' ' + T('coins') + ', ' + c.iron + ' ' + T('it_iron'))); add(actions, btn(T('upgrade'), 'pri', () => { S.upgrade(id); render(); }, !S.canUpgrade(id))); }
+        add(body, row.root);
       });
     } else {
       D.recipes.forEach(rc => {
-        const r = add(el('div', 'row card'), nameChip(rc.id), info(rc.id));
+        const row = itemRow(rc.id), r = row.meta, actions = row.actions;
+        add(r, info(rc.id));
         if (I.owned(rc.id)) add(r, el('span', 'dim', T('owned')));
-        add(r, el('span', 'dim', T('cost') + ': ' + S.recipePrice(rc) + ' ' + T('coins') + (Object.keys(rc.res).length ? ', ' + costTxt(rc.res) : '')));
+        add(r, el('span', 'dim shop-item-description', T('cost') + ': ' + S.recipePrice(rc) + ' ' + T('coins') + (Object.keys(rc.res).length ? ', ' + costTxt(rc.res) : '')));
         const max = S.craftMax(rc), qty = quantityInput(max);
-        add(r, btn(T('craft'), 'pri', () => { S.craft(rc, 1); render(); }, max < 1));
-        add(r, qty, btn('Craft X', 'pri', () => { S.craft(rc, qty.value); render(); }, max < 1));
-        add(r, btn('Craft Max', '', () => { S.craft(rc, max); render(); }, max < 1));
-        add(body, r);
+        add(actions, btn(T('craft'), 'pri', () => { S.craft(rc, 1); render(); }, max < 1));
+        add(actions, qty, btn('Craft X', 'pri', () => { S.craft(rc, qty.value); render(); }, max < 1));
+        add(actions, btn('Craft Max', '', () => { S.craft(rc, max); render(); }, max < 1));
+        add(body, row.root);
       });
     }
     body.scrollTop = scrollTop;

@@ -282,3 +282,11 @@ Object.assign(SW.TEXT.de, {
   visual_title: 'Grafikstil', visual_pixel: '16-Bit-Pixel-Art', visual_lite: 'Lite – bisheriger Stil',
   visual_hint: 'Echte 16-Bit-Sprites, strukturierte Bodentexturen und detailreiche Weltobjekte. Lite behält den bisherigen Renderer.'
 });
+
+
+// Phase 0.68: zusaetzliche Pixel-Menue-Tabs und zusammengelegter Händler.
+Object.assign(SW.TEXT.de, {
+  tab_character: 'Charakter',
+  tab_karma: 'Karma & Yin/Yang',
+  hi_general: 'Holz, Eisen, Stein und Kräuter. Was immer du brauchst.'
+});

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baeume hacken: 4 Schlaege, 1 Haltbarkeit je Schlag, ohne Waffe kein Hieb."""
+"""Baeume hacken: vier Schlaege, Haltbarkeit und stabiler Fokus bei nahen Baeumen."""
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
@@ -16,23 +16,49 @@ try:
         page.get_by_text("New game").click()
         page.wait_for_timeout(400)
         r = page.evaluate("""() => {
-          const W = SW.World, G = SW.Gather, I = SW.Inv, out = {};
-          let node = null;
-          for (let y = 1000; y < 1300 && !node; y++) for (let x = 800; x < 1000; x++) if (W.o(x, y) === W.O.TREE) { node = { x, y, type: W.O.TREE }; break; }
-          out.found = !!node; if (!node) return out;
-          const d0 = I.edur.main === undefined ? 30 : I.edur.main, wood0 = I.bag.wood || 0;
-          const res = [1, 2, 3].map(() => G.chop(node));
-          out.partial = res.every(x => x && x.hits) && W.o(node.x, node.y) === W.O.TREE;
-          out.wear = I.edur.main === d0 - 3;
-          const last = G.chop(node);
-          out.felled = !!last && last.rewards.wood === 3 && W.o(node.x, node.y) === 0 && (I.bag.wood || 0) === wood0 + 3;
+          const W = SW.World, G = SW.Gather, I = SW.Inv, P = SW.Player, out = {};
+          let a = null;
+          for (let y = 1000; y < 1300 && !a; y++) {
+            for (let x = 800; x < 1000; x++) {
+              if (W.o(x, y) === W.O.TREE) { a = {x, y, type: W.O.TREE}; break; }
+            }
+          }
+          out.pairFound = !!a;
+          if (!a) return out;
+          // Force a second adjacent tree in the test world so the focus regression is deterministic.
+          const b = {x: a.x + 2, y: a.y, type: W.O.TREE}, originalObjectAt = W.o.bind(W);
+          W.o = (x, y) => (x === a.x && y === a.y) || (x === b.x && y === b.y) ? W.O.TREE : originalObjectAt(x, y);
+          const x0 = P.x, y0 = P.y;
+          const maxDur = I.DUR[SW.Data.itemMap[I.eq.main].rar];
+          I.edur.main = maxDur;
+          const wood0 = I.bag.wood || 0;
+          const tap = target => {
+            P.x = target.x + .5; P.y = target.y + .5;
+            const node = G.near(P);
+            return { node, result: node && G.chop(node) };
+          };
+          const first = tap(a), second = tap(b), third = tap(a), fourth = tap(b);
+          out.sameTarget = [first, second, third, fourth].every(t => t.node && t.node.x === a.x && t.node.y === a.y);
+          out.progress = [first.result && first.result.hits, second.result && second.result.hits, third.result && third.result.hits].join(',') === '1,2,3';
+          out.felled = !!fourth.result && fourth.result.rewards && fourth.result.rewards.wood === 3 && G.isDepleted(a.x, a.y);
+          out.wear = I.edur.main === maxDur - 4;
+          const next = G.near(P);
+          out.nextTreeSelectable = !!next && !(next.x === a.x && next.y === a.y);
+          P.x = x0; P.y = y0;
           return out;
         }""")
         browser.close()
-        checks = {"tree found": r.get("found") is True, "3 hits keep tree": r.get("partial") is True,
-                  "1 durability per hit": r.get("wear") is True, "4th hit fells, +3 wood": r.get("felled") is True,
+        checks = {"adjacent trees found": r.get("pairFound") is True,
+                  "target remains locked while player position shifts": r.get("sameTarget") is True,
+                  "4 taps count 1/2/3/4": r.get("progress") is True and r.get("felled") is True,
+                  "1 durability per hit": r.get("wear") is True,
+                  "next tree becomes selectable": r.get("nextTreeSelectable") is True,
                   "no runtime errors": not errors}
-        for n, ok in checks.items(): print(("PASS " if ok else "FAIL ") + n)
-        if not all(checks.values()): print(r, errors); raise SystemExit(1)
+        for name, ok in checks.items():
+            print(("PASS " if ok else "FAIL ") + name)
+        if not all(checks.values()):
+            print(r, errors)
+            raise SystemExit(1)
 finally:
-    server.terminate(); server.wait()
+    server.terminate()
+    server.wait()

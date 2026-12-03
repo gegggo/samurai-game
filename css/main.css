@@ -262,7 +262,53 @@ body.combat #cb-lock { display: block; }
 
 /* Phase 26.1: Sprint bleibt nach leerer Ausdauer bis zur Erholung gesperrt. */
 .world-sprint.exhausted, .world-sprint.exhausted.on { background: rgba(80,35,30,.78); border-color: #c87868; color: #e8b8a8; }
-/* Dialogbox (Phase 0.68) */
+
+
+/* Phase 0.68: Händlerkarten mit fester Aktionsspalte, mehrzeiligen Infos und Item-Icons. */
+.shop-item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(245px, max-content);
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.shop-item-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  min-width: 0;
+}
+.shop-item-name { display: inline-flex; align-items: center; gap: 8px; min-width: max-content; }
+.shop-item-icon, .shop-item-glyph {
+  width: 42px; height: 42px; flex: 0 0 42px;
+  object-fit: contain; image-rendering: pixelated;
+  border-radius: 6px; background: rgba(0,0,0,.24);
+}
+.shop-item-glyph {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #e8e0d0; font: 24px Georgia, serif;
+  border: 1px solid rgba(232,224,208,.2);
+}
+.shop-item-description {
+  flex: 1 1 100%; min-width: 0; white-space: normal;
+  overflow-wrap: anywhere; word-break: normal;
+  line-height: 1.35; margin: 0;
+}
+.shop-item-actions {
+  display: flex; align-items: center; justify-content: flex-end;
+  flex-wrap: wrap; gap: 7px; min-width: 0;
+}
+.shop-item-actions .shop-quantity { width: 62px; min-width: 54px; }
+@media (max-width: 720px) {
+  .shop-item-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .shop-item-actions { justify-content: flex-start; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  #menu-tabs { width: 190px; gap: 4px; padding: 8px; }
+  #menu-tabs button { min-height: 40px; font-size: 13px; padding: 0 10px; }
+}
+/* Dialogbox (Phase 0.69) */
 #dbox { display: none; position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(760px, calc(100vw - 24px)); box-sizing: border-box; z-index: 30; gap: 12px; padding: 10px 14px; background: rgba(11,11,15,.88); border: 1px solid rgba(232,224,208,.45); border-radius: 12px; color: #e8e0d0; font-family: sans-serif; touch-action: manipulation; }
 #dbox.open { display: flex; }
 #dpic { width: 64px; height: 77px; flex: none; align-self: center; background: rgba(255,255,255,.06); border-radius: 8px; image-rendering: pixelated; }

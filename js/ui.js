@@ -3,7 +3,21 @@
 SW.UI = (function () {
   const W = SW.World, OV = SW.CFG.OV, WW = W.WIDTH, HH = W.HEIGHT, OSW = Math.ceil(WW / OV), OSH = Math.ceil(HH / OV); // Kartenbild skaliert mit CFG.W/H (OV wächst mit der Welt)
   const $ = id => document.getElementById(id);
-  const TABS = [['map', 1], ['inventory', 4], ['skills', 3], ['skilltree', 3], ['quests', 4], ['settings', 1]];
+  const CORE_TABS = [['map', 1], ['inventory', 4], ['skills', 3], ['skilltree', 3], ['quests', 4], ['settings', 1]];
+  const PIXEL_TABS = [['character', 1], ['karma', 1]];
+  const tabList = () => CORE_TABS.concat(SW.Visual && SW.Visual.isPixel() ? PIXEL_TABS : []);
+  function rebuildTabs() {
+    const host = $('menu-tabs'); if (!host) return;
+    const list = tabList();
+    if (!list.some(a => a[0] === tab)) tab = 'map';
+    host.innerHTML = '';
+    list.forEach(a => {
+      const b = document.createElement('button'); b.textContent = SW.t('tab_' + a[0]); b.dataset.k = a[0];
+      if (a[1] > 4) { b.disabled = true; b.title = SW.t('locked', a[1]); const s = document.createElement('small'); s.textContent = 'P' + a[1]; b.appendChild(s); }
+      else b.onclick = () => selectTab(a[0]);
+      host.appendChild(b);
+    });
+  }
   const U = { disc: new Set(), seen: new Set(), sel: null, pins: [], pin: null, view: { z: 1, x: WW / 2, y: HH / 2 } };
   let cmp, posEl, posK = '', cmpK = -1, mini, mc, ov, oc, ov2, oc2, ovRow = 0, reg = -1, banner, bt = 0, menu, panel, mapC, mapT = 0, mt = 0, tab = 'map', open = false;
 
@@ -14,13 +28,8 @@ SW.UI = (function () {
     ov = document.createElement('canvas'); ov.width = OSW; ov.height = OSH; oc = ov.getContext('2d');
     oc.fillStyle = '#000'; oc.fillRect(0, 0, OSW, OSH);
     ov2 = document.createElement('canvas'); ov2.width = OSW; ov2.height = OSH; oc2 = ov2.getContext('2d');
-    const tabs = $('menu-tabs');
-    TABS.forEach(a => {
-      const b = document.createElement('button'); b.textContent = SW.t('tab_' + a[0]); b.dataset.k = a[0];
-      if (a[1] > 4) { b.disabled = true; b.title = SW.t('locked', a[1]); const s = document.createElement('small'); s.textContent = 'P' + a[1]; b.appendChild(s); }
-      else b.onclick = () => selectTab(a[0]);
-      tabs.appendChild(b);
-    });
+    rebuildTabs();
+    if (SW.Visual && SW.Visual.onChange) SW.Visual.onChange(() => { rebuildTabs(); if (open) selectTab(tab); });
     $('menu-btn').onclick = () => toggle(true);
     $('menu-close').onclick = () => toggle(false);
     const stamina = document.createElement('div'); stamina.id = 'world-stamina'; const label = document.createElement('span'); label.id = 'world-stamina-label'; label.textContent = SW.t('hud_ki'); stamina.appendChild(label); const fill = document.createElement('i'); fill.id = 'world-stamina-fill'; stamina.appendChild(fill); document.body.appendChild(stamina);
@@ -53,7 +62,7 @@ SW.UI = (function () {
   // Sprachwechsel: Tab-Beschriftungen neu setzen
   U.relabel = function () {
     const sb = $('world-sprint'); if (sb) sb.textContent = SW.t('sprint'); const sl = $('world-stamina-label'); if (sl) sl.textContent = SW.t('hud_ki');
-    [...$('menu-tabs').children].forEach(b => { b.firstChild.nodeValue = SW.t('tab_' + b.dataset.k); if (b.disabled) b.title = SW.t('locked', 4); });
+    rebuildTabs();
   };
   // Nach Tabwechsel/Screenshot: iOS kann Offscreen-Canvas leeren -> Übersichtsbild neu aufbauen
   U.resume = function () {
