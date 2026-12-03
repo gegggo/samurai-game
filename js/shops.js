@@ -322,3 +322,5 @@ SW.Shop = (function () {
   };
   return S;
 })();
+
+Object.assign(SW.TEXT.en || (SW.TEXT.en = {}), { gather_full: 'Inventory full — make room first.' });
