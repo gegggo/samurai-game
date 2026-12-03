@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deko: vorhanden, deterministisch, nie auf Hindernis/Wasser/in Gebäuden, Dorf-Teile nur am Dorf, keine JS-Fehler, Screenshot."""
+"""Deko: vorhanden, deterministisch, nie auf Hindernis/Wasser/in Gebäuden, Dorf-Teile nur am Dorf, keine JS-Fehler."""
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
 server = subprocess.Popen([sys.executable, "-m", "http.server", "8128"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -20,7 +20,7 @@ try:
           const vil = new Set(['deco_barrel', 'deco_barrel_big', 'deco_jar', 'deco_urn', 'deco_pot', 'deco_lantern', 'deco_lantern_b', 'deco_sign', 'deco_banner_hang', 'deco_banner_pole', 'deco_cart', 'deco_well']);
           out.vilWrong = a.filter(e => vil.has(e.id) !== W.nearStruct(e.x, e.y, 2.5)).length; out.vil = a.filter(e => vil.has(e.id)).length;
           return out; }""")
-        print(r); page.screenshot(path="/home/claude/decor.png")
+        print(r)
         ok = r["n"] > 50 and r["det"] and r["manOk"] and r["bad"] == 0 and r["vilWrong"] == 0 and r["vil"] > 0 and not errs
         print("errors:", errs); print("PASS" if ok else "FAIL"); b.close(); sys.exit(0 if ok else 1)
 finally: server.terminate()
