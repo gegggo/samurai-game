@@ -1,4 +1,5 @@
-Merge main -> PR 37 (03.12.2026)
+Phase 0.69 (Version 0.69.0): Merge main -> PR 37 (03.12.2026)
+- Version 0.69.0 (js/config.js). Regression: page.goto in start() mit 90 s Timeout + 1 Wiederholung (CI-Flake in Phase 19 danach).
 - main (Dialogsystem 0.68, Ninja-Wellen, Fels/Weg-Ordnung, 50/50-Übergang, Dialog-Test) in Branch fix/phase-0.63c-regression-pickups gemergt. Bei Doppelungen gewinnt der PR-Stand: Sprite-Atlas (props-atlas.json), decor.js, Truhen-/Lagerfeuer-Rendering.
 - Erweiterte Talk-Szenen (dialogs_expanded_flavor) eingebaut: 138 Szenen; *_after_oni einmalig, danach wiederholbare Szenen; Dialog.find wählt erst ungesehene einmalige, sonst die zuletzt definierte wiederholbare.
 - Item-Icons (berry, armor_oni, blade_heaven, armor_celestial) im PR.
@@ -25,7 +26,7 @@ Phase 0.67 / PR 37 – Sprite-Atlas und Weltdekoration (02.12.2026)
 - Tests: Atlas-Smoke-Test und JS-Syntaxprüfungen; Browser-/iPhone-Regression ist separat noch erforderlich.
 - Dateien: js/render.js, js/world.js, js/decor.js, index.html, sw.js, assets/images/sprites/props-atlas*.webp, props-atlas.json, tests/sprite_assets_smoke.py.
 
-Phase 0.68 – Dialogsystem + Ninja-Wellen + Boden-Ordnung (02.12.2026)
+Phase 0.69 – Dialogsystem + Ninja-Wellen + Boden-Ordnung (02.12.2026)
 - Status: Dateien erstellt, Logik per Headless-Test geprüft (Szene, Auswahl, Beziehung, Speichern); iPhone offen. Porträt-Sprites nicht sichtbar getestet (assets fehlten).
 - Neu: js/dialog.js (SW.Dialog): Textbox unten, Porträt (Actor-Sprite), Schreibmaschine + Sprechton (Audio 'talk'), Kamera-Zoom auf NPC (SW.zoom in render.js), Antwortwahl mit Karma/Beziehung, Szenen einmalig + gespeichert (progress.js dlg). Daten: data/dialogs.json (in data/index.json), Format: STORY_BRIEFING.md. Auslöser: <quest>:accept / <quest>:done (quests.js after()) und talk-Szenen beim ersten Ansprechen von Quest-NPCs (Q.open).
 - Beispielszenen: talk_elder_intro, elder1:accept/done, main_glyphs:accept. Story-Texte schreibt Grok nach STORY_BRIEFING.md.

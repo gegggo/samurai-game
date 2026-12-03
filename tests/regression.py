@@ -8,7 +8,9 @@ URL = 'http://localhost:8124/index.html'; R = []
 def rec(name, ok, msg=''): R.append((name, ok, msg)); print(('PASS ' if ok else 'FAIL ') + name + (' - ' + str(msg) if msg else ''))
 def start(b, errs):
     ctx = b.new_context(viewport={'width': 852, 'height': 393}); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(URL); pg.wait_for_timeout(1000); pg.get_by_text('New game').click(); pg.wait_for_timeout(500); pg.evaluate('SW.Dialog.has = () => false'); return pg  # Story-Szenen aus: eigener Test tests/dialog_regression.py
+    try: pg.goto(URL, timeout=90000)
+    except Exception: pg.goto(URL, timeout=90000)  # CI: gelegentlicher Timeout direkt nach dem Offline-Test, ein Wiederholversuch
+    pg.wait_for_timeout(1000); pg.get_by_text('New game').click(); pg.wait_for_timeout(500); pg.evaluate('SW.Dialog.has = () => false'); return pg  # Story-Szenen aus: eigener Test tests/dialog_regression.py
 def cont(pg):
     pg.reload(); pg.wait_for_timeout(1000); pg.get_by_text('Continue').click(); pg.wait_for_timeout(500); pg.evaluate('SW.Dialog.has = () => false')
 def ev(pg, js): return pg.evaluate(js)

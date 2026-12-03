@@ -1,5 +1,5 @@
 'use strict';
-// Dialogsystem (Phase 0.68): Textbox unten mit Porträt, Schreibmaschine + Sprechtöne, Kamera-Zoom auf den NPC, Antwortwahl mit Karma-/Beziehungsfolgen.
+// Dialogsystem (Phase 0.69): Textbox unten mit Porträt, Schreibmaschine + Sprechtöne, Kamera-Zoom auf den NPC, Antwortwahl mit Karma-/Beziehungsfolgen.
 // Daten: data/dialogs.json (Format siehe STORY_BRIEFING.md). Auslöser: '<questId>:accept', '<questId>:done' (aus quests.js) oder trigger.type 'talk' (Dialog.find beim Ansprechen eines Quest-NPCs).
 // Nur gesehene Szenen werden gespeichert (dump/load); Szenen laufen einmalig, außer "once": false.
 SW.Dialog = (function () {

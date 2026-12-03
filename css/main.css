@@ -308,7 +308,7 @@ body.combat #cb-lock { display: block; }
   #menu-tabs { width: 190px; gap: 4px; padding: 8px; }
   #menu-tabs button { min-height: 40px; font-size: 13px; padding: 0 10px; }
 }
-/* Dialogbox (Phase 0.68) */
+/* Dialogbox (Phase 0.69) */
 #dbox { display: none; position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(760px, calc(100vw - 24px)); box-sizing: border-box; z-index: 30; gap: 12px; padding: 10px 14px; background: rgba(11,11,15,.88); border: 1px solid rgba(232,224,208,.45); border-radius: 12px; color: #e8e0d0; font-family: sans-serif; touch-action: manipulation; }
 #dbox.open { display: flex; }
 #dpic { width: 64px; height: 77px; flex: none; align-self: center; background: rgba(255,255,255,.06); border-radius: 8px; image-rendering: pixelated; }
