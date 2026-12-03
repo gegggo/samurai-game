@@ -40,8 +40,8 @@ try:
         page.get_by_text("New game").click()
         page.wait_for_timeout(600)
         ev = page.evaluate
-        # Warten, bis Text vollstaendig angezeigt ist; anschliessend gezielt weiterschalten.
         choices = "document.querySelectorAll('#dch button').length>0"
+        # Dynamisch bis zur gewuenschten Dialogbedingung weiterschalten.
         def adv(cond, n=30):
             for _ in range(n):
                 if ev(cond):
@@ -72,9 +72,15 @@ try:
             ev("SW.Quests.open(SW.Shop.npcs.find(n=>n.id==='n_master'))"); page.wait_for_timeout(400)
             started = ev("SW.Dialog.active")
             adv(choices)
-            page.click("#dch button:nth-child(4)"); page.wait_for_timeout(400)
+            page.click("#dch button:last-child"); page.wait_for_timeout(300)
+            adv("!SW.Dialog.active")
             check(f"wiederholbare Szene Runde {r+1} ohne Schleife", started and ev("!SW.Dialog.active && document.getElementById('dlg').classList.contains('open')"))
             ev("SW.Quests.close()")
+        # 3b Reihenfolge: nach dem Oni zuerst einmalige Reaktion, danach wiederholbare Fragen-Szene
+        ev("SW.Quests.st.main_final='done'")
+        f1 = ev("SW.Dialog.find(SW.Shop.npcs.find(n=>n.id==='n_master'))"); ev("SW.Dialog.seen.talk_master_after_oni=1")
+        f2 = ev("SW.Dialog.find(SW.Shop.npcs.find(n=>n.id==='n_master'))")
+        check("Talk-Reihenfolge Meister (after_oni, dann Fragen)", f1 == "talk_master_after_oni" and f2 == "talk_master_questions_expanded", (f1, f2))
         # 4 Ninja-Wellen: Karma egal, 1-3, 20-Min-Pause (Zeit per performance.now verschoben)
         ev("SW.Karma.add && SW.Karma.add('t', 60); window.__off=0; const o=performance.now.bind(performance); performance.now=()=>o()+window.__off")
         cnt = "SW.Combat.spots ? 0 : 0"
