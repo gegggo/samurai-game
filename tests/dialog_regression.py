@@ -40,12 +40,20 @@ try:
         page.get_by_text("New game").click()
         page.wait_for_timeout(600)
         ev = page.evaluate
-        # Tippen bis Bedingung erfuellt (Headless-FPS schwankt, daher keine festen Wartezeiten fuer die Schreibmaschine).
+        # Warten, bis Text vollstaendig angezeigt ist; anschliessend gezielt weiterschalten.
+        choices = "document.querySelectorAll('#dch button').length>0"
         def adv(cond, n=30):
             for _ in range(n):
-                if ev(cond): return
-                ev("document.getElementById('dbox').dispatchEvent(new PointerEvent('pointerdown'))"); page.wait_for_timeout(150)
-        choices = "document.querySelectorAll('#dch button').length>0"
+                if ev(cond):
+                    return
+                page.wait_for_function(
+                    "() => document.getElementById('dhint').style.visibility === 'visible' "
+                    "|| document.querySelectorAll('#dch button').length > 0",
+                    timeout=15000
+                )
+                ev("document.getElementById('dbox').dispatchEvent(new PointerEvent('pointerdown'))")
+                page.wait_for_timeout(150)
+            check("Dialogbedingung erreicht", ev(cond))
         # 2 Szene mit Antwort: Beziehung, einmalig, gespeichert, danach Menue
         ev("SW.Quests.open(SW.Shop.npcs.find(n=>n.id==='n_elder'))"); page.wait_for_timeout(300)
         check("Szene startet, pausiert, Zoom", ev("SW.Dialog.active && SW.paused"))
