@@ -40,19 +40,20 @@ try:
         page.get_by_text("New game").click()
         page.wait_for_timeout(600)
         ev = page.evaluate
+        # Tippen bis Bedingung erfuellt (Headless-FPS schwankt, daher keine festen Wartezeiten fuer die Schreibmaschine).
+        def adv(cond, n=30):
+            for _ in range(n):
+                if ev(cond): return
+                ev("document.getElementById('dbox').dispatchEvent(new PointerEvent('pointerdown'))"); page.wait_for_timeout(150)
+        choices = "document.querySelectorAll('#dch button').length>0"
         # 2 Szene mit Antwort: Beziehung, einmalig, gespeichert, danach Menue
         ev("SW.Quests.open(SW.Shop.npcs.find(n=>n.id==='n_elder'))"); page.wait_for_timeout(300)
         check("Szene startet, pausiert, Zoom", ev("SW.Dialog.active && SW.paused"))
-        for _ in range(2):
-            page.wait_for_timeout(2600); ev("document.getElementById('dtxt').click()"); page.wait_for_timeout(200)
-            ev("document.getElementById('dbox').dispatchEvent(new PointerEvent('pointerdown'))"); page.wait_for_timeout(200)
-        page.wait_for_timeout(2600); ev("document.getElementById('dtxt').click()"); page.wait_for_timeout(300)
+        adv(choices)
         check("Antworten sichtbar", ev("document.querySelectorAll('#dch button').length") == 2)
         rel0 = ev("SW.Relations.get('n_elder')")
         page.click("#dch button:first-child"); page.wait_for_timeout(300)
-        for _ in range(3):
-            page.wait_for_timeout(2600); ev("document.getElementById('dtxt').click()"); page.wait_for_timeout(100)
-            ev("document.getElementById('dbox').dispatchEvent(new PointerEvent('pointerdown'))"); page.wait_for_timeout(150)
+        adv("!SW.Dialog.active")
         check("Beziehung +2", ev("SW.Relations.get('n_elder')") == rel0 + 2)
         check("Szene endet, Menue offen, gespeichert", ev("!SW.Dialog.active && document.getElementById('dlg').classList.contains('open') && SW.Dialog.dump().includes('talk_elder_intro')"))
         check("einmalig (kein 2. Start)", ev("!SW.Dialog.has('talk_elder_intro')"))
@@ -62,7 +63,7 @@ try:
         for r in range(2):
             ev("SW.Quests.open(SW.Shop.npcs.find(n=>n.id==='n_master'))"); page.wait_for_timeout(400)
             started = ev("SW.Dialog.active")
-            page.wait_for_timeout(3500); ev("document.getElementById('dtxt').click()"); page.wait_for_timeout(200)
+            adv(choices)
             page.click("#dch button:nth-child(4)"); page.wait_for_timeout(400)
             check(f"wiederholbare Szene Runde {r+1} ohne Schleife", started and ev("!SW.Dialog.active && document.getElementById('dlg').classList.contains('open')"))
             ev("SW.Quests.close()")

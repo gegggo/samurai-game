@@ -244,7 +244,7 @@ try:
       const visible=I.gateVisible(),blocked=W.solid(Math.floor(I.gate.x),Math.floor(I.gate.y));
       const opened=I.openGate(),passable=!W.solid(Math.floor(I.gate.x),Math.floor(I.gate.y));
       const persisted=Q.dump().ins.found.length===12&&Q.dump().ins.gateOpened===true;
-      const master=SW.Shop.npcs.find(n=>n.id==='n_master'); Q.open(master);
+      const master=SW.Shop.npcs.find(n=>n.id==='n_master'); Q.open(master,true);
       const scrollButton=[...document.querySelectorAll('#dlg button')].some(b=>b.textContent===SW.t('master_scrolls')); Q.close();
       I.load(oldI); Object.keys(Q.st).forEach(k=>delete Q.st[k]); Object.assign(Q.st,oldQ);
       return {count:I.total(),regions,free,phrase,chain,visible,blocked,opened,passable,persisted,master:!!master,scrollButton,openMaster:typeof SW.Shop.openMaster==='function'};
