@@ -26,8 +26,10 @@ SW.Gather = (function () {
     const range = 2.65, locked = liveChopTarget();
     if (locked) {
       const d = Math.hypot(locked.x + .5 - p.x, locked.y + .5 - p.y);
+      // Ein begonnener Baum bleibt das aktive Ziel. Beim kurzen Verlassen der Reichweite
+      // darf der Fortschritt nicht auf einen anderen Knoten umspringen.
       if (d < range) return { x: locked.x, y: locked.y, type: locked.type, distance: d };
-      chopTarget = null;
+      return null;
     }
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     let best = null, bd = range;
