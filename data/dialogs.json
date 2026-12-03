@@ -1,0 +1,1992 @@
+{
+ "_doc": "Siehe STORY_BRIEFING.md. Szenen-ID: '<questId>:accept' | '<questId>:done' | frei mit trigger {type:'talk',npc:'<npcId>'} + when {done|active|ready:'<questId>'}.",
+ "dialogs": {
+  "talk_elder_intro": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_elder"
+   },
+   "lines": [
+    {
+     "en": "You walk lightly, stranger. Too lightly for these roads.",
+     "de": "Du gehst leise, Fremder. Zu leise für diese Straßen."
+    },
+    {
+     "who": "player",
+     "en": "I am only passing through.",
+     "de": "Ich bin nur auf der Durchreise."
+    },
+    {
+     "en": "No one only passes through Hinode. Not anymore. Will you listen to an old man?",
+     "de": "Niemand reist nur durch Hinode. Nicht mehr. Hörst du einem alten Mann zu?",
+     "ch": [
+      {
+       "en": "I will listen.",
+       "de": "Ich höre zu.",
+       "rel": 2,
+       "to": 3
+      },
+      {
+       "en": "Make it quick.",
+       "de": "Fasse dich kurz.",
+       "karma": -1,
+       "to": 4
+      }
+     ]
+    },
+    {
+     "en": "Good. The bandits grow bolder each season. Something drives them.",
+     "de": "Gut. Die Banditen werden mit jeder Jahreszeit dreister. Etwas treibt sie an.",
+     "to": 5
+    },
+    {
+     "en": "Hm. Then I will be brief: the bandits are not what they seem.",
+     "de": "Hm. Dann fasse ich mich kurz: Die Banditen sind nicht, was sie scheinen."
+    },
+    {
+     "en": "Speak with me again when you are ready to help.",
+     "de": "Sprich mich wieder an, wenn du helfen willst."
+    }
+   ]
+  },
+  "elder1:accept": {
+   "lines": [
+    {
+     "en": "A bandit watches the gate road. Travelers no longer come.",
+     "de": "Ein Bandit bewacht die Torstraße. Reisende kommen nicht mehr."
+    },
+    {
+     "en": "Drive him off. The village needs the road open.",
+     "de": "Vertreibe ihn. Das Dorf braucht die offene Straße."
+    }
+   ]
+  },
+  "elder1:done": {
+   "lines": [
+    {
+     "en": "The road is clear again. Good.",
+     "de": "Die Straße ist wieder frei. Gut."
+    },
+    {
+     "en": "There is more work, if you stay.",
+     "de": "Es gibt mehr Arbeit, wenn du bleibst."
+    }
+   ]
+  },
+  "main_glyphs:accept": {
+   "lines": [
+    {
+     "en": "These signs are older than the village, older than the shrines.",
+     "de": "Diese Zeichen sind älter als das Dorf, älter als die Schreine."
+    },
+    {
+     "en": "And you think they point somewhere.",
+     "de": "Und du glaubst, sie weisen irgendwohin.",
+     "who": "player"
+    },
+    {
+     "en": "Not somewhere. To something that waits.",
+     "de": "Nicht irgendwohin. Zu etwas, das wartet."
+    },
+    {
+     "en": "Twelve stones, twelve letters. Each lies where the land once spoke loudest.",
+     "de": "Zwölf Steine, zwölf Buchstaben. Jeder liegt dort, wo das Land einst am lautesten sprach."
+    },
+    {
+     "en": "What happens when I have them all?",
+     "de": "Was passiert, wenn ich sie alle habe?",
+     "who": "player"
+    },
+    {
+     "en": "Then the word is whole. Record each letter. The gate waits for the full word.",
+     "de": "Dann ist das Wort ganz. Schreibe jeden Buchstaben auf. Das Tor wartet auf das ganze Wort."
+    }
+   ]
+  },
+  "talk_master_intro": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_master"
+   },
+   "when": {
+    "done": "elder3"
+   },
+   "lines": [
+    {
+     "en": "You carry the weight of the western woods. I can smell it.",
+     "de": "Du trägst das Gewicht der westlichen Wälder. Ich rieche es."
+    },
+    {
+     "en": "I only did what was asked.",
+     "de": "Ich habe nur getan, was verlangt wurde.",
+     "who": "player"
+    },
+    {
+     "en": "Asked by men. The stones ask differently.",
+     "de": "Verlangt von Menschen. Die Steine fragen anders."
+    },
+    {
+     "en": "Who are you, old man?",
+     "de": "Wer bist du, Alter?",
+     "who": "player"
+    },
+    {
+     "en": "Someone who has listened too long. The temple keeps what the village forgot.",
+     "de": "Jemand, der zu lange zugehört hat. Der Tempel bewahrt, was das Dorf vergaß."
+    },
+    {
+     "en": "Come back when you are ready to hear what the stones say.",
+     "de": "Komm wieder, wenn du bereit bist zu hören, was die Steine sagen."
+    }
+   ]
+  },
+  "main_glyphs:done": {
+   "lines": [
+    {
+     "en": "The word is complete. It is not a name. It is a direction.",
+     "de": "Das Wort ist vollständig. Es ist kein Name. Es ist eine Richtung."
+    },
+    {
+     "en": "Toward the ruins?",
+     "de": "Zu den Ruinen?",
+     "who": "player"
+    },
+    {
+     "en": "Beneath them. The gate has always been there. We simply could not see it.",
+     "de": "Unter ihnen. Das Tor war immer da. Wir konnten es nur nicht sehen."
+    },
+    {
+     "en": "Why can I see it now?",
+     "de": "Warum sehe ich es jetzt?",
+     "who": "player"
+    },
+    {
+     "en": "Because you looked. Most walk past a thing until someone tells them to stop.",
+     "de": "Weil du hingesehen hast. Die meisten gehen an einer Sache vorbei, bis jemand sie zum Stehen bringt."
+    },
+    {
+     "en": "Go. But do not expect it to welcome you.",
+     "de": "Geh. Aber erwarte nicht, dass es dich willkommen heißt."
+    }
+   ]
+  },
+  "main_gate:accept": {
+   "lines": [
+    {
+     "en": "The Forgotten Ruins. Find the sealed door. The word will open it.",
+     "de": "Die Vergessenen Ruinen. Finde die versiegelte Tür. Das Wort wird sie öffnen."
+    },
+    {
+     "en": "And if it does not open?",
+     "de": "Und wenn sie sich nicht öffnet?",
+     "who": "player"
+    },
+    {
+     "en": "Then the stones judged you too early. Wait. Return. The gate is patient.",
+     "de": "Dann haben die Steine zu früh geurteilt. Warte. Kehre zurück. Das Tor ist geduldig."
+    },
+    {
+     "en": "Do not linger once it yields. Something has waited longer than we have.",
+     "de": "Verweile nicht, wenn sie nachgibt. Etwas hat länger gewartet als wir."
+    }
+   ]
+  },
+  "main_gate:done": {
+   "lines": [
+    {
+     "en": "You stood before it. And it opened.",
+     "de": "Du standest davor. Und es öffnete sich."
+    },
+    {
+     "en": "There was a sound. Like stone breathing.",
+     "de": "Es gab ein Geräusch. Wie atmender Stein.",
+     "who": "player"
+    },
+    {
+     "en": "That was the first breath in a very long time.",
+     "de": "Das war der erste Atemzug seit sehr langer Zeit."
+    },
+    {
+     "en": "Then the seals have woken. Five of them. Scattered across the land.",
+     "de": "Dann sind die Siegel erwacht. Fünf an der Zahl. Über das Land verstreut."
+    },
+    {
+     "en": "Woken to do what?",
+     "de": "Erwacht, um was zu tun?",
+     "who": "player"
+    },
+    {
+     "en": "To guard. Or to hold. After so long, even they may have forgotten which.",
+     "de": "Um zu wachen. Oder zu halten. Nach so langer Zeit wissen vielleicht selbst sie nicht mehr, was."
+    }
+   ]
+  },
+  "main_seals:accept": {
+   "lines": [
+    {
+     "en": "Five guardians. Each holds a stone that once belonged to the altar.",
+     "de": "Fünf Wächter. Jeder hält einen Stein, der einst zum Altar gehörte."
+    },
+    {
+     "en": "Are they enemies?",
+     "de": "Sind sie Feinde?",
+     "who": "player"
+    },
+    {
+     "en": "They are what the bargain left behind. They will not yield willingly.",
+     "de": "Sie sind, was der Handel zurückließ. Sie werden nicht freiwillig weichen."
+    },
+    {
+     "en": "Take the stones. Leave the rest. Do not look for cruelty in them. There is none.",
+     "de": "Nimm die Steine. Lass den Rest. Such keine Grausamkeit in ihnen. Es gibt keine."
+    }
+   ]
+  },
+  "main_seals:done": {
+   "lines": [
+    {
+     "en": "All five. Heavy, are they not?",
+     "de": "Alle fünf. Schwer, nicht wahr?"
+    },
+    {
+     "en": "They pull at the hand.",
+     "de": "Sie ziehen an der Hand.",
+     "who": "player"
+    },
+    {
+     "en": "They remember the altar. They want to go home.",
+     "de": "Sie erinnern sich an den Altar. Sie wollen heim."
+    },
+    {
+     "en": "The last guardian looked at me as if I were late.",
+     "de": "Der letzte Wächter sah mich an, als käme ich zu spät.",
+     "who": "player"
+    },
+    {
+     "en": "Perhaps you are. Perhaps all of us are. Return them.",
+     "de": "Vielleicht bist du das. Vielleicht wir alle. Bring sie zurück."
+    }
+   ]
+  },
+  "main_altar:accept": {
+   "lines": [
+    {
+     "en": "Behind the gate. The old altar still stands. Five empty sockets.",
+     "de": "Hinter dem Tor. Der alte Altar steht noch. Fünf leere Fassungen."
+    },
+    {
+     "en": "Place the stones. Do not force them. They know their places.",
+     "de": "Setze die Steine ein. Zwinge sie nicht. Sie kennen ihren Platz."
+    },
+    {
+     "en": "And when the last one sits?",
+     "de": "Und wenn der letzte sitzt?",
+     "who": "player"
+    },
+    {
+     "en": "Then something will answer. I cannot tell you what. I was never allowed past that door.",
+     "de": "Dann wird etwas antworten. Ich kann dir nicht sagen, was. Ich durfte nie durch diese Tür."
+    }
+   ]
+  },
+  "main_altar:done": {
+   "lines": [
+    {
+     "en": "The light changed. You felt it.",
+     "de": "Das Licht hat sich verändert. Du hast es gespürt."
+    },
+    {
+     "en": "Something deeper opened.",
+     "de": "Etwas Tieferes hat sich geöffnet.",
+     "who": "player"
+    },
+    {
+     "en": "Listen carefully. The debt is older than the seals.",
+     "de": "Hör genau zu. Die Schuld ist älter als die Siegel."
+    },
+    {
+     "en": "Long ago a warrior bound an Oni to protect this land. The price was his name and his rest.",
+     "de": "Vor langer Zeit band ein Krieger einen Oni, um dieses Land zu schützen. Der Preis war sein Name und seine Ruhe."
+    },
+    {
+     "en": "The Oni kept the bargain. The warrior did not. He fled into death and left the creature chained.",
+     "de": "Der Oni hielt den Handel. Der Krieger nicht. Er floh in den Tod und ließ die Kreatur gefesselt zurück."
+    },
+    {
+     "en": "And the seals? The gate?",
+     "de": "Und die Siegel? Das Tor?",
+     "who": "player"
+    },
+    {
+     "en": "Chains, and the lock that held them. Now the chain is breaking. Someone must face what was left behind.",
+     "de": "Ketten, und das Schloss, das sie hielt. Jetzt bricht die Kette. Jemand muss sich dem stellen, was zurückgelassen wurde."
+    },
+    {
+     "en": "That someone is you. The final door is open.",
+     "de": "Dieser Jemand bist du. Die letzte Tür ist offen."
+    }
+   ]
+  },
+  "main_final:accept": {
+   "lines": [
+    {
+     "en": "Beyond that threshold waits the old Oni. Not a beast. A broken oath given form.",
+     "de": "Hinter dieser Schwelle wartet der alte Oni. Kein Tier. Ein gebrochener Eid in Gestalt."
+    },
+    {
+     "en": "He has kept his side of the bargain for longer than any of us have lived.",
+     "de": "Er hat seinen Teil des Handels länger gehalten, als irgendeiner von uns gelebt hat."
+    },
+    {
+     "en": "Must I kill him?",
+     "de": "Muss ich ihn töten?",
+     "who": "player"
+    },
+    {
+     "en": "I do not know what ending the stones want. I know only that he will not step aside.",
+     "de": "Ich weiß nicht, welches Ende die Steine wollen. Ich weiß nur, dass er nicht zur Seite treten wird."
+    },
+    {
+     "en": "Go with a clear mind. What you do there, you will carry.",
+     "de": "Geh mit klarem Geist. Was du dort tust, wirst du tragen."
+    }
+   ]
+  },
+  "main_final:done": {
+   "lines": [
+    {
+     "en": "It is finished.",
+     "de": "Es ist vollbracht."
+    },
+    {
+     "en": "He did not rage. He only looked… tired.",
+     "de": "Er hat nicht getobt. Er sah nur… müde aus.",
+     "who": "player"
+    },
+    {
+     "en": "Centuries of waiting will do that.",
+     "de": "Jahrhunderte des Wartens tun das."
+    },
+    {
+     "en": "Before the end he spoke. He said the chain was never his to break.",
+     "de": "Vor dem Ende sprach er. Er sagte, die Kette sei nie seine gewesen."
+    },
+    {
+     "en": "Then it was never only his. A bargain binds both ends.",
+     "de": "Dann war sie nie nur seine. Ein Handel bindet beide Enden."
+    },
+    {
+     "en": "The seals are broken. The gate stands open. Whatever sleeps beyond it no longer sleeps alone.",
+     "de": "Die Siegel sind gebrochen. Das Tor steht offen. Was dahinter schläft, schläft nicht mehr allein."
+    },
+    {
+     "en": "What comes now?",
+     "de": "Was kommt jetzt?",
+     "who": "player",
+     "ch": [
+      {
+       "en": "Then I will go and see.",
+       "de": "Dann gehe ich und sehe nach.",
+       "to": 7
+      },
+      {
+       "en": "Perhaps it is better left closed.",
+       "de": "Vielleicht lässt man es besser geschlossen.",
+       "to": 8
+      },
+      {
+       "en": "And what of the one who fled?",
+       "de": "Und was ist mit dem, der floh?",
+       "to": 9
+      }
+     ]
+    },
+    {
+     "en": "Then go. The road has no end that I know of.",
+     "de": "Dann geh. Der Weg hat kein Ende, das ich kenne.",
+     "to": 10
+    },
+    {
+     "en": "Closed doors have never kept the world quiet. But the choice was always yours.",
+     "de": "Geschlossene Türen haben die Welt nie still gehalten. Aber die Wahl war immer deine.",
+     "to": 10
+    },
+    {
+     "en": "Some say he is the wind in the ruins. Some say he is the name you carry. I stopped guessing.",
+     "de": "Manche sagen, er sei der Wind in den Ruinen. Manche, er sei der Name, den du trägst. Ich habe aufgehört zu raten.",
+     "to": 10
+    },
+    {
+     "en": "Rest. Walk. Return. The stones will answer when they have a question.",
+     "de": "Ruh dich aus. Geh. Komm zurück. Die Steine antworten, wenn sie eine Frage haben."
+    }
+   ]
+  },
+  "postgame_warden:accept": {
+   "lines": [
+    {
+     "en": "The ruin guardian has returned. Stronger. Hungrier.",
+     "de": "Der Ruinenwächter ist zurückgekehrt. Stärker. Hungriger."
+    },
+    {
+     "en": "I thought the seals were broken.",
+     "de": "Ich dachte, die Siegel seien gebrochen.",
+     "who": "player"
+    },
+    {
+     "en": "Broken things still remember their shape. If you still seek weight on your blade, go.",
+     "de": "Zerbrochene Dinge erinnern sich an ihre Form. Wenn du noch Gewicht auf deiner Klinge suchst, geh."
+    }
+   ]
+  },
+  "postgame_warden:done": {
+   "lines": [
+    {
+     "en": "He fell again. Good.",
+     "de": "Er ist wieder gefallen. Gut."
+    },
+    {
+     "en": "He bowed before he fell.",
+     "de": "Er verneigte sich, bevor er fiel.",
+     "who": "player"
+    },
+    {
+     "en": "Then something of the old oath is still alive in him. Leave him be.",
+     "de": "Dann lebt etwas vom alten Eid noch in ihm. Lass ihn ruhen."
+    }
+   ]
+  },
+  "postgame_monk:accept": {
+   "lines": [
+    {
+     "en": "The iron peak monk waits higher than before. His patience has thinned.",
+     "de": "Der Eisengipfel-Mönch wartet höher als zuvor. Seine Geduld ist dünner geworden."
+    },
+    {
+     "en": "What does he want from me?",
+     "de": "Was will er von mir?",
+     "who": "player"
+    },
+    {
+     "en": "Proof. Not of strength. Of what you chose to become.",
+     "de": "Einen Beweis. Nicht deiner Stärke. Dessen, wozu du dich entschieden hast."
+    }
+   ]
+  },
+  "postgame_monk:done": {
+   "lines": [
+    {
+     "en": "The mountain is quieter.",
+     "de": "Der Berg ist stiller."
+    },
+    {
+     "en": "He asked me nothing. He only looked.",
+     "de": "Er hat mich nichts gefragt. Er hat nur gesehen.",
+     "who": "player"
+    },
+    {
+     "en": "That is how he asks.",
+     "de": "So fragt er."
+    }
+   ]
+  },
+  "postgame_oni:accept": {
+   "lines": [
+    {
+     "en": "One last shape of the Oni remains. The strongest.",
+     "de": "Eine letzte Gestalt des Oni bleibt. Die stärkste."
+    },
+    {
+     "en": "I thought he was gone.",
+     "de": "Ich dachte, er sei fort.",
+     "who": "player"
+    },
+    {
+     "en": "Nothing is ever fully gone. Only quiet for a while.",
+     "de": "Nichts ist je ganz fort. Nur eine Weile still."
+    },
+    {
+     "en": "If you enter that cave again, you do so alone.",
+     "de": "Wenn du diese Höhle erneut betrittst, tust du es allein."
+    }
+   ]
+  },
+  "postgame_oni:done": {
+   "lines": [
+    {
+     "en": "Nothing more answers from the deep.",
+     "de": "Nichts antwortet mehr aus der Tiefe."
+    },
+    {
+     "en": "It did not feel like victory.",
+     "de": "Es fühlte sich nicht wie ein Sieg an.",
+     "who": "player"
+    },
+    {
+     "en": "It rarely does. The sky armor is yours, if you still want it.",
+     "de": "Das tut es selten. Die Himmelsrüstung gehört dir, wenn du sie noch willst."
+    },
+    {
+     "en": "And if the deep does answer again someday?",
+     "de": "Und wenn die Tiefe eines Tages wieder antwortet?",
+     "who": "player"
+    },
+    {
+     "en": "Then you will know the way.",
+     "de": "Dann kennst du den Weg."
+    }
+   ]
+  },
+  "elder3:accept": {
+   "lines": [
+    {
+     "en": "The chief sits in the western woods. He has taken enough.",
+     "de": "Der Häuptling sitzt in den westlichen Wäldern. Er hat genug genommen."
+    },
+    {
+     "en": "Only those we trust may end him. You have earned that trust.",
+     "de": "Nur denen, denen wir vertrauen, ist es erlaubt, ihn zu beenden. Du hast dieses Vertrauen verdient."
+    }
+   ]
+  },
+  "elder3:done": {
+   "lines": [
+    {
+     "en": "The woods will grow quieter now. For a time.",
+     "de": "Die Wälder werden jetzt ruhiger. Für eine Weile."
+    },
+    {
+     "en": "There is a man at the temple who has been waiting for someone like you.",
+     "de": "Am Tempel wartet ein Mann auf jemanden wie dich."
+    }
+   ]
+  },
+  "fisher1:accept": {
+   "lines": [
+    {
+     "en": "My boy burns with fever. The herbalist has what he needs.",
+     "de": "Mein Junge brennt vor Fieber. Die Kräuterkundige hat, was er braucht."
+    },
+    {
+     "en": "Two bundles. I have little coin, but I will remember.",
+     "de": "Zwei Bündel. Ich habe wenig Münzen, aber ich werde mich erinnern."
+    }
+   ]
+  },
+  "fisher1:done": {
+   "lines": [
+    {
+     "en": "You brought them. He already sleeps easier.",
+     "de": "Du hast sie gebracht. Er schläft schon ruhiger."
+    },
+    {
+     "en": "I will not forget this, wanderer.",
+     "de": "Das vergesse ich nicht, Wanderer."
+    }
+   ]
+  },
+  "elder2:accept": {
+   "lines": [
+    {
+     "en": "The fence is broken. Six pieces of wood will mend it.",
+     "de": "Der Zaun ist kaputt. Sechs Stücke Holz genügen, um ihn zu flicken."
+    },
+    {
+     "en": "Chests in the bamboo hold some. The merchant sells the rest.",
+     "de": "Truhen im Bambuswald halten welche. Der Händler verkauft den Rest."
+    }
+   ]
+  },
+  "elder2:done": {
+   "lines": [
+    {
+     "en": "The fence stands. The children sleep better.",
+     "de": "Der Zaun steht. Die Kinder schlafen ruhiger."
+    }
+   ]
+  },
+  "elder7:accept": {
+   "lines": [
+    {
+     "en": "A ronin camps north of the village. Farmers will not work the fields.",
+     "de": "Ein Ronin lagert nördlich des Dorfes. Die Bauern trauen sich nicht auf die Felder."
+    },
+    {
+     "en": "Send him away. Or further.",
+     "de": "Schick ihn fort. Oder weiter."
+    }
+   ]
+  },
+  "elder7:done": {
+   "lines": [
+    {
+     "en": "The ridge is quiet. The fields will be worked again.",
+     "de": "Der Kamm ist still. Die Felder werden wieder bestellt."
+    }
+   ]
+  },
+  "elder8:accept": {
+   "lines": [
+    {
+     "en": "The Moonlit Grove shrine has gone untended. The old ways fade.",
+     "de": "Der Schrein im Mondlicht-Hain ist vernachlässigt. Die alten Wege verblassen."
+    },
+    {
+     "en": "Pray there. The village will feel it.",
+     "de": "Bete dort. Das Dorf wird es spüren."
+    }
+   ]
+  },
+  "elder8:done": {
+   "lines": [
+    {
+     "en": "You prayed. The air feels lighter around the houses.",
+     "de": "Du hast gebetet. Die Luft um die Häuser fühlt sich leichter an."
+    }
+   ]
+  },
+  "elder9:accept": {
+   "lines": [
+    {
+     "en": "A scout watches our roads for the bandit chief. He reports every movement.",
+     "de": "Ein Späher beobachtet unsere Straßen für den Banditenchef. Er meldet jede Bewegung."
+    },
+    {
+     "en": "Remove him before you face the chief.",
+     "de": "Beseitige ihn, bevor du dem Häuptling gegenüberstehst."
+    }
+   ]
+  },
+  "elder9:done": {
+   "lines": [
+    {
+     "en": "The scout is gone. The chief will not know you are coming.",
+     "de": "Der Späher ist fort. Der Häuptling wird nicht wissen, dass du kommst."
+    }
+   ]
+  },
+  "elder4:accept": {
+   "lines": [
+    {
+     "en": "Several were hurt when the bandits last came. They need healing herbs.",
+     "de": "Mehrere wurden verletzt, als die Banditen das letzte Mal kamen. Sie brauchen Heilkräuter."
+    },
+    {
+     "en": "Three bundles. The herbalist keeps them.",
+     "de": "Drei Bündel. Die Kräuterkundige hat sie."
+    }
+   ]
+  },
+  "elder4:done": {
+   "lines": [
+    {
+     "en": "The wounded will recover. You have their quiet thanks.",
+     "de": "Die Verwundeten werden sich erholen. Du hast ihren stillen Dank."
+    }
+   ]
+  },
+  "elder5:accept": {
+   "lines": [
+    {
+     "en": "Roofs leak and walls lean. Ten pieces of wood will mend the main houses.",
+     "de": "Dächer tropfen und Wände neigen sich. Zehn Stücke Holz flicken die Haupthäuser."
+    }
+   ]
+  },
+  "elder5:done": {
+   "lines": [
+    {
+     "en": "The houses stand firmer. Winter will be kinder.",
+     "de": "Die Häuser stehen fester. Der Winter wird milder."
+    }
+   ]
+  },
+  "elder6:accept": {
+   "lines": [
+    {
+     "en": "The smith has no iron left. Without it the forge stays cold.",
+     "de": "Der Schmied hat kein Eisen mehr. Ohne es bleibt die Esse kalt."
+    },
+    {
+     "en": "Five pieces. That will wake the fire again.",
+     "de": "Fünf Stücke. Das weckt das Feuer wieder."
+    }
+   ]
+  },
+  "elder6:done": {
+   "lines": [
+    {
+     "en": "The forge breathes again. Tools will be made.",
+     "de": "Die Esse atmet wieder. Werkzeuge werden entstehen."
+    }
+   ]
+  },
+  "pris1:accept": {
+   "lines": [
+    {
+     "en": "They keep me here. The key is on the guard.",
+     "de": "Sie halten mich hier. Der Schlüssel ist beim Wächter."
+    },
+    {
+     "en": "Free me… or sell me on. I no longer care which.",
+     "de": "Befreie mich… oder verkaufe mich weiter. Es ist mir egal."
+    }
+   ]
+  },
+  "pris1:done": {
+   "lines": [
+    {
+     "en": "It is done. Whatever you chose, the cage is empty.",
+     "de": "Es ist geschehen. Was auch immer du gewählt hast, der Käfig ist leer."
+    }
+   ]
+  },
+  "pris2:accept": {
+   "lines": [
+    {
+     "en": "I was a merchant once. Now I am cargo.",
+     "de": "Ich war einmal Händler. Jetzt bin ich Fracht."
+    },
+    {
+     "en": "The choice is yours. Freedom or coin.",
+     "de": "Die Wahl liegt bei dir. Freiheit oder Münzen."
+    }
+   ]
+  },
+  "pris2:done": {
+   "lines": [
+    {
+     "en": "The road is open again. For one of us.",
+     "de": "Die Straße ist wieder offen. Für einen von uns."
+    }
+   ]
+  },
+  "pris3:accept": {
+   "lines": [
+    {
+     "en": "They took my name with the chains. I do not remember the rest.",
+     "de": "Sie haben meinen Namen mit den Ketten genommen. Den Rest erinnere ich nicht."
+    },
+    {
+     "en": "Cut the lock or leave me. Both are endings.",
+     "de": "Schneide das Schloss auf oder lass mich. Beides sind Enden."
+    }
+   ]
+  },
+  "pris3:done": {
+   "lines": [
+    {
+     "en": "One less shadow in that camp.",
+     "de": "Ein Schatten weniger in diesem Lager."
+    }
+   ]
+  },
+  "hermit1:accept": {
+   "lines": [
+    {
+     "en": "The Great Shrine in the northeast has slept too long.",
+     "de": "Der Große Schrein im Nordosten hat zu lange geschlafen."
+    },
+    {
+     "en": "Go there. Pray. The mountain will notice.",
+     "de": "Geh dorthin. Bete. Der Berg wird es bemerken."
+    }
+   ]
+  },
+  "hermit1:done": {
+   "lines": [
+    {
+     "en": "You woke it. The wind carries a different note now.",
+     "de": "Du hast ihn geweckt. Der Wind trägt jetzt einen anderen Ton."
+    }
+   ]
+  },
+  "sage1:accept": {
+   "lines": [
+    {
+     "en": "The Wind Shrine on the western spire has been silent for years.",
+     "de": "Der Windschrein auf dem westlichen Felsturm schweigt seit Jahren."
+    },
+    {
+     "en": "Cross the bridges. Speak to the air. It still listens.",
+     "de": "Überquere die Brücken. Sprich zur Luft. Sie hört noch zu."
+    }
+   ]
+  },
+  "sage1:done": {
+   "lines": [
+    {
+     "en": "The spire sings again. Faint, but true.",
+     "de": "Der Turm singt wieder. Leise, aber wahr."
+    }
+   ]
+  },
+  "watch1:accept": {
+   "lines": [
+    {
+     "en": "A masked swordsman walks the southern road only at night.",
+     "de": "Ein maskierter Schwertkämpfer geht die Südstraße nur nachts."
+    },
+    {
+     "en": "I will not speak of him by day. Find him when the moon is up.",
+     "de": "Bei Tag spreche ich nicht von ihm. Finde ihn, wenn der Mond steht."
+    }
+   ]
+  },
+  "watch1:done": {
+   "lines": [
+    {
+     "en": "The road is darker now, but safer.",
+     "de": "Die Straße ist jetzt dunkler, aber sicherer."
+    }
+   ]
+  },
+  "frost1:accept": {
+   "lines": [
+    {
+     "en": "An armored warrior blocks the snowy pass. No one crosses.",
+     "de": "Ein gepanzerter Krieger blockiert den schneebedeckten Pass. Niemand kommt durch."
+    },
+    {
+     "en": "Drive him off. The cold does not need another guardian.",
+     "de": "Vertreibe ihn. Die Kälte braucht keinen weiteren Wächter."
+    }
+   ]
+  },
+  "frost1:done": {
+   "lines": [
+    {
+     "en": "The pass is open. Travelers will remember your name in the wind.",
+     "de": "Der Pass ist offen. Reisende werden deinen Namen im Wind behalten."
+    }
+   ]
+  },
+  "frost2:accept": {
+   "lines": [
+    {
+     "en": "A waystone shrine in the cold west has gone dark.",
+     "de": "Ein Wegstein-Schrein im kalten Westen ist erloschen."
+    },
+    {
+     "en": "Pray there. Let the light return for those who still walk the snow.",
+     "de": "Bete dort. Lass das Licht zurückkehren für jene, die noch durch den Schnee gehen."
+    }
+   ]
+  },
+  "frost2:done": {
+   "lines": [
+    {
+     "en": "The waystone glows again. Good. The cold is less lonely.",
+     "de": "Der Wegstein leuchtet wieder. Gut. Die Kälte ist weniger einsam."
+    }
+   ]
+  },
+  "ember1:accept": {
+   "lines": [
+    {
+     "en": "Raiders hide in the ash and take from the pilgrims.",
+     "de": "Räuber verstecken sich in der Asche und nehmen den Pilgern."
+    },
+    {
+     "en": "Find their leader. End the taking.",
+     "de": "Finde ihren Anführer. Beende das Nehmen."
+    }
+   ]
+  },
+  "ember1:done": {
+   "lines": [
+    {
+     "en": "The ash is quieter. Pilgrims will walk again.",
+     "de": "Die Asche ist stiller. Pilger werden wieder gehen."
+    }
+   ]
+  },
+  "ember2:accept": {
+   "lines": [
+    {
+     "en": "We want to rebuild the shrine gate. Six pieces of iron.",
+     "de": "Wir wollen das Schreintor wieder aufbauen. Sechs Stücke Eisen."
+    }
+   ]
+  },
+  "ember2:done": {
+   "lines": [
+    {
+     "en": "The gate will stand. Thank you.",
+     "de": "Das Tor wird stehen. Danke."
+    }
+   ]
+  },
+  "dunes1:accept": {
+   "lines": [
+    {
+     "en": "A fast blade strikes our caravans and vanishes into the sand.",
+     "de": "Eine schnelle Klinge trifft unsere Karawanen und verschwindet im Sand."
+    },
+    {
+     "en": "Find him. The dunes keep too many secrets already.",
+     "de": "Finde ihn. Die Dünen behalten schon zu viele Geheimnisse."
+    }
+   ]
+  },
+  "dunes1:done": {
+   "lines": [
+    {
+     "en": "The sand no longer hides that particular shadow.",
+     "de": "Der Sand verbirgt diesen bestimmten Schatten nicht mehr."
+    }
+   ]
+  },
+  "dunes2:accept": {
+   "lines": [
+    {
+     "en": "Fever walks through the caravan. I need three healing herbs.",
+     "de": "Fieber geht durch die Karawane. Ich brauche drei Heilkräuter."
+    }
+   ]
+  },
+  "dunes2:done": {
+   "lines": [
+    {
+     "en": "The fever breaks. The caravan will move at dawn.",
+     "de": "Das Fieber weicht. Die Karawane wird bei Morgengrauen weiterziehen."
+    }
+   ]
+  },
+  "coast1:accept": {
+   "lines": [
+    {
+     "en": "A ronin guards the smugglers along the coast. Ships no longer dare the bay.",
+     "de": "Ein Ronin bewacht die Schmuggler an der Küste. Schiffe wagen die Bucht nicht mehr."
+    },
+    {
+     "en": "Remove him. The water should belong to those who sail it.",
+     "de": "Beseitige ihn. Das Wasser sollte denen gehören, die es befahren."
+    }
+   ]
+  },
+  "coast1:done": {
+   "lines": [
+    {
+     "en": "The bay is open. Nets will be cast again.",
+     "de": "Die Bucht ist offen. Netze werden wieder ausgeworfen."
+    }
+   ]
+  },
+  "coast2:accept": {
+   "lines": [
+    {
+     "en": "My pier is rotten. Eight pieces of wood will hold it a while longer.",
+     "de": "Mein Steg ist morsch. Acht Stücke Holz halten ihn noch eine Weile."
+    }
+   ]
+  },
+  "coast2:done": {
+   "lines": [
+    {
+     "en": "The pier stands. Boats can tie up without fear of falling through.",
+     "de": "Der Steg steht. Boote können anlegen, ohne durchzubrechen."
+    }
+   ]
+  },
+  "karst1:accept": {
+   "lines": [
+    {
+     "en": "The Cloud Spire shrine waits in the north. Few climb that high anymore.",
+     "de": "Der Wolkenturm-Schrein wartet im Norden. Wenige klettern noch so hoch."
+    },
+    {
+     "en": "Reach it. Pray. The clouds remember those who still try.",
+     "de": "Erreiche ihn. Bete. Die Wolken erinnern sich an jene, die es noch versuchen."
+    }
+   ]
+  },
+  "karst1:done": {
+   "lines": [
+    {
+     "en": "You stood above the clouds. The shrine felt it.",
+     "de": "Du standest über den Wolken. Der Schrein hat es gespürt."
+    }
+   ]
+  },
+  "karst2:accept": {
+   "lines": [
+    {
+     "en": "A ronin guards the southern spire. Climbers turn back.",
+     "de": "Ein Ronin bewacht den südlichen Felsturm. Kletterer kehren um."
+    },
+    {
+     "en": "Make the path safe again.",
+     "de": "Mach den Weg wieder sicher."
+    }
+   ]
+  },
+  "karst2:done": {
+   "lines": [
+    {
+     "en": "The southern spire is free. Ropes will be thrown again.",
+     "de": "Der südliche Turm ist frei. Seile werden wieder geworfen."
+    }
+   ]
+  },
+  "sakura1:accept": {
+   "lines": [
+    {
+     "en": "A samurai camps in the northeast of the grove and tramples the blossoms.",
+     "de": "Ein Samurai lagert im Nordosten des Hains und zertritt die Blüten."
+    },
+    {
+     "en": "Drive him out. The trees have waited long enough for spring.",
+     "de": "Vertreibe ihn. Die Bäume haben lange genug auf den Frühling gewartet."
+    }
+   ]
+  },
+  "sakura1:done": {
+   "lines": [
+    {
+     "en": "The petals fall in peace again. Thank you.",
+     "de": "Die Blütenblätter fallen wieder in Frieden. Danke."
+    }
+   ]
+  },
+  "sakura2:accept": {
+   "lines": [
+    {
+     "en": "The old pavilion leaks. Five pieces of wood will close the holes.",
+     "de": "Der alte Pavillon tropft. Fünf Stücke Holz schließen die Löcher."
+    }
+   ]
+  },
+  "sakura2:done": {
+   "lines": [
+    {
+     "en": "The pavilion is dry. People will sit under it once more.",
+     "de": "Der Pavillon ist trocken. Die Leute werden wieder darunter sitzen."
+    }
+   ]
+  },
+  "fort1:accept": {
+   "lines": [
+    {
+     "en": "A samurai has claimed the fortress courtyard. No one else may enter.",
+     "de": "Ein Samurai hat den Festungshof für sich beansprucht. Niemand sonst darf eintreten."
+    },
+    {
+     "en": "Reclaim it. The stones remember their true keepers.",
+     "de": "Hole ihn zurück. Die Steine erinnern sich an ihre wahren Hüter."
+    }
+   ]
+  },
+  "fort1:done": {
+   "lines": [
+    {
+     "en": "The courtyard is ours again. The walls stand taller for it.",
+     "de": "Der Hof gehört uns wieder. Die Mauern stehen dadurch höher."
+    }
+   ]
+  },
+  "fort2:accept": {
+   "lines": [
+    {
+     "en": "The south gate needs iron fittings. Six pieces will hold it against the next storm.",
+     "de": "Das Südtor braucht Eisenbeschläge. Sechs Stücke halten es gegen den nächsten Sturm."
+    }
+   ]
+  },
+  "fort2:done": {
+   "lines": [
+    {
+     "en": "The gate is strong. It will not fail us.",
+     "de": "Das Tor ist stark. Es wird uns nicht im Stich lassen."
+    }
+   ]
+  },
+  "pilot1:accept": {
+   "lines": [
+    {
+     "en": "A band has blocked the eastern path. Their leader sits in the middle of the road.",
+     "de": "Eine Bande hat den Ostpfad blockiert. Ihr Anführer sitzt mitten auf der Straße."
+    },
+    {
+     "en": "Clear them. Scouts cannot pass otherwise.",
+     "de": "Räume sie fort. Kundschafter kommen sonst nicht durch."
+    }
+   ]
+  },
+  "pilot1:done": {
+   "lines": [
+    {
+     "en": "The path is open. Word will travel faster now.",
+     "de": "Der Pfad ist offen. Nachrichten werden jetzt schneller reisen."
+    }
+   ]
+  },
+  "pilot2:accept": {
+   "lines": [
+    {
+     "en": "The scout tends wounded travelers. He needs three healing herbs.",
+     "de": "Der Kundschafter versorgt verletzte Reisende. Er braucht drei Heilkräuter."
+    }
+   ]
+  },
+  "pilot2:done": {
+   "lines": [
+    {
+     "en": "The wounded will walk again. The scout sends his quiet thanks.",
+     "de": "Die Verwundeten werden wieder gehen. Der Kundschafter schickt seinen stillen Dank."
+    }
+   ]
+  },
+  "pilot3:accept": {
+   "lines": [
+    {
+     "en": "An old shrine marks the entrance to the sunken sanctuary. It has gone dark.",
+     "de": "Ein alter Schrein markiert den Eingang zum versunkenen Heiligtum. Er ist erloschen."
+    },
+    {
+     "en": "Wake it. The way below must be known again.",
+     "de": "Erwecke ihn. Der Weg nach unten muss wieder bekannt sein."
+    }
+   ]
+  },
+  "pilot3:done": {
+   "lines": [
+    {
+     "en": "The shrine burns once more. The path into the mist is marked.",
+     "de": "Der Schrein brennt wieder. Der Pfad in den Nebel ist markiert."
+    }
+   ]
+  },
+  "pilot4:accept": {
+   "lines": [
+    {
+     "en": "A guardian waits in the sunken sanctuary. The valley is not safe while it stands.",
+     "de": "Ein Wächter wartet im versunkenen Heiligtum. Das Tal ist nicht sicher, solange er steht."
+    },
+    {
+     "en": "Defeat him. Secure what lies below.",
+     "de": "Besiege ihn. Sichere, was darunter liegt."
+    }
+   ]
+  },
+  "pilot4:done": {
+   "lines": [
+    {
+     "en": "The guardian is gone. The sanctuary belongs to the living again.",
+     "de": "Der Wächter ist fort. Das Heiligtum gehört wieder den Lebenden."
+    }
+   ]
+  },
+  "talk_hermit": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_hermit"
+   },
+   "lines": [
+    {
+     "en": "Few climb this high without reason. What do you seek?",
+     "de": "Wenige steigen ohne Grund so hoch. Was suchst du?"
+    },
+    {
+     "who": "player",
+     "en": "Only the road.",
+     "de": "Nur den Weg."
+    },
+    {
+     "en": "The road ends here for most. For some it begins.",
+     "de": "Für die meisten endet der Weg hier. Für manche beginnt er."
+    }
+   ]
+  },
+  "talk_sage": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_sage"
+   },
+   "lines": [
+    {
+     "en": "The wind has been restless of late. It carries old names.",
+     "de": "Der Wind ist in letzter Zeit unruhig. Er trägt alte Namen."
+    },
+    {
+     "en": "Listen long enough and you may hear one that belongs to you.",
+     "de": "Hör lange genug zu und du hörst vielleicht einen, der dir gehört."
+    }
+   ]
+  },
+  "talk_watch": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_watch"
+   },
+   "lines": [
+    {
+     "en": "I watch the roads. Most who pass are not worth watching.",
+     "de": "Ich beobachte die Straßen. Die meisten, die vorbeikommen, sind es nicht wert."
+    },
+    {
+     "en": "You… might be different. Or the same. Time will tell.",
+     "de": "Du… könntest anders sein. Oder gleich. Die Zeit wird es zeigen."
+    }
+   ]
+  },
+  "talk_trapper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_trapper"
+   },
+   "lines": [
+    {
+     "en": "The snow takes more than it gives. Keep your fire close.",
+     "de": "Der Schnee nimmt mehr, als er gibt. Halt dein Feuer nah."
+    }
+   ]
+  },
+  "talk_sailor": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_sailor"
+   },
+   "lines": [
+    {
+     "en": "The tide brings what it wants and takes the rest. Same as men.",
+     "de": "Die Flut bringt, was sie will, und nimmt den Rest. Genau wie die Menschen."
+    }
+   ]
+  },
+  "dragon1:accept": {
+   "lines": [
+    {
+     "en": "Something old stirs in the high caves. It drives the lesser beasts mad.",
+     "de": "Etwas Altes rührt sich in den hohen Höhlen. Es treibt die kleineren Bestien in den Wahnsinn."
+    },
+    {
+     "en": "I keep what little order remains up here. Go and quiet it.",
+     "de": "Ich halte, was an Ordnung hier oben noch bleibt. Geh und beruhige es."
+    }
+   ]
+  },
+  "dragon1:done": {
+   "lines": [
+    {
+     "en": "The caves are still again. The wind no longer carries their cries.",
+     "de": "Die Höhlen sind wieder still. Der Wind trägt ihre Schreie nicht mehr."
+    }
+   ]
+  },
+  "dragon2:accept": {
+   "lines": [
+    {
+     "en": "The old watch-posts need repair. Six pieces of wood will hold them another season.",
+     "de": "Die alten Wachposten brauchen Ausbesserung. Sechs Stücke Holz halten sie eine weitere Jahreszeit."
+    }
+   ]
+  },
+  "dragon2:done": {
+   "lines": [
+    {
+     "en": "The posts stand. From here I can see farther again.",
+     "de": "Die Posten stehen. Von hier aus sehe ich wieder weiter."
+    }
+   ]
+  },
+  "spirit1:accept": {
+   "lines": [
+    {
+     "en": "A restless spirit has claimed the old crossing. Travelers turn back at dusk.",
+     "de": "Ein ruheloser Geist hat den alten Übergang beansprucht. Reisende kehren bei Einbruch der Dämmerung um."
+    },
+    {
+     "en": "Lay it to rest. The path should belong to the living.",
+     "de": "Lege es zur Ruhe. Der Pfad sollte den Lebenden gehören."
+    }
+   ]
+  },
+  "spirit1:done": {
+   "lines": [
+    {
+     "en": "The crossing is quiet. Lanterns can be lit again.",
+     "de": "Der Übergang ist still. Laternen können wieder angezündet werden."
+    }
+   ]
+  },
+  "spirit2:accept": {
+   "lines": [
+    {
+     "en": "The spirit markers need iron to hold against the next storm. Five pieces.",
+     "de": "Die Geistmarkierungen brauchen Eisen, um dem nächsten Sturm standzuhalten. Fünf Stücke."
+    }
+   ]
+  },
+  "spirit2:done": {
+   "lines": [
+    {
+     "en": "The markers stand firm. The restless will find no easy door.",
+     "de": "Die Markierungen stehen fest. Die Ruhelosen finden keine leichte Tür."
+    }
+   ]
+  },
+  "frostwall1:accept": {
+   "lines": [
+    {
+     "en": "An ice-bound warrior holds the northern wall. No one passes while he stands.",
+     "de": "Ein eisgebundener Krieger hält die Nordmauer. Niemand kommt vorbei, solange er steht."
+    },
+    {
+     "en": "Break his hold. The cold has enough guardians already.",
+     "de": "Brich seinen Halt. Die Kälte hat schon genug Wächter."
+    }
+   ]
+  },
+  "frostwall1:done": {
+   "lines": [
+    {
+     "en": "The wall is clear. The snow will take him in time.",
+     "de": "Die Mauer ist frei. Der Schnee wird ihn mit der Zeit nehmen."
+    }
+   ]
+  },
+  "frostwall2:accept": {
+   "lines": [
+    {
+     "en": "Those who still walk the ice need herbs against the frostbite. Three bundles.",
+     "de": "Die, die noch über das Eis gehen, brauchen Kräuter gegen den Frost. Drei Bündel."
+    }
+   ]
+  },
+  "frostwall2:done": {
+   "lines": [
+    {
+     "en": "The herbs will keep a few more hands from turning black. Thank you.",
+     "de": "Die Kräuter werden ein paar Hände davor bewahren, schwarz zu werden. Danke."
+    }
+   ]
+  },
+  "cloud1:accept": {
+   "lines": [
+    {
+     "en": "A hunter of the high steppe has turned on the flocks. He no longer knows friend from prey.",
+     "de": "Ein Jäger der Hochsteppe hat sich gegen die Herden gewandt. Er kennt Freund und Beute nicht mehr."
+    },
+    {
+     "en": "End his path before more fall.",
+     "de": "Beende seinen Weg, bevor mehr fallen."
+    }
+   ]
+  },
+  "cloud1:done": {
+   "lines": [
+    {
+     "en": "The steppe is quieter. The flocks will return in time.",
+     "de": "Die Steppe ist stiller. Die Herden werden mit der Zeit zurückkehren."
+    }
+   ]
+  },
+  "cloud2:accept": {
+   "lines": [
+    {
+     "en": "The old boundary stones have shifted. Five pieces of stone will set them right.",
+     "de": "Die alten Grenzsteine haben sich verschoben. Fünf Stücke Stein setzen sie zurecht."
+    }
+   ]
+  },
+  "cloud2:done": {
+   "lines": [
+    {
+     "en": "The stones stand true again. The land knows its edges.",
+     "de": "Die Steine stehen wieder richtig. Das Land kennt seine Ränder."
+    }
+   ]
+  },
+  "jade1:accept": {
+   "lines": [
+    {
+     "en": "A jade-eyed raider takes from the valley offerings. The balance tips.",
+     "de": "Ein jadeäugiger Räuber nimmt von den Opfergaben des Tals. Das Gleichgewicht kippt."
+    },
+    {
+     "en": "Restore it. The valley remembers every theft.",
+     "de": "Stelle es wieder her. Das Tal erinnert sich an jeden Diebstahl."
+    }
+   ]
+  },
+  "jade1:done": {
+   "lines": [
+    {
+     "en": "The offerings are safe. The valley breathes easier.",
+     "de": "Die Opfergaben sind sicher. Das Tal atmet leichter."
+    }
+   ]
+  },
+  "jade2:accept": {
+   "lines": [
+    {
+     "en": "The wounded among the valley folk need healing herbs. Three will do for now.",
+     "de": "Die Verwundeten unter den Talbewohnern brauchen Heilkräuter. Drei genügen vorerst."
+    }
+   ]
+  },
+  "jade2:done": {
+   "lines": [
+    {
+     "en": "They will mend. The valley keeps its quiet debts.",
+     "de": "Sie werden heilen. Das Tal behält seine stillen Schulden."
+    }
+   ]
+  },
+  "basin1:accept": {
+   "lines": [
+    {
+     "en": "Something has claimed the deep basin. The water no longer runs clear.",
+     "de": "Etwas hat das tiefe Becken beansprucht. Das Wasser läuft nicht mehr klar."
+    },
+    {
+     "en": "Drive it out. The basin feeds more than just this valley.",
+     "de": "Vertreibe es. Das Becken speist mehr als nur dieses Tal."
+    }
+   ]
+  },
+  "basin1:done": {
+   "lines": [
+    {
+     "en": "The water clears. In a few days it will run true again.",
+     "de": "Das Wasser klärt sich. In ein paar Tagen läuft es wieder rein."
+    }
+   ]
+  },
+  "basin2:accept": {
+   "lines": [
+    {
+     "en": "The retaining walls need stone. Five pieces will hold the next flood.",
+     "de": "Die Stützmauern brauchen Stein. Fünf Stücke halten die nächste Flut."
+    }
+   ]
+  },
+  "basin2:done": {
+   "lines": [
+    {
+     "en": "The walls stand. The basin will keep what it is given.",
+     "de": "Die Mauern stehen. Das Becken wird behalten, was man ihm gibt."
+    }
+   ]
+  },
+  "talk_dragonkeeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_dragonkeeper"
+   },
+   "lines": [
+    {
+     "en": "These heights belong to the wind and what lives in the rock. Tread lightly.",
+     "de": "Diese Höhen gehören dem Wind und dem, was im Fels lebt. Tritt leise."
+    }
+   ]
+  },
+  "talk_spiritguide": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_spiritguide"
+   },
+   "lines": [
+    {
+     "en": "Some paths are walked by more than the living. Keep your lantern close.",
+     "de": "Manche Wege werden von mehr als nur den Lebenden gegangen. Halt deine Laterne nah."
+    }
+   ]
+  },
+  "talk_frostwarden": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_frostwarden"
+   },
+   "lines": [
+    {
+     "en": "The ice remembers every step. Choose yours carefully.",
+     "de": "Das Eis erinnert sich an jeden Schritt. Wähle deinen mit Bedacht."
+    }
+   ]
+  },
+  "talk_cloudhermit": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_cloudhermit"
+   },
+   "lines": [
+    {
+     "en": "Up here the sky is closer than the ground. Most forget that.",
+     "de": "Hier oben ist der Himmel näher als der Boden. Die meisten vergessen das."
+    }
+   ]
+  },
+  "talk_jadeenvoy": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_jadeenvoy"
+   },
+   "lines": [
+    {
+     "en": "The valley keeps its own counsel. I only carry its words.",
+     "de": "Das Tal führt seine eigenen Ratschläge. Ich trage nur seine Worte."
+    }
+   ]
+  },
+  "talk_basinwarden": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_basinwarden"
+   },
+   "lines": [
+    {
+     "en": "Water does not forgive. It only waits.",
+     "de": "Wasser vergibt nicht. Es wartet nur."
+    }
+   ]
+  },
+  "talk_elder_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_elder"
+   },
+   "when": {
+    "done": "elder3"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The bandits grew bold only after the old shrines went quiet. I noticed it years ago.",
+     "de": "Die Banditen wurden erst dreist, nachdem die alten Schreine verstummten. Ich habe es vor Jahren bemerkt."
+    },
+    {
+     "en": "Something in the land shifted. The roads felt thinner. Fewer travelers came.",
+     "de": "Etwas im Land hat sich verschoben. Die Straßen fühlten sich dünner an. Weniger Reisende kamen."
+    },
+    {
+     "who": "player",
+     "en": "Do you know what caused it?",
+     "de": "Weißt du, was es verursacht hat?"
+    },
+    {
+     "en": "I am old, not wise. I only know the village breathes easier since you walked these paths.",
+     "de": "Ich bin alt, nicht weise. Ich weiß nur, dass das Dorf leichter atmet, seit du diese Wege gehst."
+    }
+   ]
+  },
+  "talk_hermit_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_hermit"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "This mountain used to sing. Not with voice. With weight. You could feel it in the chest.",
+     "de": "Dieser Berg hat früher gesungen. Nicht mit Stimme. Mit Gewicht. Man spürte es in der Brust."
+    },
+    {
+     "en": "Then the song grew thin. Year by year. I stayed to listen for what remained.",
+     "de": "Dann wurde der Gesang dünner. Jahr für Jahr. Ich blieb, um zu hören, was übrig war."
+    },
+    {
+     "who": "player",
+     "en": "Has it returned?",
+     "de": "Ist er zurückgekehrt?"
+    },
+    {
+     "en": "A little. Since the seals stirred. The mountain remembers more than it speaks.",
+     "de": "Ein wenig. Seit die Siegel sich gerührt haben. Der Berg erinnert sich an mehr, als er spricht."
+    }
+   ]
+  },
+  "talk_sage_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_sage"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The wind has carried the same names for longer than any of us have lived.",
+     "de": "Der Wind trägt dieselben Namen schon länger, als irgendeiner von uns gelebt hat."
+    },
+    {
+     "en": "Lately it has grown restless. As if it is searching for a word it has forgotten how to say.",
+     "de": "In letzter Zeit ist er unruhig geworden. Als suchte er ein Wort, das er nicht mehr auszusprechen weiß."
+    },
+    {
+     "who": "player",
+     "en": "What word?",
+     "de": "Welches Wort?"
+    },
+    {
+     "en": "I do not know. But when you stood before the gate, the wind paused. That is rare.",
+     "de": "Ich weiß es nicht. Aber als du vor dem Tor standest, hielt der Wind inne. Das ist selten."
+    }
+   ]
+  },
+  "talk_watch_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_watch"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "I have watched these roads since before the last chief of the bandits was born.",
+     "de": "Ich beobachte diese Straßen, seit bevor der letzte Häuptling der Banditen geboren wurde."
+    },
+    {
+     "en": "Most who pass are dust. A few leave footprints that the rain cannot wash away.",
+     "de": "Die meisten, die vorbeikommen, sind Staub. Ein paar hinterlassen Fußspuren, die der Regen nicht abwaschen kann."
+    },
+    {
+     "en": "Yours are still settling. I have not decided what they mean.",
+     "de": "Deine setzen sich noch. Ich habe noch nicht entschieden, was sie bedeuten."
+    }
+   ]
+  },
+  "talk_dragonkeeper_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_dragonkeeper"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "Someone I knew climbed into those caves years ago. He did not return.",
+     "de": "Jemand, den ich kannte, ist vor Jahren in diese Höhlen gestiegen. Er ist nicht zurückgekehrt."
+    },
+    {
+     "en": "I stayed to keep the heights from taking more. That is all the reason I need.",
+     "de": "Ich bin geblieben, damit die Höhen nicht noch mehr nehmen. Das ist Grund genug."
+    },
+    {
+     "who": "player",
+     "en": "Do you still look for him?",
+     "de": "Suchst du ihn noch?"
+    },
+    {
+     "en": "The caves keep what they take. I only make sure they take less.",
+     "de": "Die Höhlen behalten, was sie nehmen. Ich sorge nur dafür, dass sie weniger nehmen."
+    }
+   ]
+  },
+  "talk_spiritguide_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_spiritguide"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The restless do not always know they are restless. They only know the path feels unfinished.",
+     "de": "Die Ruhelosen wissen nicht immer, dass sie ruhelos sind. Sie wissen nur, dass der Weg sich unvollendet anfühlt."
+    },
+    {
+     "en": "I walk the crossings so they do not walk them alone. Some nights that is enough. Some nights it is not.",
+     "de": "Ich gehe die Übergänge, damit sie sie nicht allein gehen. Manche Nächte genügt das. Manche nicht."
+    }
+   ]
+  },
+  "talk_frostwarden_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_frostwarden"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The ice keeps records. Every step, every fall, every name spoken too loudly.",
+     "de": "Das Eis führt Aufzeichnungen. Jeden Schritt, jeden Sturz, jeden zu laut gesprochenen Namen."
+    },
+    {
+     "en": "I have learned to walk quietly. The cold respects those who do not ask too much of it.",
+     "de": "Ich habe gelernt, leise zu gehen. Die Kälte respektiert jene, die nicht zu viel von ihr verlangen."
+    }
+   ]
+  },
+  "talk_cloudhermit_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_cloudhermit"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "From up here the world looks unfinished. Roads that stop for no reason. Villages that lean into the wind.",
+     "de": "Von hier oben sieht die Welt unfertig aus. Straßen, die ohne Grund enden. Dörfer, die sich in den Wind lehnen."
+    },
+    {
+     "en": "I used to think someone would finish it. Now I think the sky prefers it this way.",
+     "de": "Früher dachte ich, jemand würde sie fertigstellen. Jetzt glaube ich, der Himmel mag es so."
+    }
+   ]
+  },
+  "talk_jadeenvoy_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_jadeenvoy"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The valley does not speak in words. It speaks in what grows and what withers.",
+     "de": "Das Tal spricht nicht in Worten. Es spricht in dem, was wächst und dem, was welkt."
+    },
+    {
+     "en": "I only translate what little I understand. Most of it is still silence.",
+     "de": "Ich übersetze nur, was ich verstehe. Das meiste ist noch Stille."
+    }
+   ]
+  },
+  "talk_basinwarden_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_basinwarden"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "There was a year the water turned black. Fish floated. The banks stank of old iron.",
+     "de": "Es gab ein Jahr, in dem das Wasser schwarz wurde. Fische trieben. Die Ufer stanken nach altem Eisen."
+    },
+    {
+     "en": "We never learned why. The basin simply decided to forgive us the next spring.",
+     "de": "Wir haben nie erfahren, warum. Das Becken hat uns im nächsten Frühling einfach verziehen."
+    },
+    {
+     "en": "I stayed to make sure it never has to forgive us again.",
+     "de": "Ich bin geblieben, damit es uns nie wieder verzeihen muss."
+    }
+   ]
+  },
+  "talk_sailor_deeper": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_sailor"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The tide used to keep better time. Since the great silence it arrives when it wants.",
+     "de": "Die Flut hat früher besser Takt gehalten. Seit dem großen Schweigen kommt sie, wann sie will."
+    },
+    {
+     "en": "I do not blame the sea. Something deeper changed its mind. We only live with the result.",
+     "de": "Ich mache dem Meer keinen Vorwurf. Etwas Tieferes hat seine Meinung geändert. Wir leben nur mit dem Ergebnis."
+    }
+   ]
+  },
+  "talk_master_after_oni": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_master"
+   },
+   "when": {
+    "done": "main_final"
+   },
+   "once": true,
+   "lines": [
+    {
+     "en": "The stones are quieter now. I had grown used to their restlessness.",
+     "de": "Die Steine sind jetzt stiller. Ich hatte mich an ihre Unruhe gewöhnt."
+    },
+    {
+     "who": "player",
+     "en": "Is it over?",
+     "de": "Ist es vorbei?"
+    },
+    {
+     "en": "Nothing of this kind is ever over. It only grows still for a while.",
+     "de": "Nichts von dieser Art ist je vorbei. Es wird nur eine Weile still."
+    },
+    {
+     "en": "You carried the debt to its end. That is rarer than the stones themselves.",
+     "de": "Du hast die Schuld zu ihrem Ende getragen. Das ist seltener als die Steine selbst."
+    },
+    {
+     "en": "Go where you will. The land will remember the shape of your steps.",
+     "de": "Geh, wohin du willst. Das Land wird sich an die Form deiner Schritte erinnern."
+    }
+   ]
+  },
+  "talk_elder_after_oni": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_elder"
+   },
+   "when": {
+    "done": "main_final"
+   },
+   "once": true,
+   "lines": [
+    {
+     "en": "The air feels different. Lighter. As if something heavy has finally left the valley.",
+     "de": "Die Luft fühlt sich anders an. Leichter. Als wäre etwas Schweres endlich aus dem Tal gegangen."
+    },
+    {
+     "en": "I do not know what you did. I only know the children sleep without stirring now.",
+     "de": "Ich weiß nicht, was du getan hast. Ich weiß nur, dass die Kinder jetzt ohne sich zu rühren schlafen."
+    },
+    {
+     "en": "Whatever it was… Hinode is grateful.",
+     "de": "Was auch immer es war… Hinode ist dankbar."
+    }
+   ]
+  },
+  "talk_hermit_after_oni": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_hermit"
+   },
+   "when": {
+    "done": "main_final"
+   },
+   "once": true,
+   "lines": [
+    {
+     "en": "The mountain sings a little clearer these days. Not loud. Just… present.",
+     "de": "Der Berg singt in diesen Tagen etwas klarer. Nicht laut. Nur… anwesend."
+    },
+    {
+     "en": "I think it noticed what you finished. Mountains notice more than people believe.",
+     "de": "Ich glaube, er hat bemerkt, was du beendet hast. Berge bemerken mehr, als die Leute glauben."
+    }
+   ]
+  },
+  "talk_sage_after_oni": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_sage"
+   },
+   "when": {
+    "done": "main_final"
+   },
+   "once": true,
+   "lines": [
+    {
+     "en": "The wind has stopped searching. For the first time in years it simply moves.",
+     "de": "Der Wind hat aufgehört zu suchen. Zum ersten Mal seit Jahren bewegt er sich einfach."
+    },
+    {
+     "en": "Whatever word it was looking for… I think it found an answer.",
+     "de": "Welches Wort er auch gesucht hat… ich glaube, er hat eine Antwort gefunden."
+    }
+   ]
+  },
+  "talk_watch_after_oni": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_watch"
+   },
+   "when": {
+    "done": "main_final"
+   },
+   "once": true,
+   "lines": [
+    {
+     "en": "The roads feel wider. Or perhaps I am only less tired of watching them.",
+     "de": "Die Straßen fühlen sich weiter an. Oder vielleicht bin ich nur weniger müde, sie zu beobachten."
+    },
+    {
+     "en": "Your footprints have settled. I know what they mean now.",
+     "de": "Deine Fußspuren haben sich gesetzt. Ich weiß jetzt, was sie bedeuten."
+    }
+   ]
+  },
+  "talk_master_questions_expanded": {
+   "trigger": {
+    "type": "talk",
+    "npc": "n_master"
+   },
+   "when": {
+    "done": "main_glyphs"
+   },
+   "once": false,
+   "lines": [
+    {
+     "en": "The stones still have room for questions. What do you want to know?",
+     "de": "Die Steine haben noch Platz für Fragen. Was willst du wissen?",
+     "ch": [
+      {
+       "en": "Who are you really?",
+       "de": "Wer bist du wirklich?",
+       "to": 1
+      },
+      {
+       "en": "What is the Oni?",
+       "de": "Was ist der Oni?",
+       "to": 4
+      },
+      {
+       "en": "What happened to the warrior who fled?",
+       "de": "Was ist mit dem Krieger geschehen, der floh?",
+       "to": 8
+      },
+      {
+       "en": "Will the gate ever close again?",
+       "de": "Wird das Tor jemals wieder schließen?",
+       "to": 11
+      },
+      {
+       "en": "Nothing more for now.",
+       "de": "Fürs Erste nichts weiter.",
+       "to": -1
+      }
+     ]
+    },
+    {
+     "en": "A keeper of names that should not be spoken lightly. Once I carried a blade. Now I carry only memory.",
+     "de": "Ein Hüter von Namen, die man nicht leichtfertig aussprechen sollte. Einst trug ich eine Klinge. Jetzt trage ich nur Erinnerung."
+    },
+    {
+     "en": "I was there when the first seal was set. I will be here when the last echo fades.",
+     "de": "Ich war dabei, als das erste Siegel gesetzt wurde. Ich werde hier sein, wenn das letzte Echo verhallt."
+    },
+    {
+     "en": "That is enough of me.",
+     "de": "Das genügt über mich.",
+     "to": 0
+    },
+    {
+     "en": "A debt given form. Bound long ago to protect what could not protect itself.",
+     "de": "Eine Schuld in Gestalt. Vor langer Zeit gebunden, um zu schützen, was sich nicht selbst schützen konnte."
+    },
+    {
+     "en": "The Oni kept every word of the bargain. The one who made it did not.",
+     "de": "Der Oni hat jedes Wort des Handels gehalten. Der, der ihn schloss, nicht."
+    },
+    {
+     "en": "When the seals broke, the debt came due. You answered it.",
+     "de": "Als die Siegel brachen, wurde die Schuld fällig. Du hast sie beantwortet."
+    },
+    {
+     "en": "That is the whole of the story the stones are willing to tell.",
+     "de": "Das ist die ganze Geschichte, die die Steine zu erzählen bereit sind.",
+     "to": 0
+    },
+    {
+     "en": "His name was taken as part of the price. Even the stones no longer hold it.",
+     "de": "Sein Name wurde als Teil des Preises genommen. Selbst die Steine halten ihn nicht mehr."
+    },
+    {
+     "en": "He fled into death thinking the chain would hold without him. It did. For a time.",
+     "de": "Er floh in den Tod und dachte, die Kette würde ohne ihn halten. Das tat sie. Eine Zeit lang."
+    },
+    {
+     "en": "What remains of him is only the shape of the debt. And even that is quieter now.",
+     "de": "Was von ihm bleibt, ist nur die Form der Schuld. Und selbst die ist jetzt stiller.",
+     "to": 0
+    },
+    {
+     "en": "Doors remember who opens them. Some close of their own accord. Some never do.",
+     "de": "Türen erinnern sich, wer sie öffnet. Manche schließen von allein. Manche nie."
+    },
+    {
+     "en": "This one will stay open until the land itself decides otherwise. I do not expect to see that day.",
+     "de": "Dieses wird offen bleiben, bis das Land selbst anders entscheidet. Ich erwarte nicht, diesen Tag zu sehen.",
+     "to": 0
+    }
+   ]
+  }
+ }
+}

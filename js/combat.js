@@ -63,28 +63,34 @@ SW.Combat = (function () {
 
   // Nachtgegner: nur nachts aktiv; wiederkehrende kommen mit jeder neuen Nacht zurück
   K.on = s => !s.dead && (!s.seal || (SW.Seals && SW.Seals.visibleBoss(s))) && (!s.night || SW.Time.period() === 'night') && (s.kv === undefined || SW.Karma.v <= s.kv); // kv: Kopfgeldjäger erscheinen bei schlechtem Ruf
-  // Schattenclan-Hinterhalt (Phase 8, wie die Yiga in BOTW): bei Karma <= -30 spawnt nach einer Wegstrecke ein Angreifer nahe dem Spieler und läuft auf ihn zu.
-  // Bleibt bis zum Tod eines der beiden, auch wenn das Karma wieder steigt. Weicht der Spieler > 12 Kacheln aus (Flucht, Hängenbleiben), teleportiert er sich neben ihn; Schnellreise (Sprung > 5 Kacheln pro Bild) lässt ihn verschwinden. Nicht gespeichert, keine Karma-Belohnung. Schlechterer Ruf (<= -70) = kürzere Abstände.
-  const AMB = { walked: 0, next: 160, last: null, t: 0 };
+  // Schattenclan-Hinterhalt (Phase 8, wie die Yiga in BOTW): unabhängig vom Karma kommt höchstens alle 20 Min (Echtzeit) eine Welle von 1-3 Angreifern nahe dem Spieler, sie laufen auf ihn zu.
+  // Nächste Welle erst, wenn die letzte besiegt/verschwunden ist. Weicht der Spieler > 12 Kacheln aus (Flucht, Hängenbleiben), teleportiert sich der Angreifer neben ihn; Schnellreise (Sprung > 5 Kacheln pro Bild) lässt alle verschwinden. Nicht gespeichert (Timer startet je Sitzung neu), keine Karma-Belohnung. shortcut: Timer läuft auch in Menüs, bei Bedarf auf Spielzeit umstellen.
+  const AMB_MS = 20 * 60000, AMB = { last: null, t: 0, nextAt: performance.now() + AMB_MS };
   function ambush(p) {
-    const dt = Math.min(.05, (performance.now() - AMB.t) / 1000); AMB.t = performance.now();
-    let a = K.spots.find(s => s.amb);
-    const jump = AMB.last ? Math.hypot(p.x - AMB.last.x, p.y - AMB.last.y) : 0, moved = jump; AMB.last = { x: p.x, y: p.y };
-    if (a) {
-      const d = Math.hypot(p.x - a.x, p.y - a.y);
-      if (a.dead || jump > 5) { K.spots.splice(K.spots.indexOf(a), 1); AMB.walked = 0; AMB.next = rnd(SW.Karma.v <= -70 ? 70 : 110, SW.Karma.v <= -70 ? 130 : 200); return; }
-      if (d > 12) { const g = rnd(0, TAU), q = free(p.x + Math.cos(g) * 8, p.y + Math.sin(g) * 8); if (Math.hypot(q.x - p.x, q.y - p.y) >= 4) { a.x = q.x; a.y = q.y; } return; }
-      const sp = 3.2 * dt, nx = a.x + (p.x - a.x) / d * sp, ny = a.y + (p.y - a.y) / d * sp;
-      if (!W.solid(Math.floor(nx), Math.floor(a.y))) a.x = nx;
-      if (!W.solid(Math.floor(a.x), Math.floor(ny))) a.y = ny;
-      return;
+    const now = performance.now(), dt = Math.min(.05, (now - AMB.t) / 1000); AMB.t = now;
+    const all = K.spots.filter(s => s.amb), jump = AMB.last ? Math.hypot(p.x - AMB.last.x, p.y - AMB.last.y) : 0; AMB.last = { x: p.x, y: p.y };
+    if (all.length) {
+      if (jump > 5) all.forEach(a => K.spots.splice(K.spots.indexOf(a), 1));
+      else all.forEach(a => {
+        if (a.dead) { K.spots.splice(K.spots.indexOf(a), 1); return; }
+        const d = Math.hypot(p.x - a.x, p.y - a.y);
+        if (d > 12) { const g = rnd(0, TAU), q = free(p.x + Math.cos(g) * 8, p.y + Math.sin(g) * 8); if (Math.hypot(q.x - p.x, q.y - p.y) >= 4) { a.x = q.x; a.y = q.y; } return; }
+        const sp = 3.2 * dt, nx = a.x + (p.x - a.x) / d * sp, ny = a.y + (p.y - a.y) / d * sp;
+        if (!W.solid(Math.floor(nx), Math.floor(a.y))) a.x = nx;
+        if (!W.solid(Math.floor(a.x), Math.floor(ny))) a.y = ny;
+      });
+      if (K.spots.some(s => s.amb)) return;
+      AMB.nextAt = now + AMB_MS; return; // Welle vorbei: 20 Min Pause ab jetzt
     }
-    if (SW.Karma.v > -30) return;
-    AMB.walked += Math.min(1, moved); // Schnellreise/Sprünge zählen höchstens 1 Kachel
-    if (AMB.walked < AMB.next) return;
-    const g = rnd(0, TAU), q = free(p.x + Math.cos(g) * 8, p.y + Math.sin(g) * 8);
-    if (Math.hypot(q.x - p.x, q.y - p.y) < 4) return; // kein freier Platz in der Nähe: später erneut
-    K.spots.push({ id: 'amb', type: 'shadow', x: q.x, y: q.y, dead: false, night: false, respawn: false, amb: true });
+    if (now < AMB.nextAt) return;
+    let n = 0; const want = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < want; i++) {
+      const g = rnd(0, TAU), q = free(p.x + Math.cos(g) * 8, p.y + Math.sin(g) * 8);
+      if (Math.hypot(q.x - p.x, q.y - p.y) < 4) continue; // kein freier Platz: dieser Ninja entfällt
+      K.spots.push({ id: 'amb', type: 'shadow', x: q.x, y: q.y, dead: false, night: false, respawn: false, amb: true }); n++;
+    }
+    if (!n) { AMB.nextAt = now + 30000; return; } // gar kein Platz: in 30 s erneut
+    AMB.nextAt = now + AMB_MS;
     if (SW.UI && SW.UI.banner) SW.UI.banner(T('amb_warn'));
   }
   // Index id -> Gegnerpunkt (Quests/Speichern); neu aufgebaut, wenn sich die Anzahl ändert. shortcut: Tausch gleicher Länge (amb) wird nicht bemerkt, amb wird nie per ID gesucht.

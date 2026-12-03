@@ -308,3 +308,15 @@ body.combat #cb-lock { display: block; }
   #menu-tabs { width: 190px; gap: 4px; padding: 8px; }
   #menu-tabs button { min-height: 40px; font-size: 13px; padding: 0 10px; }
 }
+/* Dialogbox (Phase 0.68) */
+#dbox { display: none; position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(760px, calc(100vw - 24px)); box-sizing: border-box; z-index: 30; gap: 12px; padding: 10px 14px; background: rgba(11,11,15,.88); border: 1px solid rgba(232,224,208,.45); border-radius: 12px; color: #e8e0d0; font-family: sans-serif; touch-action: manipulation; }
+#dbox.open { display: flex; }
+#dpic { width: 64px; height: 77px; flex: none; align-self: center; background: rgba(255,255,255,.06); border-radius: 8px; image-rendering: pixelated; }
+#dcol { flex: 1; min-width: 0; }
+#dcol b { display: block; color: #e0b25a; font-size: 14px; margin-bottom: 3px; }
+#dtxt { font-size: 16px; line-height: 1.35; min-height: 2.7em; }
+#dch { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+#dch button { min-height: 40px; text-align: left; padding: 0 12px; border: 1px solid rgba(232,224,208,.4); background: rgba(181,53,43,.45); color: #e8e0d0; border-radius: 8px; font-size: 15px; }
+#dhint { position: absolute; right: 14px; bottom: 8px; color: #e0b25a; animation: dblink 1s infinite; }
+#dskip { position: absolute; right: 10px; top: 6px; width: 32px; height: 28px; border: 0; background: transparent; color: rgba(232,224,208,.6); font-size: 18px; }
+@keyframes dblink { 50% { opacity: .2; } }

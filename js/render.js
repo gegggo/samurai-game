@@ -191,6 +191,7 @@ SW.Render = (function () {
 
   // Phase 1.2: pixel-stepped terrain borders; active only in the Pixel profile.
   const EDGE_COLORS=['#5f8c46','#355e36','#779653','#77777e','#3a80a8','#225886','#b49663','#825c3a','#d6c292','#969496','#3a3442','#967a56','#e8eef4','#4a3e3c','#e25c22','#e2be78','#b0aaa0','#a08a6e','#1a5277'];
+  const BLEND=new Set([T.GRASS,T.FOREST,T.BAMBOO,T.SAND,T.STONE,T.CAVE,T.DIRT,T.SNOW,T.ASH,T.LAVA,T.DUNE,T.PATH]);
   function transitionMask(type,n,e,s,w){return(n!==type?1:0)|(e!==type?2:0)|(s!==type?4:0)|(w!==type?8:0);}
   R.transitionMask=transitionMask;
   // Region borders use hand-authored texture transitions; unsupported pairs keep the procedural fallback.
@@ -247,8 +248,17 @@ SW.Render = (function () {
         if(east)drawRegionTransitionHalf(c,east,'x',px,py,u,flip);
         if(south)drawRegionTransitionHalf(c,south,'y',px,py,u,flip);
       }
+      const blend=[0,0,0,0],sz=Math.ceil(u+1),hf=Math.floor(sz/2);
+      for(let d=0;d<4;d++){const n=ns[d];
+        // 50/50: Kachel mit kleinerem Typ-Index zeigt zur Hälfte die Nachbartextur (nur eine Seite, sonst Tausch). shortcut: harte Mittellinie, bei Bedarf Zackenmaske.
+        if(type>=n||!BLEND.has(type)||!BLEND.has(n)||regionTransitionInfo(type,n,d&1?'x':'y'))continue;
+        c.save();c.beginPath();
+        if(d===0)c.rect(px,py,sz,hf);else if(d===1)c.rect(px+hf,py,sz-hf,sz);else if(d===2)c.rect(px,py+hf,sz,sz-hf);else c.rect(px,py,hf,sz);
+        c.clip();drawTileSprite(c,n,px,py,u,0,W.terrainRegionAt?W.terrainRegionAt(x,y):W.regionAt(x,y));c.restore();blend[d]=1;
+      }
       for(let edge=0;edge<4;edge++)if(mask&(1<<edge)){
         const axis=(edge===1||edge===3)?'x':'y';
+        if(blend[edge])continue;
         if(hasRegionAtlas && regionTransitionInfo(type,ns[edge],axis))continue;
         c.fillStyle=EDGE_COLORS[ns[edge]]||'#777777';const count=Math.ceil(u/step);
         for(let n=0;n<count;n++){
@@ -266,8 +276,15 @@ SW.Render = (function () {
     if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles)) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const type = W.t(x, y), region = W.terrainRegionAt ? W.terrainRegionAt(x, y) : W.regionAt(x, y);
-        const variant = Math.floor(W.h(x, y, 81 + region * 97) * tileVariantCount(type));
-        drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant, region);
+        let variant = Math.floor(W.h(x, y, 81 + region * 97) * tileVariantCount(type));
+        // Ordnung: Fels/Weg -> Mitte = Füllkachel 0 (ungespiegelt), Rand (Nachbar anderer Typ) = Kachel 1/2. shortcut: Zelle-Zuordnung nach Sheet ungeprüft (assets fehlen im Zip), bei falscher Optik Indizes tauschen.
+        if (type === T.ROCK || type === T.PATH) {
+          const edge = W.t(x - 1, y) !== type || W.t(x + 1, y) !== type || W.t(x, y - 1) !== type || W.t(x, y + 1) !== type;
+          variant = edge ? 1 + (variant & 1) + (type === T.ROCK ? 3 * Math.floor(W.h(x, y, 9) * 4) : 0) : 0;
+        }
+        const gid = SW.Mix && SW.Mix.ground(type, region, x, y), gim = gid && R.spriteImg(gid);
+        if (gim) { c.save(); c.imageSmoothingEnabled = false; c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; c.drawImage(gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
+        else drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant, region);
         drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant % 3);
         drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant % 4);
       }
@@ -319,7 +336,11 @@ SW.Render = (function () {
   }
 
   // ---------- Objekte ----------
-  function tree(c, bx, by, u, v, sn, pk, time) {
+  function tree(c, bx, by, u, v, sn, pk, time, tx, ty) {
+    if (SW.Visual && SW.Visual.isPixel() && SW.Mix) { // Prozent-Mix pro Region; Höhe 2.3 Tiles, Breite folgt Seitenverhältnis
+      const id = SW.Mix.tree(W.regionAt(tx, ty), tx, ty, sn), im = id && R.spriteImg(id);
+      if (im) { const e = SPR.man[id], h2 = u * 2.3 * (.9 + v * .2), w2 = h2 * e.w / e.h; shadow(c, bx + u * .15, by, u * .4, u * .12); c.save(); c.imageSmoothingEnabled = false; c.drawImage(im, Math.round(bx - w2 / 2), Math.round(by - h2), Math.ceil(w2), Math.ceil(h2)); c.restore(); return; }
+    }
     if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, pk ? 0 : 1, bx, by, u,
       (pk ? 1.9 : 1.55) * TREE_SPRITE_SCALE, (pk ? 2.0 : 2.25) * TREE_SPRITE_SCALE)) return;
     const s = .85 + v * .45, maple = v > .9, wind = Math.sin(time * .92 + bx * .013 + by * .009) * u * .045;
@@ -363,6 +384,10 @@ SW.Render = (function () {
   };
   function building(c, s, sx, sy, u) {
     const P = PALS[s.type], w = s.w * u, hh = s.h * u, bot = sy + hh, wallH = Math.min(1.5, s.h * .45) * u;
+    if (SW.Visual && SW.Visual.isPixel() && SW.Mix && (s.type === 'house' || s.type === 'hut')) {
+      const sid = SW.Mix.house(s, W.regionAt(s.x, s.y)), sim = sid && R.spriteImg(sid);
+      if (sim) { const e = SPR.man[sid], w2 = Math.min(w * 1.1, hh * 1.25 * e.w / e.h), h2 = w2 * e.h / e.w; c.save(); c.imageSmoothingEnabled = false; c.drawImage(sim, Math.round(sx + w / 2 - w2 / 2), Math.round(bot - h2), Math.ceil(w2), Math.ceil(h2)); c.restore(); return; }
+    }
     if (SW.Visual && SW.Visual.isPixel()) {
       const id = s.type === 'shrine' ? 4 : s.type === 'hut' ? 9 : 8;
       const width = Math.min(s.w * .9, s.h * 1.18), height = Math.min(s.h * .94, s.w * .9);
@@ -817,7 +842,7 @@ SW.Render = (function () {
   function drawScene(c, cw, ch, time) {
     if (!shades) mkShades();
     const tileDivisor = SW.Visual && SW.Visual.isPixel() ? R.pixelTileDivisor : 9.5;
-    const u = R.tile = Math.max(12, Math.round(ch / tileDivisor)), cam = SW.cam, p = SW.Player;
+    const u = R.tile = Math.max(12, Math.round(ch / tileDivisor * (SW.zoom || 1))), cam = SW.cam, p = SW.Player;
     const ox = Math.round(cw / 2 - cam.x * u), oy = Math.round(ch / 2 - cam.y * u);
     const x0 = Math.floor(cam.x - cw / 2 / u) - 1, x1 = Math.ceil(cam.x + cw / 2 / u) + 1;
     const y0 = Math.floor(cam.y - ch / 2 / u) - 1, y1 = Math.ceil(cam.y + ch / 2 / u) + 1;
@@ -875,7 +900,7 @@ SW.Render = (function () {
       if (it.k === -4) { chest(c, it.s, Math.round(it.s.x * u + ox), Math.round((it.s.y + .3) * u + oy), u, time); continue; }
       if (it.k === -3) { SW.Combat.drawWorld(c, Math.round(it.s.x * u + ox), Math.round((it.s.y + .3) * u + oy), u, time, it.s); continue; }
       const bx = it.x * u + ox + u / 2, by = (it.y + .85) * u + oy, v = W.h(it.x, it.y, 12);
-      if (it.k === O.TREE) tree(c, bx, by, u, v, W.t(it.x, it.y) === T.SNOW, W.regionAt(it.x, it.y) === 17, time); else if (it.k === O.BAMBOO) bamboo(c, bx, by, u, v, time);
+      if (it.k === O.TREE) tree(c, bx, by, u, v, W.t(it.x, it.y) === T.SNOW, W.regionAt(it.x, it.y) === 17, time, it.x, it.y); else if (it.k === O.BAMBOO) bamboo(c, bx, by, u, v, time);
       else if (it.k === O.BOULDER) boulder(c, bx, by, u, v); else if (it.k === O.PILLAR) pillar(c, bx, by, u, v);
     }
     const tn = SW.Time.tint();
