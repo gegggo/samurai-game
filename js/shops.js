@@ -297,7 +297,7 @@ SW.Shop = (function () {
         const node = SW.Gather && SW.Gather.near(SW.Player);
         if (node) {
           const result = SW.Gather.isChop(node) ? SW.Gather.chop(node) : SW.Gather.harvest(node);
-          if (result && SW.UI) SW.UI.banner(result.noWeapon ? T('need_weapon') : result.rewards ? Object.keys(result.rewards).map(k => '+' + result.rewards[k] + ' ' + T('it_' + k)).join(' · ') : T('chop') + ' ' + result.hits + '/' + result.max);
+          if (result && SW.UI) SW.UI.banner(result.noWeapon ? T('need_weapon') : result.full ? T('gather_full') : result.rewards ? Object.keys(result.rewards).map(k => '+' + result.rewards[k] + ' ' + T('it_' + k)).join(' · ') : T('chop') + ' ' + result.hits + '/' + result.max);
         }
       });
       document.body.appendChild(act);
