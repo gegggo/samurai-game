@@ -98,7 +98,6 @@ SW.Menus = (function () {
       add(pg, tile);
     });
     if (ps.length) add(root, pg);
-    M.character(p); M.karma(p);
   };
   let tapId = '', tapT = 0;
   // 1x Tippen: Popup, 2x Tippen (<350 ms): kaufen
@@ -109,6 +108,7 @@ SW.Menus = (function () {
     refresh();
   }
   M.skilltree = function (p) {
+    M.character(p); M.karma(p); // Charakter, Karma & Yin-Yang liegen oberhalb des Skilltrees in einem Tab
     const S = SW.Skills, E = SW.Essence, root = page(p, T('tab_skilltree'));
     if (!S.taught) { add(root, el('div', 'card', T('st_need_master'))); return; }
     const head = el('div', 'row');
