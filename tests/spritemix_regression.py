@@ -18,7 +18,7 @@ try:
           const houseHut = M.house({type: 'hut', x: 1, y: 2}, 3);
           return {man: !!man, treeFallback, hutStructures, seam, houseHut: man[houseHut] && man[houseHut].grp};
         }""")
-        print(r); page.screenshot(path="/home/claude/mix.png")
+        print(r); page.screenshot(path="/tmp/mix.png")
         ok = r["man"] and r["treeFallback"] and r["hutStructures"] == 0 and r["houseHut"] == "thatch" and r["seam"] == ["seam_grass","seam_dirt","seam_sand","seam_snow","seam_stone"] and not errs
         print("errors:", errs); print("PASS" if ok else "FAIL"); b.close(); sys.exit(0 if ok else 1)
 finally: server.terminate()
