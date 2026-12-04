@@ -261,7 +261,6 @@ SW.World = (function () {
       s.door = true; s.d0 = Math.floor((w - 1) / 2); s.d1 = Math.floor(w / 2);
       s.roomItems = roomFurnishings(s); // Interior props are only active while this room is occupied.
     }
-    if (type === 'hut') return s; // Kleine Deko-Hütten nicht mehr in der offenen Welt platzieren.
     S.push(s); return s;
   }
   function land(x, y) { const t = terrain(x, y); return t !== T.WATER && t !== T.DEEP && t !== T.ROCK && t !== T.WALL && t !== T.LAVA && t !== T.BRIDGE && t !== T.SEA; }
@@ -277,7 +276,8 @@ SW.World = (function () {
     const [vx, vy] = CEN[0];                       // Hinode Village
     [[-18,-11],[-10,-11],[6,-11],[13,-11],[-18,5],[-10,5],[6,5],[13,5]].forEach(o => add('house', vx + o[0], vy + o[1], 6, 5).grp = 'hinode');
     const [bx, by] = CEN[1];                       // Bamboo Forest: verlassene Hütten
-    [[-25,-12],[18,8],[-30,10]].forEach(o => add('hut', bx + o[0], by + o[1], 4, 4));
+    // Die drei kleinen Deko-Hütten entfallen (winzige Flächen im Sprite-Mix).
+    // Nur hier weglassen, nicht in add(): der Dorfbau legt seine Hütten ebenfalls als 'hut' an.
     const [sx, sy] = CEN[2];                       // Mountain Shrine
     add('shrine', sx + 5, sy - 12, 10, 6);
     [[-3, 18],[3, 18],[-3, 27],[3, 27]].forEach(o => add('toriipost', sx + o[0], sy + o[1], 1, 1));
