@@ -207,6 +207,27 @@ SW.Menus = (function () {
     viewport.onpointerup=end;viewport.onpointercancel=end;
   };
 
+  M.journal = function (p) { // Tagebuch: Szenen nach NPC gruppiert, Suche, Quest-Szenen (id:accept/done) mit Questname
+    const root = page(p, T('tab_journal')), D = SW.Dialog.journal(), list = el('div'), q = el('input', 'jsearch');
+    q.type = 'search'; q.placeholder = T('journal_search');
+    const roleOf = (e, qid) => { const g = qid && SW.Quests.get(qid), n = g && (SW.Data.npcs || []).find(x => x.id === g.giver); return (n && n.role) || e.role || ''; };
+    const entries = D.map(e => { const m = /^(.+):(accept|done)$/.exec(e.id), qid = m && SW.Quests.get(m[1]) ? m[1] : null,
+      title = qid ? T('qn_' + qid) + ' – ' + T('journal_' + m[2]) : (e.lines[0] ? e.lines[0].text.slice(0, 40) : e.id);
+      return { e, title, role: roleOf(e, qid), hay: (title + ' ' + e.lines.map(l => l.text).join(' ')).toLowerCase() }; });
+    const draw = () => {
+      list.innerHTML = ''; const f = q.value.trim().toLowerCase(), g = {}; let n = 0;
+      entries.filter(x => !f || x.hay.includes(f)).forEach(x => { (g[x.role] = g[x.role] || []).push(x); n++; });
+      if (!n) { add(list, el('div', 'dim', T(entries.length ? 'journal_none' : 'journal_empty'))); return; }
+      add(list, el('div', 'dim', T('journal_count', n)));
+      Object.keys(g).sort().forEach(r => {
+        add(list, el('h4', '', r ? T('npc_' + r) : T('journal_other')));
+        g[r].forEach(x => { const d = el('details'); add(d, el('summary', '', x.title));
+          x.e.lines.forEach(l => add(d, el('div', l.me ? 'dim' : '', l.name + ': ' + l.text + (l.ch.length ? ' [' + l.ch.join(' / ') + ']' : '')))); add(list, d); });
+      });
+    };
+    q.oninput = draw; add(root, q, list); draw();
+  };
+
   M.karma = function (p) {
     const K = SW.Karma, Y = SW.YinYang, root = page(p, T('tab_karma'));
     add(root, add(el('div', 'row'), el('b', '', 'Karma'), bar((K.v + 100) / 200, K.v >= 0 ? '#6fbf73' : '#c8553c'),
