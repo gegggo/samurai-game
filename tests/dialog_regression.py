@@ -12,6 +12,7 @@ def check(name, ok, info=""):
 D = json.load(open("data/dialogs.json", encoding="utf-8"))["dialogs"]
 qs = {q["id"]: q for q in json.load(open("data/quests.json", encoding="utf-8"))["quests"]}
 npcs = {n["id"] for n in json.load(open("data/world.json", encoding="utf-8"))["npcs"]}
+# Talk scenes may target either one NPC id or a shared NPC role.
 roles = {n.get("role") for n in json.load(open("data/world.json", encoding="utf-8"))["npcs"] if n.get("role")}
 bad = []
 for k, sc in D.items():
