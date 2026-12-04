@@ -1,3 +1,11 @@
+Phase 0.70 (Version 0.70.0): Tab-Reihenfolge, Händler-Szenen, Karma-Varianten, Tagebuch (04.12.2026)
+- Menü-Tabs (ui.js): Map, Inventory, Character, Skills, Skilltree, Karma & Yin-Yang, Quests, Tagebuch, Settings ganz unten. Character/Karma nur im Pixel-Modus.
+- Dialog: trigger.role (nur Nicht-Quest-NPCs) und when.karma [min,max] (null = offen). Händler/Schmied (weapon, armor, general, smith): einmalige Szene vor dem Shop (shops.js S.open), danach Shop. Je Rolle Erstbegegnung + Karma gut (>=30) + Karma schlecht (<=-30). Elder/Hermit/Sage/Watch: je eine einmalige Karma-gut/schlecht-Szene. +20 Szenen (158 gesamt).
+- Tagebuch (menus.js M.journal, Dialog.journal): gesehene Szenen als Textprotokoll zum Nachlesen, keine Folgen/Karma. Neue Texte tab_journal, journal_* (EN/DE).
+- Tests: dialog_regression um Händler-Szene, Karma-Varianten, Tagebuch erweitert; Tippen per Skip-Taste (laufzeitunabhängig). shop_ui_regression markiert Szenen vorher als gesehen.
+- Nicht gemacht: Höhle betretbar, schmale Wege, weicher Bodenübergang, Balance, Sprite-Verkleinerung (Sprites nicht im Zip), iPhone-Test.
+- Deko aus Phase 0.67 (Torii, Laternen, Fässer, Kisten, Wagen) war schon eingebaut; nur Tür-/Gitter-Eingang der Höhle fehlt (ohne Höhlenzugang sinnlos).
+
 Phase 0.69 (Version 0.69.0): Merge main -> PR 37 (03.12.2026)
 - Version 0.69.0 (js/config.js). Regression: page.goto in start() mit 90 s Timeout + 1 Wiederholung (CI-Flake in Phase 19 danach).
 - Waffen-Icons (assets/images/items/icons/<id>.png) in Arena, Duell, Welt-Schwung (R.drawWeapon, K.gfx.weaponId). Felsen: Rand=Crag, Innen=Cobble. Shop/Schmied-Icons geprüft (Headless: alle Zeilen mit Bild). Offen: iPhone-Sichtprüfung, Berg-Sprites (Seamless-Fills+Kanten+Ecken), seal_gem_* ohne Icon.
