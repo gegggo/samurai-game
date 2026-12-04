@@ -12,13 +12,22 @@ def check(name, ok, info=""):
 D = json.load(open("data/dialogs.json", encoding="utf-8"))["dialogs"]
 qs = {q["id"]: q for q in json.load(open("data/quests.json", encoding="utf-8"))["quests"]}
 npcs = {n["id"] for n in json.load(open("data/world.json", encoding="utf-8"))["npcs"]}
+roles = {n.get("role") for n in json.load(open("data/world.json", encoding="utf-8"))["npcs"] if n.get("role")}
 bad = []
 for k, sc in D.items():
     if ":" in k:
         q = k.split(":")[0]
         if q not in qs: bad.append(("quest", k))
         elif qs[q].get("choice") and any("karma" in c for l in sc["lines"] for c in l.get("ch", [])): bad.append(("choice+karma", k))
-    if sc.get("trigger") and sc["trigger"]["npc"] not in npcs: bad.append(("npc", k))
+    trigger = sc.get("trigger") or {}
+    if trigger:
+        if trigger.get("npc"):
+            if trigger["npc"] not in npcs: bad.append(("npc", k))
+        elif trigger.get("role"):
+            if trigger["role"] not in roles:
+                bad.append(("role", k))
+        else:
+            bad.append(("trigger", k))
     n = len(sc["lines"])
     for i, l in enumerate(sc["lines"]):
         if not (l.get("en") and l.get("de")) or len(l["en"]) > 150 or len(l["de"]) > 150: bad.append(("text", k, i))
