@@ -5,7 +5,7 @@ SW.Mix = (function () {
   const W = SW.World, M = { cfg: (SW.Data && SW.Data.spritemix) || null, lists: null, wcache: {} };
   const GKEY = { [W.T.GRASS]: 'grass', [W.T.DIRT]: 'dirt', [W.T.SAND]: 'sand', [W.T.SNOW]: 'snow', [W.T.STONE]: 'stone' };
   function lists() { // cat|grp -> [id], erst wenn Manifest da ist
-    if (M.lists) return M.lists; const R = SW.Render, man = R && R.sprites && R.sprites.man; if (!man) return null;
+    if (M.lists) return M.lists; const R = SW.Render, man = R && R.sprites && R.sprites.man && R.sprites.man.sprites; if (!man) return null;
     M.lists = {}; Object.keys(man).forEach(id => { const e = man[id]; if (e.cat && e.grp) (M.lists[e.cat + '|' + e.grp] = M.lists[e.cat + '|' + e.grp] || []).push(id); });
     return M.lists;
   }

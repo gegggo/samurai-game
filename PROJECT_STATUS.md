@@ -299,3 +299,9 @@ Phase 0.59 – Ressourcen, Dorfprojekte, NPC-Beziehungen und Speicherintegration
 - Laufzeittest ergänzt: prüft begehbare Außenfläche innerhalb des alten Haus-Rechtecks sowie die bestehenden Wand-, Möbel- und Türdurchgangsprüfungen.
 
 - CI: GitHub Actions enthält Regressionen für Händler, Baumfäll-Fokus und Pixel-Menü.
+
+Atlas-Erweiterung (04.12.2026)
+- `tools/build_atlas.py <sprites-quellordner>` packt die 253 vom Mix genutzten Sprites (ground/tree/house) verlustfrei in `props-atlas-5.webp` (3,8 MB statt ~43 MB Einzel-PNGs; Einträge mit `k:1`, `cat`, `grp`).
+- Mix war seit PR 37 inaktiv (las das alte Manifest-Format); `mix.js` und die 3 Render-Stellen (Boden, Baum, Haus) lesen jetzt `man.sprites` und schneiden per `R.blit` aus dem Atlas.
+- Die ~2100 `other`-Sprites ohne Gruppe sind im Spiel nicht verwendet und nicht im Atlas. Quell-PNGs bleiben außerhalb des Spielordners.
+- Hinweis: Mix ist jetzt aktiv, d. h. Boden/Bäume/Häuser sehen im Pixel-Modus anders aus als vorher. Sichtprüfung auf Handy nötig.
