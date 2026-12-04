@@ -129,7 +129,7 @@ SW.Render = (function () {
     const w = u * widthTiles, h = u * heightTiles, sx = (id % 4) * 72, sy = Math.floor(id / 4) * 72;
     c.save(); c.imageSmoothingEnabled = false;
     c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
-    c.drawImage(ART.props, sx, sy, 72, 72, Math.round(cx - w / 2), Math.round(baseY - h), Math.ceil(w), Math.ceil(h));
+    c.drawImage(ART.props, sx, sy, 72, 72, Math.round(cx - w / 2), Math.round(baseY - h), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
     c.restore(); return true;
   }
   function drawActorSprite(c, sx, sy, u, kind, frame, dir, scale) {
