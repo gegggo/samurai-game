@@ -13,6 +13,7 @@ try:
         r = page.evaluate("""() => {
           const M = SW.Mix, man = SW.Render.sprites.man.sprites, out = {man: !!man};
           const blocked = ["s13_001","s13_002","s13_003","s13_004","s13_005","s13_006","s13_007","s13_011","s13_012","s13_015","s13_018","s13_019","s13_021","s13_025","s13_026","s06_093","s05_090","s06_089","s06_095","s06_146","s06_149","s11_005","s10_181","s10_183","s08_140","s08_156","s12_153","s12_167","s12_132","s01_016","s02_207","s07_106","s06_150","s13_079"];
+          M.pick('tree', '', 17, 0, 0, 520); // M.lists vor dem direkten Listencheck initialisieren
           const treeIds = Object.keys(M.lists).filter(k => k.indexOf('tree|') === 0).reduce((a, k) => a.concat(M.lists[k]), []);
           out.blockedTreeIds = blocked.filter(id => treeIds.indexOf(id) >= 0);
           out.blockedKnown = blocked.filter(id => man[id] && man[id].cat === 'tree').length;
