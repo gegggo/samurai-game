@@ -9,7 +9,7 @@ SW.Seals = (function () {
   portal.x = gatePoint.x; portal.y = gatePoint.y;
   const altar = Object.assign({ id: 'five_seals_altar', region: 6, x: portal.x + 3.4, y: portal.y }, D.sealAltar || {});
   altar.x = portal.x + 3.4; altar.y = portal.y;
-  let deposited = false, portalOpen = false;
+  const portalSprite = new Image(), altarSprite = new Image();\n  portalSprite.src = 'assets/images/sprites/final-portal.svg';\n  altarSprite.src = 'assets/images/sprites/gem-altar.svg';\n  let deposited = false, portalOpen = false;
   const S = { list, altar, portal };
   S.count = () => found.size;
   S.isDeposited = () => deposited;
