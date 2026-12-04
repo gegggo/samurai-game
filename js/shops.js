@@ -264,9 +264,11 @@ SW.Shop = (function () {
     }
     body.scrollTop = scrollTop;
   }
-  S.open = function (npc) {
+  S.open = function (npc, skipScene) {
     if (!npc || SW.paused || SW.Combat.active) return false;
     if (npc.q && SW.Quests) return SW.Quests.open(npc);
+    const sc = !skipScene && SW.Dialog && SW.Dialog.find(npc); // Händler-/Schmied-Szene (einmalig), danach Shop
+    if (sc) { SW.Dialog.play(sc, npc, () => S.open(npc, true)); return true; }
     ensure(); S.cur = npc; S.tab = tabsFor(npc.role)[0];
     SW.paused = true; SW.Input.reset(); root.classList.add('open'); if (act) act.style.display = 'none';
     render(); return true;

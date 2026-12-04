@@ -58,15 +58,22 @@ SW.Dialog = (function () {
     SW.paused = false; SW.Input.reset(); if (SW.Save) SW.Save.touch(); const f = cb; cb = null; if (f) f();
   }
   D.has = id => !!S()[id] && (S()[id].once === false || !D.seen[id]);
+  const karmaOk = r => !r || (SW.Karma && SW.Karma.v >= (r[0] === null || r[0] === undefined ? -100 : r[0]) && SW.Karma.v <= (r[1] === null || r[1] === undefined ? 100 : r[1])); // when.karma: [min, max] (null = offen)
   D.find = n => { // passende Talk-Szenen: erst ungesehene einmalige (Reihenfolge der Datei), sonst die zuletzt definierte wiederholbare
     const m = Object.keys(S()).filter(k => { const s = S()[k], t = s.trigger || {}, w = s.when || {}, Q = SW.Quests;
-      return t.type === 'talk' && t.npc === n.id && D.has(k) && (!w.done || (Q && Q.status(w.done) === 'done')) && (!w.active || (Q && Q.status(w.active) === 'active')) && (!w.ready || (Q && Q.status(w.ready) === 'ready')); });
+      return t.type === 'talk' && (t.npc === n.id || (t.role && t.role === n.role && !n.q)) && D.has(k) && karmaOk(w.karma) && (!w.done || (Q && Q.status(w.done) === 'done')) && (!w.active || (Q && Q.status(w.active) === 'active')) && (!w.ready || (Q && Q.status(w.ready) === 'ready')); });
     return m.find(k => S()[k].once !== false) || m[m.length - 1] || null; };
   D.play = function (id, n, done) {
     if (!D.has(id) || D.active || SW.paused || (SW.Combat && SW.Combat.active)) { if (done) done(); return false; }
     ensure(); sc = Object.assign({ id }, S()[id]); idx = 0; npc = n || null; cb = done || null; D.seen[id] = 1; D.active = true;
     SW.paused = true; SW.Input.reset(); box.classList.add('open'); zoom(); show(); return true;
   };
+  D.journal = () => Object.keys(D.seen).filter(k => S()[k]).map(k => { // Tagebuch: bereits gesehene Szenen als Textprotokoll (ohne Folgen)
+    const sc = S()[k], t = sc.trigger || {}, role = t.role || (t.npc || '').replace(/^n_/, '');
+    const lines = (sc.lines || []).map(ln => { const who = ln.who || t.npc || (t.role ? 'n_' + t.role : 'player'), w = String(who).replace(/^n_/, '');
+      return { name: ln.name ? L(ln.name) : who === 'player' ? SW.t('journal_you') : SW.t('npc_' + w), text: L(ln), ch: (ln.ch || []).map(L), me: who === 'player' }; });
+    return { id: k, role, lines };
+  });
   D.dump = () => Object.keys(D.seen);
   D.load = d => { D.seen = {}; (Array.isArray(d) ? d : []).forEach(k => { if (typeof k === 'string') D.seen[k] = 1; }); };
   return D;
