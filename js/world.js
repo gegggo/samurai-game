@@ -237,7 +237,7 @@ SW.World = (function () {
     put(s.v > .5 ? 'crate' : 'cabinet', s.w - 1.86, s.h - 1.92, .68, .68, true);
     return items;
   }
-  function add(type, x, y, w, hh, solid) {
+  function add(type, x, y, w, hh, solid, keep) {
     if (type === 'tent' || type === 'cave') {
       // Das gesamte Zelt-Footprint muss auf begehbarem Land liegen; Felswände sind ausgeschlossen.
       const clear = (ax, ay) => {
@@ -261,6 +261,8 @@ SW.World = (function () {
       s.door = true; s.d0 = Math.floor((w - 1) / 2); s.d1 = Math.floor(w / 2);
       s.roomItems = roomFurnishings(s); // Interior props are only active while this room is occupied.
     }
+    // Deko-Hütten bleiben draußen (winzige Flächen im Sprite-Mix); nur der Dorfbau setzt Hütten.
+    if (type === 'hut' && keep !== true) return s;
     S.push(s); return s;
   }
   function land(x, y) { const t = terrain(x, y); return t !== T.WATER && t !== T.DEEP && t !== T.ROCK && t !== T.WALL && t !== T.LAVA && t !== T.BRIDGE && t !== T.SEA; }
@@ -276,8 +278,7 @@ SW.World = (function () {
     const [vx, vy] = CEN[0];                       // Hinode Village
     [[-18,-11],[-10,-11],[6,-11],[13,-11],[-18,5],[-10,5],[6,5],[13,5]].forEach(o => add('house', vx + o[0], vy + o[1], 6, 5).grp = 'hinode');
     const [bx, by] = CEN[1];                       // Bamboo Forest: verlassene Hütten
-    // Die drei kleinen Deko-Hütten entfallen (winzige Flächen im Sprite-Mix).
-    // Nur hier weglassen, nicht in add(): der Dorfbau legt seine Hütten ebenfalls als 'hut' an.
+    [[-25,-12],[18,8],[-30,10]].forEach(o => add('hut', bx + o[0], by + o[1], 4, 4));
     const [sx, sy] = CEN[2];                       // Mountain Shrine
     add('shrine', sx + 5, sy - 12, 10, 6);
     [[-3, 18],[3, 18],[-3, 27],[3, 27]].forEach(o => add('toriipost', sx + o[0], sy + o[1], 1, 1));
@@ -386,7 +387,7 @@ SW.World = (function () {
     if (PROJECT_STRUCTURES[id]) return PROJECT_STRUCTURES[id];
     const existing = S.find(q => q.projectId === id);
     if (existing) { PROJECT_STRUCTURES[id] = existing; return existing; }
-    const s = add(type, x, y, w, hh, false); // dekorativ: keine neue Kollision auf bestehenden Wegen
+    const s = add(type, x, y, w, hh, false, true); // dekorativ: keine neue Kollision auf bestehenden Wegen
     if (!s) return null;
     s.projectId = id;
     PROJECT_STRUCTURES[id] = s;
