@@ -1,7 +1,7 @@
 'use strict';
 // Globaler Namespace, Konstanten, zentrale Texte (Sprachsystem folgt Phase 6).
 const SW = {
-  version: '0.70.0',
+  version: '0.70.1',
   CFG: { W: 8000, H: 5200, SPEED: 5, OV: 8 }, // Welt wächst nach rechts/unten (Ursprung oben links); neue Regionen als Segment js/layout-<name>.js
   lang: (function () { try { const l = localStorage.getItem('sw_lang'); return l === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } })(),
   paused: false,
@@ -13,7 +13,7 @@ const SW = {
     tab_map: 'Map', tab_inventory: 'Inventory', tab_equipment: 'Equipment', tab_skills: 'Skills',
     tab_skilltree: 'Skilltree', tab_quests: 'Quests', tab_character: 'Character', master_scrolls: 'Read found scrolls',
     tab_karma: 'Karma & Yin-Yang', tab_settings: 'Settings',
-    tab_journal: 'Journal', journal_you: 'Wanderer', journal_empty: 'No scenes yet. Talk to people and your conversations will be recorded here.', journal_count: '{n} scenes',
+    tab_journal: 'Journal', journal_you: 'Wanderer', journal_empty: 'No scenes yet. Talk to people and your conversations will be recorded here.', journal_count: '{n} scenes', journal_search: 'Search…', journal_none: 'Nothing found.', journal_other: 'Other', journal_accept: 'Accepted', journal_done: 'Completed',
     reg_0: 'Hinode Village', reg_1: 'Bamboo Forest', reg_2: 'Mountain Shrine',
     reg_3: 'Western Woods', reg_4: 'Mirror Lake', reg_5: 'Iron Peaks',
     reg_6: 'Forgotten Ruins', reg_7: 'Bandit Camp', reg_8: 'Hollow Caves', reg_9: 'Moonlit Grove', poi_grove: 'Moonlit Grove', reg_10: 'Stone Garden', reg_11: 'Reed Marsh', poi_garden: 'Stone Garden', poi_marsh: 'Reed Marsh',

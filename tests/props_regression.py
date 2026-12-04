@@ -11,12 +11,12 @@ try:
         page.goto("http://127.0.0.1:8129/index.html", wait_until="networkidle"); page.wait_for_timeout(500)
         page.get_by_text("New game").click(); page.wait_for_timeout(3000)
         r = page.evaluate("""() => {
-          const m = SW.Render.sprites.man, out = {}, rars = ['common','uncommon','rare','epic','legendary'];
+          const m = SW.Render.sprites.man.sprites, out = {}, rars = ['common','uncommon','rare','epic','legendary'];
           out.miss = []; rars.forEach(r => ['closed','open'].forEach(s => { if (!m['prop_chest_'+r+'_'+s]) out.miss.push(r+s); }));
           for (let i = 0; i < 4; i++) if (!m['prop_campfire_'+i]) out.miss.push('fire'+i);
           ['a','b','c','door','grate'].forEach(k => { if (!m['prop_cave_'+k]) out.miss.push('cave'+k); });
           const used = new Set(SW.Inv.chests.map(c => c.rar)); out.rarOk = [...used].every(r => rars.includes(r)); out.rars = [...used];
-          const D = SW.Decor.list(0, SW.World.WIDTH, 0, SW.World.HEIGHT).filter(e => e.id === 'prop_cave_a'); out.cave = D.length;
+          out.cave = SW.World.S.filter(s => s.type === 'cave' && s.door).length;
           return out; }""")
         print(r)
         # Truhe vor Spieler setzen und offen/zu zeichnen

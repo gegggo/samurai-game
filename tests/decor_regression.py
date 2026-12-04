@@ -15,7 +15,7 @@ try:
           const a = D.list(s.x - 60, s.x + 60, s.y - 40, s.y + 40), b = D.list(s.x - 60, s.x + 60, s.y - 40, s.y + 40);
           out.n = a.length; out.det = JSON.stringify(a) === JSON.stringify(b);
           // Sprite manifests are optional in the Lite build. If one is present, every generated decor id must resolve; if absent, the renderer's documented fallback path is allowed.
-          const man = SW.Render.sprites.man; out.manOk = !man || a.every(e => !!man[e.id]);
+          const man = SW.Render.sprites.man && SW.Render.sprites.man.sprites; out.manOk = !man || a.every(e => !!man[e.id]);
           out.bad = a.filter(e => W.solid(e.x, e.y) || [W.T.WATER, W.T.DEEP, W.T.SEA, W.T.LAVA, W.T.PATH, W.T.BRIDGE].includes(W.t(e.x, e.y)) || W.nearStruct(e.x, e.y, .4)).length;
           const vil = new Set(['deco_barrel', 'deco_barrel_big', 'deco_jar', 'deco_urn', 'deco_pot', 'deco_lantern', 'deco_lantern_b', 'deco_sign', 'deco_banner_hang', 'deco_banner_pole', 'deco_cart', 'deco_well']);
           out.vilWrong = a.filter(e => vil.has(e.id) !== W.nearStruct(e.x, e.y, 2.5)).length; out.vil = a.filter(e => vil.has(e.id)).length;

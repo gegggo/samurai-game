@@ -106,6 +106,13 @@ try:
         check("nach Tod 20 Min Pause", n_amb() == 0, n_amb())
         ev("window.__off=75*60000"); page.wait_for_timeout(700)
         check("naechste Welle nach Pause", 1 <= n_amb() <= 3, n_amb())
+        j = ev("""(()=>{const p=document.createElement('div');SW.Dialog.seen={'main_glyphs:accept':1,'talk_elder_good':1};SW.Menus.journal(p);
+          const n=p.querySelectorAll('details').length,t=[...p.querySelectorAll('summary')].map(x=>x.textContent).join('|');const i=p.querySelector('input');i.value='zzzz';i.oninput();
+          return [n,t,p.querySelectorAll('details').length]})()""")
+        check("Tagebuch: 2 Szenen, Questtitel, Suche filtert", j[0] == 2 and j[2] == 0 and " – " in j[1] and "main_glyphs" not in j[1], j)
+        f = ev("""(()=>{SW.Dialog.seen={talk_sailor:1};SW.Karma.v=40;const a=SW.Dialog.find({id:'n_sailor',role:'sailor'});SW.Karma.v=-40;const b=SW.Dialog.find({id:'n_climber',role:'climber'});
+          SW.Karma.v=0;SW.Quests.ch.pris1='sell';const c=SW.Dialog.find({id:'n_pris1',role:'prisoner'});SW.Quests.ch.pris1='free';const e=SW.Dialog.find({id:'n_pris1',role:'prisoner'});delete SW.Quests.ch.pris1;return [a,b,c,e]})()""")
+        check("Karma-Szenen + Entscheidungs-Szenen greifen", f == ["talk_sailor_good", "talk_climber_bad", "talk_pris1_sell", "talk_pris1_free"], f)
         check("keine JS-Fehler", not errors, errors[:3])
         browser.close()
 finally:

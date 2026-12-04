@@ -168,7 +168,7 @@ SW.World = (function () {
     if (x < 0 || y < 0 || x >= WW || y >= HH) return T.SEA;
     const wx = warpX(x, y), wy = warpY(x, y), c = code(wx, wy);
     if (!c) return T.SEA; // Meer: schwarz, nicht betretbar
-    const baseReg = (c & 127) - 1, rd = lineDist(RI, wx, wy), road = rd < 1.6 && !nearSolid(x, y, 1); // Weg endet vor Gebäuden
+    const baseReg = (c & 127) - 1, rd = lineDist(RI, wx, wy), road = rd < 1.05 && !nearSolid(x, y, 1); // Weg endet vor Gebäuden
     if (c > 127) return road ? T.BRIDGE : code(wx + 7, wy) > 127 && code(wx - 7, wy) > 127 && code(wx, wy + 7) > 127 && code(wx, wy - 7) > 127 ? T.DEEP : T.WATER; // See
     if (lineDist(VI, wx, wy) < 2.5) return road ? T.BRIDGE : T.WATER; // Fluss, Brücke wo ein Weg kreuzt
     const reg = blendRegion(baseReg, wx, wy, x, y);
@@ -194,6 +194,15 @@ SW.World = (function () {
       put('pot', Math.max(2.12, s.w - 1.72), 1.18, .46, .48, true);
       put('crate', 1.12, s.h - 1.82, .48, .48, true);
       put('lantern', s.w - .92, .08, .42, .62, false);
+      return items;
+    }
+    if (s.type === 'cave') { // Höhle: Schlafmatte, Vorräte, Laternen an der Rückwand
+      put('rug', center - .9, s.h / 2, 1.8, .9, false);
+      put('lantern', 1.0, .08, .42, .62, false); put('lantern', s.w - 1.42, .08, .42, .62, false);
+      put('bedroll', 1.12, 1.15, .68, .52, true);
+      put('crate', s.w - 1.7, 1.2, .56, .56, true);
+      put('barrel', s.w - 1.9, s.h - 1.9, .64, .68, true);
+      put('pot', 1.2, s.h - 1.8, .46, .48, true);
       return items;
     }
     if (s.type === 'shrine') {
@@ -229,7 +238,7 @@ SW.World = (function () {
     return items;
   }
   function add(type, x, y, w, hh, solid) {
-    if (type === 'tent') {
+    if (type === 'tent' || type === 'cave') {
       // Das gesamte Zelt-Footprint muss auf begehbarem Land liegen; Felswände sind ausgeschlossen.
       const clear = (ax, ay) => {
         for (let yy = Math.floor(ay); yy < Math.ceil(ay + hh); yy++) {
@@ -248,7 +257,7 @@ SW.World = (function () {
       }
     }
     const s = { type, x, y, w, h: hh, solid: solid !== false, v: h(x, y, 9) };
-    if (s.solid && w >= 4 && hh >= 3 && (type === 'house' || type === 'hall' || type === 'hut' || type === 'shrine')) {
+    if (s.solid && w >= 4 && hh >= 3 && (type === 'house' || type === 'hall' || type === 'hut' || type === 'shrine' || type === 'cave')) {
       s.door = true; s.d0 = Math.floor((w - 1) / 2); s.d1 = Math.floor(w / 2);
       s.roomItems = roomFurnishings(s); // Interior props are only active while this room is occupied.
     }
@@ -302,6 +311,7 @@ SW.World = (function () {
     add('cage', cx - 10, cy + 8, 2, 2); add('cage', cx - 7, cy + 8, 2, 2);
     const [kx, ky] = CEN[8];                       // Hollow Caves: Höhlentempel
     add('shrine', kx + 5, ky - 14, 10, 6);
+    add('cave', kx + 18, ky - 12, 5, 5);            // Höhle: betretbar über die Tür unten, Innenraum wie ein Haus
     [[-8,-8],[8,8],[-8,8],[8,-8]].forEach(o => add('pillar', kx + o[0], ky + o[1], 1, 1));
     [[-8, -12], [2, -12], [-8, 2], [2, 2]].forEach(o => add('house', K[0] - 40 + o[0], K[1] + o[1], 6, 5).grp = 'peak'); // Bergdorf (Berg 1)
     add('shrine', K[0] + 45, K[1] - 11, 10, 6); // Tempel (Berg 2)

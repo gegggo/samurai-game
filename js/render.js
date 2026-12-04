@@ -150,7 +150,7 @@ SW.Render = (function () {
   R.drawProp = drawPropSprite;
   // Compact sprite atlases: individual sprites are cropped from a few WebP sheets.
   const SPR = { man: null, img: [] };
-  fetch('assets/images/sprites/props-atlas.json?v=1')
+  fetch('assets/images/sprites/props-atlas.json?v=2')
     .then(r => r.ok ? r.json() : null)
     .then(m => { if (m && Array.isArray(m.sheets) && m.sprites) SPR.man = m; })
     .catch(() => { /* Optional pixel-art sprites; vector fallback remains active. */ });
@@ -162,10 +162,11 @@ SW.Render = (function () {
     if (!im) { im = SPR.img[e.sheet] = new Image(); im.src = m.sheets[e.sheet]; return null; }
     return artLoaded(im) ? im : null;
   };
+  R.blit = function (c, id, im, dx, dy, dw, dh) { const m = SPR.man, e = m.sprites[id], k = e.k || m.scale || 1; c.drawImage(im, e.x * k, e.y * k, e.w * k, e.h * k, dx, dy, dw, dh); };
   R.drawSprite = function (ctx, id, cx, baseY, widthTiles, tileSize) {
     const im = R.spriteImg(id), m = SPR.man, e = m && m.sprites && m.sprites[id];
     if (!im || !e) return false;
-    const w = tileSize * widthTiles, h = w * e.h / e.w, k = m.scale || 1;
+    const w = tileSize * widthTiles, h = w * e.h / e.w, k = e.k || m.scale || 1;
     ctx.save(); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(im, e.x * k, e.y * k, e.w * k, e.h * k,
       Math.round(cx - w / 2), Math.round(baseY - h), Math.ceil(w), Math.ceil(h));
@@ -292,6 +293,18 @@ SW.Render = (function () {
     }
     c.restore();
   }
+  // Weg-Auto-Verbindung: aeussere Ecken (beide Nachbarn kein Weg) bekommen den Nachbarboden zurueck, Weg wirkt gerundet. shortcut: ohne eigene Kurven-Tiles, Innenecken bleiben eckig.
+  function roundPathCorners(c, x, y, px, py, u, region) {
+    const r = u * .42;
+    for (let sx = -1; sx <= 1; sx += 2) for (let sy = -1; sy <= 1; sy += 2) {
+      const a = W.t(x + sx, y), b = W.t(x, y + sy);
+      if (a === T.PATH || b === T.PATH || a === T.BRIDGE || b === T.BRIDGE || a !== b) continue;
+      const cx = sx < 0 ? px + r : px + u - r, cy = sy < 0 ? py + r : py + u - r;
+      c.save(); c.beginPath(); c.rect(sx < 0 ? px : px + u - r, sy < 0 ? py : py + u - r, r, r); c.clip();
+      c.beginPath(); c.rect(px - u, py - u, 3 * u, 3 * u); c.moveTo(cx + r, cy); c.arc(cx, cy, r, 0, TAU); c.clip('evenodd');
+      drawTileSprite(c, a, px, py, u, 0, region); c.restore();
+    }
+  }
   // ---------- Terrain ----------
   function drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time) {
     if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles)) {
@@ -306,9 +319,10 @@ SW.Render = (function () {
           variant = type === T.ROCK ? (edge ? 1 : (variant & 1 ? 2 : 0)) + flip : edge ? 1 + (variant & 1) : 0;
         }
         const gid = SW.Mix && SW.Mix.ground(type, region, x, y), gim = gid && R.spriteImg(gid);
-        if (gim) { c.save(); c.imageSmoothingEnabled = false; c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; c.drawImage(gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
+        if (gim) { c.save(); c.imageSmoothingEnabled = false; c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; R.blit(c, gid, gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
         else drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant, region);
         drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant % 3);
+        if (type === T.PATH) roundPathCorners(c, x, y, x * u + ox, y * u + oy, u, region);
         drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant % 4);
       }
       paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
@@ -362,7 +376,7 @@ SW.Render = (function () {
   function tree(c, bx, by, u, v, sn, pk, time, tx, ty) {
     if (SW.Visual && SW.Visual.isPixel() && SW.Mix) { // Prozent-Mix pro Region; Höhe 2.3 Tiles, Breite folgt Seitenverhältnis
       const id = SW.Mix.tree(W.regionAt(tx, ty), tx, ty, sn), im = id && R.spriteImg(id);
-      if (im) { const e = SPR.man[id], h2 = u * 2.3 * (.9 + v * .2), w2 = h2 * e.w / e.h; shadow(c, bx + u * .15, by, u * .4, u * .12); c.save(); c.imageSmoothingEnabled = false; c.drawImage(im, Math.round(bx - w2 / 2), Math.round(by - h2), Math.ceil(w2), Math.ceil(h2)); c.restore(); return; }
+      if (im) { const e = SPR.man.sprites[id], h2 = u * 2.3 * (.9 + v * .2), w2 = h2 * e.w / e.h; shadow(c, bx + u * .15, by, u * .4, u * .12); c.save(); c.imageSmoothingEnabled = false; R.blit(c, id, im, Math.round(bx - w2 / 2), Math.round(by - h2), Math.ceil(w2), Math.ceil(h2)); c.restore(); return; }
     }
     if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, pk ? 0 : 1, bx, by, u,
       (pk ? 1.9 : 1.55) * TREE_SPRITE_SCALE, (pk ? 2.0 : 2.25) * TREE_SPRITE_SCALE)) return;
@@ -402,14 +416,21 @@ SW.Render = (function () {
 
   // ---------- Strukturen ----------
   const PALS = {
-    house: ['#d9c9a6', '#3c4c5e', '#5a3b2a'], hall: ['#bfa57a', '#7a2e2a', '#4a2a1e'],
+    cave: ['#6b665e', '#4a463f', '#2c2a26'], house: ['#d9c9a6', '#3c4c5e', '#5a3b2a'], hall: ['#bfa57a', '#7a2e2a', '#4a2a1e'],
     hut: ['#8a6b46', '#a58b4a', '#4a3220'], tower: ['#6b4a30', '#454a58', '#3a2818'], shrine: ['#efe6d0', '#2f3340', '#b5352b']
   };
   function building(c, s, sx, sy, u) {
     const P = PALS[s.type], w = s.w * u, hh = s.h * u, bot = sy + hh, wallH = Math.min(1.5, s.h * .45) * u;
+    if (s.type === 'cave') { // Höhle: Tür-Sprite im Pixel-Modus, sonst Felshügel mit dunklem Eingang
+      if (SW.Visual && SW.Visual.isPixel() && R.drawSprite(c, 'prop_cave_door', sx + w / 2, bot, Math.min(s.w * .9, s.h * 1.18), u)) return;
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(sx + u * .3, bot - u * .15, w, u * .35);
+      c.fillStyle = P[0]; c.beginPath(); c.moveTo(sx, bot); c.quadraticCurveTo(sx + w / 2, bot - hh * 1.5, sx + w, bot); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.moveTo(sx + w / 2 - u * .6, bot); c.lineTo(sx + w / 2 - u * .6, bot - u * 1.1); c.quadraticCurveTo(sx + w / 2, bot - u * 1.8, sx + w / 2 + u * .6, bot - u * 1.1); c.lineTo(sx + w / 2 + u * .6, bot); c.closePath(); c.fill();
+      return;
+    }
     if (SW.Visual && SW.Visual.isPixel() && SW.Mix && (s.type === 'house' || s.type === 'hut')) {
       const sid = SW.Mix.house(s, W.regionAt(s.x, s.y)), sim = sid && R.spriteImg(sid);
-      if (sim) { const e = SPR.man[sid], w2 = Math.min(w * 1.1, hh * 1.25 * e.w / e.h), h2 = w2 * e.h / e.w; c.save(); c.imageSmoothingEnabled = false; c.drawImage(sim, Math.round(sx + w / 2 - w2 / 2), Math.round(bot - h2), Math.ceil(w2), Math.ceil(h2)); c.restore(); return; }
+      if (sim) { const e = SPR.man.sprites[sid], w2 = Math.min(w * 1.1, hh * 1.25 * e.w / e.h), h2 = w2 * e.h / e.w; c.save(); c.imageSmoothingEnabled = false; R.blit(c, sid, sim, Math.round(sx + w / 2 - w2 / 2), Math.round(bot - h2), Math.ceil(w2), Math.ceil(h2)); c.restore(); return; }
     }
     if (SW.Visual && SW.Visual.isPixel()) {
       const id = s.type === 'shrine' ? 4 : s.type === 'hut' ? 9 : 8;
@@ -587,7 +608,7 @@ SW.Render = (function () {
     const floorW = Math.max(1, w - wall * 2), floorH = Math.max(1, hh - wall * 2);
     // Außenwand nur als dünner Rand; die begehbare Bodenfläche nutzt fast die gesamte Hausgröße.
     c.fillStyle = wood; c.fillRect(sx, sy, w, hh);
-    c.fillStyle = s.type === 'shrine' ? '#766d5d' : '#806348';
+    c.fillStyle = s.type === 'cave' ? '#57534b' : s.type === 'shrine' ? '#766d5d' : '#806348';
     c.fillRect(floorX, floorY, floorW, floorH);
     c.save();
     c.beginPath(); c.rect(floorX, floorY, floorW, floorH); c.clip();
@@ -613,7 +634,7 @@ SW.Render = (function () {
     c.fillRect(sx, wallY, d0, wall);
     c.fillRect(sx + d1, wallY, Math.max(0, w - d1), wall);
     // Eingang: Boden läuft durch die Türöffnung nach außen, Schwelle markiert den Durchgang.
-    c.fillStyle = s.type === 'shrine' ? '#766d5d' : '#806348'; c.fillRect(sx + d0, wallY, d1 - d0, wall + 1);
+    c.fillStyle = s.type === 'cave' ? '#57534b' : s.type === 'shrine' ? '#766d5d' : '#806348'; c.fillRect(sx + d0, wallY, d1 - d0, wall + 1);
     c.fillStyle = '#382318'; c.fillRect(sx + d0, wallY + wall - Math.max(1, u * .04), d1 - d0, Math.max(1, u * .04));
     // Clearly visible, open interior door leaf at the exit. It sits to one side
     // of the doorway, leaving the collision-free passage unobstructed.
@@ -631,7 +652,7 @@ SW.Render = (function () {
       return;
     }
     switch (s.type) {
-      case 'house': case 'hall': case 'hut': case 'tower': case 'shrine': if (s.in) interior(c, s, sx, sy, u); else building(c, s, sx, sy, u); break;
+      case 'house': case 'hall': case 'hut': case 'tower': case 'shrine': case 'cave': if (s.in) interior(c, s, sx, sy, u); else building(c, s, sx, sy, u); break;
       case 'tent': tent(c, s, sx, sy, u); break;
       case 'palisade': palisade(c, s, sx, sy, u); break;
       case 'fence': fence(c, s, sx, sy, u); break;

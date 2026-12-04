@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SPRITES = ROOT / "assets/images/sprites"
 manifest = json.loads((SPRITES / "props-atlas.json").read_text(encoding="utf-8"))
 assert manifest.get("version") == 1
-assert len(manifest.get("sheets", [])) == 4
-assert len(manifest.get("sprites", {})) == 46
+assert len(manifest.get("sheets", [])) == 5
+assert len(manifest.get("sprites", {})) == 299
 scale = float(manifest.get("scale", 1))
 assert scale == 0.5
 dimensions = []
@@ -26,8 +26,8 @@ for sprite_id, entry in manifest["sprites"].items():
     assert entry["w"] > 0 and entry["h"] > 0, sprite_id
     width, height = dimensions[entry["sheet"]]
     assert entry["x"] >= 0 and entry["y"] >= 0, sprite_id
-    assert (entry["x"] + entry["w"]) * scale <= width, sprite_id
-    assert (entry["y"] + entry["h"]) * scale <= height, sprite_id
+    assert (entry["x"] + entry["w"]) * entry.get("k", scale) <= width, sprite_id
+    assert (entry["y"] + entry["h"]) * entry.get("k", scale) <= height, sprite_id
 for rarity in ("common", "uncommon", "rare", "epic", "legendary"):
     for state in ("closed", "open"):
         assert f"prop_chest_{rarity}_{state}" in manifest["sprites"]
@@ -42,9 +42,9 @@ render = (ROOT / "js/render.js").read_text(encoding="utf-8")
 index = (ROOT / "index.html").read_text(encoding="utf-8")
 worker = (ROOT / "sw.js").read_text(encoding="utf-8")
 decor = (ROOT / "js/decor.js").read_text(encoding="utf-8")
-assert "props-atlas.json?v=1" in render and "R.drawSprite" in render
+assert "props-atlas.json?v=2" in render and "R.drawSprite" in render
 assert "prop_chest_' + (s.rar" in render and "prop_campfire_' + frame" in render
 assert 'js/decor.js?v=3' in index
 assert "props-atlas-4.webp" in worker
 assert "deco_target" in decor and "torii_small" in decor
-print("PASS: 46 sprites, 4 WebP atlases, renderer, decor and offline precache")
+print("PASS: 299 sprites, 5 WebP atlases, renderer, decor and offline precache")
