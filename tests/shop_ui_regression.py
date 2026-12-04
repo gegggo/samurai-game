@@ -32,6 +32,7 @@ try:
           return out;
         }""")
         page.evaluate("""() => {
+          SW.Dialog.load(Object.keys(SW.Data.dialogs));
           const npc = SW.Shop.npcs.find(n => n.role === 'armor');
           SW.Shop.open(npc);
         }""")
