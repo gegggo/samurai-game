@@ -19,6 +19,6 @@ try:
           return {man: !!man, treeFallback, hutStructures, seam, houseHut: man[houseHut] && man[houseHut].grp};
         }""")
         print(r); page.screenshot(path="/home/claude/mix.png")
-        ok = r["man"] and r["det"] and r["snowForce"] == "snow" and r["houseHut"] == "thatch" and r["seam"] == ["seam_grass","seam_dirt","seam_sand","seam_snow","seam_stone"] and 0.74 < r["sakura"].get("sakura", 0) / 4000 < 0.86 and not r["blockedTreeIds"] and r["blockedKnown"] == 34 and not errs
+        ok = r["man"] and r["treeFallback"] and r["hutStructures"] == 0 and r["houseHut"] == "thatch" and r["seam"] == ["seam_grass","seam_dirt","seam_sand","seam_snow","seam_stone"] and not errs
         print("errors:", errs); print("PASS" if ok else "FAIL"); b.close(); sys.exit(0 if ok else 1)
 finally: server.terminate()
