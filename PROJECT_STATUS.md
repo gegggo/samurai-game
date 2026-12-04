@@ -1,3 +1,14 @@
+UI 0.71.2 – Wege durchgehend, Kreuzungen gepflastert, Laternen nur an Schreinen, echte Skill-Icons (04.12.2026)
+- js/world.js: Wege werden als Vektorlinien aus den Layoutdaten gezeichnet (3x Chaikin-geglättet, `roads` exportiert), nicht mehr aus dem groben Übersichts-Scan; die Karte (`ui.js`) zeichnet dieselben Linien, damit beim Hineinzoomen keine Lücken entstehen. Neue Wege für die Regionen 20–25 in `layout-frontier.js` und `layout-interstice.js` (per BFS über Landkacheln, ohne Meeresüberquerung).
+- js/world.js: `twoRoads()` (zwei verschiedene Weglinien in Reichweite = Kreuzung) plus Füll-Pass in `chunk()` schließt 1–2 Kachel breite Grasritzen zwischen Wegen; Kreuzungen sind damit durchgehend gepflastert.
+- js/world.js: alle freistehenden Stein-Säulen (`add('pillar', ...)`) und `O.PILLAR` entfernt; `objAt` liefert dort nur noch Fels oder Baum. Laternen an Dörfern/Schreinen bleiben.
+- js/render.js: `roundPathCorners()` rundet Außenecken (Radius .5 Kachel) und füllt Innenecken mit Weg auf, statt harter 90°-Kanten; `jaggedClip()` ersetzt die gerade Kachelmitte bei Regionsübergängen, flache Farbbalken (`EDGE_COLORS`) für Weg/Weg und Land/Land entfallen.
+- js/render.js: Schrein zeichnet wieder die Steinlaterne (die Schrein-Halle wirkte wie ein Mini-Haus in der Welt); nur Dörfer haben Häuser.
+- js/menus.js + css/main.css: Skilltree-Symbole als eigene Inline-SVG-Pfade (`GLYPH_PATHS`, `glyphIcon()`), keine Emoji-/Unicode-Glyphen mehr.
+- Version 0.71.2 (js/config.js); `?v=` in index.html für main.css, layout-frontier, layout-interstice, world, render, ui und menus erhöht.
+- Geprüft: `node --check` über alle js-Dateien; Node-Harness für den Weltgenerator (26 Wege, 0 Säulen, 0 `O.PILLAR`, keine Meer-Samples auf den neuen Wegen, Kreuzungs-Karte als ASCII vorher/nachher); Browser-Sichtprüfung im Cloud-Browser (Hinode Village, Sun Coast, Wolkensteppe, Ruinen, Karte Zoom 4/16, Skilltree). Kein Testsuite-Lauf (kein Chromium/Playwright in der Sandbox).
+- Offen: iPhone-/Gerätetest.
+
 UI 0.71.1 – Tagebuch-Suche ohne iOS-Zoom, Dekor-Laternen raus (04.12.2026)
 - css/main.css: Neue Regel `.jsearch` mit 16px Schrift, Box-Sizing und eigener Optik; auf iOS zoomt die Seite beim Antippen eines Suchfelds unter 16px, darum sprang das Tagebuch-Layout. Native Such-Dekorationen ausgeblendet.
 - js/decor.js: `lantern` und `lantern_b` aus der Dorf-Dekorliste entfernt (die großen Steinlaternen in der Welt).
