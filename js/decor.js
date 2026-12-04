@@ -52,15 +52,7 @@ SW.Decor = (function () {
     }
     return null;
   }
-  // Der bestehende Höhlen-POI bleibt ein rein optischer Marker; keine Kollision oder Betretbarkeit.
-  let cave = null;
-  function caveEntry() {
-    if (cave !== null) return cave;
-    cave = false;
-    const point = findPoiEntry('cave');
-    if (point) cave = { x: point.x, y: point.y, id: 'prop_cave_a', w: 3 };
-    return cave;
-  }
+  // Die Höhle ist jetzt ein betretbares Gebäude (world.js, Typ 'cave'); kein separates Optik-Sprite mehr.
   function trainingTargets(x0, x1, y0, y1, out) {
     for (let i = 0; i < W.S.length; i++) {
       const st = W.S[i];
@@ -73,8 +65,7 @@ SW.Decor = (function () {
     }
   }
   D.list = function (x0, x1, y0, y1) {
-    const out = [], entry = caveEntry();
-    if (entry && entry.x >= x0 - 3 && entry.x <= x1 + 3 && entry.y >= y0 - 1 && entry.y <= y1 + 4) out.push(entry);
+    const out = [];
     for (let cy = Math.floor(y0 / CH); cy <= Math.floor(y1 / CH); cy++) {
       for (let cx = Math.floor(x0 / CH); cx <= Math.floor(x1 / CH); cx++) chunk(cx, cy).forEach(e => out.push(e));
     }

@@ -403,11 +403,18 @@ SW.Render = (function () {
 
   // ---------- Strukturen ----------
   const PALS = {
-    house: ['#d9c9a6', '#3c4c5e', '#5a3b2a'], hall: ['#bfa57a', '#7a2e2a', '#4a2a1e'],
+    cave: ['#6b665e', '#4a463f', '#2c2a26'], house: ['#d9c9a6', '#3c4c5e', '#5a3b2a'], hall: ['#bfa57a', '#7a2e2a', '#4a2a1e'],
     hut: ['#8a6b46', '#a58b4a', '#4a3220'], tower: ['#6b4a30', '#454a58', '#3a2818'], shrine: ['#efe6d0', '#2f3340', '#b5352b']
   };
   function building(c, s, sx, sy, u) {
     const P = PALS[s.type], w = s.w * u, hh = s.h * u, bot = sy + hh, wallH = Math.min(1.5, s.h * .45) * u;
+    if (s.type === 'cave') { // Höhle: Tür-Sprite im Pixel-Modus, sonst Felshügel mit dunklem Eingang
+      if (SW.Visual && SW.Visual.isPixel() && R.drawSprite(c, 'prop_cave_door', sx + w / 2, bot, Math.min(s.w * .9, s.h * 1.18), u)) return;
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(sx + u * .3, bot - u * .15, w, u * .35);
+      c.fillStyle = P[0]; c.beginPath(); c.moveTo(sx, bot); c.quadraticCurveTo(sx + w / 2, bot - hh * 1.5, sx + w, bot); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(0,0,0,.7)'; c.beginPath(); c.moveTo(sx + w / 2 - u * .6, bot); c.lineTo(sx + w / 2 - u * .6, bot - u * 1.1); c.quadraticCurveTo(sx + w / 2, bot - u * 1.8, sx + w / 2 + u * .6, bot - u * 1.1); c.lineTo(sx + w / 2 + u * .6, bot); c.closePath(); c.fill();
+      return;
+    }
     if (SW.Visual && SW.Visual.isPixel() && SW.Mix && (s.type === 'house' || s.type === 'hut')) {
       const sid = SW.Mix.house(s, W.regionAt(s.x, s.y)), sim = sid && R.spriteImg(sid);
       if (sim) { const e = SPR.man.sprites[sid], w2 = Math.min(w * 1.1, hh * 1.25 * e.w / e.h), h2 = w2 * e.h / e.w; c.save(); c.imageSmoothingEnabled = false; R.blit(c, sid, sim, Math.round(sx + w / 2 - w2 / 2), Math.round(bot - h2), Math.ceil(w2), Math.ceil(h2)); c.restore(); return; }
@@ -588,7 +595,7 @@ SW.Render = (function () {
     const floorW = Math.max(1, w - wall * 2), floorH = Math.max(1, hh - wall * 2);
     // Außenwand nur als dünner Rand; die begehbare Bodenfläche nutzt fast die gesamte Hausgröße.
     c.fillStyle = wood; c.fillRect(sx, sy, w, hh);
-    c.fillStyle = s.type === 'shrine' ? '#766d5d' : '#806348';
+    c.fillStyle = s.type === 'cave' ? '#57534b' : s.type === 'shrine' ? '#766d5d' : '#806348';
     c.fillRect(floorX, floorY, floorW, floorH);
     c.save();
     c.beginPath(); c.rect(floorX, floorY, floorW, floorH); c.clip();
@@ -614,7 +621,7 @@ SW.Render = (function () {
     c.fillRect(sx, wallY, d0, wall);
     c.fillRect(sx + d1, wallY, Math.max(0, w - d1), wall);
     // Eingang: Boden läuft durch die Türöffnung nach außen, Schwelle markiert den Durchgang.
-    c.fillStyle = s.type === 'shrine' ? '#766d5d' : '#806348'; c.fillRect(sx + d0, wallY, d1 - d0, wall + 1);
+    c.fillStyle = s.type === 'cave' ? '#57534b' : s.type === 'shrine' ? '#766d5d' : '#806348'; c.fillRect(sx + d0, wallY, d1 - d0, wall + 1);
     c.fillStyle = '#382318'; c.fillRect(sx + d0, wallY + wall - Math.max(1, u * .04), d1 - d0, Math.max(1, u * .04));
     // Clearly visible, open interior door leaf at the exit. It sits to one side
     // of the doorway, leaving the collision-free passage unobstructed.
@@ -632,7 +639,7 @@ SW.Render = (function () {
       return;
     }
     switch (s.type) {
-      case 'house': case 'hall': case 'hut': case 'tower': case 'shrine': if (s.in) interior(c, s, sx, sy, u); else building(c, s, sx, sy, u); break;
+      case 'house': case 'hall': case 'hut': case 'tower': case 'shrine': case 'cave': if (s.in) interior(c, s, sx, sy, u); else building(c, s, sx, sy, u); break;
       case 'tent': tent(c, s, sx, sy, u); break;
       case 'palisade': palisade(c, s, sx, sy, u); break;
       case 'fence': fence(c, s, sx, sy, u); break;
