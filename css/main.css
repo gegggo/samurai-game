@@ -204,6 +204,7 @@ body.trial #pos { display: none !important; }
 .skill-node-name { font-size:12px; line-height:1.15; font-weight:600; }
 .skill-node-meta { font-size:10px; line-height:1.1; opacity:.7; }
 .skill-glyph { display:flex; align-items:center; justify-content:center; flex:0 0 30px; width:30px; height:30px; border-radius:7px; background:rgba(200,162,74,.13); color:#e5c77e; font:700 18px Georgia,serif; }
+.skill-glyph svg { display:block; width:22px; height:22px; }
 .skill-node.done .skill-glyph { color:#9ed5a2; background:rgba(111,191,115,.14); }
 .skill-node.av .skill-glyph { color:#f2d27f; background:rgba(242,193,78,.16); }
 .skill-node:not(:last-child)::after { top:50%; }

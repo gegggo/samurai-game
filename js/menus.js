@@ -8,6 +8,26 @@ SW.Menus = (function () {
   const refresh = () => SW.UI.refresh();
   const bar = (r, col) => { const b = el('div', 'bar'), i = el('i'); i.style.width = Math.max(0, Math.min(100, r * 100)) + '%'; i.style.background = col; return add(b, i); };
   const btn = (txt, cls, fn, off) => { const b = el('button', 'btn ' + (cls || ''), txt); b.disabled = !!off; b.onclick = fn; return b; };
+  // Skillbaum-Symbole: eigene gezeichnete Vektorzeichen statt Emoji-Glyphen.
+  const GLYPH_PATHS = {
+    sm: 'M12 2l2.6 2.6v8.8L12 16l-2.6-2.6V4.6zM7 11.5h10M12 16v6',
+    sw: 'M16 3a9 9 0 010 18 11.5 11.5 0 000-18zM7 6l1.6 3M5 10l3 1',
+    df: 'M12 2l8 3v6.5c0 5-3.6 8.4-8 10.5-4.4-2.1-8-5.5-8-10.5V5zM12 8v9',
+    km: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3a4.5 4.5 0 000 9 4.5 4.5 0 010 9',
+    act: 'M13 2L5 13h5l-1 9 8-11h-5z',
+    spec: 'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z'
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  function glyphIcon(key) {
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'skill-glyph-icon');
+    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2.1');
+    svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('stroke-linecap', 'round');
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', GLYPH_PATHS[key] || GLYPH_PATHS.spec);
+    svg.appendChild(p); return svg;
+  }
+  const glyphSpan = key => add(el('span', 'skill-glyph'), glyphIcon(key));
   const reqRows = list => { const w = el('div', 'reqs'); list.forEach(r => add(w, el('div', r.ok ? 'ok' : 'no', (r.ok ? '✓ ' : '✗ ') + r.text))); return w; };
   const page = (p, title) => { const root = el('div', 'pn'); add(root, el('h3', '', title)); p.appendChild(root); return root; };
 
@@ -131,9 +151,8 @@ SW.Menus = (function () {
       const nodes=branchNodes.filter(n=>n.type==='passive' && n.line===line).sort((a,b)=>a.rank-b.rank);
       nodes.forEach(n=>{
         const state=S.learned[n.id]?'done':S.can(n.id)?'av':'';
-        const glyph = ({sm:'⚔',sw:'影',df:'盾',km:'☯'})[n.br] || '✦';
         const b=btn('','skill-node '+state+(sel===n.id?' sel':''),()=>tapNode(n));
-        add(b,el('span','skill-glyph',glyph),el('span','skill-node-copy',el('span','skill-node-name',(S.learned[n.id]?'✓ ':'')+n.name),el('small','skill-node-meta',(n.type==='passive'?'Passiv · Rang ':'Aktiv · ')+(n.rank||''))));
+        add(b,glyphSpan(n.br),el('span','skill-node-copy',el('span','skill-node-name',(S.learned[n.id]?'✓ ':'')+n.name),el('small','skill-node-meta',(n.type==='passive'?'Passiv · Rang ':'Aktiv · ')+(n.rank||''))));
         b.title=n.desc; b.dataset.search=(n.name+' '+n.desc).toLowerCase(); b.dataset.type=n.type; add(row,b);
       });
       if(nodes.length) { lines.push(row); add(tree,row); }
@@ -143,7 +162,7 @@ SW.Menus = (function () {
     actives.forEach(n=>{
       const state=S.learned[n.id]?'done':S.can(n.id)?'av':'';
       const b=btn('','skill-node active-node '+state+(sel===n.id?' sel':''),()=>tapNode(n));
-      add(b,el('span','skill-glyph','✦'),el('span','skill-node-copy',el('span','skill-node-name',(S.learned[n.id]?'✓ ':'')+n.name),el('small','skill-node-meta','Aktive Technik')));
+      add(b,glyphSpan('act'),el('span','skill-node-copy',el('span','skill-node-name',(S.learned[n.id]?'✓ ':'')+n.name),el('small','skill-node-meta','Aktive Technik')));
       b.title=n.desc; b.dataset.search=(n.name+' '+n.desc).toLowerCase(); b.dataset.type=n.type; add(activeRow,b);
     });
     add(tree,el('h4','','Aktive Techniken')); add(tree,activeRow);
@@ -153,7 +172,7 @@ SW.Menus = (function () {
       specials.forEach(n=>{
         const state=S.specialLearned[n.id]?'done':S.canSpecial(n.id)?'av':'';
         const b=btn('','skill-node special-node '+state+(sel===n.id?' sel':''),()=>tapNode(n));
-        add(b,el('span','skill-glyph','✧'),el('span','skill-node-copy',el('span','skill-node-name',(S.specialLearned[n.id]?'✓ ':'')+n.name),el('small','skill-node-meta','Spezialfähigkeit')));
+        add(b,glyphSpan('spec'),el('span','skill-node-copy',el('span','skill-node-name',(S.specialLearned[n.id]?'✓ ':'')+n.name),el('small','skill-node-meta','Spezialfähigkeit')));
         b.title=n.desc; b.dataset.search=(n.name+' '+n.desc).toLowerCase(); b.dataset.type='special'; add(sr,b);
       });
       add(tree,sr);
