@@ -17,7 +17,8 @@ try:
           // Sprite manifests are optional in the Lite build. If one is present, every generated decor id must resolve; if absent, the renderer's documented fallback path is allowed.
           const man = SW.Render.sprites.man && SW.Render.sprites.man.sprites; out.manOk = !man || a.every(e => !!man[e.id]);
           out.bad = a.filter(e => W.solid(e.x, e.y) || [W.T.WATER, W.T.DEEP, W.T.SEA, W.T.LAVA, W.T.PATH, W.T.BRIDGE].includes(W.t(e.x, e.y)) || W.nearStruct(e.x, e.y, .4)).length;
-          const vil = new Set(['deco_barrel', 'deco_barrel_big', 'deco_jar', 'deco_urn', 'deco_pot', 'deco_lantern', 'deco_lantern_b', 'deco_sign', 'deco_banner_hang', 'deco_banner_pole', 'deco_cart', 'deco_well']);
+          // Muss zur Dorf-Liste in js/decor.js passen (crate, sack, torii_small fehlten hier).
+          const vil = new Set(['deco_barrel', 'deco_barrel_big', 'deco_jar', 'deco_urn', 'deco_pot', 'deco_sign', 'deco_banner_hang', 'deco_banner_pole', 'deco_cart', 'deco_well', 'deco_crate', 'deco_sack', 'deco_torii_small']);
           out.vilWrong = a.filter(e => vil.has(e.id) !== W.nearStruct(e.x, e.y, 2.5)).length; out.vil = a.filter(e => vil.has(e.id)).length;
           return out; }""")
         print(r)

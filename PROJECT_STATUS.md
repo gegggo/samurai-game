@@ -1,3 +1,8 @@
+UI 0.71.1 – Tagebuch-Suche ohne iOS-Zoom, Dekor-Laternen raus (04.12.2026)
+- css/main.css: Neue Regel `.jsearch` mit 16px Schrift, Box-Sizing und eigener Optik; auf iOS zoomt die Seite beim Antippen eines Suchfelds unter 16px, darum sprang das Tagebuch-Layout. Native Such-Dekorationen ausgeblendet.
+- js/decor.js: `lantern` und `lantern_b` aus der Dorf-Dekorliste entfernt (die großen Steinlaternen in der Welt).
+- Version 0.71.1 (js/config.js); `?v=` für main.css und decor.js in index.html erhöht.
+
 UI 0.71.0 – Sprite-Atlas + Skilltree gemergt: Deko-Hütten draußen, Dorfbau/Sakura/Altar ok, Skilltree untereinander (04.12.2026)
 - Merge der zwei grünen Branches in main: `sprite-atlas` (PR #45, Hut-/Altar-Fix, Sprite-Mix) und `fix/skilltree-untereinander` (Karma kompakt oben, Skilltree Mitte, Charakter unten).
 - Version 0.71.0 (js/config.js); `?v=` in index.html für alle geänderten Dateien (main.css, config.js, world.js, menus.js, seals.js) erhöht.

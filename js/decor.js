@@ -10,7 +10,7 @@ SW.Decor = (function () {
   ];
   const VILLAGE = [
     ['barrel', .75, 5], ['barrel_big', 1, 3], ['jar', .7, 4], ['urn', .75, 3],
-    ['pot', .8, 3], ['lantern', .85, 3], ['lantern_b', .85, 2], ['sign', .9, 2],
+    ['pot', .8, 3], ['sign', .9, 2],
     ['banner_hang', .7, 1], ['banner_pole', 1, 1], ['cart', 2.3, .8], ['well', 1.3, .5],
     ['crate', .85, 2.2], ['sack', .8, 1.7], ['torii_small', 1.45, .65]
   ];
