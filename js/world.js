@@ -261,7 +261,8 @@ SW.World = (function () {
       s.door = true; s.d0 = Math.floor((w - 1) / 2); s.d1 = Math.floor(w / 2);
       s.roomItems = roomFurnishings(s); // Interior props are only active while this room is occupied.
     }
-    if (type === 'hut') return s; // Kleine Deko-Hütten nicht mehr in der offenen Welt platzieren.\n    S.push(s); return s;
+    if (type === 'hut') return s; // Kleine Deko-Hütten nicht mehr in der offenen Welt platzieren.
+    S.push(s); return s;
   }
   function land(x, y) { const t = terrain(x, y); return t !== T.WATER && t !== T.DEEP && t !== T.ROCK && t !== T.WALL && t !== T.LAVA && t !== T.BRIDGE && t !== T.SEA; }
   function onLand(x, y, w, hh, dx, dy) {
