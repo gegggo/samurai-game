@@ -9,7 +9,8 @@ SW.Seals = (function () {
   portal.x = gatePoint.x; portal.y = gatePoint.y;
   const altar = Object.assign({ id: 'five_seals_altar', region: 6, x: portal.x + 3.4, y: portal.y }, D.sealAltar || {});
   altar.x = portal.x + 3.4; altar.y = portal.y;
-  const portalSprite = new Image(), altarSprite = new Image();\n  portalSprite.src = 'assets/images/sprites/final-portal.svg';\n  altarSprite.src = 'assets/images/sprites/gem-altar.svg';\n  let deposited = false, portalOpen = false;
+  const portalSprite = new Image(), altarSprite = new Image();
+  portalSprite.src = 'assets/images/sprites/final-portal.svg';\n  altarSprite.src = 'assets/images/sprites/gem-altar.svg';\n  let deposited = false, portalOpen = false;
   const S = { list, altar, portal };
   S.count = () => found.size;
   S.isDeposited = () => deposited;
@@ -55,6 +56,7 @@ SW.Seals = (function () {
   };
   S.blocks = (x, y) => S.altarVisible() && !portalOpen && Math.abs(x - portal.x) < 1.2 && Math.abs(y - portal.y) < .8;
   S.drawAltar = function (c, x, y, u, time) {
+    if (altarSprite.complete && altarSprite.naturalWidth) { c.save(); c.imageSmoothingEnabled = false; const w = Math.round(u * 4.4), h = Math.round(u * 4.0); c.drawImage(altarSprite, Math.round(x - w / 2), Math.round(y - h + u * .2), w, h); c.restore(); return; }
     const colors = ['#d84b4b','#55b978','#777b8d','#65b8e8','#b77be0'];
     c.save(); c.fillStyle = '#292b32'; c.fillRect(x-u*.75,y-u*.12,u*1.5,u*.42);
     c.fillStyle = '#77716a'; c.fillRect(x-u*.58,y-u*.48,u*1.16,u*.4);
@@ -62,6 +64,7 @@ SW.Seals = (function () {
     c.strokeStyle=deposited?'#f8e6a2':'#9a927f';c.lineWidth=Math.max(1,u*.045);c.strokeRect(x-u*.62,y-u*.48,u*1.24,u*.4);c.restore();
   };
   S.drawPortal = function (c, x, y, u, time) {
+    if (portalSprite.complete && portalSprite.naturalWidth) { c.save(); c.imageSmoothingEnabled = false; const w = Math.round(u * 4.2), h = Math.round(u * 4.85); c.drawImage(portalSprite, Math.round(x - w / 2), Math.round(y - h + u * .2), w, h); if (portalOpen) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .12 + .06 * Math.sin(time * 2.4); c.fillStyle = '#d99cff'; c.fillRect(Math.round(x - w * .28), Math.round(y - h * .72), Math.round(w * .56), Math.round(h * .55)); } c.restore(); return; }
     const pulse = .5 + .5 * Math.sin(time * 2.4), colors = ['#e85a66','#62cf8a','#8994b8','#65c9f2','#c18aff'];
     c.save(); c.translate(x, y);
     // Großer, eigenständiger Fünf-Siegel-Schrein: Sockel und Stufen
