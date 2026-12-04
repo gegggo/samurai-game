@@ -7,8 +7,9 @@ SW.Seals = (function () {
   const gatePoint = SW.Inscriptions && SW.Inscriptions.gate ? SW.Inscriptions.gate : (D.forgottenGate || { x: 760, y: 2320 });
   const portal = Object.assign({ id: 'final_boss_portal', region: 6, x: gatePoint.x, y: gatePoint.y }, D.sealPortal || {});
   portal.x = gatePoint.x; portal.y = gatePoint.y;
-  const altar = Object.assign({ id: 'five_seals_altar', region: 6, x: portal.x + 4.3, y: portal.y }, D.sealAltar || {});
-  altar.x = portal.x + 4.3; altar.y = portal.y;
+  // Abstand 3.4 Einheiten: Spec und Regression (Portal/Altar) verlangen den Altar direkt neben dem Tor.
+  const altar = Object.assign({ id: 'five_seals_altar', region: 6, x: portal.x + 3.4, y: portal.y }, D.sealAltar || {});
+  altar.x = portal.x + 3.4; altar.y = portal.y;
   const portalSprite = new Image(), altarSprite = new Image();
   portalSprite.src = 'assets/images/sprites/final-portal.svg?v=2';
   altarSprite.src = 'assets/images/sprites/gem-altar.svg?v=2';
