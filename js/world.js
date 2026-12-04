@@ -291,7 +291,7 @@ SW.World = (function () {
       add('hut', p[0], p[1], 4, 3);
       if (i === 0) POI.push({ id: 'fishers', x: p[0], y: p[1] });
     });
-    add('tower', CEN[5][0] + 6, CEN[5][1] - 8, 2, 2); // Aussichtsturm (Iron Peaks)
+    // 0.70.2: Miniatur-Aussichtsturm entfernt; der Aussichtspunkt bleibt als POI.
     const [rx, ry] = CEN[6];                       // Forgotten Ruins
     for (let dx = -12; dx <= 12; dx++) for (let dy = -9; dy <= 9; dy++) {
       if (Math.abs(dx) !== 12 && Math.abs(dy) !== 9) continue;

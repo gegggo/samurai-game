@@ -34,6 +34,13 @@ render = (ROOT / "js/render.js").read_text()
 menus = (ROOT / "js/menus.js").read_text()
 visual = (ROOT / "js/visual.js").read_text()
 worker = (ROOT / "sw.js").read_text()
+seals = (ROOT / "js/seals.js").read_text()
+for filename in ("final-portal.svg", "gem-altar.svg"):
+    svg_path = ROOT / "assets/images/sprites" / filename
+    assert svg_path.is_file() and svg_path.stat().st_size > 0, f"Missing seal sprite: {filename}"
+    svg = svg_path.read_text(encoding="utf-8")
+    assert 'shape-rendering="crispEdges"' in svg and 'viewBox="0 0 512 512"' in svg, f"{filename} must be a crisp 512px SVG"
+    assert filename in seals and filename in worker, f"{filename} is not wired and precached"
 assert 'js/visual.js?v=' in index, "Versioned visual.js script missing"
 assert index.index('js/visual.js') < index.index('js/render.js')
 for name in EXPECTED:
@@ -54,7 +61,7 @@ assert "solidAt(x, y)" in (ROOT / "js/world.js").read_text(), "Precise room coll
 assert "structSolidAt(x, y)" in (ROOT / "js/world.js").read_text(), "Room furniture collision path missing"
 assert "extra: inspect(ART.extra)" in render, "Extra atlas status missing"
 assert "!SW.Visual || !SW.Visual.isPixel()" in render, "Lite fallback path missing"
-print(f"PASS: {len(EXPECTED)} PNG atlases, mode selector, renderer paths and offline precache")
+print(f"PASS: {len(EXPECTED)} PNG atlases, seal SVGs, mode selector, renderer paths and offline precache")
 
 # The hand-authored region transition atlas is SVG so it remains crisp at every zoom.
 _region_svg = ROOT / "assets/images/world/world-region-transitions.svg"

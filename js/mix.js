@@ -8,7 +8,7 @@ SW.Mix = (function () {
   // Bis die Baum-Sprites einzeln kuratiert sind, nutzt der Renderer die stabilen Pixel-Baum-Assets.
   function lists() { // cat|grp -> [id], erst wenn Manifest da ist
     if (M.lists) return M.lists; const R = SW.Render, man = R && R.sprites && R.sprites.man && R.sprites.man.sprites; if (!man) return null;
-    M.lists = {}; Object.keys(man).forEach(id => { const e = man[id]; if (e.cat && e.grp && !(e.cat === 'tree' && TREE_EXCLUDE.has(id))) (M.lists[e.cat + '|' + e.grp] = M.lists[e.cat + '|' + e.grp] || []).push(id); });
+    M.lists = {}; Object.keys(man).forEach(id => { const e = man[id]; if (e.cat && e.grp) (M.lists[e.cat + '|' + e.grp] = M.lists[e.cat + '|' + e.grp] || []).push(id); });
     return M.lists;
   }
   function weights(kind, key, region) { // Region-Eintrag vor default; Summe 0 -> null
