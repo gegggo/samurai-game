@@ -74,6 +74,7 @@ try:
             liteHasExtra: lite.includes('character') || lite.includes('karma'),
             pixelHasCharacter: pixel.includes('character'),
             pixelHasKarma: pixel.includes('karma'),
+            pixelHasSkilltree: pixel.includes('skilltree'),
             loaderShown: loaderShown,
             interruptedTransitionResets: interruptedHidden,
             secondTransitionShown: !loading.classList.contains('done')
@@ -88,7 +89,7 @@ try:
           "buy item has icon and fixed multi-line layout": armor_ui["row"] and armor_ui["icon"] and armor_ui["noQuantity"] and armor_ui["grid"] and armor_ui["wrapped"],
           "sell rows show item icons": sell_icon,
           "repair rows show item icons": repair_icon,
-          "Character and Karma tabs are Pixel-only": not tabs["liteHasExtra"] and tabs["pixelHasCharacter"] and tabs["pixelHasKarma"],
+          "Character and Karma live inside the Skilltree tab (no own tabs)": not tabs["liteHasExtra"] and not tabs["pixelHasCharacter"] and not tabs["pixelHasKarma"] and tabs["pixelHasSkilltree"],
           "Lite-to-Pixel loading overlay lasts about 2.5s": tabs["loaderShown"] and loader_hidden,
           "interrupted mode switch restores the loading overlay state": tabs["interruptedTransitionResets"] and tabs["secondTransitionShown"],
           "no runtime errors": not errors

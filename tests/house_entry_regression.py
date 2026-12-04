@@ -46,8 +46,21 @@ try:
           P.x = old.x; P.y = old.y; room.entered = false;
           return out;
         }""")
+        edge = page.evaluate("""() => {
+          const W = SW.World, P = SW.Player, room = W.S.find(s => s.type === 'house' && s.door), old = { x: P.x, y: P.y }, saved = room.roomItems, bot = room.y + room.h;
+          room.roomItems = []; const out = { exit: true, enter: true };
+          for (const ox of [room.d0 + .3, room.d1 + 1 - .3]) { // Koerper passt gerade durch die Tuer, nah an der Kante
+            room.entered = true; P.x = room.x + ox; P.y = bot - 1.2; for (let i = 0; i < 80; i++) P.update(.05, { x: 0, y: 1 });
+            if (P.y < bot + .3) out.exit = false;
+            room.entered = false; P.x = room.x + ox; P.y = bot + 1.2; W.trackRooms(P.x, P.y); for (let i = 0; i < 80; i++) P.update(.05, { x: 0, y: -1 });
+            if (P.y > bot - .8) out.enter = false;
+          }
+          room.roomItems = saved; room.entered = false; P.x = old.x; P.y = old.y; return out;
+        }""")
         browser.close()
         checks = {
+          "door edge: walk out without getting stuck": edge["exit"] is True,
+          "door edge: walk in without getting stuck": edge["enter"] is True,
           "outside footprint (yard) walkable": r.get("yardWalkable") is True,
           "visible body solid, door channel free": r.get("bodySolid") is True and r.get("channelFree") is True,
           "yard does not open interior": r.get("yardNotInside") is True,

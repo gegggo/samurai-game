@@ -460,7 +460,7 @@ SW.World = (function () {
       if (!s.entered) { // Außenansicht: nur sichtbarer Körper, Türkanal bleibt frei
         const b = roomBody(s);
         if (x < b.x0 || x >= b.x1 || y < b.y0) continue;
-        const inChannel = x >= s.x + s.d0 + .04 && x < s.x + s.d1 + 1 - .04 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH;
+        const inChannel = x >= s.x + s.d0 - .06 && x < s.x + s.d1 + 1 + .06 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH; // .1 breiter als innen (Tuerkante .04): Seitenpunkte des Spielers (Radius .28) bleiben beim Umschalten innen/aussen frei, sonst Haenger
         if (!inChannel) return true;
         continue;
       }
