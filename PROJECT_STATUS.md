@@ -1,3 +1,10 @@
+UI 0.70.2 – Skilltree-Tab untereinander: Karma kompakt oben, Charakter unten (04.12.2026)
+- Version 0.70.2 (js/config.js); `?v=` in index.html für css/main.css, js/menus.js und js/config.js erhöht.
+- Ursache: `#menu-panel` ist eine Flex-Zeile, deshalb standen die drei Seiten des Skilltree-Tabs (Charakter, Karma & Yin-Yang, Skilltree) nebeneinander und wurden je auf ~1/3 Breite gequetscht. Die Fähigkeiten-Seite löst das schon mit `.sk-wrap`; der Skilltree-Tab nutzt jetzt denselben Block.
+- Reihenfolge neu (menus.js M.skilltree): Karma & Yin-Yang kompakt oben (`M.karma(p, true)` -> `.pn-compact`: 12px, flachere Balken, engere Zeilen), Skilltree in der Mitte in voller Breite, Charakterwerte unten (`M.character(p)` am Ende, auch im gesperrten Zustand ohne Meister).
+- Geprüft: `node --check` über js/menus.js und js/config.js; jsdom-Lauf (DE, v0.70.2): ein `.sk-wrap` als einziges Panel-Kind, drei Abschnitte in der Reihenfolge Karma & Yin-Yang / Skilltree / Charakter, Karma mit pn-compact und 3 Balken, Skilltree-Viewport vorhanden, 6 Charakterwerte mit „+“, gesperrter Zustand zeigt Sperrtext plus Charakterblock, keine Ladefehler, keine jsdom-Fehler.
+- Offen: Sichtprüfung im Browser/iPhone. Chromium startet in der Cloud-Sandbox nicht (fehlende Systembibliotheken, kein root); geprüft ist die DOM-/CSS-Kette, nicht das Schriftbild auf dem Gerät.
+
 Phase 0.70 (Version 0.70.0): Tab-Reihenfolge, Händler-Szenen, Karma-Varianten, Tagebuch (04.12.2026)
 - Menü-Tabs (ui.js): Map, Inventory, Character, Skills, Skilltree, Karma & Yin-Yang, Quests, Tagebuch, Settings ganz unten. Character/Karma nur im Pixel-Modus.
 - Dialog: trigger.role (nur Nicht-Quest-NPCs) und when.karma [min,max] (null = offen). Händler/Schmied (weapon, armor, general, smith): einmalige Szene vor dem Shop (shops.js S.open), danach Shop. Je Rolle Erstbegegnung + Karma gut (>=30) + Karma schlecht (<=-30). Elder/Hermit/Sage/Watch: je eine einmalige Karma-gut/schlecht-Szene. +20 Szenen (158 gesamt).

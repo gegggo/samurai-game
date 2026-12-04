@@ -108,9 +108,10 @@ SW.Menus = (function () {
     refresh();
   }
   M.skilltree = function (p) {
-    M.character(p); M.karma(p); // Charakter, Karma & Yin-Yang liegen oberhalb des Skilltrees in einem Tab
+    { const w = el('div', 'sk-wrap'); p.appendChild(w); p = w; } // #menu-panel ist eine Flex-Zeile: Abschnitte liegen hier untereinander
+    M.karma(p, true); // Karma & Yin-Yang kompakt über dem Baum
     const S = SW.Skills, E = SW.Essence, root = page(p, T('tab_skilltree'));
-    if (!S.taught) { add(root, el('div', 'card', T('st_need_master'))); return; }
+    if (!S.taught) { add(root, el('div', 'card', T('st_need_master'))); M.character(p); return; }
     const head = el('div', 'row');
     add(head, el('span', 'chip', T('sp') + ': ' + SW.Char.sp), el('span', 'chip ess', T('ess') + ' ' + E.n));
     add(root, head);
@@ -205,6 +206,7 @@ SW.Menus = (function () {
     viewport.onpointermove=e=>{if(e.pointerType==='touch'||!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moveMap();};
     const end=e=>{if(e.pointerType==='touch')return;pts.delete(e.pointerId);if(!pts.size)start=null;};
     viewport.onpointerup=end;viewport.onpointercancel=end;
+    M.character(p); // Charakterwerte unter dem Baum
   };
 
   M.journal = function (p) { // Tagebuch: Szenen nach NPC gruppiert, Suche, Quest-Szenen (id:accept/done) mit Questname
@@ -228,8 +230,9 @@ SW.Menus = (function () {
     q.oninput = draw; add(root, q, list); draw();
   };
 
-  M.karma = function (p) {
+  M.karma = function (p, compact) {
     const K = SW.Karma, Y = SW.YinYang, root = page(p, T('tab_karma'));
+    if (compact) root.classList.add('pn-compact'); // im Skilltree kleiner, damit der Baum im Blick bleibt
     add(root, add(el('div', 'row'), el('b', '', 'Karma'), bar((K.v + 100) / 200, K.v >= 0 ? '#6fbf73' : '#c8553c'),
       el('span', 'chip', Math.round(K.v) + ' · ' + T('kr_' + K.rank()))));
     add(root, el('div', 'dim', T('kr_hint')));

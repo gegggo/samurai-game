@@ -42,6 +42,15 @@ body.combat #compass { display: none; }
 #cb-s1 { left: calc(21% + 66px); bottom: calc(205px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; font-size: 10px; border-color: #9a7bd8; line-height: 1.1; }
 .pn { margin: auto; width: 100%; max-width: 720px; font-size: 15px; }
 .pn h3 { margin: 10px 0 6px; font: 700 17px Georgia, serif; letter-spacing: .04em; }
+/* Skilltree-Tab: Karma & Yin-Yang kompakt über dem Baum, Charakterwerte darunter */
+.pn.pn-compact { font-size: 12px; line-height: 1.35; margin: 0 auto 2px; }
+.pn.pn-compact h3 { margin: 0 0 4px; font: 700 14px Georgia, serif; }
+.pn.pn-compact h4 { margin: 6px 0 2px; font-size: 12px; }
+.pn.pn-compact .row { gap: 6px; margin: 3px 0; }
+.pn.pn-compact .lbl { min-width: 38px; }
+.pn.pn-compact .bar { height: 8px; min-width: 60px; }
+.pn.pn-compact .chip { padding: 2px 7px; font-size: 11px; }
+.pn.pn-compact .dim { font-size: 11px; margin: 1px 0 4px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
 .row.stat { justify-content: space-between; flex-wrap: nowrap; padding: 2px 0; border-bottom: 1px solid rgba(232,224,208,.12); }
 .row.stat .lbl { flex: 1; } .row.stat .val { min-width: 70px; text-align: right; }
@@ -214,7 +223,7 @@ body.trial #pos { display: none !important; }
 }
 
 /* Skills-Seite (Slots, Kacheln) + Waffen-Haltbarkeit */
-.sk-wrap { width: 100%; max-width: 720px; min-width: 0; margin: auto; }
+.sk-wrap { width: 100%; max-width: 720px; min-width: 0; margin: auto; } /* Abschnitte untereinander statt nebeneinander (#menu-panel ist eine Flex-Zeile) */
 .sk-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
 .slotbar { min-height: 44px; text-align: left; }
 .sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 6px 0; }
