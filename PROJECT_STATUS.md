@@ -305,3 +305,10 @@ Atlas-Erweiterung (04.12.2026)
 - Mix war seit PR 37 inaktiv (las das alte Manifest-Format); `mix.js` und die 3 Render-Stellen (Boden, Baum, Haus) lesen jetzt `man.sprites` und schneiden per `R.blit` aus dem Atlas.
 - Die ~2100 `other`-Sprites ohne Gruppe sind im Spiel nicht verwendet und nicht im Atlas. Quell-PNGs bleiben außerhalb des Spielordners.
 - Hinweis: Mix ist jetzt aktiv, d. h. Boden/Bäume/Häuser sehen im Pixel-Modus anders aus als vorher. Sichtprüfung auf Handy nötig.
+
+Punkte 3-6 (04.12.2026)
+- Tagebuch: `SW.Menus.journal` (menus.js) gruppiert Szenen nach NPC, Suche, Quest-Szenen (`id:accept/done`) mit Questname als Titel.
+- Karma-Szenen: gut/schlecht fuer 14 weitere NPCs (Fischer, Fallensteller, Nomade, Seemann, Pilger, Kletterer, Veteran, Gaertner, 6 Frontier-NPCs). Neu: `when.choice: '<questId>:<choiceId>'` fuer Szenen nach Entscheidungen (Gefangene pris1-3 im Banditenlager, fisher1, dunes2: frei/verkauft).
+- Hoehle: neuer Gebäudetyp `cave` (5x5, nahe Hoehlentempel) mit Tuer-Sprite `prop_cave_door`, Steinboden-Innenraum und Moebeln; nutzt das Haus-Raumsystem. Das rein optische `prop_cave_a` aus decor.js entfaellt. Gitter-Sprite (`prop_cave_grate`) noch ungenutzt. Test: tests/cave_entry_regression.py.
+- Wege: Strassenradius 1.6 -> 1.05 (ca. 2 Tiles breit); Pixel-Renderer rundet aeussere Wegecken (`roundPathCorners`). Keine eigenen Kurven-Tiles, Innenecken bleiben eckig. Sichtpruefung auf Handy nötig.
+- Tests auf neues Manifest-Format (`man.sprites`) angepasst: props_regression, decor_regression.

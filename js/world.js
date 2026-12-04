@@ -168,7 +168,7 @@ SW.World = (function () {
     if (x < 0 || y < 0 || x >= WW || y >= HH) return T.SEA;
     const wx = warpX(x, y), wy = warpY(x, y), c = code(wx, wy);
     if (!c) return T.SEA; // Meer: schwarz, nicht betretbar
-    const baseReg = (c & 127) - 1, rd = lineDist(RI, wx, wy), road = rd < 1.6 && !nearSolid(x, y, 1); // Weg endet vor Gebäuden
+    const baseReg = (c & 127) - 1, rd = lineDist(RI, wx, wy), road = rd < 1.05 && !nearSolid(x, y, 1); // Weg endet vor Gebäuden
     if (c > 127) return road ? T.BRIDGE : code(wx + 7, wy) > 127 && code(wx - 7, wy) > 127 && code(wx, wy + 7) > 127 && code(wx, wy - 7) > 127 ? T.DEEP : T.WATER; // See
     if (lineDist(VI, wx, wy) < 2.5) return road ? T.BRIDGE : T.WATER; // Fluss, Brücke wo ein Weg kreuzt
     const reg = blendRegion(baseReg, wx, wy, x, y);

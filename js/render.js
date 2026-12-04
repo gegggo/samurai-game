@@ -293,6 +293,18 @@ SW.Render = (function () {
     }
     c.restore();
   }
+  // Weg-Auto-Verbindung: aeussere Ecken (beide Nachbarn kein Weg) bekommen den Nachbarboden zurueck, Weg wirkt gerundet. shortcut: ohne eigene Kurven-Tiles, Innenecken bleiben eckig.
+  function roundPathCorners(c, x, y, px, py, u, region) {
+    const r = u * .42;
+    for (let sx = -1; sx <= 1; sx += 2) for (let sy = -1; sy <= 1; sy += 2) {
+      const a = W.t(x + sx, y), b = W.t(x, y + sy);
+      if (a === T.PATH || b === T.PATH || a === T.BRIDGE || b === T.BRIDGE || a !== b) continue;
+      const cx = sx < 0 ? px + r : px + u - r, cy = sy < 0 ? py + r : py + u - r;
+      c.save(); c.beginPath(); c.rect(sx < 0 ? px : px + u - r, sy < 0 ? py : py + u - r, r, r); c.clip();
+      c.beginPath(); c.rect(px - u, py - u, 3 * u, 3 * u); c.moveTo(cx + r, cy); c.arc(cx, cy, r, 0, TAU); c.clip('evenodd');
+      drawTileSprite(c, a, px, py, u, 0, region); c.restore();
+    }
+  }
   // ---------- Terrain ----------
   function drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time) {
     if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles)) {
@@ -310,6 +322,7 @@ SW.Render = (function () {
         if (gim) { c.save(); c.imageSmoothingEnabled = false; c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; R.blit(c, gid, gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
         else drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant, region);
         drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant % 3);
+        if (type === T.PATH) roundPathCorners(c, x, y, x * u + ox, y * u + oy, u, region);
         drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant % 4);
       }
       paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
