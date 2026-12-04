@@ -98,8 +98,26 @@ jobs:
           python tools/make_layout_coastline.py
           git diff --exit-code -- js/layout-interstice.js js/layout-gap-temples.js js/layout-coastline.js
 
-      - name: Run full regression suite
-        run: python tests/regression.py
+      - name: Regression Teil 1 - Speichern, Inventar, Quests, Skilltree, Karte
+        run: python tests/regression.py 1
+
+      - name: Regression Teil 2 - Schreine und Miniwelt (0.34)
+        run: python tests/regression.py 2
+
+      - name: Regression Teil 3 - Speicher-Schnittstelle, Migration, PWA, Shops, Validator
+        run: python tests/regression.py 3
+
+      - name: Regression Teil 4 - Balance, Haltbarkeit, Skills
+        run: python tests/regression.py 4
+
+      - name: Regression Teil 5 - Exploits, POI, Bewegung, Querformat
+        run: python tests/regression.py 5
+
+      - name: Regression Teil 6 - Boss, Portal, Endgame, Postgame, Balance-Audit
+        run: python tests/regression.py 6
+
+      - name: Regression Teil 7 - Questdaten-Referenzen
+        run: python tests/regression.py 7
 
       - name: Run Phase 29 presentation regression
         run: python tests/presentation_phase29.py
