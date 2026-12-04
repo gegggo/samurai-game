@@ -140,7 +140,7 @@ SW.Render = (function () {
     c.save(); c.imageSmoothingEnabled = false;
     c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
     if (dir < 0) { c.translate(Math.round(sx * 2), 0); c.scale(-1, 1); }
-    c.drawImage(ART.actors, f * 32, row * 48, 32, 48, dx, dy, Math.ceil(w), Math.ceil(h));
+    c.drawImage(ART.actors, f * 32, row * 48, 32, 48, dx, dy, Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
     c.restore(); return true;
   }
   R.treeSpriteScale = TREE_SPRITE_SCALE;
