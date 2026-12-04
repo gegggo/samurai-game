@@ -1,9 +1,20 @@
+UI 0.71.0 – Sprite-Atlas + Skilltree gemergt: Deko-Hütten draußen, Dorfbau/Sakura/Altar ok, Skilltree untereinander (04.12.2026)
+- Merge der zwei grünen Branches in main: `sprite-atlas` (PR #45, Hut-/Altar-Fix, Sprite-Mix) und `fix/skilltree-untereinander` (Karma kompakt oben, Skilltree Mitte, Charakter unten).
+- Version 0.71.0 (js/config.js); `?v=` in index.html für alle geänderten Dateien (main.css, config.js, world.js, menus.js, seals.js) erhöht.
+
 UI 0.70.2 – Skilltree-Tab untereinander: Karma kompakt oben, Charakter unten (04.12.2026)
 - Version 0.70.2 (js/config.js); `?v=` in index.html für css/main.css, js/menus.js und js/config.js erhöht.
 - Ursache: `#menu-panel` ist eine Flex-Zeile, deshalb standen die drei Seiten des Skilltree-Tabs (Charakter, Karma & Yin-Yang, Skilltree) nebeneinander und wurden je auf ~1/3 Breite gequetscht. Die Fähigkeiten-Seite löst das schon mit `.sk-wrap`; der Skilltree-Tab nutzt jetzt denselben Block.
 - Reihenfolge neu (menus.js M.skilltree): Karma & Yin-Yang kompakt oben (`M.karma(p, true)` -> `.pn-compact`: 12px, flachere Balken, engere Zeilen), Skilltree in der Mitte in voller Breite, Charakterwerte unten (`M.character(p)` am Ende, auch im gesperrten Zustand ohne Meister).
 - Geprüft: `node --check` über js/menus.js und js/config.js; jsdom-Lauf (DE, v0.70.2): ein `.sk-wrap` als einziges Panel-Kind, drei Abschnitte in der Reihenfolge Karma & Yin-Yang / Skilltree / Charakter, Karma mit pn-compact und 3 Balken, Skilltree-Viewport vorhanden, 6 Charakterwerte mit „+“, gesperrter Zustand zeigt Sperrtext plus Charakterblock, keine Ladefehler, keine jsdom-Fehler.
 - Offen: Sichtprüfung im Browser/iPhone. Chromium startet in der Cloud-Sandbox nicht (fehlende Systembibliotheken, kein root); geprüft ist die DOM-/CSS-Kette, nicht das Schriftbild auf dem Gerät.
+
+UI 0.70.6 – Deko-Hütten draußen, Dorfbau und Sakura-Gartenhütten wieder da, Altar wieder bei 3.4 (04.12.2026)
+- js/world.js: Der Guard `if (type === 'hut') return s;` in `add()` hat jede Hütte verworfen, auch die Dorfprojekte (`addProjectStructure` -> `add('hut', ...)`), darum schlug `Phase 0.59 ... storehouse` fehl (Regression Teil 1).
+- Jetzt verwirft `add()` Deko-Hütten nur ohne `keep`-Flag; `addProjectStructure` und die zwei Sakura-Gartenhütten (`grp = 'sakura'`) setzen `keep = true`. Dorfbau funktioniert wieder, Daten-Validator bleibt bei `Strukturgruppe sakura: 2`.
+- spritemix_regression zählt nur noch Hütten ohne Gruppe (Deko-Hütten), damit die Sakura-Gartenhütten nicht als Deko gelten.
+- js/seals.js: Altar-Abstand wieder 3.4 Einheiten (`portal.x + 3.4`). Der Branch hatte ihn für das größere Altar-Sprite auf 4.3 geschoben, Regression Teil 5/6 verlangen den Altar direkt neben dem Tor.
+- Version 0.70.6 (js/config.js), `?v=` für config.js, world.js und seals.js in index.html erhöht.
 
 Phase 0.70 (Version 0.70.0): Tab-Reihenfolge, Händler-Szenen, Karma-Varianten, Tagebuch (04.12.2026)
 - Menü-Tabs (ui.js): Map, Inventory, Character, Skills, Skilltree, Karma & Yin-Yang, Quests, Tagebuch, Settings ganz unten. Character/Karma nur im Pixel-Modus.

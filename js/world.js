@@ -237,7 +237,7 @@ SW.World = (function () {
     put(s.v > .5 ? 'crate' : 'cabinet', s.w - 1.86, s.h - 1.92, .68, .68, true);
     return items;
   }
-  function add(type, x, y, w, hh, solid) {
+  function add(type, x, y, w, hh, solid, keep) {
     if (type === 'tent' || type === 'cave') {
       // Das gesamte Zelt-Footprint muss auf begehbarem Land liegen; Felswände sind ausgeschlossen.
       const clear = (ax, ay) => {
@@ -261,6 +261,8 @@ SW.World = (function () {
       s.door = true; s.d0 = Math.floor((w - 1) / 2); s.d1 = Math.floor(w / 2);
       s.roomItems = roomFurnishings(s); // Interior props are only active while this room is occupied.
     }
+    // Deko-Hütten bleiben draußen (winzige Flächen im Sprite-Mix); nur der Dorfbau setzt Hütten.
+    if (type === 'hut' && keep !== true) return s;
     S.push(s); return s;
   }
   function land(x, y) { const t = terrain(x, y); return t !== T.WATER && t !== T.DEEP && t !== T.ROCK && t !== T.WALL && t !== T.LAVA && t !== T.BRIDGE && t !== T.SEA; }
@@ -290,7 +292,7 @@ SW.World = (function () {
       add('hut', p[0], p[1], 4, 3);
       if (i === 0) POI.push({ id: 'fishers', x: p[0], y: p[1] });
     });
-    add('tower', CEN[5][0] + 6, CEN[5][1] - 8, 2, 2); // Aussichtsturm (Iron Peaks)
+    // 0.70.2: Miniatur-Aussichtsturm entfernt; der Aussichtspunkt bleibt als POI.
     const [rx, ry] = CEN[6];                       // Forgotten Ruins
     for (let dx = -12; dx <= 12; dx++) for (let dy = -9; dy <= 9; dy++) {
       if (Math.abs(dx) !== 12 && Math.abs(dy) !== 9) continue;
@@ -318,7 +320,7 @@ SW.World = (function () {
     add('shrine', K[0] - 155, K[1] - 10, 10, 6); // Windturm-Schrein (Berg 3)
     add('tower', K[0] - 46, K[1] - 124, 2, 2); add('hut', K[0] - 34, K[1] - 122, 4, 4); // Wolkenturm (Berg 4)
     add('tower', K[0] - 41, K[1] + 105, 2, 2); add('tower', K[0] + 149, K[1] - 3, 2, 2); // Berg 5 (Süd), Berg 6 (fern im Osten)
-    if (CEN[17]) { const [ax, ay] = CEN[17]; add('shrine', ax + 5, ay - 12, 10, 6); add('hut', ax - 26, ay + 10, 4, 4).grp = 'sakura'; add('hut', ax + 30, ay + 14, 4, 4).grp = 'sakura'; } // Sakura Grove: Schrein, Gärtnerhütte, Rasthütte
+    if (CEN[17]) { const [ax, ay] = CEN[17]; add('shrine', ax + 5, ay - 12, 10, 6); add('hut', ax - 26, ay + 10, 4, 4, true, true).grp = 'sakura'; add('hut', ax + 30, ay + 14, 4, 4, true, true).grp = 'sakura'; } // Sakura Grove: Schrein, Gärtnerhütte, Rasthütte
     { // 0.17.0 Phase 16: Sakura-Stadt (Edo-Stil), Hauptstraße West-Ost, 2 Hausreihen + Kaufmannshalle. Gruppe sakuratown (village.js nutzt Gruppen-IDs, kein Index).
       for (let i = 0; i < 6; i++) { add('house', 4100 + 14 * i, 1478, 6, 5).grp = 'sakuratown'; add('house', 4107 + 14 * i, 1504, 6, 5).grp = 'sakuratown'; }
       add('hall', 4192, 1476, 12, 7);
@@ -385,7 +387,7 @@ SW.World = (function () {
     if (PROJECT_STRUCTURES[id]) return PROJECT_STRUCTURES[id];
     const existing = S.find(q => q.projectId === id);
     if (existing) { PROJECT_STRUCTURES[id] = existing; return existing; }
-    const s = add(type, x, y, w, hh, false); // dekorativ: keine neue Kollision auf bestehenden Wegen
+    const s = add(type, x, y, w, hh, false, true); // dekorativ: keine neue Kollision auf bestehenden Wegen
     if (!s) return null;
     s.projectId = id;
     PROJECT_STRUCTURES[id] = s;
