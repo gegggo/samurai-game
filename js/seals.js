@@ -72,7 +72,7 @@ SW.Seals = (function () {
     c.strokeStyle=deposited?'#f8e6a2':'#9a927f';c.lineWidth=Math.max(1,u*.045);c.strokeRect(x-u*.62,y-u*.48,u*1.24,u*.4);c.restore();
   };
   S.drawPortal = function (c, x, y, u, time) {
-    if (drawAsset(c, portalSprite, x, y + u * .14, u * 4.2, u * 4.85)) return;
+    if (drawAsset(c, portalSprite, x, y + u * .14, u * 4.2, u * 4.2)) return;
     const pulse = .5 + .5 * Math.sin(time * 2.4), colors = ['#e85a66','#62cf8a','#8994b8','#65c9f2','#c18aff'];
     c.save(); c.translate(x, y);
     // Großer, eigenständiger Fünf-Siegel-Schrein: Sockel und Stufen
