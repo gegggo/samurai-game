@@ -73,6 +73,9 @@ jobs:
       - name: Verify prop sprite atlases
         run: python tests/sprite_assets_smoke.py
 
+      - name: Verify sprite mix fallback and hut removal
+        run: python tests/spritemix_regression.py
+
       - name: Verify house interiors and regional tile variants
         run: python tests/room_tiles_regression.py
 
