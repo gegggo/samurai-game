@@ -54,11 +54,12 @@ SW.Gather = (function () {
       if (W.h(node.x, node.y, 80) < .22) rewards.iron = 1;
     }
     // Volle Ressourcenstapel werden nicht stillschweigend verschwendet.
+    const possible = Object.keys(rewards).length > 0;
     Object.keys(rewards).forEach(id => {
       rewards[id] = Math.min(rewards[id], Math.max(0, SW.Inv.MAXSTACK - (SW.Inv.bag[id] || 0)));
       if (!rewards[id]) delete rewards[id];
     });
-    if (!Object.keys(rewards).length) return false;
+    if (!Object.keys(rewards).length) return possible ? { full: true } : false;
     Object.keys(rewards).forEach(id => SW.Inv.add(id, rewards[id]));
     G.used[key(node.x, node.y)] = day();
     if (SW.Audio) SW.Audio.play('harvest');
