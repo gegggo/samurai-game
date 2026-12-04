@@ -1,7 +1,8 @@
-UI 0.70.4 – Deko-Hütten draußen, Dorfbau-Hütten wieder da (04.12.2026)
+UI 0.70.5 – Deko-Hütten draußen, Dorfbau und Sakura-Gartenhütten wieder da (04.12.2026)
 - js/world.js: Der Guard `if (type === 'hut') return s;` in `add()` hat jede Hütte verworfen, auch die Dorfprojekte (`addProjectStructure` -> `add('hut', ...)`), darum schlug `Phase 0.59 ... storehouse` fehl (Regression Teil 1).
-- Jetzt verwirft `add()` Deko-Hütten nur ohne `keep`-Flag; `addProjectStructure` setzt `keep = true`. Weltstart bleibt bei 0 Hütten (spritemix_regression), Dorfbau funktioniert wieder.
-- Version 0.70.4 (js/config.js), `?v=` für config.js und world.js in index.html erhöht.
+- Jetzt verwirft `add()` Deko-Hütten nur ohne `keep`-Flag; `addProjectStructure` und die zwei Sakura-Gartenhütten (`grp = 'sakura'`) setzen `keep = true`. Dorfbau funktioniert wieder, Daten-Validator bleibt bei `Strukturgruppe sakura: 2`.
+- spritemix_regression zählt nur noch Hütten ohne Gruppe (Deko-Hütten), damit die Sakura-Gartenhütten nicht als Deko gelten.
+- Version 0.70.5 (js/config.js), `?v=` für config.js und world.js in index.html erhöht.
 
 Phase 0.70 (Version 0.70.0): Tab-Reihenfolge, Händler-Szenen, Karma-Varianten, Tagebuch (04.12.2026)
 - Menü-Tabs (ui.js): Map, Inventory, Character, Skills, Skilltree, Karma & Yin-Yang, Quests, Tagebuch, Settings ganz unten. Character/Karma nur im Pixel-Modus.

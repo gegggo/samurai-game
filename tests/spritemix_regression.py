@@ -13,7 +13,8 @@ try:
         r = page.evaluate("""() => {
           const M = SW.Mix, man = SW.Render.sprites.man.sprites;
           const treeFallback = M.tree(17, 0, 0, false) === null;
-          const hutStructures = SW.World.S.filter(s => s.type === 'hut').length;
+          // Deko-Hütten müssen weg sein; die zwei Sakura-Gartenhütten gehören zur Strukturgruppe 'sakura' (Daten-Validator).
+          const hutStructures = SW.World.S.filter(s => s.type === 'hut' && !s.grp).length;
           const seam = ['grass','dirt','sand','snow','stone'].map(k => { const id = M.pick('ground', k, 0, 5, 9, 401); return id && man[id].grp; });
           const houseHut = M.house({type: 'hut', x: 1, y: 2}, 3);
           const miniLookout = SW.World.S.some(s => s.type === 'tower' && s.x === 3346 && s.y === 1540 && s.w === 2 && s.h === 2);
