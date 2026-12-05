@@ -442,13 +442,17 @@ SW.World = (function () {
     const m = ROOM_ENTRY_MARGIN;
     return !!s && !!s.door && x > s.x + m && x < s.x + s.w - m && y > s.y + m && y < s.y + s.h - m;
   }
+  // Steht der Spieler im sichtbaren Gebaeudekoerper (nicht nur im Grundriss)?
+  function roomInsideBody(s, x, y) { const b = roomBody(s); return x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1; }
   // Spieler steht im Türkanal (Schwelle): muss vor dem Gebäudesprite gezeichnet werden, sonst unsichtbar.
   function roomInDoorway(s, x, y) { return !!s.door && x >= s.x + s.d0 && x < s.x + s.d1 + 1 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH && y < s.y + s.h; }
   function roomInteriorActive(s, x, y) { return !!s && !!s.entered && roomInsideBox(s, x, y); }
   function trackRoom(s, x, y) {
     if (!s.door) return;
     if (!roomInsideBox(s, x, y)) { s.entered = false; return; }
-    if (!s.entered && y >= roomBody(s).y0) s.entered = true; // von außen nur über den Türkanal erreichbar; auch für Laden/Teleport
+    // Innenraum nur durch den Tuergang betreten, nicht seitlich am Haus vorbei.
+    // Ausnahme: steht der Spieler schon im Koerper (Laden/Teleport), damit er nicht festsitzt.
+    if (!s.entered && (roomInDoorway(s, x, y) || roomInsideBody(s, x, y))) s.entered = true;
   }
   function trackRooms(x, y) {
     for (let bx = Math.floor((x - 1) / 32); bx <= Math.floor((x + 1) / 32); bx++)

@@ -633,22 +633,28 @@ SW.Render = (function () {
   }
   function interior(c, s, sx, sy, u) { // Innenraum passt exakt zur Hausgrundfläche und zur Kollisionsgeometrie.
     const P = PALS[s.type], w = s.w * u, hh = s.h * u, wood = P ? P[2] : '#4a3220';
+    // Steinhaeuser, Schreine, Hallen und Hoehlen bekommen Steinboeden statt Holzdielen.
+    const stone = s.type === 'cave' || s.type === 'shrine' || s.type === 'hall' || s.type === 'tower';
+    const wallCol = stone ? (s.type === 'cave' ? '#3b3731' : '#494338') : wood;
+    const floorCol = s.type === 'cave' ? '#55514a' : s.type === 'shrine' ? '#6d675b' : stone ? '#6f6a5e' : '#806348';
     const wall = (W.roomWallThickness || .18) * u, floorX = sx + wall, floorY = sy + wall;
     const floorW = Math.max(1, w - wall * 2), floorH = Math.max(1, hh - wall * 2);
     // Außenwand nur als dünner Rand; die begehbare Bodenfläche nutzt fast die gesamte Hausgröße.
-    c.fillStyle = wood; c.fillRect(sx, sy, w, hh);
-    c.fillStyle = s.type === 'cave' ? '#57534b' : s.type === 'shrine' ? '#766d5d' : '#806348';
+    c.fillStyle = wallCol; c.fillRect(sx, sy, w, hh);
+    c.fillStyle = floorCol;
     c.fillRect(floorX, floorY, floorW, floorH);
     c.save();
     c.beginPath(); c.rect(floorX, floorY, floorW, floorH); c.clip();
     // Bodenbretter/Tatami-Fugen auf der inneren Fläche, nicht über die Wand ziehen.
-    c.strokeStyle = 'rgba(35,24,17,.22)'; c.lineWidth = Math.max(1, u * .025); c.beginPath();
-    for (let i = 1; i < s.h; i++) { const y = sy + i * u; c.moveTo(floorX, y); c.lineTo(floorX + floorW, y); }
-    for (let i = 1; i < s.w; i++) { const x = sx + i * u; c.moveTo(x, floorY); c.lineTo(x, floorY + floorH); }
+    c.strokeStyle = stone ? 'rgba(18,16,14,.34)' : 'rgba(35,24,17,.22)'; c.lineWidth = Math.max(1, u * (stone ? .035 : .025)); c.beginPath();
+    const sp = stone ? 2 : 1; // Steinquader sind doppelt so groß wie Bodendielen
+    for (let i = sp; i < s.h; i += sp) { const y = sy + i * u; c.moveTo(floorX, y); c.lineTo(floorX + floorW, y); }
+    for (let i = sp; i < s.w; i += sp) { const x = sx + i * u; c.moveTo(x, floorY); c.lineTo(x, floorY + floorH); }
     c.stroke();
     for (let i = 0; i < s.h; i++) {
-      c.fillStyle = i % 2 ? 'rgba(226,202,155,.055)' : 'rgba(35,22,14,.04)';
-      c.fillRect(floorX, sy + i * u + u * .12, floorW, u * .76);
+      c.fillStyle = stone ? (i % 2 ? 'rgba(235,232,224,.05)' : 'rgba(16,14,12,.06)')
+        : (i % 2 ? 'rgba(226,202,155,.055)' : 'rgba(35,22,14,.04)');
+      c.fillRect(floorX, sy + i * u + u * .12, floorW, u * (stone ? .76 : .76));
     }
     // Teppiche zuerst zeichnen, Möbel kommen danach.
     (s.roomItems || []).filter(d => d.kind === 'rug' || d.kind === 'runner').forEach(d => roomItem(c, d, s, sx, sy, u));
@@ -657,13 +663,14 @@ SW.Render = (function () {
     c.restore();
     // The doorway is the only opening in the lower wall, identical to the collision gap.
     const d0 = s.d0 * u, d1 = (s.d1 + 1) * u, wallY = sy + hh - wall;
-    c.fillStyle = wood;
+    c.fillStyle = wallCol;
     c.fillRect(sx, sy, w, wall); c.fillRect(sx, sy, wall, hh);
     c.fillRect(sx + w - wall, sy, wall, hh);
     c.fillRect(sx, wallY, d0, wall);
     c.fillRect(sx + d1, wallY, Math.max(0, w - d1), wall);
     // Eingang: Boden läuft durch die Türöffnung nach außen, Schwelle markiert den Durchgang.
-    c.fillStyle = s.type === 'cave' ? '#57534b' : s.type === 'shrine' ? '#766d5d' : '#806348'; c.fillRect(sx + d0, wallY, d1 - d0, wall + 1);
+    c.fillStyle = floorCol; c.fillRect(sx + d0, wallY, d1 - d0, wall + 1);
+    c.fillStyle = stone ? 'rgba(240,238,230,.10)' : 'rgba(240,238,230,0)'; c.fillRect(sx, sy, w, Math.max(1, u * .06)); // Lichtkante an der Rueckwand
     c.fillStyle = '#382318'; c.fillRect(sx + d0, wallY + wall - Math.max(1, u * .04), d1 - d0, Math.max(1, u * .04));
     // Clearly visible, open interior door leaf at the exit. It sits to one side
     // of the doorway, leaving the collision-free passage unobstructed.

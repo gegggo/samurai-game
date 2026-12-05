@@ -450,6 +450,14 @@ try:
         for (let y = 0; y < SW.CFG.H; y += 3) for (let x = 0; x < SW.CFG.W; x += 3) { const o = W.o(x, y); if (o && o.t === P) n++; }
         return n; }""")
       rec('Laternen: keine freistehenden Stein-Saeulen in der Welt', r == 0, str(r))
+      # 16 Innenraum oeffnet nur durch den Tuergang, nicht seitlich am Haus vorbei
+      r = ev(pg, """() => { const W = SW.World, s = W.S.find(q => q.type === 'shrine' && q.door);
+        const probe = pt => { s.entered = false; W.trackRooms(pt[0], pt[1]); return !!s.entered; };
+        const side = probe([s.x + s.w - 1.1, s.y + s.h - 1]);
+        const door = probe([s.x + s.d0 + .5, s.y + s.h - .45]);
+        s.entered = false;
+        return { side, door, type: s.type }; }""")
+      rec('Haus: Innenraum nur durch den Tuergang, nicht von der Seite', r['door'] and not r['side'], json.dumps(r))
     if part(2):  # Teil 2
       pg = start(b, errs)  # eigener Teil: frische Seite
       # 11b Phase 0.34: fuenf Schreine je Region, grosse Miniwelt-Pruefungen

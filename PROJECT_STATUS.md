@@ -6,7 +6,7 @@ Stand: 05.12.2026, Version **0.71.2** (`js/config.js`), Welt 8000×5200.
 ## 1. Aktuelle Phase und Teilaufgabe
 
 - **Phase 29** war die letzte abgeschlossene Phase (PR #34 gemergt, 2D/2.5D-Kern komplett).
-- **Laufende Teilaufgabe:** Optik-Pass „Wege und Welt ruhiger“ – Code fertig, committet (`0ee50d5`) und auf `main` gepusht; danach Statusformat auf Kap. 33.7 umgestellt (`b1656eb`).
+- **Laufende Teilaufgabe:** Bugfix-Pass 0.71.3 (Innenraum nur durch die Tür, Steinböden in Steinbauten/Höhlen, Joystick in Schreinen) – implementiert, lokal geprüft, committet und auf `main` gepusht.
 - **Bearbeitungsstand:** implementiert; volle Regression am 05.12.2026 gelaufen und bestanden (160 Prüfungen in sieben Teilen, 0 Fehler).
 - **Gesamtstatus:** Funktionen implementiert und getestet; offen bleibt nur die Zielhardware (iPhone/Safari), darum noch kein „Phase abgeschlossen und getestet“.
 
@@ -42,9 +42,10 @@ Versionen aus `index.html` (`?v=`), Stand `b1656eb`.
 
 | Pfad | Zweck | Version |
 |---|---|---|
-| `js/config.js` | Version 0.71.2, Kern-Konfiguration | v146 |
-| `js/world.js` | Weglinien, Kreuzungen, Chunk-Füllung, Weltobjekte | v134 |
-| `js/render.js` | Kacheln, `jaggedClip`, `roundPathCorners`, Schrein-Sprite | v163 |
+| `js/config.js` | Version 0.71.3, Kern-Konfiguration | v147 |
+| `js/world.js` | Weglinien, Kreuzungen, Chunk-Füllung, Weltobjekte, Tür-/Raumlogik | v135 |
+| `js/render.js` | Kacheln, `jaggedClip`, `roundPathCorners`, Innenraum-Paletten | v164 |
+| `js/trials.js` | Schrein-Prüfungen, Joystick-Anzeige | v130 |
 | `js/ui.js` | Karte mit Weglinien, HUD | v122 |
 | `js/menus.js` | Skilltree-SVG, Tagebuch, Charakter/Karma | v125 |
 | `css/main.css` | Menü- und Skilltree-Styles | v127 |
@@ -108,6 +109,14 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+UI 0.71.3 – Innenraum nur durch die Tür, Steinböden in Steinbauten, Joystick-Fix (05.12.2026)
+- js/world.js: `trackRoom()` öffnet den Innenraum nur noch über den Türkanal (`roomInDoorway`) oder wenn der Spieler schon im Gebäudekörper steht (Laden/Teleport). Vorher genügte `y >= roomBody.y0`, darum ließ sich der Innenraum seitlich am Haus vorbeilaufen.
+- js/render.js: `interior()` nutzt für `cave`, `shrine`, `hall` und `tower` eine Steinpalette (Wand-/Bodenfarbe, doppelt so große Quaderfugen, keine Holzstreifen). Häuser und Hütten bleiben mit Holzboden.
+- js/trials.js: Joystick-Anzeige rechnete `clientX * dpr` in einem bereits herunterskalierten Puffer (Pixel-Modus mit `renderScale`); dadurch war der Kreis doppelt so groß und verschoben. Jetzt Skalierung `cw / window.innerWidth`.
+- tests/regression.py: neue Prüfung „Innenraum nur durch den Türgang“ (Teil 1, jetzt 33 Prüfungen).
+- Version 0.71.3 (js/config.js); `?v=` für config.js, world.js, render.js und trials.js in index.html erhöht.
+- Geprüft: `node --check`, Browser-Probe (Tür betritt, Seite nicht), Sichtprüfung Steinboden im Schrein, `house_entry_`, `room_tiles_`, `cave_entry_` und Regressionsteile 1 und 6 grün. Offen: iPhone und die gemeldete Kachel-Teilung (Richtung unklar).
 
 Testlauf 05.12.2026 – volle Regression grün, neue Wege-Prüfungen eingebaut
 - `tests/regression.py` um sechs Prüfungen erweitert: Weglinien vollständig in der Welt, Regionen 20–25 ans Wegenetz angebunden, Kreuzungen gepflastert (max. 10 Gras-Mulden), keine freistehenden Stein-Säulen, Karte nutzt `W.roads`, Skilltree-Symbole als SVG ohne Emoji.
