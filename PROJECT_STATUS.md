@@ -478,3 +478,20 @@ Punkte 3-6 (04.12.2026)
 - Hoehle: neuer Gebäudetyp `cave` (5x5, nahe Hoehlentempel) mit Tuer-Sprite `prop_cave_door`, Steinboden-Innenraum und Moebeln; nutzt das Haus-Raumsystem. Das rein optische `prop_cave_a` aus decor.js entfaellt. Gitter-Sprite (`prop_cave_grate`) noch ungenutzt. Test: tests/cave_entry_regression.py.
 - Wege: Strassenradius 1.6 -> 1.05 (ca. 2 Tiles breit); Pixel-Renderer rundet aeussere Wegecken (`roundPathCorners`). Keine eigenen Kurven-Tiles, Innenecken bleiben eckig. Sichtpruefung auf Handy nötig.
 - Tests auf neues Manifest-Format (`man.sprites`) angepasst: props_regression, decor_regression.
+
+
+## 3D-Prototyp (Branch `3d-prototype`, P1)
+
+Ziel: Boss-Arenen in WebGL, ohne die 2D-Simulation anzutasten. Der Ordner `3d/` ist optional:
+fehlt er oder fehlt WebGL, laeuft das Spiel unveraendert im Pixel-Stil.
+
+- Neuer Grafikstil `3d` (`js/visual.js`, `SW.Visual.isThree()`), Knopf und Texte in `menus.js`, `lang-de.js`, `config.js`. Standard bleibt Pixel; die Auswahl wird wie bisher gespeichert.
+- `3d/loader.js` laedt Three.js und die Ansicht **erst bei Auswahl** des Stils. Pixel- und Lite-Spieler laden nichts aus `3d/`.
+- `3d/js/scene.js`: Geruest mit runder Arena (Radius 9), Wand, Bodenringen, Licht/Schatten, Kamera aus `{x, y, yaw}`, Resize und Context-Loss-Behandlung (verlorener WebGL-Kontext wird neu aufgebaut).
+- `3d/js/placeholders.js`: Kapsel-Platzhalter fuer Figuren; spaeter GLB aus `3d/assets/models/`.
+- Three.js r160 liegt lokal in `3d/vendor/` (MIT, Lizenzdatei dabei), kein CDN. Die Dateien sind im Vorab-Cache von `sw.js`.
+- Entwicklerseite `3d/test.html` zeigt die Szene ohne Spielstand (ziehen = Kamera, WASD = bewegen).
+- Fallback: `ensure()` meldet `nogl` bzw. Ladefehler; Menue und Start setzen den Stil auf Pixel zurueck und zeigen `visual_3d_fail`.
+
+Noch offen (P2/P3): Die Arena zeichnet im Stil `3d` weiterhin 2D; die WebGL-Szene wird erst in P2 eingeblendet.
+Lock-on-Kamera, Waffe, Treffer-/Block-/Ausweichanzeige und die FPS-Messung auf dem iPhone folgen in P3/P4.

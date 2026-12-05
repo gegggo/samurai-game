@@ -324,7 +324,14 @@ SW.Menus = (function () {
     add(root, row);
     add(root, el('b', '', T('visual_title')));
     const vrow = el('div', 'row');
-    ['pixel', 'lite'].forEach(m => add(vrow, btn(T('visual_' + m), SW.Visual.mode === m ? 'on' : '', () => { SW.Visual.set(m); refresh(); })));
+    ['pixel', 'lite', '3d'].forEach(m => add(vrow, btn(T('visual_' + m), SW.Visual.mode === m ? 'on' : '', () => {
+      SW.Visual.set(m); refresh();
+      if (m === '3d' && SW.View3D) SW.View3D.ensure().catch(() => { // WebGL fehlt oder Datei laedt nicht: zurueck zu Pixel
+        if (SW.Visual.mode === '3d') SW.Visual.set('pixel');
+        if (SW.UI && SW.UI.banner) SW.UI.banner(T('visual_3d_fail'));
+        refresh();
+      });
+    })));
     add(root, vrow, el('small', '', T('visual_hint')));
     add(root, el('b', '', T('set_save')));
     const box = el('div', 'row'), ask = () => {
