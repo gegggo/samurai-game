@@ -7,14 +7,15 @@ nur eine austauschbare Ansicht auf dieselbe Simulation.
 ## Status
 
 - **P1 fertig:** Gerüst (Szene, Kamera, Licht, Resize, Context-Loss, Lade-Fallback).
-- P2 offen: runde Arena mit Wand, Boden, Ringen, Schatten und Platzhalter-Boss.
-- P3 offen: Kampfansicht (Angriff, Block, Ausweichen, Treffer) und Lock-on-Kamera.
+- **P2 fertig:** runde Arena (Wand, Pfosten, Bodenringe, Speichen, Licht, Schatten),
+  Platzhalter-Boss mit Zustandsfarben und Waffe in Ego-Ansicht. Die 3D-Fläche liegt
+  unter `#game`; HUD, Texte und Treffereffekte zeichnet weiterhin `js/arena3d.js`.
+- P3 offen: Angriffs-/Block-/Ausweich-/Trefferanzeige in 3D, Lock-on-Kamera feinjustieren.
 - P4 offen: FPS-Messung auf dem iPhone.
 - P5 offen: Go/No-Go in `PROJECT_STATUS.md`.
 
-Im Spiel ändert der Stil `3d` in P1 noch **nichts** an der Arena: die Szene ist ein
-Gerüst und wird erst in P2 eingeblendet. Die offene Welt zeichnet im Stil `3d` mit dem
-Lite-Renderer.
+Im Stil `3d` bekommen nur Boss-Arenen die WebGL-Ansicht. Die offene Welt zeichnet mit
+dem Lite-Renderer. Normale Gegner (`worldcombat.js`) bleiben unberührt.
 
 ## Regeln
 
@@ -39,10 +40,12 @@ Lite-Renderer.
   js/scene.js            Szene, Kamera, Licht, Render-Loop, Resize, Context-Loss
   js/placeholders.js     Kapsel-Figuren als Platzhalter
   assets/models/         spaeter GLB (noch leer)
-  tests/                3D-Tests
+  tests/scene_smoke.py   Headless-Pruefung: Geruest, Arena, Overlay, Fallback
 ```
 
-`js/arena3d-view.js` folgt in P2: sie verbindet `SW.Arena.view()` mit dieser Szene.
+Die Schnittstelle ist `SW.Arena.view()` in `js/arena3d.js`: eine Kopie von Kamera
+`{x, y, yaw}`, Boss-Position/-Zustand, Waffenphase und Arena-Palette. Die Szene schreibt
+nie in die Simulation.
 
 ## Laden
 
@@ -61,6 +64,13 @@ python3 -m http.server 8080
 ```
 
 Ziehen dreht die Kamera, WASD/Pfeile bewegen. Die Seite braucht keinen Spielstand.
+Im Spiel: Einstellungen → Grafikstil → `3D (Beta)`, dann eine Boss-Arena betreten.
+
+Test:
+
+```
+python3 3d/tests/scene_smoke.py --shot artifacts/p2-arena-3d.png
+```
 
 ## Rückbau
 

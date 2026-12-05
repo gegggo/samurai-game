@@ -1,33 +1,48 @@
 'use strict';
-// WebGL-Ansicht der Boss-Arena, P1: Geruest aus Szene, Kamera, Licht, Render-Loop, Resize und Context-Loss.
-// Keine Spiellogik: gelesen werden nur Kamera {x, y, yaw} und Figurenpositionen (SW.Arena.view() ab P2).
+// WebGL-Ansicht der Boss-Arena: runde Arena (Radius 9), Wand, Bodenringe, Licht, Schatten,
+// Platzhalter-Boss und Waffe in Ego-Ansicht. Keine Spiellogik: gelesen wird nur SW.Arena.view().
+// Zeichnet unter #game; das 2D-Overlay (HUD, Texte, Effekte) bleibt in js/arena3d.js.
 (function () {
   const V = SW.View3D, RA = 9, EYE = 1.5, WALL = 3.4;
-  let renderer = null, scene = null, camera = null, canvas = null, bossMesh = null;
-  let raf = 0, last = 0, lost = false, ready = false;
-  const view = { x: -6, y: 0, yaw: 0, boss: { x: 3, y: 0 } };
+  let renderer = null, scene = null, camera = null, canvas = null, bossMesh = null, weapon = null;
+  let groundMesh = null, wallMesh = null, bossMats = [], palette = '';
+  let raf = 0, last = 0, lost = false, ready = false, pitch = .08;
+  const view = { x: -6, y: 0, yaw: 0, boss: { x: 3, y: 0 }, sky: null, gnd: null };
   const onFrame = [];
 
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; }
+  const mix = (a, b, t) => a + (b - a) * t;
 
   function arena() {
     const root = new THREE.Group();
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(RA, 64),
+    groundMesh = new THREE.Mesh(new THREE.CircleGeometry(RA, 64),
       new THREE.MeshStandardMaterial({ color: 0x2b2621, roughness: .96 }));
-    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; root.add(ground);
+    groundMesh.rotation.x = -Math.PI / 2; groundMesh.receiveShadow = true; root.add(groundMesh);
 
-    const wall = new THREE.Mesh(new THREE.CylinderGeometry(RA, RA, WALL, 48, 1, true),
+    wallMesh = new THREE.Mesh(new THREE.CylinderGeometry(RA, RA, WALL, 48, 1, true),
       new THREE.MeshStandardMaterial({ color: 0x3b342c, roughness: .95, side: THREE.DoubleSide }));
-    wall.position.y = WALL / 2; wall.receiveShadow = true; root.add(wall);
+    wallMesh.position.y = WALL / 2; wallMesh.receiveShadow = true; root.add(wallMesh);
 
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x241f1a, roughness: .9 });
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xd8cfae, transparent: true, opacity: .16, depthWrite: false });
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2, post = new THREE.Mesh(new THREE.BoxGeometry(.34, WALL * 1.05, .34), postMat);
+      post.position.set(Math.cos(a) * (RA - .2), WALL * .52, Math.sin(a) * (RA - .2));
+      post.castShadow = true; root.add(post);
+    }
     [3, 6, RA - .2].forEach(R => {
       const ring = new THREE.Mesh(new THREE.RingGeometry(R - .04, R + .04, 72), ringMat);
       ring.rotation.x = -Math.PI / 2; ring.position.y = .02; root.add(ring);
     });
+    for (let i = 0; i < 8; i++) { // Speichen wie in der 2D-Arena
+      const a = i / 8 * Math.PI * 2;
+      const spoke = new THREE.Mesh(new THREE.PlaneGeometry(.035, RA), ringMat);
+      spoke.rotation.x = -Math.PI / 2; spoke.rotation.z = -a; spoke.position.set(Math.cos(a) * RA / 2, .015, Math.sin(a) * RA / 2);
+      root.add(spoke);
+    }
 
-    scene.add(new THREE.HemisphereLight(0x8fa3c4, 0x2a241e, .95));
-    const sun = new THREE.DirectionalLight(0xffd6a0, 1.5);
+    scene.add(new THREE.HemisphereLight(0xbfd0e8, 0x2a241e, 1.1));
+    const sun = new THREE.DirectionalLight(0xffe2b0, 1.6);
     sun.position.set(6, 11, 5); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 40;
@@ -36,15 +51,47 @@
     scene.add(sun);
 
     bossMesh = SW.View3D.placeholders.fighter({ color: 0x5a2a6e, horns: true, height: 2.1 });
+    bossMats = [];
+    bossMesh.traverse(o => { if (o.isMesh && o.material && o.material.emissive) bossMats.push(o.material); });
     scene.add(bossMesh);
+
+    weapon = makeWeapon();
+    camera.add(weapon);
+    scene.add(camera);
     scene.add(root);
+    palette = '';
+  }
+
+  // Waffe in Ego-Ansicht: schmale Klinge am Kamera-Rand, schwingt mit den Angriffswerten aus der Simulation.
+  function makeWeapon() {
+    const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xd9dee4, metalness: .3, roughness: .32 });
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(.036, .52, .012), steel); blade.position.y = .34;
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(.01, .5, .016), new THREE.MeshStandardMaterial({ color: 0xf0f4f8, metalness: .2, roughness: .25 }));
+    edge.position.y = .34;
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(.13, .026, .04), new THREE.MeshStandardMaterial({ color: 0xb8923a, metalness: .45, roughness: .4 })); guard.position.y = .075;
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(.019, .019, .2, 8), new THREE.MeshStandardMaterial({ color: 0x2a211b, roughness: .9 })); grip.position.y = -.03;
+    g.add(blade, edge, guard, grip);
+    g.position.set(.62, -.62, -1.15); g.rotation.set(-.2, -.3, .45);
+    return g;
   }
 
   function build() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b0b0e);
-    camera = new THREE.PerspectiveCamera(70, 1, .08, 80);
+    camera = new THREE.PerspectiveCamera(56, 1, .08, 80);
     arena();
+    applyPalette(true);
+  }
+
+  // Farben der Arena aus den Daten (data/combat.json), damit 3D zum Boss passt.
+  function applyPalette(force) {
+    if (!scene || !view.gnd || !view.sky) return;
+    const key = view.sky.join() + view.gnd.join();
+    if (!force && key === palette) return;
+    palette = key;
+    scene.background.set(view.sky[0]);
+    groundMesh.material.color.set(view.gnd[0]).multiplyScalar(.82);
+    wallMesh.material.color.set(view.gnd[1]).multiplyScalar(.8);
   }
 
   V.init = function () {
@@ -53,8 +100,8 @@
     canvas = document.getElementById('webgl3d');
     if (!canvas) {
       canvas = document.createElement('canvas'); canvas.id = 'webgl3d';
-      canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:none;z-index:1;pointer-events:none;touch-action:none';
-      document.body.appendChild(canvas);
+      canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none;touch-action:none';
+      document.body.insertBefore(canvas, document.body.firstChild); // vor #game: 2D-Overlay bleibt oben
     }
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -75,7 +122,11 @@
     if (!w || !h) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    // Gleiches Blickfeld wie proj() in arena3d.js: FOC = Breite * 0.62, Horizont bei 42 % Hoehe.
+    camera.aspect = w / h;
+    camera.fov = 2 * Math.atan((h / 2) / (w * .62)) * 180 / Math.PI;
+    pitch = Math.atan((.5 * h - .42 * h) / (w * .62));
+    camera.updateProjectionMatrix();
   };
 
   V.setView = function (v) { if (v) Object.assign(view, v); };
@@ -86,24 +137,58 @@
 
   V.show = function () {
     if (!ready) return false;
-    canvas.style.display = 'block'; V.resize(); start(); return true;
+    if (canvas.style.display !== 'block') { canvas.style.display = 'block'; V.resize(); }
+    start(); return true;
   };
   V.hide = function () { stop(); if (canvas) canvas.style.display = 'none'; };
 
-  function sync() {
-    const c = Math.cos(view.yaw || 0), s = Math.sin(view.yaw || 0);
-    camera.position.set(view.x, EYE, view.y);
-    camera.lookAt(view.x + c * 3, EYE - .25, view.y + s * 3);
-    if (bossMesh && view.boss) {
-      bossMesh.position.set(view.boss.x, 0, view.boss.y);
-      bossMesh.rotation.y = Math.atan2(view.y - view.boss.y, view.x - view.boss.x);
+  function animateWeapon(t) {
+    const pm = view.pm, bl = Math.max(0, Math.min(1, view.bl || 0));
+    let rise = 0, swing = 0, rec = 0;
+    if (pm) {
+      const wind = Math.max(.01, pm.wind);
+      if (pm.t < wind) rise = Math.min(1, pm.t / wind);
+      else if (pm.t < wind + .18) { rise = 1; swing = (pm.t - wind) / .18; }
+      else { rise = 1; swing = 1; rec = Math.min(1, (pm.t - wind - .18) / Math.max(.06, (pm.rec || .3) - .18)); }
     }
+    const bob = Math.abs(Math.sin((view.bob || 0))) * .012, idle = Math.sin(t * 1.6) * .008;
+    weapon.position.set(mix(.62, .16, bl), mix(-.62, -.38, bl) + bob + idle, mix(-1.15, -1.02, bl));
+    weapon.rotation.set(-.2 + rise * .45 - swing * .9 + bl * .1, -.3 + swing * .7, .45 + rise * .2 + bl * .5);
+    weapon.position.x -= rec * .04;
+    weapon.position.y += rec * .03;
   }
+
+  function animateBoss(t) {
+    const b = view.boss || {};
+    bossMesh.position.set(b.x || 0, Math.sin(t * 2.2) * .02, b.y || 0);
+    bossMesh.rotation.y = Math.atan2((view.x || 0) - (b.x || 0), (view.y || 0) - (b.y || 0));
+    const wind = b.st === 'wind' ? Math.min(1, (b.t || 0) / Math.max(.01, b.dur || 1)) : 0;
+    bossMesh.rotation.x = -wind * .22;
+    bossMesh.rotation.z = b.st === 'stagger' ? Math.sin(t * 18) * .06 : 0;
+    bossMesh.scale.setScalar(b.st === 'stagger' ? .97 : 1);
+    const flash = b.flash ? Math.min(1, b.flash / .1) : 0;
+    let glow = 0x000000, power = 0;
+    if (flash > 0) { glow = 0xff4020; power = .35 + flash * .65; }
+    else if (b.guarding) { glow = 0x2f6fa8; power = .28; }
+    else if (wind > 0) { glow = 0xffa040; power = .18 + wind * .3; }
+    bossMats.forEach(m => { m.emissive.setHex(glow); m.emissiveIntensity = power; });
+  }
+
+  function sync(t) {
+    const c = Math.cos(view.yaw || 0), s = Math.sin(view.yaw || 0);
+    const sh = view.shake || 0, jx = sh ? (Math.random() - .5) * sh * .12 : 0, jz = sh ? (Math.random() - .5) * sh * .12 : 0;
+    camera.position.set(view.x + jx, EYE, view.y + jz);
+    camera.lookAt(view.x + c * 3, EYE - Math.tan(pitch) * 3, view.y + s * 3);
+    applyPalette(false);
+    if (bossMesh) animateBoss(t);
+    if (weapon) { weapon.visible = view.state !== 'win' && view.state !== 'lose'; animateWeapon(t); }
+  }
+
   function frame(now) {
     if (!ready || lost) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
     const t = now / 1000, dt = Math.min(.1, last ? t - last : 0); last = t;
-    sync();
+    sync(t);
     renderer.render(scene, camera);
     onFrame.forEach(fn => { try { fn(dt, t); } catch (e) { /* Effekt darf Bild nicht stoppen */ } });
   }
@@ -115,6 +200,6 @@
     if (renderer) { renderer.dispose(); renderer = null; }
     if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
     window.removeEventListener('resize', V.resize);
-    scene = camera = bossMesh = canvas = null; ready = false;
+    scene = camera = bossMesh = weapon = canvas = null; bossMats = []; ready = false;
   };
 })();

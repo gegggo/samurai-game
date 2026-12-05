@@ -480,7 +480,7 @@ Punkte 3-6 (04.12.2026)
 - Tests auf neues Manifest-Format (`man.sprites`) angepasst: props_regression, decor_regression.
 
 
-## 3D-Prototyp (Branch `3d-prototype`, P1)
+## 3D-Prototyp (Branch `3d-prototype`, P1+P2)
 
 Ziel: Boss-Arenen in WebGL, ohne die 2D-Simulation anzutasten. Der Ordner `3d/` ist optional:
 fehlt er oder fehlt WebGL, laeuft das Spiel unveraendert im Pixel-Stil.
@@ -493,5 +493,12 @@ fehlt er oder fehlt WebGL, laeuft das Spiel unveraendert im Pixel-Stil.
 - Entwicklerseite `3d/test.html` zeigt die Szene ohne Spielstand (ziehen = Kamera, WASD = bewegen).
 - Fallback: `ensure()` meldet `nogl` bzw. Ladefehler; Menue und Start setzen den Stil auf Pixel zurueck und zeigen `visual_3d_fail`.
 
-Noch offen (P2/P3): Die Arena zeichnet im Stil `3d` weiterhin 2D; die WebGL-Szene wird erst in P2 eingeblendet.
-Lock-on-Kamera, Waffe, Treffer-/Block-/Ausweichanzeige und die FPS-Messung auf dem iPhone folgen in P3/P4.
+P2: Die WebGL-Arena ist im Stil `3d` sichtbar. `SW.Arena.draw` teilt sich in Szene (WebGL) und Overlay (`#game`, durchsichtig): HUD, Meldungen, Trefferzahlen, Konterrahmen und der Bildschirm-Fade bleiben 2D.
+- `SW.Arena.view()` liefert der Ansicht nur Kopien: Kamera `{x, y, yaw}`, Boss-Position/-Zustand, Waffenphase, Arena-Palette aus `data/combat.json`. Die Simulation bleibt unberuehrbar.
+- Die 3D-Flaeche (Canvas `#webgl3d`) liegt als erstes Body-Element unter `#game`; 2D-Overlay und DOM-Buttons bleiben oben. Nur waehrend eines Arenakampfs sichtbar, danach gestoppt.
+- Arena: Wand mit 8 Pfosten, Bodenringe und Speichen wie 2D, Licht mit Schatten, Himmel/Boden in Arena-Farben. Boss ist ein Kapsel-Platzhalter mit Farben fuer Wache, Ausholen, Treffer und Stagger.
+- Waffe: 3D-Klinge in Ego-Ansicht, folgt Ausholen/Schlag/Erholung und Block; im 3D-Stil wird die 2D-Klinge nicht zusaetzlich gezeichnet (Wurfgeschoss und Treffer-Spark bleiben).
+- Test: `python3 3d/tests/scene_smoke.py` prueft Geruest, Arena, Overlay-Durchsicht, Uebergabe der Kamera und den Fallback ohne WebGL.
+
+Noch offen (P3/P4): Treffer-/Block-/Ausweichanzeige direkt in 3D, feinere Lock-on-Kamera, FPS-Messung auf dem iPhone.
+Der 2D-/Lite-Pfad bleibt unveraendert; die Regressionsteile 1-7 laufen weiter auf Pixel.

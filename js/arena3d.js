@@ -69,6 +69,7 @@ SW.Arena = (function () {
   function finish() {
     const won = S.state === 'win';
     if (!won) { const P = SW.Player; P.x = W.spawn.x; P.y = W.spawn.y; SW.cam.x = P.x; SW.cam.y = P.y; }
+    if (SW.View3D && SW.View3D.hide) SW.View3D.hide(); // 3D-Bild nur waehrend des Kampfes
     S = null; A.active = false; K.active = false; SW.paused = false; held.block = held.breath = false;
     SW.Input.reset(); document.body.classList.remove('combat');
     SW.Save.save();
@@ -353,7 +354,7 @@ SW.Arena = (function () {
     K.drawWorld(c, q.x, q.y + Math.sin(time * 2.2) * u * .02, u, time, { type: S.spot.type, x: f.x, y: f.y, w });
     c.restore();
   }
-  function weapon(c, cw, ch, time) {
+  function weapon(c, cw, ch, time, skipBlade) {
     const G = K.gfx, pm = S.pm; let o = G.pmix(G.REST, G.REST, 0);
     if (pm) {
       const m = pm.m, Ra = G.RAISE[pm.anim], E = G.END[pm.anim], t = G.pmT(pm);
@@ -361,13 +362,13 @@ SW.Arena = (function () {
       else if (t < m.wind + SWING) o = G.pmix(Ra, E, (t - m.wind) / SWING);
       else o = G.pmix(E, G.REST, ease(clamp((t - m.wind - SWING) / (pm.rec - SWING), 0, 1)));
       const tt = t;
-      if (tt >= m.wind && tt < m.wind + SWING) { const qq = (tt - m.wind) / SWING; for (let i = 3; i >= 1; i--) G.blade(c, cw, ch, G.pmix(Ra, E, clamp(qq - i * .12, 0, 1)), .16, null, false, G.weaponId(pm)); }
+      if (!skipBlade && tt >= m.wind && tt < m.wind + SWING) { const qq = (tt - m.wind) / SWING; for (let i = 3; i >= 1; i--) G.blade(c, cw, ch, G.pmix(Ra, E, clamp(qq - i * .12, 0, 1)), .16, null, false, G.weaponId(pm)); }
     }
     if (S.bl > 0) o = G.pmix(o, G.BLOCK, ease(S.bl));
     if (S.breath) o.hy += .05;
     o.hx += Math.sin(time * 1.7) * .004; o.hy += Math.cos(time * 1.3) * .004 + Math.abs(Math.sin(S.bob)) * .012;
     const glow = pm ? (pm.m.glow || (pm.name === 'special' ? '#7fd0ff' : pm.name === 'counter' ? '#ffe27a' : null)) : null;
-    G.blade(c, cw, ch, o, 1, glow, true, G.weaponId(pm));
+    if (!skipBlade) G.blade(c, cw, ch, o, 1, glow, true, G.weaponId(pm)); // im 3D-Stil zeigt die WebGL-Ansicht die Waffe
     // Wurfgeschoss Richtung Boss
     if (pm && pm.name === 'shot' && pm.t < pm.m.wind + SWING) {
       const b = proj(S.boss.x, S.boss.y, 1.1), q = clamp(pm.t / (pm.m.wind + SWING * .4), 0, 1);
@@ -385,17 +386,24 @@ SW.Arena = (function () {
   }
   A.draw = function (c, cw, ch, time) {
     if (!S) return;
+    // Stil '3d': Raum, Boss und Lock-Marke kommen aus der WebGL-Ansicht; #game bleibt durchsichtig und zeichnet nur das 2D-Overlay.
+    const three = !!(SW.Visual && SW.Visual.isThree() && SW.View3D && SW.View3D.isReady());
+    if (three) { SW.View3D.setView(A.view()); SW.View3D.show(); }
+    else if (SW.View3D && SW.View3D.isReady && SW.View3D.isReady()) SW.View3D.hide();
     FW = cw; FOC = cw * .62; HZ = ch * .42 + Math.sin(S.bob) * ch * .006;
     const u = ch / 100, dpr = SW.dpr || 1, f = S.boss;
     c.save();
     if (S.shake > 0) c.translate(rnd(-1, 1) * S.shake * u * 4, rnd(-1, 1) * S.shake * u * 4);
-    drawRoom(c, cw, ch);
-    // Schatten + Boss
-    { const q = proj(f.x, f.y, 0); if (q) { const s = FOC / q.f; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(q.x, q.y, s * .55, s * .14, 0, 0, TAU); c.fill(); } }
-    drawBoss(c, cw, ch, time);
-    // Lock-on-Marke nur bei aktiver Zielsperre
-    if (S.lockOn) { const q = proj(f.x, f.y, 2.7 * (S.def.phases ? 1.2 : 1)); if (q && S.state !== 'win') { c.fillStyle = 'rgba(224,69,47,.9)'; const r = ch * .016; c.beginPath(); c.moveTo(q.x, q.y + r); c.lineTo(q.x + r, q.y - r); c.lineTo(q.x - r, q.y - r); c.closePath(); c.fill(); } }
-    weapon(c, cw, ch, time);
+    if (three) c.clearRect(-cw * .2, -ch * .2, cw * 1.4, ch * 1.4); // 3D-Bild liegt darunter
+    else {
+      drawRoom(c, cw, ch);
+      // Schatten + Boss
+      { const q = proj(f.x, f.y, 0); if (q) { const s = FOC / q.f; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(q.x, q.y, s * .55, s * .14, 0, 0, TAU); c.fill(); } }
+      drawBoss(c, cw, ch, time);
+      // Lock-on-Marke nur bei aktiver Zielsperre
+      if (S.lockOn) { const q = proj(f.x, f.y, 2.7 * (S.def.phases ? 1.2 : 1)); if (q && S.state !== 'win') { c.fillStyle = 'rgba(224,69,47,.9)'; const r = ch * .016; c.beginPath(); c.moveTo(q.x, q.y + r); c.lineTo(q.x + r, q.y - r); c.lineTo(q.x - r, q.y - r); c.closePath(); c.fill(); } }
+    }
+    weapon(c, cw, ch, time, three);
     if (S.counterT > 0) { c.strokeStyle = 'rgba(255,226,122,' + (.45 + .3 * Math.sin(time * 14)) + ')'; c.lineWidth = u * 1.6; c.strokeRect(u, u, cw - 2 * u, ch - 2 * u); }
     if (S.hurt > 0) { c.fillStyle = 'rgba(200,20,20,' + S.hurt * .6 + ')'; c.fillRect(0, 0, cw, ch); }
     c.restore();
@@ -433,6 +441,18 @@ SW.Arena = (function () {
       }
       if (S.t > outT() - .6) { c.fillStyle = 'rgba(0,0,0,' + clamp((S.t - outT() + .6) / .6, 0, 1) + ')'; c.fillRect(0, 0, cw, ch); }
     }
+  };
+  // Ansichtsdaten fuer 3d/: nur Kopien. Die Simulation bleibt von der Ansicht unberuehrbar.
+  A.view = function () {
+    if (!S) return null;
+    const b = S.boss, pm = S.pm;
+    return {
+      x: S.px, y: S.py, yaw: S.yaw, lockOn: S.lockOn, state: S.state, phase: S.phase, shake: S.shake,
+      bl: S.bl, bob: S.bob, hurt: S.hurt, fswing: S.fswing,
+      boss: { x: b.x, y: b.y, st: b.st, t: b.t, dur: b.dur, guarding: b.guarding, flash: b.flash, unblock: !!(b.atk && b.atk.unblock) },
+      pm: pm ? { name: pm.name, anim: pm.anim, t: pm.t, wind: pm.m.wind, hitN: pm.hitN, n: pm.n, rec: pm.rec } : null,
+      sky: S.ar.sky, gnd: S.ar.gnd
+    };
   };
   A.debug = function () { return S; }; // nur für Tests
   return A;

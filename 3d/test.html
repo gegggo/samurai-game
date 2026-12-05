@@ -13,12 +13,12 @@
 <body>
 <div id="hint"><b>3D-Gerüst (P1)</b> – ziehen = Kamera, WASD/Pfeile = bewegen<br><span id="state">lade Three.js…</span></div>
 <script src="../js/config.js" defer></script>
-<script src="loader.js?v=1" defer></script>
+<script src="loader.js?v=3" defer></script>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
   var state = document.getElementById('state'), x = -6, y = 0, yaw = 0, drag = null;
   SW.View3D.ensure().then(function () {
-    SW.View3D.setView({ x: x, y: y, yaw: yaw, boss: { x: 3, y: 0 } });
+    SW.View3D.setView({ x: x, y: y, yaw: yaw, boss: { x: 3, y: 0 }, sky: ['#9cc4d6', '#dbe8c9'], gnd: ['#5f8f45', '#34592b'] });
     SW.View3D.show();
     state.textContent = 'bereit – WebGL ' + (SW.View3D.hasContext() ? 'ok' : 'verloren');
   }).catch(function (e) {

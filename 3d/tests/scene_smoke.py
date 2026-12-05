@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""3D-Ansicht (P1/P2) im headless Chromium: Geruest, Arena, Uebergabe der Simulationsdaten.
+Aufruf im Repo-Root: python3 3d/tests/scene_smoke.py [--shot PFAD]. Kein Geraetetest."""
+import subprocess, sys, time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = str(Path(__file__).resolve().parents[2])
+shot = sys.argv[sys.argv.index('--shot') + 1] if '--shot' in sys.argv else ''
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8127'], cwd=ROOT,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+R = []
+def rec(name, ok, msg=''):
+    R.append(ok); print(('PASS ' if ok else 'FAIL ') + name + (' - ' + str(msg) if msg else ''))
+
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch(args=['--no-sandbox'])
+        # 1) Geruest ohne Spielstand
+        pg = b.new_page(viewport={'width': 852, 'height': 393})
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto('http://localhost:8127/3d/test.html', timeout=60000)
+        pg.wait_for_function("() => typeof SW !== 'undefined' && !!(SW.View3D && SW.View3D.isReady && SW.View3D.isReady())", timeout=30000)
+        pg.wait_for_timeout(400)
+        rec('Geruest: Three.js laedt, WebGL-Kontext steht', pg.evaluate("SW.View3D.hasContext()"))
+        rec('Geruest: keine JS-Fehler', not errs, errs[:3])
+
+        # 2) Arena im Spiel: Stil 3d, Bosskampf startet, 3D liegt unter dem 2D-Overlay
+        pg2 = b.new_page(viewport={'width': 852, 'height': 393})
+        e2 = []
+        pg2.on('pageerror', lambda e: e2.append(str(e)))
+        pg2.goto('http://localhost:8127/index.html', timeout=90000)
+        pg2.wait_for_timeout(1200)
+        pg2.get_by_text('New game').click(); pg2.wait_for_timeout(500)
+        r = pg2.evaluate("""async () => {
+          SW.Dialog.has = () => false;
+          SW.Visual.set('3d');
+          await SW.View3D.ensure();
+          const spot = SW.Combat.spot('e_boss');
+          SW.Arena.start(spot);
+          const s = SW.Arena.debug(); s.state = 'fight'; s.t = 0; s.boss.wait = 99;
+          SW.Arena.update(.05);
+          return { active: SW.Arena.active, ready: SW.View3D.isReady(), mode: SW.Visual.mode };
+        }""")
+        pg2.wait_for_timeout(700)
+        state = pg2.evaluate("""() => {
+          const cv = document.getElementById('webgl3d'), g = document.getElementById('game');
+          const px = g.getContext('2d').getImageData(3, 3, 1, 1).data;
+          const v = SW.Arena.view();
+          return { canvas: !!cv, shown: !!cv && cv.style.display === 'block',
+            overlayClear: px[3] === 0, view: !!v && v.boss.st !== undefined,
+            sameCamera: !!v && Math.abs(v.yaw - SW.Arena.debug().yaw) < .001 };
+        }""")
+        rec('Spiel: Stil 3d laedt die Ansicht', r['mode'] == '3d' and r['ready'], r)
+        rec('Spiel: Arena im Stil 3d zeigt die 3D-Flaeche', state['shown'], state)
+        rec('Spiel: #game bleibt ueber der 3D-Flaeche durchsichtig (nur Overlay)', state['overlayClear'])
+        rec('Spiel: Ansicht liest Kamera und Boss aus der Simulation', state['view'] and state['sameCamera'])
+        rec('Spiel: keine JS-Fehler', not e2, e2[:3])
+        if shot:
+            pg2.screenshot(path=shot)
+            print('Screenshot: ' + shot)
+
+        # 3) Rueckfall: ohne WebGL bleibt Pixel
+        pg3 = b.new_page(viewport={'width': 852, 'height': 393})
+        pg3.add_init_script("window.WebGLRenderingContext = undefined; HTMLCanvasElement.prototype.getContext = function(){ return null; };")
+        pg3.goto('http://localhost:8127/3d/test.html', timeout=60000)
+        pg3.wait_for_timeout(1200)
+        rec('Fallback: ohne WebGL meldet der Lader nogl', pg3.text_content('#state').find('nogl') >= 0)
+        b.close()
+finally:
+    srv.terminate()
+
+print('\nERGEBNIS: %d bestanden, %d fehlgeschlagen' % (sum(R), len(R) - sum(R)))
+sys.exit(0 if all(R) else 1)
