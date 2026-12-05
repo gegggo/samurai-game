@@ -6,7 +6,7 @@
 // Kamera: Lock-on auf den Boss (wie Z-Targeting), daher braucht Bewegung nur den Joystick: oben = vor, unten = zurück, seitlich = Kreisen.
 SW.Arena = (function () {
   const D = SW.Data, K = SW.Combat, W = SW.World, TAU = 6.2832, SWING = .18, DODGE = .38;
-  const RA = 9, EYE = 1.5, WALL = 3.4, PSPD = 5.2, ROLL = 8.5, PREACH = 2.7;
+  const RA = 9, EYE = 1.5, WALL = 3.4, PSPD = 5.2, FREE_SPD = 8.5, ROLL = 8.5, PREACH = 2.7; // FREE_SPD: freie Kamera laeuft schneller
   const A = { active: false }, held = { block: false, breath: false };
   let S = null;
   const T = (k, n) => SW.t(k, n), $ = id => document.getElementById(id);
@@ -242,8 +242,8 @@ SW.Arena = (function () {
     let mx = 0, my = 0;
     if (S.dodgeT > 0) { mx = S.dvx * ROLL; my = S.dvy * ROLL; }
     else if (S.hurt <= 0) {
-      const k = S.charging ? .48 : S.pm ? .25 : S.block ? .4 : S.breath ? .3 : 1, fw = -v.y, rt = v.x;
-      mx = (fw * c - rt * s) * PSPD * k; my = (fw * s + rt * c) * PSPD * k;
+      const k = S.charging ? .48 : S.pm ? .25 : S.block ? .4 : S.breath ? .3 : 1, fw = -v.y, rt = v.x, sp = S.lockOn ? PSPD : FREE_SPD;
+      mx = (fw * c - rt * s) * sp * k; my = (fw * s + rt * c) * sp * k;
     }
     if (S.pm && S.pm.m.dash && S.pm.t <= (S.pm.m.dashTime || .28)) {
       const dd = dist(); if (dd > 1.65) { mx += (f.x - S.px) / dd * S.pm.m.dash; my += (f.y - S.py) / dd * S.pm.m.dash; }

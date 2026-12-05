@@ -522,6 +522,7 @@ P5: Geraetemessung und Bewertung.
 - **Go fuer die Arena-Ansicht (P2-P4):** 60 FPS ohne Einbrueche im Messfenster. Die Arena ist damit als 3D-Ansicht tragfaehig.
 - Nach der Messung behoben: Bei "Victory" blieb der Boss rot (Trefferrot lief ausserhalb von `fight()` nicht aus) und stand in Ego-Naehe vor dem Belohnungstext. Jetzt wird das Gluehen ausserhalb des Kampfes abgeschaltet und der Boss nach dem Sieg ausgeblendet.
 - Nach dem Gerätetest behoben: Lock-on zeichnet den Boss mindestens 4,0 Einheiten entfernt (vorher 1,6, Bild gefuellt); die Kamera zielt dabei weiter auf ihn. Freie Kamera drehte beim Ziehen nach rechts nach links - Vorzeichen korrigiert, rechts ziehen dreht jetzt rechts.
+- Freie Kamera laeuft jetzt mit 8,5 statt 5,2 Einheiten/s (`FREE_SPD` in `js/arena3d.js`); Lock-on bleibt bei 5,2. Test simuliert 0,5 s: 3,95 vs 2,6 Einheiten.
 - Offen: Akku/Waerme ueber laengere Kaempfe, Test auf aelteren Geraeten, Abgleich der optischen Distanz mit der echten Trefferreichweite (2,7).
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.

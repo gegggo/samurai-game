@@ -96,10 +96,18 @@ try:
         rec('Spiel: #game bleibt ueber der 3D-Flaeche durchsichtig (nur Overlay)', state['overlayClear'])
         rec('Spiel: Ansicht liest Kamera und Boss aus der Simulation', state['view'] and state['sameCamera'])
         rec('Spiel: keine JS-Fehler', not e2, e2[:3])
-        pg2.evaluate("() => { const s = SW.Arena.debug(); s.state = 'fight'; s.hurt = 0; s.boss.wait = 999; s.boss.st = 'idle'; SW.Arena.press('block'); }")
-        pg2.wait_for_timeout(250)
-        st3 = pg2.evaluate("SW.View3D.state()")
-        rec('Spiel: Deckung aus dem Kampf hebt die 3D-Waffe', st3['weaponTilt'] > .6, st3)
+        # Deterministisch in festen Schritten (der Headless-Loop laeuft nur mit wenigen FPS).
+        blk = pg2.evaluate("""() => {
+          const A = SW.Arena, s = A.debug();
+          SW.Combat.active = false;
+          s.state = 'fight'; s.hurt = 0; s.pm = null; s.dodgeT = 0; s.bl = 0; s.lockOn = true; s.yaw = 0;
+          s.boss.st = 'rec'; s.boss.dur = 999; s.boss.t = 0; s.boss.x = 8; s.boss.y = 0;
+          A.release('block'); A.press('block');
+          for (let i = 0; i < 10; i++) A.update(.05);
+          const bl = A.view().bl; A.release('block'); SW.Combat.active = true;
+          return { bl: +bl.toFixed(2) };
+        }""")
+        rec('Spiel: Deckung aus dem Kampf kommt in den Ansichtsdaten an', blk['bl'] > .8, blk)
         drag = pg2.evaluate("""() => {
           const A = SW.Arena, s = A.debug(); s.state = 'fight'; s.lockOn = false;
           const y0 = s.yaw, c = document.getElementById('game');
@@ -108,6 +116,22 @@ try:
           return { dy: s.yaw - y0 };
         }""")
         rec('Freie Kamera: Ziehen nach rechts dreht nach rechts', drag['dy'] > .1, drag)
+        # Tempo: freie Kamera laeuft schneller als Lock-on (gleiche 0,45 s, vorwaerts)
+        # Simuliert 0,5 s in festen Schritten, weil der Headless-Loop stark gedrosselt ist.
+        run = pg2.evaluate("""() => {
+          const A = SW.Arena, s = A.debug();
+          SW.Combat.active = false; // Hauptschleife uebernimmt die Simulation nicht mehr
+          s.state = 'fight'; s.hurt = 0; s.pm = null; s.dodgeT = 0; s.bl = 0; A.release('block');
+          s.boss.st = 'rec'; s.boss.dur = 999; s.boss.t = 0; s.boss.x = 8; s.boss.y = 0;
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w' }));
+          const go = lock => { s.lockOn = lock; s.yaw = 0; s.px = 0; s.py = 0; for (let i = 0; i < 10; i++) A.update(.05); return s.px; };
+          const free = go(false), locked = go(true);
+          window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w' }));
+          SW.Combat.active = true;
+          return { free: +free.toFixed(2), locked: +locked.toFixed(2) };
+        }""")
+        rec('Freie Kamera laeuft schneller als Lock-on',
+            run['free'] > run['locked'] * 1.1 and 3.5 < run['free'] < 4.6, run)
         perf = pg2.evaluate("() => ({ on: SW.View3D.perf.visible(), box: !!document.getElementById('perf3d'), text: SW.View3D.perf.text() })")
         rec('Messung: FPS-Box laeuft im 3D-Kampf', perf['on'] and perf['box'] and 'FPS' in perf['text'], perf)
         if shot:
