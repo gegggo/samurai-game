@@ -314,6 +314,12 @@ SW.Menus = (function () {
     }, first = btn(T('set_wipe'), '', ask);
     add(box, first); add(root, box);
     add(root, backupBox());
+    // Lauf-Protokoll (0.71.6): Zahlen fürs Balancing, ohne Wertung.
+    const li = SW.Save.info ? SW.Save.info() : { pt: 0, deaths: 0, wins: 0, coins: 0 };
+    const hh = Math.floor(li.pt / 3600), mm = String(Math.floor(li.pt % 3600 / 60)).padStart(2, '0');
+    add(root, el('b', '', T('log_title')));
+    add(root, el('div', 'dim', T('log_pt') + ': ' + hh + ':' + mm + ' h · ' + T('log_wins') + ': ' + li.wins + ' · ' + T('log_deaths') + ': ' + li.deaths + ' · ' + T('log_coins') + ': ' + li.coins));
+    add(root, el('small', '', T('log_hint')));
   };
 
   M.h = { el, add, btn, page, refresh, backupBox };
@@ -331,5 +337,6 @@ Object.assign(SW.TEXT.en, {
   st_hp: 'Life', st_ki: 'Stamina', st_atk: 'Attack', st_def: 'Defense', st_end: 'Endurance', st_crit: 'Crit chance',
   kr_neutral: 'Neutral', kr_honored: 'Honored', kr_revered: 'Revered', kr_distrusted: 'Distrusted', kr_despised: 'Despised',
   kr_hint: 'Helping others and stopping bandits raises Karma. Repeating the same deed counts less each time.',
-  yy_hint: 'Yang grows through heavy attacks and techniques. Yin grows through parries, dodges, blocks and standing calm in a fight. Each fight counts only a little. Spent when learning skilltree skills.'
+  yy_hint: 'Yang grows through heavy attacks and techniques. Yin grows through parries, dodges, blocks and standing calm in a fight. Each fight counts only a little. Spent when learning skilltree skills.',
+  log_title: 'Run log', log_pt: 'Play time', log_wins: 'Fights won', log_deaths: 'Times defeated', log_coins: 'Ryō earned', log_hint: 'Saved with your progress. Used only to tune numbers, nothing else happens.'
 });

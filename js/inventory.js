@@ -30,6 +30,11 @@ SW.Inv = (function () {
     const r = W.h(st.x, st.y, 55), give = r < .3 ? { coins: 40 + Math.floor(r * 200) } : r < .5 ? { item: 'herb', n: 2 } : r < .7 ? { item: 'wood', n: 4 } : r < .85 ? { item: 'stone', n: 4 } : { item: 'iron', n: 2 };
     const p = free(px, py); I.chests.push({ id: 'c_' + st.type + '_' + st.x + '_' + st.y, x: p.x, y: p.y, rar: 'common', give, open: false });
   });
+  // Höhlentempel: eine feste Truhe im Innenraum (vor der Rückwand). Sie wird erst drinnen sichtbar, weil Gebäude
+  // über allem mit kleinerem y gezeichnet werden und der Innenraum aktiv nach hinten rückt.
+  W.S.filter(st => st.type === 'cave' && st.door).forEach(st => {
+    I.chests.push({ id: 'chest_cave_temple', x: st.x + st.w / 2, y: st.y + 1.6, rar: 'epic', give: { ess: 3 }, open: false });
+  });
 
   function store(id, n, d) {
     I.bag[id] = Math.min(I.MAXSTACK, (I.bag[id] || 0) + n);
@@ -61,7 +66,7 @@ SW.Inv = (function () {
   I.owned = id => (I.bag[id] > 0) || D.slots.some(s => I.eq[s] === id);
   I.lvl = id => I.up[id] || 0;
   I.name = id => T('it_' + id) + (I.lvl(id) ? ' +' + I.lvl(id) : '');
-  I.addCoins = function (n) { if (!(n > 0)) return 0; I.coins += Math.floor(n); touch(); return Math.floor(n); };
+  I.addCoins = function (n) { if (!(n > 0)) return 0; I.coins += Math.floor(n); if (SW.Save && SW.Save.bump) SW.Save.bump('coins', n); touch(); return Math.floor(n); };
   I.coinDrop = type => { const r = D.coins[type]; return r ? rnd(r[0], r[1]) : 5; };
 
   // Ausrüsten: Gegenstand wandert aus dem Beutel in den Slot, der alte zurück in den Beutel

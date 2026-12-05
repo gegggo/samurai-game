@@ -43,15 +43,68 @@ SW.Audio = (function () {
     try { if (ctx.state === 'suspended') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } } catch (e) { return false; }
     unlocked = true; if (state.music) startMusic(); return true;
   }
+  // Phase 0.71.5: Musik je Region. Acht Stimmungen mit eigener Tonleiter, Tempo, Klangfarbe und Bass.
+  const MOODS = {
+    village: { scale: [220, 261.63, 293.66, 349.23, 392, 440, 523.25], seq: [0,2,4,3,1,2,5,4,0,2,3,6,4,2,1,0], ms: 680, wave: 'sine', vol: .22, bass: [110,146.83,98,130.81], bvol: .12 },
+    forest: { scale: [196, 220, 261.63, 293.66, 329.63, 392, 440], seq: [0,3,2,4,1,5,3,2,0,4,6,3,2,1,0], ms: 900, wave: 'sine', vol: .2, bass: [98,110,87.31,130.81], bvol: .11 },
+    bamboo: { scale: [293.66, 329.63, 392, 440, 493.88, 587.33, 659.25], seq: [0,2,1,3,2,4,3,5,1,0,2,3,4,2,1,0], ms: 560, wave: 'triangle', vol: .15, bass: [146.83,164.81,130.81,196], bvol: .08 },
+    shrine: { scale: [146.83, 164.81, 196, 220, 246.94, 293.66, 349.23], seq: [0,2,4,2,5,3,1,2,0,4,3,2,1,0], ms: 1150, wave: 'triangle', vol: .19, bass: [73.42,82.41,65.41,98], bvol: .13 },
+    peaks: { scale: [261.63, 311.13, 349.23, 392, 466.16, 523.25, 622.25], seq: [0,3,5,4,2,3,1,4,6,3,2,0], ms: 1050, wave: 'sine', vol: .15, bass: [130.81,155.56,116.54,196], bvol: .1 },
+    water: { scale: [261.63, 293.66, 349.23, 392, 440, 523.25, 587.33], seq: [2,4,6,5,3,4,2,0,2,3,5,4,6,4,2,1], ms: 800, wave: 'sine', vol: .17, bass: [130.81,146.83,116.54,174.61], bvol: .09 },
+    ruins: { scale: [110, 130.81, 146.83, 164.81, 196, 220, 261.63], seq: [0,3,2,4,3,1,0,4,5,3,2,1,0], ms: 760, wave: 'triangle', vol: .18, bass: [55,65.41,49,73.42], bvol: .14 },
+    cave: { scale: [98, 110, 130.81, 146.83, 164.81, 196, 220], seq: [0,2,1,3,2,4,0,3], ms: 1250, wave: 'triangle', vol: .16, bass: [49,55,43.65,65.41], bvol: .15 }
+  };
+  // Region -> Stimmung. Rest (Wildnis, Lager, Festung) = ruins.
+  const MOOD_OF = {
+    0: 'village',
+    1: 'bamboo',
+    2: 'shrine',
+    3: 'forest', 9: 'forest', 10: 'forest', 17: 'forest', 24: 'forest',
+    4: 'water', 11: 'water', 15: 'water', 23: 'water', 25: 'water',
+    5: 'peaks', 12: 'peaks', 16: 'peaks', 22: 'peaks',
+    8: 'cave'
+  };
+  let mood = '', fadeT = 0;
+  function currentMood() {
+    try {
+      const W = SW.World, P = SW.Player;
+      if (W && P) return MOOD_OF[W.regionAt(Math.floor(P.x), Math.floor(P.y))] || 'ruins';
+    } catch (e) { /* Region unbekannt */ }
+    return 'village'; // Titelbild/Ladebildschirm
+  }
+  // Kurz leiser und wieder hoch: der Wechsel klingt wie ein Atemzug statt wie ein Schnitt.
+  function dip() {
+    if (!ctx || !musicBus) return;
+    try {
+      const t = ctx.currentTime, base = state.volume * .2;
+      musicBus.gain.cancelScheduledValues(t);
+      musicBus.gain.setTargetAtTime(base * .3, t, .09);
+    } catch (e) { /* egal */ }
+    if (fadeT) clearTimeout(fadeT);
+    fadeT = setTimeout(() => {
+      fadeT = 0;
+      if (!ctx || !musicBus) return;
+      try { musicBus.gain.setTargetAtTime(state.volume * .2, ctx.currentTime, .5); } catch (e) { /* egal */ }
+    }, 260);
+  }
   function musicTick() {
     if (!ctx || !state.music || !unlocked) return;
-    const scale = [220, 261.63, 293.66, 349.23, 392, 440, 523.25], sequence = [0,2,4,3,1,2,5,4,0,2,3,6,4,2,1,0];
-    const i = note++ % sequence.length;
-    tone(scale[sequence[i]], .48, 'sine', .22, null, 0, musicBus);
-    if (i % 4 === 0) tone([110,146.83,98,130.81][(i / 4) | 0], 1.8, 'triangle', .12, null, .02, musicBus);
+    let M = MOODS[mood] || MOODS.village;
+    const want = currentMood();
+    if (want !== mood && note % 8 === 0) { // erst am Taktende umschalten, nie mitten in der Phrase
+      mood = want; note = 0; M = MOODS[mood] || MOODS.village; dip(); restartMusic();
+    }
+    const i = note++ % M.seq.length;
+    tone(M.scale[M.seq[i]], Math.min(1.6, M.ms / 1400), M.wave, M.vol, null, 0, musicBus);
+    if (i % 4 === 0) tone(M.bass[(i / 4 | 0) % M.bass.length], 1.8, 'triangle', M.bvol, null, .02, musicBus);
   }
-  function startMusic() { if (timer || !state.music || !unlocked) return; musicTick(); timer = setInterval(musicTick, 680); }
-  function stopMusic() { if (timer) clearInterval(timer); timer = 0; }
+  function restartMusic() {
+    if (timer) { clearInterval(timer); timer = 0; }
+    if (!state.music || !unlocked) return;
+    timer = setInterval(musicTick, (MOODS[mood] || MOODS.village).ms);
+  }
+  function startMusic() { if (timer || !state.music || !unlocked) return; mood = currentMood(); note = 0; restartMusic(); musicTick(); }
+  function stopMusic() { if (timer) clearInterval(timer); timer = 0; if (fadeT) { clearTimeout(fadeT); fadeT = 0; } }
   function play(kind) {
     if (!state.sfx || !unlocked || !init()) return false;
     switch (kind) {
@@ -79,7 +132,7 @@ SW.Audio = (function () {
     setMusic(v) { state.music = !!v; save(); if (state.music) unlock(); else stopMusic(); },
     setVolume(v) { state.volume = Math.max(0,Math.min(1,Number(v)||0)); save(); updateVolume(); },
     get sfxEnabled() { return state.sfx; }, get musicEnabled() { return state.music; }, get volume() { return state.volume; },
-    stopMusic
+    mood: () => mood, stopMusic
   };
   document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
   document.addEventListener('touchstart',unlock,{capture:true,passive:true});

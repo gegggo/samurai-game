@@ -291,3 +291,12 @@ Object.assign(SW.TEXT.de, {
   tab_karma: 'Karma & Yin/Yang',
   hi_general: 'Holz, Eisen, Stein und Kräuter. Was immer du brauchst.'
 });
+
+Object.assign(SW.TEXT.de, {
+  start_title: 'Erste Schritte',
+  start_talk: 'Sprich mit dem Ältesten im Dorf',
+  start_wood: 'Schlage Holz aus einem Baum',
+  start_shrine: 'Aktiviere einen Schrein',
+  log_title: 'Lauf-Protokoll', log_pt: 'Spielzeit', log_wins: 'Kämpfe gewonnen', log_deaths: 'Niederlagen', log_coins: 'Ryō verdient',
+  log_hint: 'Wird mit dem Spielstand gesichert. Nur zum Abstimmen der Zahlen, sonst passiert nichts.'
+});

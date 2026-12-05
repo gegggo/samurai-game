@@ -1,3 +1,39 @@
+Erste Schritte, Lauf-Protokoll, Screenshot-Set (0.71.6, 05.12.2026)
+- Lauf-Protokoll (7): `SW.Save` führt `log {deaths, wins, coins}` mit und speichert es im Spielstand (Feld `log`). Zähler: Niederlagen in `combat.js`/`worldcombat.js` (`die()`), Siege in `combat.js` (`reward()`) und `worldcombat.js` (`kill()`), verdiente Münzen in `Inv.addCoins`. Anzeige in den Einstellungen (Spielzeit, Siege, Niederlagen, Ryō). `Save.bump(k,n)` und `Save.info()`.
+- Erste Schritte (4): Karte oben im Quests-Tab mit drei Zielen, die live abgehakt werden: Ältester ansprechen (Dialog-Journal), Holz schlagen (`Inv.bag.wood`), einen Schrein aktivieren (`SW.Shrines`). Karte verschwindet, wenn alles erledigt ist; kein Extra-Spielstandfeld.
+- Screenshot-/Sichtset (1): `tests/ui_screens.py` (Playwright, 852x393@2x) legt sechs PNGs in `tests/screens/` ab: Welt, Tagebuch-Suche, Quests/Erste Schritte, Einstellungen/Lauf-Protokoll, Höhle innen, Höhle an der Truhe. Prüft dabei JS-Fehler, Suchfeld ≥16px und `box-sizing: border-box` (der iOS-Zoom-Bug), seitliches Überlaufen, Karte/Log vorhanden, Höhle + Truhe, leere Bilder (Pillow). Bewusst **nicht** in der CI eingetragen.
+- Version 0.71.6 (js/config.js); `?v=` für progress, combat, worldcombat, menus, inventory, quests, config in index.html erhöht.
+- Geprüft: `node --check` über alle geänderten JS-Dateien; `py_compile` für das neue Testskript; Node-Harness für das Lauf-Protokoll (Start 0, bump zählt, unbekannter Schlüssel ignoriert, Speichern schreibt `log`, Laden stellt es wieder her) – 6 Checks PASS. **Nicht geprüft:** Screenshot-Set nicht ausgeführt (Chromium startet in dieser Sandbox nicht: fehlende Systembibliotheken, kein root) und Optik/iPhone nicht gesehen; Erste-Schritte-Karte und Einstellungs-Anzeige nur syntaktisch, nicht im DOM.
+
+Musik 0.71.5 – acht Regionen-Stimmungen, weicher Übergang (05.12.2026)
+- js/audio.js: Stimmungen von 5 auf 8 erweitert: village, forest, bamboo (Region 1, hell und schnell), shrine, peaks (Eis/Karst/Drachenwall, kalt und hoch), water, ruins (Wildnis/Lager/Festung), cave (Höhlenregion, tief und langsam).
+- Zuordnung: 0 Dorf; 1 Bambus; 2 Schrein; 3/9/10/17/24 Wald; 4/11/15/23/25 Wasser; 5/12/16/22 Gipfel; 8 Höhle; Rest Ruinen.
+- Übergang: Regionswechsel wird erst am Taktende (jede 8. Note) umgeschaltet, nie mitten in der Phrase; dabei senkt `dip()` die Musikbus-Lautstärke kurz auf 30 % (260 ms) und blendet sie über ~0,5 s zurück. Musik aus/an und Hintergrund-Stopp räumen Timer und Fade auf.
+- Version 0.71.5 (js/config.js); `?v=` für config.js (149) und audio.js (5) in index.html erhöht.
+- Geprüft: `node --check`; Headless-Lauf mit Web-Audio-Attrappe – alle 8 Regionen (Mood + Taktzeit), Umschalten erst am Taktende, Absenken/Zurückblenden der Lautstärke, genau ein Timer, aus/an – 14 Checks PASS. **Klang nicht gehört** (kein Audio-Ausgang in der Sandbox).
+
+Höhle 0.71.4 – Innenraum sieht aus wie Fels, nicht wie ein Haus (05.12.2026)
+- js/render.js: neues `caveRoom()`; `interior()` springt für `type === 'cave'` dorthin. Statt Holzwand, Dielung, Tatami-Bändern und Türblatt: unregelmäßiger Felsrand (7er-Polygon mit Hash-Versatz), Kies-/Muldenboden (`#4d473d`), Moosflecken, 7 Stalaktiten an der Decke, drei violette Kristalllichter, dunkle Felslippe als Kontur und ein Durchgang als Lücke im Fels (keine Tür, nur Schwelle).
+- Fläche und Türkoordinaten bleiben exakt wie beim Haus (`roomWallThickness`, `d0/d1`), Kollision und Eintritt unverändert. Möbel (Schlafmatte, Kiste, Fass, Topf, zwei Laternen) werden wie bisher im Innenraum gezeichnet.
+- js/world.js: Teppich aus der Höhlen-Einrichtung entfernt (Felsboden).
+- Version 0.71.4 (js/config.js); `?v=` für config.js (148), world.js (132), render.js (157) in index.html erhöht.
+- Geprüft: `node --check` render/world/config; `caveRoom()` isoliert mit Attrappen-Canvas gezeichnet – 9 Checks PASS (kein Fehler, Felsboden, keine Holzfarbe, Möbel, Durchgang exakt bei d0/d1, Kristalllicht, Stalaktiten, Felslippe). **Optik nicht gesehen** (kein Chromium in der Sandbox) – Browser/iPhone-Sichtprüfung offen.
+
+Höhle 0.71.3 – Innenraum mit Truhe, Marker auf der Höhle (05.12.2026)
+- Höhle war schon betretbar (Typ `cave` mit Tür, Innenraum, Test `tests/cave_entry_regression.py`). Neu ist der Inhalt: eine feste epische Truhe im Innenraum (`chest_cave_temple`, 3 Essence), gesetzt in `js/inventory.js` vor der Rückwand.
+- Die Truhe liegt in der Gebäudefläche: außen wird sie vom Haus überdeckt, drinnen (Innenraum aktiv) nach dem Boden gezeichnet und beim Näherkommen geöffnet (`SW.Inv.check`, 1.3). Offen-Zustand liegt wie bei allen Truhen im Spielstand.
+- `js/world.js`: Kartenmarker `cave` sitzt jetzt auf der Höhlenmitte (vorher ~8 Kacheln daneben); Höhlen-Struktur wird als `cave` gehalten und für den Marker genutzt.
+- Version 0.71.3 (js/config.js); `?v=` für config.js (147), world.js (131), inventory.js (122) in index.html erhöht.
+- Geprüft (ohne Browser, Node mit vm + echten Daten/Layouts): genau eine Höhle mit Tür, Marker in der Höhle, Truhe im Innenraum, vor der Tür bleibt sie zu, drinnen öffnet sie und gibt 3 Essence, Banner, Offen-Zustand im Dump, Laden hält sie offen – alle 11 Checks PASS. Sichtprüfung im Browser/iPhone offen (kein Chromium in der Sandbox).
+- Offen: der Höhle fehlt noch ein eigener Zweck über die Truhe hinaus (Oni-Prüfung/Quest-Bezug).
+
+Region-Musik 0.71.2 – eigene Stimmung je Region (05.12.2026)
+- js/audio.js: Fünf Musik-Stimmungen statt einer Schleife: Dorf (warm, 680 ms), Wald (ruhig, 900 ms), Schrein/Berg (sparsam, tief, 1150 ms), Wasser (luftig, 800 ms), Wildnis/Ruinen (dunkel, 760 ms) – je eigene Tonleiter, Bass und Klangfarbe.
+- Zuordnung über `SW.World.regionAt` beim Spieler, pro Musik-Takt geprüft: Region 0 Dorf; 1/3/9/10/24 Wald; 2/5/12/16/20/22 Schrein; 4/11/15/23 Wasser; Rest Wildnis. Titelbild ohne Welt = Dorf.
+- Regionswechsel setzt die Melodie neu an und stellt das Tempo um; Musik an/aus und Hintergrund-Stopp bleiben wie bisher (ein Timer).
+- Version 0.71.2 (js/config.js); `?v=` für audio.js (4) und config.js (146) in index.html erhöht.
+- Geprüft: `node --check` audio.js/config.js; Headless-Lauf mit Web-Audio-Attrappe über alle fünf Stimmungen (Mood, Taktzeit, Tonhöhen), Musik aus/an, genau ein Timer – alles PASS. Klang selbst nicht gehört (kein Audio-Ausgang in der Sandbox).
+
 UI 0.71.1 – Tagebuch-Suche ohne iOS-Zoom, Dekor-Laternen raus (04.12.2026)
 - css/main.css: Neue Regel `.jsearch` mit 16px Schrift, Box-Sizing und eigener Optik; auf iOS zoomt die Seite beim Antippen eines Suchfelds unter 16px, darum sprang das Tagebuch-Layout. Native Such-Dekorationen ausgeblendet.
 - js/decor.js: `lantern` und `lantern_b` aus der Dorf-Dekorliste entfernt (die großen Steinlaternen in der Welt).

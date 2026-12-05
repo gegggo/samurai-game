@@ -602,7 +602,54 @@ SW.Render = (function () {
         break;
     }
   }
+  // Höhle: unregelmäßiger Felsrand, Kiesboden, Stalaktiten und Kristalllicht statt Holzwand, Dielung und Türblatt.
+  function caveRoom(c, s, sx, sy, u) {
+    const w = s.w * u, hh = s.h * u, wall = (W.roomWallThickness || .18) * u;
+    const fx = sx + wall, fy = sy + wall, fw = Math.max(2, w - wall * 2), fh = Math.max(2, hh - wall * 2);
+    const jig = k => u * (.06 + W.h(Math.round(s.x) * 7 + k, Math.round(s.y) * 3 + k, 91) * .34);
+    const N = 7, P = [];
+    for (let i = 0; i < N; i++) P.push([fx + fw * i / N, fy + jig(i)]);
+    for (let i = 0; i < N; i++) P.push([fx + fw - jig(10 + i), fy + fh * i / N]);
+    for (let i = N; i > 0; i--) P.push([fx + fw * i / N, fy + fh - jig(20 + i)]);
+    for (let i = N; i > 0; i--) P.push([fx + jig(30 + i), fy + fh * i / N]);
+    const room = () => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); };
+    // Felsmasse außen, begehbarer Boden innen (gleiche Fläche wie beim Haus, damit die Kollision stimmt).
+    c.fillStyle = '#2e2a24'; c.fillRect(sx, sy, w, hh);
+    c.save(); room(); c.clip();
+    c.fillStyle = '#4d473d'; c.fillRect(fx, fy, fw, fh);
+    for (let i = 0; i < 46; i++) { // Kiesel und Mulden
+      const px = fx + W.h(s.x + i, s.y, 71) * fw, py = fy + W.h(s.x, s.y + i, 72) * fh, r = Math.max(1, u * (.02 + W.h(i, s.x, 73) * .05));
+      c.fillStyle = W.h(i, s.y, 74) > .55 ? 'rgba(126,118,102,.34)' : 'rgba(24,21,17,.34)';
+      c.beginPath(); c.ellipse(px, py, r, r * .68, 0, 0, TAU); c.fill();
+    }
+    for (let i = 0; i < 6; i++) { // feuchte Stellen mit Moos
+      const px = fx + W.h(s.x, i, 81) * fw, py = fy + W.h(i, s.y, 82) * fh;
+      c.fillStyle = 'rgba(84,104,68,.22)'; c.beginPath(); c.ellipse(px, py, u * .34, u * .2, 0, 0, TAU); c.fill();
+    }
+    c.fillStyle = '#2a2620';
+    for (let i = 0; i < 7; i++) { // Stalaktiten an der Decke (oberer Rand)
+      const x = fx + fw * (.08 + i * .14), len = u * (.18 + W.h(i, s.x, 92) * .32), wid = u * .055;
+      c.beginPath(); c.moveTo(x - wid, fy - u * .04); c.lineTo(x, fy + len); c.lineTo(x + wid, fy - u * .04); c.closePath(); c.fill();
+    }
+    for (let i = 0; i < 3; i++) { // Kristalllicht in der Wand
+      const x = fx + fw * (.22 + i * .28), y = fy + fh * (i === 1 ? .9 : .18), r = u * .34;
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(178,120,238,.5)'); g.addColorStop(1, 'rgba(178,120,238,0)');
+      c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+      c.fillStyle = '#b98cf0'; c.beginPath(); c.moveTo(x, y - u * .07); c.lineTo(x + u * .04, y); c.lineTo(x, y + u * .07); c.lineTo(x - u * .04, y); c.closePath(); c.fill();
+    }
+    (s.roomItems || []).filter(d => d.kind === 'rug' || d.kind === 'runner').forEach(d => roomItem(c, d, s, sx, sy, u));
+    (s.roomItems || []).filter(d => d.kind !== 'rug' && d.kind !== 'runner').forEach(d => roomItem(c, d, s, sx, sy, u));
+    c.restore();
+    room(); c.strokeStyle = '#211d19'; c.lineWidth = Math.max(1, u * .07); c.stroke(); // Felslippe
+    // Durchgang: nur eine Lücke im Fels, kein Türblatt.
+    const d0 = s.d0 * u, d1 = (s.d1 + 1) * u, wallY = sy + hh - wall;
+    c.fillStyle = '#4d473d'; c.fillRect(sx + d0, wallY - u * .02, d1 - d0, wall + u * .06);
+    c.fillStyle = 'rgba(20,17,14,.55)'; c.fillRect(sx + d0, wallY + wall - Math.max(1, u * .05), d1 - d0, Math.max(1, u * .05));
+    c.fillStyle = '#26221c'; c.fillRect(sx + d0 - u * .05, wallY - u * .02, u * .05, wall + u * .06); c.fillRect(sx + d1, wallY - u * .02, u * .05, wall + u * .06);
+  }
   function interior(c, s, sx, sy, u) { // Innenraum passt exakt zur Hausgrundfläche und zur Kollisionsgeometrie.
+    if (s.type === 'cave') { caveRoom(c, s, sx, sy, u); return; }
     const P = PALS[s.type], w = s.w * u, hh = s.h * u, wood = P ? P[2] : '#4a3220';
     const wall = (W.roomWallThickness || .18) * u, floorX = sx + wall, floorY = sy + wall;
     const floorW = Math.max(1, w - wall * 2), floorH = Math.max(1, hh - wall * 2);

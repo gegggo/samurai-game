@@ -203,6 +203,18 @@ SW.Quests = (function () {
     const filterBar = el('div','row quest-filters');
     filters.forEach(([key,label]) => add(filterBar,btn(label,qfilter===key?'pri':'',()=>{qfilter=key;SW.UI.refresh();})));
     add(root2,filterBar);
+    // Erste Schritte (0.71.6): drei Ziele, die sich selbst abhaken, bis alle erledigt sind.
+    const steps = [
+      ['start_talk', !!(SW.Dialog && SW.Dialog.journal().some(e => /elder/.test(e.id)))],
+      ['start_wood', !!(SW.Inv && (SW.Inv.bag.wood || 0) > 0)],
+      ['start_shrine', !!(SW.Shrines && SW.Shrines.list.some(s => SW.Shrines.isOn(s.id)))]
+    ];
+    if (steps.some(s => !s[1])) {
+      const card = el('div','card');
+      add(card, el('h3','',T('start_title')));
+      steps.forEach(s => add(card, el('div', s[1] ? 'ok' : 'dim', (s[1] ? '✓ ' : '• ') + T(s[0]))));
+      add(root2, card);
+    }
     add(root2, btn(T('glyph_book') + ' (' + (SW.Inscriptions ? SW.Inscriptions.count() : 0) + '/' + (SW.Inscriptions ? SW.Inscriptions.total() : 0) + ')', '', () => SW.Inscriptions && SW.Inscriptions.openBook()));
     const completion = Q.completionStats(), progress = el('div','card');
     add(progress,el('h3','',T('completion_title')+' · '+completion.percent+'%'));
@@ -247,3 +259,10 @@ SW.Quests = (function () {
 
   return Q;
 })();
+
+Object.assign(SW.TEXT.en, {
+  start_title: 'Getting started',
+  start_talk: 'Talk to the elder in the village',
+  start_wood: 'Chop wood from a tree',
+  start_shrine: 'Activate a shrine'
+});
