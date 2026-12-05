@@ -131,7 +131,8 @@ try:
           return { free: +free.toFixed(2), locked: +locked.toFixed(2) };
         }""")
         rec('Freie Kamera laeuft schneller als Lock-on',
-            run['free'] > run['locked'] * 1.1 and 3.5 < run['free'] < 4.6, run)
+            run['free'] > run['locked'] * 1.1 and 3.2 < run['free'] < 3.9, run)
+        pg2.wait_for_function("() => SW.View3D.perf.text().indexOf('FPS') === 0", timeout=10000)
         perf = pg2.evaluate("() => ({ on: SW.View3D.perf.visible(), box: !!document.getElementById('perf3d'), text: SW.View3D.perf.text() })")
         rec('Messung: FPS-Box laeuft im 3D-Kampf', perf['on'] and perf['box'] and 'FPS' in perf['text'], perf)
         if shot:

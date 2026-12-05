@@ -6,7 +6,7 @@
 // Kamera: Lock-on auf den Boss (wie Z-Targeting), daher braucht Bewegung nur den Joystick: oben = vor, unten = zurück, seitlich = Kreisen.
 SW.Arena = (function () {
   const D = SW.Data, K = SW.Combat, W = SW.World, TAU = 6.2832, SWING = .18, DODGE = .38;
-  const RA = 9, EYE = 1.5, WALL = 3.4, PSPD = 5.2, FREE_SPD = 8.5, ROLL = 8.5, PREACH = 2.7; // FREE_SPD: freie Kamera laeuft schneller
+  const RA = 9, EYE = 1.5, WALL = 3.4, PSPD = 5.2, FREE_SPD = 7.5, ROLL = 8.5, PREACH = 2.7; // FREE_SPD: freie Kamera laeuft schneller
   const A = { active: false }, held = { block: false, breath: false };
   let S = null;
   const T = (k, n) => SW.t(k, n), $ = id => document.getElementById(id);
