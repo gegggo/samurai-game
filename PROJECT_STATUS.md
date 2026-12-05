@@ -7,8 +7,8 @@ Stand: 05.12.2026, Version **0.71.2** (`js/config.js`), Welt 8000×5200.
 
 - **Phase 29** war die letzte abgeschlossene Phase (PR #34 gemergt, 2D/2.5D-Kern komplett).
 - **Laufende Teilaufgabe:** Optik-Pass „Wege und Welt ruhiger“ – Code fertig, committet (`0ee50d5`) und auf `main` gepusht; danach Statusformat auf Kap. 33.7 umgestellt (`b1656eb`).
-- **Bearbeitungsstand:** implementiert und geprüft in Teilen; volle Regression und Zielhardware offen.
-- **Gesamtstatus:** nicht „Phase abgeschlossen und getestet“ – Pflicht-Regressionen und iPhone-Tests fehlen (Abschlussregel Kap. 33.7).
+- **Bearbeitungsstand:** implementiert; volle Regression am 05.12.2026 gelaufen und bestanden (160 Prüfungen in sieben Teilen, 0 Fehler).
+- **Gesamtstatus:** Funktionen implementiert und getestet; offen bleibt nur die Zielhardware (iPhone/Safari), darum noch kein „Phase abgeschlossen und getestet“.
 
 ## 2. Fertige Funktionen
 
@@ -52,41 +52,50 @@ Versionen aus `index.html` (`?v=`), Stand `b1656eb`.
 | `js/layout-interstice.js` | neue Wege Regionen 20–25 | v116 |
 | `js/arena3d.js` | Pseudo-3D-Boss-Arena (Austauschpunkt für echtes 3D) | v119 |
 | `index.html` | `?v=`-Erhöhungen | – |
+| `tests/regression.py` | sieben Testteile, neue Wege-/Kreuzungs-/Laternen-/Skilltree-Prüfungen | – |
+| `tools/validate_data.py` | Daten-Validator, Navigation-Timeout auf 90 s | – |
 | `PROJECT_STATUS.md` | dieses Dokument, Format nach Kap. 33.7 | committet |
 
 ## 5. Lieferstatus
 
 - **Implementiert:** ja.
 - **Dateien gesendet/gepusht:** ja, `main` = `b1656eb`.
-- **Prüfung:** teilweise – Syntax, Generator-Harness und Sichtprüfung im Cloud-Browser erfolgt; volle Regression und Zielhardware offen.
-- **Fehler gefunden:** keine offenen aus diesem Pass.
+- **Prüfung:** abgeschlossen – `tests/regression.py` alle sieben Teile sowie alle Einzeltests gelaufen (Ausnahme `props_regression`, siehe Abschnitt 6).
+- **Fehler gefunden:** keine offenen; ein Infrastruktur-Fehler behoben (Validator-Timeout).
 
 ## 6. Testergebnisse
 
-**Ausgeführt und bestanden**
+**Ausgeführt und bestanden (05.12.2026, Chromium 159 headless)**
+- `tests/regression.py` Teil 1: 32 Prüfungen – inkl. der vier neuen Wege-/Laternen-Prüfungen (siehe unten).
+- Teil 2: 18, Teil 3: 24, Teil 4: 19, Teil 5: 25, Teil 6: 33, Teil 7: 9 Prüfungen.
+- **Summe: 160 Prüfungen, 0 fehlgeschlagen.**
+- Einzeltests bestanden: `exploit_`, `dialog_`, `chop_`, `pickup_`, `shop_ui_`, `room_tiles_`, `house_entry_`, `cave_entry_`, `presentation_phase29`, `visual_assets_smoke`, `decor_`, `spritemix_`, `sprite_assets_smoke`.
+- Neu in der Regression (Teil 1): Wege liegen als Vektorlinien vollständig in der Welt (26 Linien, 22.122 Kacheln Länge); Regionen 20–25 sind ans Wegenetz angebunden; Kreuzungen gepflastert (nur 5 einzelne Gras-Mulden übrig, Toleranz 10); keine freistehenden Stein-Säulen (0 von 4,6 Mio. Rasterpunkten).
+- Neu in der Regression (Teil 7): Karte zeichnet `W.roads` statt eigener Näherung; Skilltree-Symbole als SVG-Pfade, keine Emoji im Menü-Code.
 - `node --check` über alle `js/*.js` – bestanden.
-- Generator-Harness (Layouts + `js/world.js`): 26 Wege, 0 Säulen, 0 `O.PILLAR`, keine Meeres-Kacheln auf Wegen – bestanden.
-- ASCII-Karte der Kreuzungsfläche vor/nach Füll-Pass – Kreuzung durchgehend gepflastert, 1–2 Kachel kleine Notches übrig.
-- Browser-Sichtprüfung (Cloud-Browser): Hinode Village, Sun Coast, Wolkensteppe, Ruinen, Karte (Zoom 4/16), Skilltree – keine sichtbaren Fehler.
+
+**Fehlgeschlagen / nicht lauffähig**
+- `tests/props_regression.py` – bricht mit `FileNotFoundError: /home/claude/props.png` ab; der Test erwartet eine Datei vom Entwicklungsrechner, die nicht im Repo liegt. Nicht in der CI eingetragen. Aussagekraft daher null, nicht als Spiel-Fehler zu werten.
 
 **Nicht ausgeführt**
-- `tests/regression.py` (volle Suite) – in der Cloud-Sandbox nicht lauffähig (kein Chromium/Playwright installierbar).
-- Übrige Python-Regressionen (`dialog_`, `chop_`, `pickup_`, `shop_ui_`, `decor_`, `spritemix_`, `props_`, `visual_assets_`, `room_tiles_`, `house_entry_`, `cave_entry_`, `exploit_`, `presentation_phase29`) – nicht gelaufen.
-- CI-Lauf zum aktuellen Commit – nicht eingesehen.
-- iPhone/Safari, echte Touch-Bedienung, Performance auf Gerät – offen.
+- iPhone/Safari, echte Touch-Bedienung, Performance auf Gerät – offen (kein Gerät verfügbar).
+- CI-Lauf auf GitHub – nicht eingesehen, lokal lief dieselbe Suite.
+
+**Behoben beim Testlauf**
+- `tools/validate_data.py`: Navigation hatte 30 s Timeout und lief unter Browserlast in einen Timeout; jetzt 90 s wie im Regressionstest. Teil 3 ist damit grün.
 
 ## 7. Bekannte Fehler und Risiken
 
 - iPhone seit 0.62 nie bestätigt; iOS-Zoom im Tagebuch war schon einmal ein Fehler (0.71.1), weitere Layoutfehler möglich.
-- Kreuzungen: in 1–2 Kachel breiten Restlücken kann noch Gras durchscheinen; der Füll-Pass ist heuristisch, nicht bewiesen lückenlos.
+- Kreuzungen: fünf einzelne Gras-Mulden bleiben (Messung in der Regression); der Füll-Pass ist heuristisch, nicht bewiesen lückenlos.
 - Wege hängen an Layoutdaten – neue Regionen ohne Wegpolylinie bleiben weglos.
-- Regressionsstand nach dem Weg-/Deko-Pass nicht belegt; „getestet“ gilt nur für die oben genannten Prüfungen.
+- Regressionsstand ist belegt (160 Prüfungen grün); Aussagen „getestet“ gelten nur für Chromium headless in 852×393, nicht für Safari/iPhone.
 - Statusdatei heißt `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei, keine Doppelpflege.
 - `js/arena3d.js` ist Pseudo-3D; ein echter 3D-Austausch ist vorbereitet, aber unerprobt (FPS und Speicher auf iPhone unbekannt).
 
 ## 8. Nächster Schritt
 
-Volle `tests/regression.py` gegen `b1656eb` im CI (oder auf einem Rechner mit Chromium) laufen lassen und das Ergebnis unter „Testergebnisse“ eintragen; danach iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree. Bei Unterbrechung: zuerst diesen Regressionstest ausführen, keine neuen Features.
+iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware (Safari, Touch, Performance) und Ergebnis hier eintragen. Danach Release-Tag setzen. Bei Unterbrechung: zuerst diesen Gerätetest ausführen, keine neuen Features.
 
 ## 9. Fortsetzungshinweise
 
@@ -98,7 +107,12 @@ Volle `tests/regression.py` gegen `b1656eb` im CI (oder auf einem Rechner mit Ch
 
 ---
 
-# Changelog (unverändert übernommen, neueste oben)
+# Changelog (neueste oben)
+
+Testlauf 05.12.2026 – volle Regression grün, neue Wege-Prüfungen eingebaut
+- `tests/regression.py` um sechs Prüfungen erweitert: Weglinien vollständig in der Welt, Regionen 20–25 ans Wegenetz angebunden, Kreuzungen gepflastert (max. 10 Gras-Mulden), keine freistehenden Stein-Säulen, Karte nutzt `W.roads`, Skilltree-Symbole als SVG ohne Emoji.
+- Alle sieben Teile gelaufen: 160 Prüfungen, 0 Fehler; alle Einzeltests grün außer `props_regression.py` (erwartet `/home/claude/props.png`, nicht im Repo).
+- `tools/validate_data.py`: Navigation-Timeout 30 s -> 90 s; unter Browserlast lief der Validator sonst in einen Timeout (Teil 3 war rot).
 
 UI 0.71.2 – Wege durchgehend, Kreuzungen gepflastert, Laternen nur an Schreinen, echte Skill-Icons (04.12.2026)
 - js/world.js: Wege werden als Vektorlinien aus den Layoutdaten gezeichnet (3x Chaikin-geglättet, `roads` exportiert), nicht mehr aus dem groben Übersichts-Scan; die Karte (`ui.js`) zeichnet dieselben Linien, damit beim Hineinzoomen keine Lücken entstehen. Neue Wege für die Regionen 20–25 in `layout-frontier.js` und `layout-interstice.js` (per BFS über Landkacheln, ohne Meeresüberquerung).

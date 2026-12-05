@@ -416,6 +416,40 @@ try:
       # 11 Karte/Schnellreise-Daten
       r = ev(pg, "() => ({poi: SW.World.POI.length, shr: SW.Data.shrines.length})")
       rec('Welt: POI und Schreine vorhanden', r['poi'] > 20 and r['shr'] > 20, json.dumps(r))
+      # 12 Wege liegen als Vektorlinien aus den Layoutdaten vor
+      r = ev(pg, """() => { const W = SW.World, R = W.roads, C = SW.CFG; let oob = 0, len = 0;
+        for (const p of R) { for (const q of p) if (!(q[0] >= 0 && q[0] <= C.W && q[1] >= 0 && q[1] <= C.H)) oob++;
+          for (let i = 0; i < p.length - 1; i++) len += Math.hypot(p[i+1][0]-p[i][0], p[i+1][1]-p[i][1]); }
+        return { n: R.length, min: Math.min(...R.map(p => p.length)), oob, len: Math.round(len) }; }""")
+      rec('Wege: Vektorlinien aus den Layoutdaten, vollstaendig innerhalb der Welt',
+          r['n'] >= 26 and r['min'] >= 8 and r['oob'] == 0 and r['len'] > 15000, json.dumps(r))
+      # 13 jede neue Region hat einen Weg nahe der Regionsmitte
+      r = ev(pg, """() => { const W = SW.World, T = W.T, paved = v => v === T.PATH || v === T.BRIDGE || v === T.STONE, bad = [];
+        for (let reg = 20; reg <= 25; reg++) { const c = W.CEN[reg]; if (!c) { bad.push(reg); continue; } let best = 99;
+          for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++)
+            if (paved(W.t(Math.floor(c[0]) + x, Math.floor(c[1]) + y))) best = Math.min(best, Math.hypot(x, y));
+          if (best > 7) bad.push(reg); }
+        return bad; }""")
+      rec('Wege: Regionen 20-25 sind ans Wegenetz angebunden', r == [], str(r))
+      # 14 Kreuzungen: Wegraender sind gepflastert, nur einzelne Gras-Mulden bleiben
+      r = ev(pg, """() => { const W = SW.World, T = W.T, paved = v => v === T.PATH || v === T.BRIDGE || v === T.STONE,
+          skip = v => v === T.SEA || v === T.DEEP || v === T.WATER || v === T.LAVA || v === T.WALL || v === T.ROCK || v === T.STAIR, cells = new Set();
+        for (const p of W.roads) for (let i = 0; i < p.length - 1; i++) {
+          const a = p[i], b = p[i+1], d = Math.hypot(b[0]-a[0], b[1]-a[1]), n = Math.max(1, Math.ceil(d));
+          for (let k = 0; k <= n; k++) { const x = Math.floor(a[0] + (b[0]-a[0]) * k / n), y = Math.floor(a[1] + (b[1]-a[1]) * k / n);
+            for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) cells.add((x+dx) + ',' + (y+dy)); } }
+        let notch = 0, ex = [];
+        for (const c of cells) { const [x, y] = c.split(',').map(Number), v = W.t(x, y); if (paved(v) || skip(v)) continue;
+          const n = (paved(W.t(x-1,y)) ? 1 : 0) + (paved(W.t(x+1,y)) ? 1 : 0) + (paved(W.t(x,y-1)) ? 1 : 0) + (paved(W.t(x,y+1)) ? 1 : 0);
+          if (n >= 3) { notch++; if (ex.length < 5) ex.push([x, y]); } }
+        return { notch, ex }; }""")
+      rec('Kreuzungen: Wegraender gepflastert, nur einzelne Gras-Mulden uebrig',
+          r['notch'] <= 10, json.dumps(r))
+      # 15 keine freistehenden Stein-Saeulen mehr in der Welt
+      r = ev(pg, """() => { const W = SW.World, P = W.O.PILLAR; let n = 0;
+        for (let y = 0; y < SW.CFG.H; y += 3) for (let x = 0; x < SW.CFG.W; x += 3) { const o = W.o(x, y); if (o && o.t === P) n++; }
+        return n; }""")
+      rec('Laternen: keine freistehenden Stein-Saeulen in der Welt', r == 0, str(r))
     if part(2):  # Teil 2
       pg = start(b, errs)  # eigener Teil: frische Seite
       # 11b Phase 0.34: fuenf Schreine je Region, grosse Miniwelt-Pruefungen
@@ -1348,6 +1382,16 @@ try:
           if o.get('type') not in ('kill','shrine','have','inscriptions','gate','seals','altar'): invalid_refs.append({'quest': q.get('id'), 'type': o.get('type')})
       rec('Phase 0.59: Alle Quest-Geber-, Gegner-, Schrein- und Gegenstandsreferenzen sind gueltig',
           not invalid_refs, json.dumps(invalid_refs, ensure_ascii=False))
+      # Karte und Skilltree: Quelltextpruefung der neuen Darstellung.
+      ui_src = open('js/ui.js', encoding='utf-8').read()
+      menu_src = open('js/menus.js', encoding='utf-8').read()
+      css_src = open('css/main.css', encoding='utf-8').read()
+      emoji = [ch for ch in menu_src if 0x1F000 <= ord(ch) <= 0x1FAFF or 0x2600 <= ord(ch) <= 0x26FF]
+      rec('Karte: zeichnet die Weglinien der Welt statt einer eigenen Naeherung',
+          'W.roads' in ui_src, 'W.roads in js/ui.js')
+      rec('Skilltree: Symbole als SVG-Pfade statt Emoji',
+          'GLYPH_PATHS' in menu_src and 'createElementNS' in menu_src and '.skill-glyph svg' in css_src and not emoji,
+          'emoji=%r' % (emoji[:5],))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:

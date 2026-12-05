@@ -34,7 +34,7 @@ JS = r"""() => {
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=shutil.which('chromium')) if shutil.which('chromium') else p.chromium.launch(); pg = b.new_page(viewport={'width': 852, 'height': 393}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto('http://localhost:8126/index.html'); pg.wait_for_timeout(1500); r = pg.evaluate(JS); b.close()
+        pg.goto('http://localhost:8126/index.html', timeout=90000); pg.wait_for_timeout(1500); r = pg.evaluate(JS); b.close()  # 90 s wie Regressionstest: unter Browserlast reichen 30 s nicht
 finally: srv.terminate()
 print(json.dumps(r['n']))
 for e in r['E'] + ['JS-Fehler: ' + x for x in errs]: print('FEHLER ' + e)
