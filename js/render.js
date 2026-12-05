@@ -21,7 +21,7 @@ SW.Render = (function () {
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   const EXTRA_TILE_VARIANTS = new Map([
     [T.GRASS, [0, 1, 2]], [T.FOREST, [4, 5, 6]], [T.DEEP, [8, 9, 10]], [T.SEA, [12, 13, 14]],
-    [T.CAVE, [16, 17, 18]], [T.ASH, [20, 21, 22]], [T.LAVA, [24, 25, 26]],
+    [T.ASH, [20, 21, 22]], [T.LAVA, [24, 25, 26]],
     [T.DUNE, [28, 29, 30]], [T.STAIR, [32, 34, 36]]
   ]);
   const TRANSFORMABLE_TILES = new Set([T.GRASS, T.FOREST, T.BAMBOO, T.ROCK, T.SAND, T.STONE, T.CAVE, T.DIRT, T.SNOW, T.ASH, T.LAVA, T.DUNE]);
@@ -214,7 +214,7 @@ SW.Render = (function () {
   // Phase 1.2: pixel-stepped terrain borders; active only in the Pixel profile.
   const EDGE_COLORS=['#5f8c46','#355e36','#779653','#77777e','#3a80a8','#225886','#b49663','#825c3a','#d6c292','#969496','#3a3442','#967a56','#e8eef4','#4a3e3c','#e25c22','#e2be78','#b0aaa0','#a08a6e','#1a5277'];
   // Wege sind kein Blend-Material: Sie behalten ihre eigene Kante, sonst entstehen Rechteck-Inseln im Gras.
-  const BLEND=new Set([T.GRASS,T.FOREST,T.BAMBOO,T.SAND,T.STONE,T.CAVE,T.DIRT,T.SNOW,T.ASH,T.LAVA,T.DUNE]);
+  const BLEND=new Set([T.GRASS,T.FOREST,T.BAMBOO,T.SAND,T.STONE,T.CAVE,T.DIRT,T.SNOW,T.ASH,T.LAVA,T.DUNE,T.ROCK]);
   function transitionMask(type,n,e,s,w){return(n!==type?1:0)|(e!==type?2:0)|(s!==type?4:0)|(w!==type?8:0);}
   R.transitionMask=transitionMask;
   // Region borders use hand-authored texture transitions; unsupported pairs keep the procedural fallback.
@@ -292,6 +292,9 @@ SW.Render = (function () {
         // Die Kante ist gestuft (jaggedClip), damit kein gerades Kachellineal sichtbar bleibt.
         if(type>=n||!BLEND.has(type)||!BLEND.has(n)||regionTransitionInfo(type,n,d&1?'x':'y'))continue;
         c.save();
+        // Nord- und Westkante spiegeln: der Clip haelt sonst die Sued-/Osthaelfte und die
+        // Nachbartextur landete um 180 Grad verdreht auf der falschen Seite.
+        if(d===3){c.translate(2*px+sz,0);c.scale(-1,1);} else if(d===0){c.translate(0,2*py+sz);c.scale(1,-1);}
         jaggedClip(c,px,py,sz,d===0||d===2?'y':'x',hf,x*131+d*7,y*71+type*5+ns[d]*3);
         drawTileSprite(c,n,px,py,u,0,W.terrainRegionAt?W.terrainRegionAt(x,y):W.regionAt(x,y));c.restore();blend[d]=1;
       }

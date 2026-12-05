@@ -6,7 +6,7 @@ Stand: 05.12.2026, Version **0.71.2** (`js/config.js`), Welt 8000×5200.
 ## 1. Aktuelle Phase und Teilaufgabe
 
 - **Phase 29** war die letzte abgeschlossene Phase (PR #34 gemergt, 2D/2.5D-Kern komplett).
-- **Laufende Teilaufgabe:** Bugfix-Pass 0.71.3 (Innenraum nur durch die Tür, Steinböden in Steinbauten/Höhlen, Joystick in Schreinen) – implementiert, lokal geprüft, committet und auf `main` gepusht.
+- **Laufende Teilaufgabe:** Bugfix-Pass 0.71.4 (Innenraum nur durch die Tür, Steinböden in Steinbauten/Höhlen, Joystick in Schreinen, Bodenübergänge, Höhlenkacheln) – implementiert, lokal geprüft, committet und auf `main` gepusht.
 - **Bearbeitungsstand:** implementiert; volle Regression am 05.12.2026 gelaufen und bestanden (160 Prüfungen in sieben Teilen, 0 Fehler).
 - **Gesamtstatus:** Funktionen implementiert und getestet; offen bleibt nur die Zielhardware (iPhone/Safari), darum noch kein „Phase abgeschlossen und getestet“.
 
@@ -42,9 +42,9 @@ Versionen aus `index.html` (`?v=`), Stand `b1656eb`.
 
 | Pfad | Zweck | Version |
 |---|---|---|
-| `js/config.js` | Version 0.71.3, Kern-Konfiguration | v147 |
+| `js/config.js` | Version 0.71.4, Kern-Konfiguration | v148 |
 | `js/world.js` | Weglinien, Kreuzungen, Chunk-Füllung, Weltobjekte, Tür-/Raumlogik | v135 |
-| `js/render.js` | Kacheln, `jaggedClip`, `roundPathCorners`, Innenraum-Paletten | v164 |
+| `js/render.js` | Kacheln, `jaggedClip`, `roundPathCorners`, Innenraum-Paletten, Bodenblend | v165 |
 | `js/trials.js` | Schrein-Prüfungen, Joystick-Anzeige | v130 |
 | `js/ui.js` | Karte mit Weglinien, HUD | v122 |
 | `js/menus.js` | Skilltree-SVG, Tagebuch, Charakter/Karma | v125 |
@@ -109,6 +109,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+UI 0.71.4 – Bodenübergänge spiegeln richtig, kaputte Höhlenkacheln entfernt (05.12.2026)
+- js/render.js: Der 50/50-Bodenblend (`paintTerrainTransitions`) hielt immer die Süd-/Ost­hälfte der Kachel. Bei Nord- und Westnachbarn landete die Nachbartextur darum um 180° verdreht auf der falschen Seite. Jetzt werden diese Kanten vor dem Zeichnen gespiegelt.
+- js/render.js: `EXTRA_TILE_VARIANTS` nutzt für `T.CAVE` nicht mehr die Zellen 16–18 aus `world-extra-tiles.png`. Diese Zellen sind um einige Pixel verschoben und enthalten blaue Sprenkel und Mauerreste; Höhlenboden kommt jetzt wieder aus `world-tiles-full.png`.
+- js/render.js: `T.ROCK` in die Blend-Liste aufgenommen, damit Fels-/Gras-Kanten nicht mehr die flachen Farbbalken (`EDGE_COLORS`) zeigen.
+- Version 0.71.4 (js/config.js); `?v=` für config.js und render.js in index.html erhöht.
+- Geprüft: `node --check`; Sichtprüfung Höhle, Karst-Plateau und Dorf; `visual_assets_smoke`, `sprite_assets_smoke`, `room_tiles_regression` und Regressionsteil 6 grün. Offen: iPhone.
 
 UI 0.71.3 – Innenraum nur durch die Tür, Steinböden in Steinbauten, Joystick-Fix (05.12.2026)
 - js/world.js: `trackRoom()` öffnet den Innenraum nur noch über den Türkanal (`roomInDoorway`) oder wenn der Spieler schon im Gebäudekörper steht (Laden/Teleport). Vorher genügte `y >= roomBody.y0`, darum ließ sich der Innenraum seitlich am Haus vorbeilaufen.
