@@ -290,6 +290,24 @@ SW.UI = (function () {
       if (sx1 > sx0 && sy1 > sy0) { dr(ov2); if (v.z > 2) { c.globalAlpha = Math.min(1, (v.z - 2) / 1.5); dr(ov); c.globalAlpha = 1; } } // beim Hineinzoomen Gelände-Detail wie Minimap einblenden (genauer Marker setzen)
     }
     c.strokeStyle = 'rgba(232,224,208,.6)'; c.lineWidth = 2; c.strokeRect(1, 1, s - 2, hh - 2);
+    // Wege aus den Layoutdaten als Linien: der Übersichts-Scan verliert die schmalen Wege, deshalb
+    // hatten die Wege beim Hineinzoomen Lücken. Linien bleiben in jeder Zoomstufe geschlossen.
+    const roads = W.roads || [];
+    if (roads.length) {
+      const lw = Math.max(1.4 * d, Math.min(7 * d, 2.2 * ppw));
+      c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath(); c.rect(0, 0, s, hh); c.clip();
+      for (let pass = 0; pass < 2; pass++) {
+        c.strokeStyle = pass ? '#e6cd90' : 'rgba(18,14,8,.6)';
+        c.lineWidth = pass ? lw : lw + 2 * d;
+        for (let i = 0; i < roads.length; i++) {
+          const r = roads[i]; c.beginPath();
+          for (let j = 0; j < r.length; j++) { const x = X(r[j][0]), y = Y(r[j][1]); if (j) c.lineTo(x, y); else c.moveTo(x, y); }
+          c.stroke();
+        }
+      }
+      c.restore();
+    }
     c.font = (11 * d) + 'px sans-serif'; c.textAlign = 'center';
     // Namen: alle Regionen und Orte stehen auf der Karte, noch nicht besuchte gedämpft. Schreine bleiben an Entdeckung gebunden (Schnellreise).
     const used = []; // Textfelder mit Kollisionspruefung; wichtige/ausgewaehlte Ziele zuerst reservieren

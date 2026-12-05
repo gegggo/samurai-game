@@ -82,28 +82,40 @@ SW.World = (function () {
   }
   // Linien (Straßen, Flüsse): geglättet, in 64er-Felder einsortiert (Abfrage nur im eigenen Feld, Segmente 8 Kacheln überlappt)
   function chaikin(p) { const q = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } q.push(p[p.length - 1]); return q; }
+  function roadCurve(p) { return chaikin(chaikin(chaikin(p))); } // 3x = weiche Kurven statt harter 90°-Ecken
   function lineIndex(key) {
-    const m = new Map();
+    const m = new Map(); let lid = 0;
     SEG.forEach(s => s[key].forEach(pl => {
-      const p = chaikin(chaikin(pl));
+      const p = key === 'roads' ? roadCurve(pl) : chaikin(chaikin(pl)), id = key === 'roads' ? lid++ : -1;
       for (let i = 0; i < p.length - 1; i++) {
-        const a = p[i], b = p[i + 1], sg = [a[0], a[1], b[0], b[1]];
+        const a = p[i], b = p[i + 1], sg = [a[0], a[1], b[0], b[1], id];
         for (let bx = (Math.min(a[0], b[0]) - 8) >> 6; bx <= (Math.max(a[0], b[0]) + 8) >> 6; bx++) for (let by = (Math.min(a[1], b[1]) - 8) >> 6; by <= (Math.max(a[1], b[1]) + 8) >> 6; by++) { const k = bx + by * 1000; if (!m.has(k)) m.set(k, []); m.get(k).push(sg); }
       }
     }));
     return m;
   }
+  function segDist2(s, x, y) { const dx = s[2] - s[0], dy = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy || 1))), ex = x - s[0] - dx * t, ey = y - s[1] - dy * t; return ex * ex + ey * ey; }
   function lineDist(m, x, y) {
     const l = m.get((x >> 6) + (y >> 6) * 1000); if (!l) return 99;
     let d = 9801;
-    for (let i = 0; i < l.length; i++) {
-      const s = l[i], dx = s[2] - s[0], dy = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy || 1))), ex = x - s[0] - dx * t, ey = y - s[1] - dy * t;
-      d = Math.min(d, ex * ex + ey * ey);
-    }
+    for (let i = 0; i < l.length; i++) d = Math.min(d, segDist2(l[i], x, y));
     return Math.sqrt(d);
   }
   const RI = lineIndex('roads'), VI = lineIndex('rivers');
+  // Geglättete Wege für die Karte (lückenlos auch beim Hineinzoomen).
+  const ROAD_LINES = SEG.reduce((a, s) => a.concat(s.roads.map(roadCurve)), []);
   const roadDist = (x, y) => lineDist(RI, x, y);
+  // Kreuzung: liegen zwei verschiedene Wege in Reichweite, wird der Gras-Splitter zwischen ihnen gepflastert.
+  const JUNC_R2 = 8.41; // 2.9 Kacheln
+  function twoRoads(x, y) {
+    const l = RI.get((x >> 6) + (y >> 6) * 1000); if (!l) return false;
+    let bd = 9801, bid = -1;
+    for (let i = 0; i < l.length; i++) { const d = segDist2(l[i], x, y); if (d < bd) { bd = d; bid = l[i][4]; } }
+    if (bd > JUNC_R2) return false;
+    let d2 = 9801;
+    for (let i = 0; i < l.length; i++) { const s = l[i]; if (s[4] === bid) continue; const d = segDist2(s, x, y); if (d < d2) d2 = d; }
+    return d2 < JUNC_R2;
+  }
   const WW = SW.CFG.W, HH = SW.CFG.H, K = CEN[16] || [0, 0], LK = CEN[4] || [0, 0]; // K = Karst Spires, LK = Seemitte
 
   // Karst: sechs schmale Berge, Lage relativ zur Mitte K. Plateau (p = Anteil), Treppe auf der Südseite. Dorf Berg 1 (Mitte), Tempel Berg 2 (Ost), Windturm Berg 3 (West), Wolkenturm Berg 4 (Nord), Berg 5 (Süd), Berg 6 (fern im Osten).
@@ -168,7 +180,7 @@ SW.World = (function () {
     if (x < 0 || y < 0 || x >= WW || y >= HH) return T.SEA;
     const wx = warpX(x, y), wy = warpY(x, y), c = code(wx, wy);
     if (!c) return T.SEA; // Meer: schwarz, nicht betretbar
-    const baseReg = (c & 127) - 1, rd = lineDist(RI, wx, wy), road = rd < 1.05 && !nearSolid(x, y, 1); // Weg endet vor Gebäuden
+    const baseReg = (c & 127) - 1, rd = lineDist(RI, wx, wy), road = (rd < 1.05 || (rd < 2.9 && twoRoads(wx, wy))) && !nearSolid(x, y, 1); // Weg endet vor Gebäuden
     if (c > 127) return road ? T.BRIDGE : code(wx + 7, wy) > 127 && code(wx - 7, wy) > 127 && code(wx, wy + 7) > 127 && code(wx, wy - 7) > 127 ? T.DEEP : T.WATER; // See
     if (lineDist(VI, wx, wy) < 2.5) return road ? T.BRIDGE : T.WATER; // Fluss, Brücke wo ein Weg kreuzt
     const reg = blendRegion(baseReg, wx, wy, x, y);
@@ -298,7 +310,6 @@ SW.World = (function () {
       if (Math.abs(dx) <= 2 || Math.abs(dy) <= 2) continue;
       if (h(rx + dx, ry + dy, 41) > .4) add('ruinwall', rx + dx, ry + dy, 1, 1);
     }
-    [[-7,-5],[7,-5],[-7,5],[7,5]].forEach(o => add('pillar', rx + o[0], ry + o[1], 1, 1));
     [[-35,-20],[28,15],[-30,22]].forEach(o => add('ruinhouse', rx + o[0], ry + o[1], 5, 4));
     const [cx, cy] = CAMP;                         // Bandit Camp (Western Woods)
     add('palisade', cx - 21, cy - 15, 19, 1); add('palisade', cx + 3, cy - 15, 19, 1);
@@ -331,7 +342,6 @@ SW.World = (function () {
       [[-24,-17],[23,-17],[-24,15],[23,15]].forEach(o=>add('tower',cx+o[0],cy+o[1],2,2));
       add('hall',cx+6,cy-11,10,6); [[-15,-9],[-7,-9],[8,6]].forEach(o=>add('tent',cx+o[0],cy+o[1],4,3)); add('cage',cx-7,cy+8,2,2);
       for(let ox=-20;ox<=20;ox++) for(let oy=-14;oy<=14;oy++) if((Math.abs(ox)===20||Math.abs(oy)===14)&&!(oy===14&&Math.abs(ox)<=3)) add('ruinwall',dx+ox,dy+oy,1,1);
-      [[-13,-9],[13,-9],[-13,9],[13,9]].forEach(o=>add('pillar',dx+o[0],dy+o[1],1,1));
     }
     if (CEN[18]) { // 0.16.0 Phase 14: Verlassene Festung (Region 18): Ruinenmauer mit Südtor und Lücken, 4 Türme, Bergfried (begehbar). Kein 'hut'/'house' hier (village.js zählt Hütten/Häuser per Index).
       const [fx, fy] = CEN[18];
@@ -341,12 +351,11 @@ SW.World = (function () {
         if (h(fx + dx, fy + dy, 61) > .3) add('ruinwall', fx + dx, fy + dy, 1, 1);
       }
       [[-27, -20], [26, -20], [-27, 18], [26, 18]].forEach(o => add('tower', fx + o[0], fy + o[1], 2, 2));
-      add('hall', fx - 7, fy - 14, 14, 8); [[-14, 4], [14, 4], [-14, -4], [14, -4]].forEach(o => add('pillar', fx + o[0], fy + o[1], 1, 1));
+      add('hall', fx - 7, fy - 14, 14, 8);
     }
     if (CEN[25]) { // 0.32.0: Gezeitentempel im geschlossenen Becken zwischen Sun Coast und Abandoned Fortress.
       const tx = 3150, ty = 2632;
       add('shrine', tx, ty, 18, 12);
-      [[tx - 3, ty - 2], [tx + 20, ty - 2], [tx - 3, ty + 10], [tx + 20, ty + 10]].forEach(o => add('pillar', o[0], o[1], 1, 1));
       add('toriipost', tx + 5, ty + 14, 1, 1, false);
       add('toriipost', tx + 12, ty + 14, 1, 1, false);
       add('lintel', tx + 5, ty + 14, 8, 1, false);
@@ -433,13 +442,17 @@ SW.World = (function () {
     const m = ROOM_ENTRY_MARGIN;
     return !!s && !!s.door && x > s.x + m && x < s.x + s.w - m && y > s.y + m && y < s.y + s.h - m;
   }
+  // Steht der Spieler im sichtbaren Gebaeudekoerper (nicht nur im Grundriss)?
+  function roomInsideBody(s, x, y) { const b = roomBody(s); return x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1; }
   // Spieler steht im Türkanal (Schwelle): muss vor dem Gebäudesprite gezeichnet werden, sonst unsichtbar.
   function roomInDoorway(s, x, y) { return !!s.door && x >= s.x + s.d0 && x < s.x + s.d1 + 1 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH && y < s.y + s.h; }
   function roomInteriorActive(s, x, y) { return !!s && !!s.entered && roomInsideBox(s, x, y); }
   function trackRoom(s, x, y) {
     if (!s.door) return;
     if (!roomInsideBox(s, x, y)) { s.entered = false; return; }
-    if (!s.entered && y >= roomBody(s).y0) s.entered = true; // von außen nur über den Türkanal erreichbar; auch für Laden/Teleport
+    // Innenraum nur durch den Tuergang betreten, nicht seitlich am Haus vorbei.
+    // Ausnahme: steht der Spieler schon im Koerper (Laden/Teleport), damit er nicht festsitzt.
+    if (!s.entered && (roomInDoorway(s, x, y) || roomInsideBody(s, x, y))) s.entered = true;
   }
   function trackRooms(x, y) {
     for (let bx = Math.floor((x - 1) / 32); bx <= Math.floor((x + 1) / 32); bx++)
@@ -513,9 +526,9 @@ SW.World = (function () {
     if (reg === 12) return r < .75 ? O.TREE : O.BOULDER;
     if (reg === 13 || reg === 14) return O.BOULDER;
     if (reg === 1) return O.BAMBOO;
-    if (reg === 10) return r < .45 ? O.BOULDER : r < .7 ? O.PILLAR : O.TREE;
+    if (reg === 10) return r < .6 ? O.BOULDER : O.TREE;
     if (reg === 5 || reg === 8) return r < .55 ? O.BOULDER : O.TREE;
-    if (reg === 6) return r < .15 ? O.PILLAR : r < .35 ? O.BOULDER : O.TREE;
+    if (reg === 6) return r < .35 ? O.BOULDER : O.TREE;
     return O.TREE;
   }
 
@@ -528,6 +541,20 @@ SW.World = (function () {
     for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
       const x = cx * 16 + i, y = cy * 16 + j, t = terrain(x, y);
       c.t[j * 16 + i] = t; c.o[j * 16 + i] = objAt(x, y, t);
+    }
+    // Schmale Grasritzen zwischen zwei Wegen schliessen (Kreuzung wird gepflastert).
+    const isP = v => v === T.PATH || v === T.BRIDGE;
+    for (let pass = 0; pass < 2; pass++) {
+      const src = c.t.slice();
+      for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+        const kk = j * 16 + i, v = src[kk];
+        if (v === T.PATH || v === T.BRIDGE || v === T.SEA || v === T.WATER || v === T.DEEP || v === T.LAVA || v === T.ROCK || v === T.WALL || v === T.STAIR) continue;
+        const x = cx * 16 + i, y = cy * 16 + j;
+        const P = (xx, yy) => (xx >= cx * 16 && xx < cx * 16 + 16 && yy >= cy * 16 && yy < cy * 16 + 16) ? isP(src[(yy - cy * 16) * 16 + (xx - cx * 16)]) : isP(terrain(xx, yy));
+        if (!((P(x - 1, y) && P(x + 1, y)) || (P(x, y - 1) && P(x, y + 1)))) continue;
+        if (nearSolid(x, y, 1)) continue;
+        c.t[kk] = T.PATH; c.o[kk] = objAt(x, y, T.PATH);
+      }
     }
     cache.set(k, c);
     if (cache.size > 220) cache.delete(cache.keys().next().value);
@@ -565,7 +592,7 @@ SW.World = (function () {
     return terrainSolid(tx, ty) || structSolidAt(x, y);
   }
   build();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt, nearStruct,
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt, nearStruct,
     roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, roomInDoorway, trackRooms, trackRoom,
     buildVillageFence, addProjectStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();

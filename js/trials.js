@@ -450,8 +450,8 @@ SW.Trials = (function () {
       const L = R.rew, y0 = ch * .42, st = Math.min(u * .7, (ch * .9 - y0) / Math.max(1, L.length));
       if (R.t > .4) L.forEach((s, i) => txt(c, s, cw / 2, y0 + i * st, st * .8, '#f4ecd8'));
     }
-    const j = SW.Input.joy;
-    if (j.active) { c.strokeStyle = 'rgba(232,224,208,.5)'; c.lineWidth = 3 * dpr; c.beginPath(); c.arc(j.bx * dpr, j.by * dpr, SW.Input.RAD * dpr, 0, TAU); c.stroke(); c.fillStyle = 'rgba(232,224,208,.35)'; c.beginPath(); c.arc(j.cx * dpr, j.cy * dpr, 26 * dpr, 0, TAU); c.fill(); }
+    const j = SW.Input.joy, jk = cw / Math.max(1, window.innerWidth); // Puffer-Pixel pro CSS-Pixel, nicht dpr
+    if (j.active) { c.strokeStyle = 'rgba(232,224,208,.5)'; c.lineWidth = 3 * jk; c.beginPath(); c.arc(j.bx * jk, j.by * jk, SW.Input.RAD * jk, 0, TAU); c.stroke(); c.fillStyle = 'rgba(232,224,208,.35)'; c.beginPath(); c.arc(j.cx * jk, j.cy * jk, 26 * jk, 0, TAU); c.fill(); }
   };
   function drawMirror(c, m, ox, oy, u) {
     const x = ox + (m.x + .5) * u, y = oy + (m.y + .5) * u;

@@ -21,7 +21,7 @@ SW.Render = (function () {
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
   const EXTRA_TILE_VARIANTS = new Map([
     [T.GRASS, [0, 1, 2]], [T.FOREST, [4, 5, 6]], [T.DEEP, [8, 9, 10]], [T.SEA, [12, 13, 14]],
-    [T.CAVE, [16, 17, 18]], [T.ASH, [20, 21, 22]], [T.LAVA, [24, 25, 26]],
+    [T.ASH, [20, 21, 22]], [T.LAVA, [24, 25, 26]],
     [T.DUNE, [28, 29, 30]], [T.STAIR, [32, 34, 36]]
   ]);
   const TRANSFORMABLE_TILES = new Set([T.GRASS, T.FOREST, T.BAMBOO, T.ROCK, T.SAND, T.STONE, T.CAVE, T.DIRT, T.SNOW, T.ASH, T.LAVA, T.DUNE]);
@@ -213,7 +213,8 @@ SW.Render = (function () {
 
   // Phase 1.2: pixel-stepped terrain borders; active only in the Pixel profile.
   const EDGE_COLORS=['#5f8c46','#355e36','#779653','#77777e','#3a80a8','#225886','#b49663','#825c3a','#d6c292','#969496','#3a3442','#967a56','#e8eef4','#4a3e3c','#e25c22','#e2be78','#b0aaa0','#a08a6e','#1a5277'];
-  const BLEND=new Set([T.GRASS,T.FOREST,T.BAMBOO,T.SAND,T.STONE,T.CAVE,T.DIRT,T.SNOW,T.ASH,T.LAVA,T.DUNE,T.PATH]);
+  // Wege sind kein Blend-Material: Sie behalten ihre eigene Kante, sonst entstehen Rechteck-Inseln im Gras.
+  const BLEND=new Set([T.GRASS,T.FOREST,T.BAMBOO,T.SAND,T.STONE,T.CAVE,T.DIRT,T.SNOW,T.ASH,T.LAVA,T.DUNE,T.ROCK]);
   function transitionMask(type,n,e,s,w){return(n!==type?1:0)|(e!==type?2:0)|(s!==type?4:0)|(w!==type?8:0);}
   R.transitionMask=transitionMask;
   // Region borders use hand-authored texture transitions; unsupported pairs keep the procedural fallback.
@@ -232,6 +233,24 @@ SW.Render = (function () {
     return null;
   }
   R.regionTransitionInfo = regionTransitionInfo;
+  // Übergangskante: gestufte, unregelmäßige Linie statt gerader Kachelmitte.
+  // axis 'x' = senkrechte Kante bei px+from (rechte Seite bleibt stehen), axis 'y' = waagerechte Kante bei py+from (untere Seite bleibt).
+  function jaggedClip(c, px, py, size, axis, from, seedA, seedB) {
+    const n = 4, step = size / n, off = i => (W.h(seedA + i, seedB, 933) - .5) * step * 1.1;
+    c.beginPath();
+    if (axis === 'x') {
+      c.moveTo(px + size, py);
+      c.lineTo(px + from + off(0), py);
+      for (let i = 1; i <= n; i++) c.lineTo(px + from + off(i), py + size * i / n);
+      c.lineTo(px + size, py + size);
+    } else {
+      c.moveTo(px, py + size);
+      c.lineTo(px, py + from + off(0));
+      for (let i = 1; i <= n; i++) c.lineTo(px + size * i / n, py + from + off(i));
+      c.lineTo(px + size, py + size);
+    }
+    c.closePath(); c.clip();
+  }
   function drawRegionTransitionHalf(c, pair, axis, dx, dy, u, flip) {
     if (!artLoaded(ART.regionTransitions)) return false;
     const px = Math.round(dx), py = Math.round(dy), size = Math.ceil(u + 1), half = Math.floor(size / 2);
@@ -239,10 +258,7 @@ SW.Render = (function () {
     c.save();
     c.imageSmoothingEnabled = false;
     c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
-    c.beginPath();
-    if (axis === 'x') c.rect(px + half, py, size - half, size);
-    else c.rect(px, py + half, size, size - half);
-    c.clip();
+    jaggedClip(c, px, py, size, axis, half, Math.round(dx / Math.max(1, u)) * 31 + pair.row, Math.round(dy / Math.max(1, u)) * 17 + pair.col);
     // Mirror only along the transition line; material sides stay in the same order.
     if (flip && axis === 'x') {
       c.translate(0, 2 * py + size); c.scale(1, -1);
@@ -272,15 +288,23 @@ SW.Render = (function () {
       }
       const blend=[0,0,0,0],sz=Math.ceil(u+1),hf=Math.floor(sz/2);
       for(let d=0;d<4;d++){const n=ns[d];
-        // 50/50: Kachel mit kleinerem Typ-Index zeigt zur Hälfte die Nachbartextur (nur eine Seite, sonst Tausch). shortcut: harte Mittellinie, bei Bedarf Zackenmaske.
+        // 50/50: Kachel mit kleinerem Typ-Index zeigt zur Hälfte die Nachbartextur (nur eine Seite, sonst Tausch).
+        // Die Kante ist gestuft (jaggedClip), damit kein gerades Kachellineal sichtbar bleibt.
         if(type>=n||!BLEND.has(type)||!BLEND.has(n)||regionTransitionInfo(type,n,d&1?'x':'y'))continue;
-        c.save();c.beginPath();
-        if(d===0)c.rect(px,py,sz,hf);else if(d===1)c.rect(px+hf,py,sz-hf,sz);else if(d===2)c.rect(px,py+hf,sz,sz-hf);else c.rect(px,py,hf,sz);
-        c.clip();drawTileSprite(c,n,px,py,u,0,W.terrainRegionAt?W.terrainRegionAt(x,y):W.regionAt(x,y));c.restore();blend[d]=1;
+        c.save();
+        // Nord- und Westkante spiegeln: der Clip haelt sonst die Sued-/Osthaelfte und die
+        // Nachbartextur landete um 180 Grad verdreht auf der falschen Seite.
+        if(d===3){c.translate(2*px+sz,0);c.scale(-1,1);} else if(d===0){c.translate(0,2*py+sz);c.scale(1,-1);}
+        jaggedClip(c,px,py,sz,d===0||d===2?'y':'x',hf,x*131+d*7,y*71+type*5+ns[d]*3);
+        drawTileSprite(c,n,px,py,u,0,W.terrainRegionAt?W.terrainRegionAt(x,y):W.regionAt(x,y));c.restore();blend[d]=1;
       }
       for(let edge=0;edge<4;edge++)if(mask&(1<<edge)){
         const axis=(edge===1||edge===3)?'x':'y';
         if(blend[edge])continue;
+        // Kein Farbstreifen an Wegen und zwischen zwei texturierten Landarten: die Streifen wirkten
+        // wie ein Kachellineal (dunkelgrüne Balken). Dort trägt der 50/50-Blend die Kante.
+        if(type===T.PATH||type===T.BRIDGE||ns[edge]===T.PATH||ns[edge]===T.BRIDGE)continue;
+        if(BLEND.has(type)&&BLEND.has(ns[edge]))continue;
         if(hasRegionAtlas && regionTransitionInfo(type,ns[edge],axis))continue;
         c.fillStyle=EDGE_COLORS[ns[edge]]||'#777777';const count=Math.ceil(u/step);
         for(let n=0;n<count;n++){
@@ -293,14 +317,22 @@ SW.Render = (function () {
     }
     c.restore();
   }
-  // Weg-Auto-Verbindung: aeussere Ecken (beide Nachbarn kein Weg) bekommen den Nachbarboden zurueck, Weg wirkt gerundet. shortcut: ohne eigene Kurven-Tiles, Innenecken bleiben eckig.
+  // Weg-Kurven: äußere Ecken werden mit Nachbarboden rund geschnitten, innere Kurven mit Weg aufgefüllt.
+  // shortcut: nur Viertelkreise (Radius .5 Kachel), keine eigenen Kurven-Tiles; reicht für 45°/90°-Wege.
   function roundPathCorners(c, x, y, px, py, u, region) {
-    const r = u * .42;
+    const r = u * .5, isP = t => t === T.PATH || t === T.BRIDGE;
     for (let sx = -1; sx <= 1; sx += 2) for (let sy = -1; sy <= 1; sy += 2) {
-      const a = W.t(x + sx, y), b = W.t(x, y + sy);
-      if (a === T.PATH || b === T.PATH || a === T.BRIDGE || b === T.BRIDGE || a !== b) continue;
+      const a = W.t(x + sx, y), b = W.t(x, y + sy), d = W.t(x + sx, y + sy);
       const cx = sx < 0 ? px + r : px + u - r, cy = sy < 0 ? py + r : py + u - r;
-      c.save(); c.beginPath(); c.rect(sx < 0 ? px : px + u - r, sy < 0 ? py : py + u - r, r, r); c.clip();
+      const cxp = sx < 0 ? px : px + u - r, cyp = sy < 0 ? py : py + u - r;
+      if (isP(a) && isP(b) && !isP(d)) { // Innenkurve: Viertelkreis Weg in die Ecke
+        c.save(); c.beginPath(); c.rect(cxp, cyp, r, r); c.clip();
+        c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.clip();
+        drawTileSprite(c, T.PATH, px, py, u, 0, region); c.restore();
+        continue;
+      }
+      if (isP(a) || isP(b) || a !== b) continue; // Außenkurve nur auf gleichartigem Boden
+      c.save(); c.beginPath(); c.rect(cxp, cyp, r, r); c.clip();
       c.beginPath(); c.rect(px - u, py - u, 3 * u, 3 * u); c.moveTo(cx + r, cy); c.arc(cx, cy, r, 0, TAU); c.clip('evenodd');
       drawTileSprite(c, a, px, py, u, 0, region); c.restore();
     }
@@ -651,22 +683,28 @@ SW.Render = (function () {
   function interior(c, s, sx, sy, u) { // Innenraum passt exakt zur Hausgrundfläche und zur Kollisionsgeometrie.
     if (s.type === 'cave') { caveRoom(c, s, sx, sy, u); return; }
     const P = PALS[s.type], w = s.w * u, hh = s.h * u, wood = P ? P[2] : '#4a3220';
+    // Steinhaeuser, Schreine, Hallen und Hoehlen bekommen Steinboeden statt Holzdielen.
+    const stone = s.type === 'cave' || s.type === 'shrine' || s.type === 'hall' || s.type === 'tower';
+    const wallCol = stone ? (s.type === 'cave' ? '#3b3731' : '#494338') : wood;
+    const floorCol = s.type === 'cave' ? '#55514a' : s.type === 'shrine' ? '#6d675b' : stone ? '#6f6a5e' : '#806348';
     const wall = (W.roomWallThickness || .18) * u, floorX = sx + wall, floorY = sy + wall;
     const floorW = Math.max(1, w - wall * 2), floorH = Math.max(1, hh - wall * 2);
     // Außenwand nur als dünner Rand; die begehbare Bodenfläche nutzt fast die gesamte Hausgröße.
-    c.fillStyle = wood; c.fillRect(sx, sy, w, hh);
-    c.fillStyle = s.type === 'cave' ? '#57534b' : s.type === 'shrine' ? '#766d5d' : '#806348';
+    c.fillStyle = wallCol; c.fillRect(sx, sy, w, hh);
+    c.fillStyle = floorCol;
     c.fillRect(floorX, floorY, floorW, floorH);
     c.save();
     c.beginPath(); c.rect(floorX, floorY, floorW, floorH); c.clip();
     // Bodenbretter/Tatami-Fugen auf der inneren Fläche, nicht über die Wand ziehen.
-    c.strokeStyle = 'rgba(35,24,17,.22)'; c.lineWidth = Math.max(1, u * .025); c.beginPath();
-    for (let i = 1; i < s.h; i++) { const y = sy + i * u; c.moveTo(floorX, y); c.lineTo(floorX + floorW, y); }
-    for (let i = 1; i < s.w; i++) { const x = sx + i * u; c.moveTo(x, floorY); c.lineTo(x, floorY + floorH); }
+    c.strokeStyle = stone ? 'rgba(18,16,14,.34)' : 'rgba(35,24,17,.22)'; c.lineWidth = Math.max(1, u * (stone ? .035 : .025)); c.beginPath();
+    const sp = stone ? 2 : 1; // Steinquader sind doppelt so groß wie Bodendielen
+    for (let i = sp; i < s.h; i += sp) { const y = sy + i * u; c.moveTo(floorX, y); c.lineTo(floorX + floorW, y); }
+    for (let i = sp; i < s.w; i += sp) { const x = sx + i * u; c.moveTo(x, floorY); c.lineTo(x, floorY + floorH); }
     c.stroke();
     for (let i = 0; i < s.h; i++) {
-      c.fillStyle = i % 2 ? 'rgba(226,202,155,.055)' : 'rgba(35,22,14,.04)';
-      c.fillRect(floorX, sy + i * u + u * .12, floorW, u * .76);
+      c.fillStyle = stone ? (i % 2 ? 'rgba(235,232,224,.05)' : 'rgba(16,14,12,.06)')
+        : (i % 2 ? 'rgba(226,202,155,.055)' : 'rgba(35,22,14,.04)');
+      c.fillRect(floorX, sy + i * u + u * .12, floorW, u * (stone ? .76 : .76));
     }
     // Teppiche zuerst zeichnen, Möbel kommen danach.
     (s.roomItems || []).filter(d => d.kind === 'rug' || d.kind === 'runner').forEach(d => roomItem(c, d, s, sx, sy, u));
@@ -675,13 +713,14 @@ SW.Render = (function () {
     c.restore();
     // The doorway is the only opening in the lower wall, identical to the collision gap.
     const d0 = s.d0 * u, d1 = (s.d1 + 1) * u, wallY = sy + hh - wall;
-    c.fillStyle = wood;
+    c.fillStyle = wallCol;
     c.fillRect(sx, sy, w, wall); c.fillRect(sx, sy, wall, hh);
     c.fillRect(sx + w - wall, sy, wall, hh);
     c.fillRect(sx, wallY, d0, wall);
     c.fillRect(sx + d1, wallY, Math.max(0, w - d1), wall);
     // Eingang: Boden läuft durch die Türöffnung nach außen, Schwelle markiert den Durchgang.
-    c.fillStyle = s.type === 'cave' ? '#57534b' : s.type === 'shrine' ? '#766d5d' : '#806348'; c.fillRect(sx + d0, wallY, d1 - d0, wall + 1);
+    c.fillStyle = floorCol; c.fillRect(sx + d0, wallY, d1 - d0, wall + 1);
+    c.fillStyle = stone ? 'rgba(240,238,230,.10)' : 'rgba(240,238,230,0)'; c.fillRect(sx, sy, w, Math.max(1, u * .06)); // Lichtkante an der Rueckwand
     c.fillStyle = '#382318'; c.fillRect(sx + d0, wallY + wall - Math.max(1, u * .04), d1 - d0, Math.max(1, u * .04));
     // Clearly visible, open interior door leaf at the exit. It sits to one side
     // of the doorway, leaving the collision-free passage unobstructed.
@@ -729,7 +768,7 @@ SW.Render = (function () {
   // ---------- Schreine und Nachtlicht (Phase 5a) ----------
   function shrineObj(c, s, sx, sy, u, time) {
     const on = SW.Shrines.isOn(s.id);
-    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 2, sx, sy, u, 1.15, 1.68)) {
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 2, sx, sy, u, 1.15, 1.68)) { // Schrein = Steinlaterne (an Schreinen erlaubt)
       if (on) { c.fillStyle = 'rgba(255,215,112,.82)'; c.fillRect(Math.round(sx - u * .035), Math.round(sy - u * 1.28), Math.max(2, Math.round(u * .07)), Math.max(2, Math.round(u * .07))); }
       return;
     }
