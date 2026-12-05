@@ -6,7 +6,7 @@
   const V = SW.View3D, RA = 9, EYE = 1.5, WALL = 3.4;
   let renderer = null, scene = null, camera = null, canvas = null, bossMesh = null, weapon = null;
   let bossClub = null, telegraph = null, groundMesh = null, wallMesh = null, bossMats = [], weaponMats = [], palette = '';
-  let raf = 0, last = 0, lost = false, ready = false, pitch = .08, baseFov = 56, roll = 0;
+  let raf = 0, last = 0, lost = false, ready = false, pitch = .08, baseFov = 56, roll = 0, winFade = 0;
   const view = { x: -6, y: 0, yaw: 0, boss: { x: 3, y: 0 }, sky: null, gnd: null };
   const onFrame = [];
 
@@ -152,6 +152,7 @@
   V.state = () => ({
     weaponY: weapon ? weapon.position.y : 0, weaponTilt: weapon ? weapon.rotation.z : 0,
     bossSwing: bossClub ? bossClub.rotation.x : 0, roll, fov: camera ? camera.fov : 0,
+    bossVisible: !!(bossMesh && bossMesh.visible), bossGlow: bossMats[0] ? bossMats[0].emissiveIntensity : 0,
     telegraph: !!(telegraph && telegraph.visible)
   });
 
@@ -181,15 +182,21 @@
     weaponMats.forEach(m => { m.emissive.setHex(ch > 0 ? 0xffca4a : 0x000000); m.emissiveIntensity = ch * 1.2; });
   }
 
-  function animateBoss(t) {
+  function animateBoss(t, dt) {
     const b = view.boss || {};
+    // Nach dem Sieg verschwindet der Boss: in Ego-Naehe wuerde er sonst den Belohnungstext verdecken.
+    winFade = view.state === 'win' ? Math.min(1, winFade + (dt || 0) * 1.1) : 0;
+    bossMesh.visible = winFade < 1;
     bossMesh.position.set(b.x || 0, Math.sin(t * 2.2) * .02, b.y || 0);
     bossMesh.rotation.y = Math.atan2((view.x || 0) - (b.x || 0), (view.y || 0) - (b.y || 0));
     const wind = b.st === 'wind' ? Math.min(1, (b.t || 0) / Math.max(.01, b.dur || 1)) : 0;
     bossMesh.rotation.x = -wind * .22;
     bossMesh.rotation.z = b.st === 'stagger' ? Math.sin(t * 18) * .06 : 0;
-    bossMesh.scale.setScalar(b.st === 'stagger' ? .97 : 1);
-    const flash = b.flash ? Math.min(1, b.flash / .1) : 0;
+    bossMesh.scale.setScalar((b.st === 'stagger' ? .97 : 1) * (1 - winFade * .92));
+    // Ausserhalb des Kampfes (Sieg/Niederlage/Einleitung) darf kein Trefferrot stehen bleiben:
+    // die Simulation laesst `flash` dort nicht mehr auslaufen.
+    const fight = view.state === 'fight';
+    const flash = fight && b.flash ? Math.min(1, b.flash / .1) : 0;
     let glow = 0x000000, power = 0;
     if (flash > 0) { glow = 0xff4020; power = .35 + flash * .65; }
     else if (b.guarding) { glow = 0x2f6fa8; power = .28; }
@@ -206,7 +213,7 @@
     }
     // Trefferbereich am Boden: nur beim Ausholen, Farbe warnt vor unblockbaren Angriffen.
     if (telegraph) {
-      const on = wind > 0 && !strike;
+      const on = fight && wind > 0 && !strike;
       telegraph.visible = on;
       telegraph.position.set(b.x || 0, .04, b.y || 0);
       telegraph.rotation.y = bossMesh.rotation.y;
@@ -217,7 +224,7 @@
     }
   }
 
-  function sync(t) {
+  function sync(t, dtArg) {
     const c = Math.cos(view.yaw || 0), s = Math.sin(view.yaw || 0);
     const sh = view.shake || 0, jx = sh ? (Math.random() - .5) * sh * .12 : 0, jz = sh ? (Math.random() - .5) * sh * .12 : 0;
     const dodge = Math.min(1, (view.dodge || 0) / .38), bl = Math.max(0, Math.min(1, view.bl || 0));
@@ -237,7 +244,7 @@
     const fov = baseFov + dodge * 5 - bl * 1.5;
     if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     applyPalette(false);
-    if (bossMesh) animateBoss(t);
+    if (bossMesh) animateBoss(t, dtArg);
     if (weapon) { weapon.visible = view.state !== 'win' && view.state !== 'lose'; animateWeapon(t); }
   }
 
@@ -245,7 +252,7 @@
     if (!ready || lost) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
     const t = now / 1000, raw = last ? t - last : 0, dt = Math.min(.1, raw); last = t;
-    sync(t);
+    sync(t, dt);
     renderer.render(scene, camera);
     if (V.perf) V.perf.sample(raw, renderer.info.render); // echte Frame-Zeit, nicht die fuer Animation gekappte
     onFrame.forEach(fn => { try { fn(dt, t); } catch (e) { /* Effekt darf Bild nicht stoppen */ } });

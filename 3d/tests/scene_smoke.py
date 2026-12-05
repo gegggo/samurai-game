@@ -46,6 +46,15 @@ try:
         pg.wait_for_timeout(250)
         st2 = pg.evaluate("SW.View3D.state()")
         rec('Ansicht: Trefferbereich verschwindet beim Zuschlagen', not st2['telegraph'], st2)
+        pg.evaluate("""() => SW.View3D.setView({ state: 'win', boss: { x: 2, y: 0, st: 'idle', t: 0, dur: 1, guarding: false, flash: .1, unblock: false } })""")
+        pg.wait_for_timeout(1400)
+        stw = pg.evaluate("SW.View3D.state()")
+        rec('Ansicht: Boss blendet nach dem Sieg aus, kein Trefferrot bleibt',
+            (not stw['bossVisible']) and stw['bossGlow'] < .01, stw)
+        pg.evaluate("() => SW.View3D.setView({ state: 'fight', boss: { x: 2, y: 0, st: 'idle', t: 0, dur: 1, guarding: false, flash: 0, unblock: false } })")
+        pg.wait_for_timeout(200)
+        stf = pg.evaluate("SW.View3D.state()")
+        rec('Ansicht: naechster Kampf zeigt den Boss wieder', stf['bossVisible'], stf)
 
         # 2) Arena im Spiel: Stil 3d, Bosskampf startet, 3D liegt unter dem 2D-Overlay
         pg2 = b.new_page(viewport={'width': 852, 'height': 393})

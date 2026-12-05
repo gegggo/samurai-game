@@ -15,7 +15,8 @@ nur eine austauschbare Ansicht auf dieselbe Simulation.
   Ausweichen, Ladenglühen). Lock-on blickt auf die Brust des Bosses statt auf den Horizont.
 - **P4 fertig:** `3d/js/perf-overlay.js` zeigt im 3D-Kampf FPS, mittlere und schlechteste
   Frame-Zeit, Draw-Calls, Dreiecke, JS-Heap und Zeichenflaeche. Geraetemessung (iPhone) offen.
-- P5 offen: Go/No-Go in `PROJECT_STATUS.md`.
+- **P5 fertig:** iPhone 14 Pro / iOS 18.6.2 misst **60 FPS**, 16,7 ms (max 17).
+  Ergebnis: **Go fuer die Arena-Ansicht**. Details in `PROJECT_STATUS.md`.
 
 Im Stil `3d` bekommen nur Boss-Arenen die WebGL-Ansicht. Die offene Welt zeichnet mit
 dem Lite-Renderer. Normale Gegner (`worldcombat.js`) bleiben unberührt.
