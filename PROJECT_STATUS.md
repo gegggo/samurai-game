@@ -1,3 +1,105 @@
+# Project_Status – Samurai Wanderer
+
+Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
+Stand: 05.12.2026, Version **0.71.2** (`js/config.js`), Welt 8000×5200.
+
+## 1. Aktuelle Phase und Teilaufgabe
+
+- **Phase 29** war die letzte abgeschlossene Phase (PR #34 gemergt, 2D/2.5D-Kern komplett).
+- **Laufende Teilaufgabe:** Optik-Pass „Wege und Welt ruhiger“ – Code fertig, committet (`0ee50d5`) und auf `main` gepusht; danach Statusformat auf Kap. 33.7 umgestellt (`b1656eb`).
+- **Bearbeitungsstand:** implementiert und geprüft in Teilen; volle Regression und Zielhardware offen.
+- **Gesamtstatus:** nicht „Phase abgeschlossen und getestet“ – Pflicht-Regressionen und iPhone-Tests fehlen (Abschlussregel Kap. 33.7).
+
+## 2. Fertige Funktionen
+
+„Geprüft“ = tatsächlich kontrolliert (Browser, Node oder CI). Ohne Vermerk: nur implementiert.
+
+**Welt und Grafik**
+- Weltgenerierung 8000×5200 aus 10 Layout-Dateien, 26 Wege, 3 Flüsse, Chunk-Cache, Regionsübergänge – geprüft (Node-Harness + Browser).
+- Wege als Vektorlinien aus Layoutdaten, 3× Chaikin, gerundete Ecken, gepflasterte Kreuzungen – geprüft (ASCII-Karte + Browser).
+- Kartenansicht mit denselben Weglinien – geprüft.
+- Canvas-Kachelrenderer, Lite- und Pixel-Modus (Umschalten mit Ladebildschirm), Tag/Nacht, Sprite-Atlas (WebP) mit Deko pro Chunk, animierte Truhen/Lagerfeuer – im Browser geprüft; Atlas-Ladevorgang geprüft.
+- Dorf mit Gebäuden, Steinlaternen nur an Dörfern/Schreinen, keine freistehenden Säulen – geprüft.
+
+**Spielsysteme**
+- Spieler, Touch- und Tastatursteuerung, Kamera/Zoom, Kampf in der Welt, Boss-Arena als Pseudo-3D (`js/arena3d.js`, Simulation und Ansicht getrennt) – implementiert, Arena im Browser gespielt.
+- Dialoge: 196 Szenen, DE/EN, Porträt, Karma-/Beziehungswirkung, Tagebuch – implementiert; `dialog_regression` im CI.
+- Quests: 54 inkl. Hauptquest mit offenem Ende; Karma und Yin-Yang; Skilltree 108 Skills in 7 Zweigen (SVG-Symbole) – implementiert; Skilltree-Sicht geprüft, Skilltree-Regression im CI.
+- Inventar (61 Items), Crafting, Shops/Schmied, Sammeln, Baumfällen, Schreine + fünf Siegel, Prüfungen, Dorfbau-Projekte, Inschriften – implementiert; Teil-Regressionen im CI.
+- PWA/Offline (Service Worker, Manifest), Audio, Sprachumschaltung – implementiert; Offline-Vorladen nicht neu geprüft.
+
+## 3. Noch offene Funktionen
+
+- **Höhle nicht betretbar** – Tür-/Gitter-Variante liegt als Asset vor, Zugangslogik fehlt (bewusst zurückgestellt).
+- **Schmale Wege** und **weicher Bodenübergang** – geplant, nicht umgesetzt.
+- **Balance-Feinschliff** – offen.
+- **3D-Welt** – bewusst zurückgestellt; erst Prototyp der Boss-Arena in echtem 3D, dann Entscheidung. Keine Weltmodelle vor dieser Entscheidung.
+- **iPhone-Feinschliff** seit 0.62 unbestätigt.
+
+## 4. Geänderte und neue Dateien (aktueller Stand)
+
+Versionen aus `index.html` (`?v=`), Stand `b1656eb`.
+
+| Pfad | Zweck | Version |
+|---|---|---|
+| `js/config.js` | Version 0.71.2, Kern-Konfiguration | v146 |
+| `js/world.js` | Weglinien, Kreuzungen, Chunk-Füllung, Weltobjekte | v134 |
+| `js/render.js` | Kacheln, `jaggedClip`, `roundPathCorners`, Schrein-Sprite | v163 |
+| `js/ui.js` | Karte mit Weglinien, HUD | v122 |
+| `js/menus.js` | Skilltree-SVG, Tagebuch, Charakter/Karma | v125 |
+| `css/main.css` | Menü- und Skilltree-Styles | v127 |
+| `js/layout-frontier.js` | neue Wege Regionen 20–25 | v116 |
+| `js/layout-interstice.js` | neue Wege Regionen 20–25 | v116 |
+| `js/arena3d.js` | Pseudo-3D-Boss-Arena (Austauschpunkt für echtes 3D) | v119 |
+| `index.html` | `?v=`-Erhöhungen | – |
+| `PROJECT_STATUS.md` | dieses Dokument, Format nach Kap. 33.7 | committet |
+
+## 5. Lieferstatus
+
+- **Implementiert:** ja.
+- **Dateien gesendet/gepusht:** ja, `main` = `b1656eb`.
+- **Prüfung:** teilweise – Syntax, Generator-Harness und Sichtprüfung im Cloud-Browser erfolgt; volle Regression und Zielhardware offen.
+- **Fehler gefunden:** keine offenen aus diesem Pass.
+
+## 6. Testergebnisse
+
+**Ausgeführt und bestanden**
+- `node --check` über alle `js/*.js` – bestanden.
+- Generator-Harness (Layouts + `js/world.js`): 26 Wege, 0 Säulen, 0 `O.PILLAR`, keine Meeres-Kacheln auf Wegen – bestanden.
+- ASCII-Karte der Kreuzungsfläche vor/nach Füll-Pass – Kreuzung durchgehend gepflastert, 1–2 Kachel kleine Notches übrig.
+- Browser-Sichtprüfung (Cloud-Browser): Hinode Village, Sun Coast, Wolkensteppe, Ruinen, Karte (Zoom 4/16), Skilltree – keine sichtbaren Fehler.
+
+**Nicht ausgeführt**
+- `tests/regression.py` (volle Suite) – in der Cloud-Sandbox nicht lauffähig (kein Chromium/Playwright installierbar).
+- Übrige Python-Regressionen (`dialog_`, `chop_`, `pickup_`, `shop_ui_`, `decor_`, `spritemix_`, `props_`, `visual_assets_`, `room_tiles_`, `house_entry_`, `cave_entry_`, `exploit_`, `presentation_phase29`) – nicht gelaufen.
+- CI-Lauf zum aktuellen Commit – nicht eingesehen.
+- iPhone/Safari, echte Touch-Bedienung, Performance auf Gerät – offen.
+
+## 7. Bekannte Fehler und Risiken
+
+- iPhone seit 0.62 nie bestätigt; iOS-Zoom im Tagebuch war schon einmal ein Fehler (0.71.1), weitere Layoutfehler möglich.
+- Kreuzungen: in 1–2 Kachel breiten Restlücken kann noch Gras durchscheinen; der Füll-Pass ist heuristisch, nicht bewiesen lückenlos.
+- Wege hängen an Layoutdaten – neue Regionen ohne Wegpolylinie bleiben weglos.
+- Regressionsstand nach dem Weg-/Deko-Pass nicht belegt; „getestet“ gilt nur für die oben genannten Prüfungen.
+- Statusdatei heißt `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei, keine Doppelpflege.
+- `js/arena3d.js` ist Pseudo-3D; ein echter 3D-Austausch ist vorbereitet, aber unerprobt (FPS und Speicher auf iPhone unbekannt).
+
+## 8. Nächster Schritt
+
+Volle `tests/regression.py` gegen `b1656eb` im CI (oder auf einem Rechner mit Chromium) laufen lassen und das Ergebnis unter „Testergebnisse“ eintragen; danach iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree. Bei Unterbrechung: zuerst diesen Regressionstest ausführen, keine neuen Features.
+
+## 9. Fortsetzungshinweise
+
+- Einstieg: `js/main.js` → `js/world.js` (Welt), `js/render.js` (Zeichnen), `js/ui.js` (HUD/Karte), `js/menus.js` (Menüs).
+- Wege ändern: `ROAD_LINES` in `js/world.js` und die `roads`-Polylinien in `js/layout-*.js`; danach `?v=` für `world.js`, `ui.js` und `index.html` erhöhen.
+- Neue Datei immer mit `?v=`-Erhöhung in `index.html`; `*-data.js` bleiben JS, kein JSON.
+- Prüfskripte: `tests/regression.py` (Teile 1–7), `tools/validate_data.py` für Datenkonsistenz.
+- Keine Umstrukturierung der Ordner; Version in `js/config.js` bei jedem sichtbaren Change erhöhen.
+
+---
+
+# Changelog (unverändert übernommen, neueste oben)
+
 UI 0.71.2 – Wege durchgehend, Kreuzungen gepflastert, Laternen nur an Schreinen, echte Skill-Icons (04.12.2026)
 - js/world.js: Wege werden als Vektorlinien aus den Layoutdaten gezeichnet (3x Chaikin-geglättet, `roads` exportiert), nicht mehr aus dem groben Übersichts-Scan; die Karte (`ui.js`) zeichnet dieselben Linien, damit beim Hineinzoomen keine Lücken entstehen. Neue Wege für die Regionen 20–25 in `layout-frontier.js` und `layout-interstice.js` (per BFS über Landkacheln, ohne Meeresüberquerung).
 - js/world.js: `twoRoads()` (zwei verschiedene Weglinien in Reichweite = Kreuzung) plus Füll-Pass in `chunk()` schließt 1–2 Kachel breite Grasritzen zwischen Wegen; Kreuzungen sind damit durchgehend gepflastert.
