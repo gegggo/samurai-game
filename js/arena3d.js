@@ -305,7 +305,7 @@ SW.Arena = (function () {
     });
     arenaCanvas.addEventListener('pointermove', e => {
       if (!cameraDrag || cameraDrag.id !== e.pointerId || !S || S.lockOn) return;
-      S.yaw -= (e.clientX - cameraDrag.x) * .009; cameraDrag.x = e.clientX; e.preventDefault();
+      S.yaw += (e.clientX - cameraDrag.x) * .009; cameraDrag.x = e.clientX; e.preventDefault(); // nach rechts ziehen = nach rechts drehen
     });
     const endCameraDrag = e => { if (cameraDrag && cameraDrag.id === e.pointerId) cameraDrag = null; };
     arenaCanvas.addEventListener('pointerup', endCameraDrag); arenaCanvas.addEventListener('pointercancel', endCameraDrag);

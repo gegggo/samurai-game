@@ -153,6 +153,7 @@
     weaponY: weapon ? weapon.position.y : 0, weaponTilt: weapon ? weapon.rotation.z : 0,
     bossSwing: bossClub ? bossClub.rotation.x : 0, roll, fov: camera ? camera.fov : 0,
     bossVisible: !!(bossMesh && bossMesh.visible), bossGlow: bossMats[0] ? bossMats[0].emissiveIntensity : 0,
+    bossDist: bossMesh ? Math.hypot(bossMesh.position.x - (view.x || 0), bossMesh.position.z - (view.y || 0)) : 0,
     telegraph: !!(telegraph && telegraph.visible)
   });
 
@@ -182,13 +183,24 @@
     weaponMats.forEach(m => { m.emissive.setHex(ch > 0 ? 0xffca4a : 0x000000); m.emissiveIntensity = ch * 1.2; });
   }
 
+  // Lock-on: Boss mindestens 4,0 Einheiten entfernt zeichnen, sonst fuellt er in Ego-Sicht das Bild.
+  // Die Kamera zielt dabei auf dieselbe Stelle, damit er mittig bleibt.
+  const MIN_LOCK_DIST = 4.0;
+  function bossSpot() {
+    const b = view.boss || {}, bx = b.x || 0, by = b.y || 0;
+    if (!view.lockOn) return { x: bx, y: by };
+    const dx = bx - (view.x || 0), dy = by - (view.y || 0), d = Math.hypot(dx, dy) || 1;
+    if (d >= MIN_LOCK_DIST) return { x: bx, y: by };
+    return { x: (view.x || 0) + dx / d * MIN_LOCK_DIST, y: (view.y || 0) + dy / d * MIN_LOCK_DIST };
+  }
+
   function animateBoss(t, dt) {
-    const b = view.boss || {};
+    const b = view.boss || {}, spot = bossSpot();
     // Nach dem Sieg verschwindet der Boss: in Ego-Naehe wuerde er sonst den Belohnungstext verdecken.
     winFade = view.state === 'win' ? Math.min(1, winFade + (dt || 0) * 1.1) : 0;
     bossMesh.visible = winFade < 1;
-    bossMesh.position.set(b.x || 0, Math.sin(t * 2.2) * .02, b.y || 0);
-    bossMesh.rotation.y = Math.atan2((view.x || 0) - (b.x || 0), (view.y || 0) - (b.y || 0));
+    bossMesh.position.set(spot.x, Math.sin(t * 2.2) * .02, spot.y);
+    bossMesh.rotation.y = Math.atan2((view.x || 0) - spot.x, (view.y || 0) - spot.y);
     const wind = b.st === 'wind' ? Math.min(1, (b.t || 0) / Math.max(.01, b.dur || 1)) : 0;
     bossMesh.rotation.x = -wind * .22;
     bossMesh.rotation.z = b.st === 'stagger' ? Math.sin(t * 18) * .06 : 0;
@@ -215,7 +227,7 @@
     if (telegraph) {
       const on = fight && wind > 0 && !strike;
       telegraph.visible = on;
-      telegraph.position.set(b.x || 0, .04, b.y || 0);
+      telegraph.position.set(spot.x, .04, spot.y);
       telegraph.rotation.y = bossMesh.rotation.y;
       if (on) {
         telegraph.material.color.setHex(b.unblock ? 0xb45cff : 0xff5a3c);
@@ -232,7 +244,7 @@
     // Lock-on zielt auf die Brust des Bosses; ohne Sperre gilt die feste Neigung wie im 2D-Bild.
     const b = view.boss;
     if (view.lockOn && b) {
-      const dx = b.x - view.x, dz = b.y - view.y, d = Math.hypot(dx, dz) || 1;
+      const spot = bossSpot(), dx = spot.x - view.x, dz = spot.y - view.y, d = Math.hypot(dx, dz) || 1;
       const far = Math.max(d, 2.2) / d;
       camera.lookAt(view.x + dx * far, 1.05 + Math.sin(t * 2.2) * .02, view.y + dz * far);
     } else {

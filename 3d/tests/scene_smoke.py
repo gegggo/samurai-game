@@ -55,6 +55,15 @@ try:
         pg.wait_for_timeout(200)
         stf = pg.evaluate("SW.View3D.state()")
         rec('Ansicht: naechster Kampf zeigt den Boss wieder', stf['bossVisible'], stf)
+        pg.evaluate("""() => SW.View3D.setView({ x: -4, y: 0, yaw: 0, lockOn: true,
+          boss: { x: -3, y: 0, st: 'idle', t: 0, dur: 1, guarding: false, flash: 0, unblock: false } })""")
+        pg.wait_for_timeout(200)
+        near = pg.evaluate("SW.View3D.state().bossDist")
+        pg.evaluate("() => SW.View3D.setView({ lockOn: false })")
+        pg.wait_for_timeout(200)
+        free = pg.evaluate("SW.View3D.state().bossDist")
+        rec('Lock-on haelt den Boss auf Abstand, freie Kamera zeigt die echte Position',
+            near > 3.8 and near < 4.2 and .9 < free < 1.1, {'lock': round(near, 2), 'free': round(free, 2)})
 
         # 2) Arena im Spiel: Stil 3d, Bosskampf startet, 3D liegt unter dem 2D-Overlay
         pg2 = b.new_page(viewport={'width': 852, 'height': 393})
@@ -91,6 +100,14 @@ try:
         pg2.wait_for_timeout(250)
         st3 = pg2.evaluate("SW.View3D.state()")
         rec('Spiel: Deckung aus dem Kampf hebt die 3D-Waffe', st3['weaponTilt'] > .6, st3)
+        drag = pg2.evaluate("""() => {
+          const A = SW.Arena, s = A.debug(); s.state = 'fight'; s.lockOn = false;
+          const y0 = s.yaw, c = document.getElementById('game');
+          const ev = (t, x) => new PointerEvent(t, { clientX: x, clientY: 200, pointerId: 1, bubbles: true });
+          c.dispatchEvent(ev('pointerdown', 700)); c.dispatchEvent(ev('pointermove', 760)); c.dispatchEvent(ev('pointerup', 760));
+          return { dy: s.yaw - y0 };
+        }""")
+        rec('Freie Kamera: Ziehen nach rechts dreht nach rechts', drag['dy'] > .1, drag)
         perf = pg2.evaluate("() => ({ on: SW.View3D.perf.visible(), box: !!document.getElementById('perf3d'), text: SW.View3D.perf.text() })")
         rec('Messung: FPS-Box laeuft im 3D-Kampf', perf['on'] and perf['box'] and 'FPS' in perf['text'], perf)
         if shot:

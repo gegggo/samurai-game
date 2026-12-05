@@ -521,6 +521,7 @@ P5: Geraetemessung und Bewertung.
 - Messung: **60 FPS**, mittlere Frame-Zeit **16,7 ms**, Maximum **17 ms**, 23 Draw-Calls, 1,7k Dreiecke, Zeichenflaeche 852x393 CSS bei DPR 2. Kein JS-Heap-Wert (Safari liefert `performance.memory` nicht).
 - **Go fuer die Arena-Ansicht (P2-P4):** 60 FPS ohne Einbrueche im Messfenster. Die Arena ist damit als 3D-Ansicht tragfaehig.
 - Nach der Messung behoben: Bei "Victory" blieb der Boss rot (Trefferrot lief ausserhalb von `fight()` nicht aus) und stand in Ego-Naehe vor dem Belohnungstext. Jetzt wird das Gluehen ausserhalb des Kampfes abgeschaltet und der Boss nach dem Sieg ausgeblendet.
-- Offen: Nahkampf-Framing (Boss 2,1 hoch bei 1,6 Mindestabstand fuellt in Ego-Sicht das Bild), Akku/Waerme ueber laengere Kaempfe, Test auf aelteren Geraeten.
+- Nach dem Gerätetest behoben: Lock-on zeichnet den Boss mindestens 4,0 Einheiten entfernt (vorher 1,6, Bild gefuellt); die Kamera zielt dabei weiter auf ihn. Freie Kamera drehte beim Ziehen nach rechts nach links - Vorzeichen korrigiert, rechts ziehen dreht jetzt rechts.
+- Offen: Akku/Waerme ueber laengere Kaempfe, Test auf aelteren Geraeten, Abgleich der optischen Distanz mit der echten Trefferreichweite (2,7).
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
