@@ -18,6 +18,11 @@ SW.Arena = (function () {
   const guardLock = () => S.def.phases ? (ph().guardLock || 2.2) : 0;
   const kiCost = m => Math.ceil(m.ki * S.ps.kiCostMul);
   const REACH = () => S.def.phases ? 2.4 : 2.0;
+  // 3D-Stil: scene.js zeichnet den Boss beim Lock-on mindestens SW.View3D.lockDist (4,0) entfernt,
+  // weil er sonst das Bild fuellt. Die Reichweite muss mitwandern, sonst wirken Schläge wie daneben.
+  // 2D/Pixel bleibt bei PREACH.
+  const in3D = () => !!(SW.Visual && SW.Visual.isThree() && SW.View3D && SW.View3D.isReady());
+  const reach = () => S.lockOn && in3D() && SW.View3D.lockDist ? Math.max(PREACH, SW.View3D.lockDist) : PREACH;
   const outT = () => S.state === 'win' ? 5.5 : 2.4;
   // Postgame-Pruefungen sind bewusst staerker als die normalen Bossbegegnungen.
   // Die aktive Quest entscheidet ueber das Profil; normale Weltkaempfe bleiben unveraendert.
@@ -158,7 +163,7 @@ SW.Arena = (function () {
   function playerHit(pm) {
     const m = pm.m, f = S.boss, ps = S.ps, nm = pm.name;
     if (m.heal) { const h = Math.round(S.pmax * m.heal); S.php = Math.min(S.pmax, S.php + h); flt('+' + h, '#7fe08a'); return; }
-    if (!m.ranged && dist() > PREACH) { flt('…', '#bbb'); return; } // zu weit weg: Schlag geht ins Leere
+    if (!m.ranged && dist() > reach()) { flt('…', '#bbb'); return; } // zu weit weg: Schlag geht ins Leere
     const heavyish = nm === 'heavy' || nm === 'special' || nm === 'counter' || !!m.guardBreak || m.dmg >= 30;
     let dmg = m.dmg * ps.atk;
     if (m.ki) dmg *= 1 + ps.kiDmg;
@@ -387,7 +392,7 @@ SW.Arena = (function () {
   A.draw = function (c, cw, ch, time) {
     if (!S) return;
     // Stil '3d': Raum, Boss und Lock-Marke kommen aus der WebGL-Ansicht; #game bleibt durchsichtig und zeichnet nur das 2D-Overlay.
-    const three = !!(SW.Visual && SW.Visual.isThree() && SW.View3D && SW.View3D.isReady());
+    const three = in3D();
     if (three) { SW.View3D.setView(A.view()); SW.View3D.show(); }
     else if (SW.View3D && SW.View3D.isReady && SW.View3D.isReady()) SW.View3D.hide();
     FW = cw; FOC = cw * .62; HZ = ch * .42 + Math.sin(S.bob) * ch * .006;

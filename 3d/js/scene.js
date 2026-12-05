@@ -186,6 +186,7 @@
   // Lock-on: Boss mindestens 4,0 Einheiten entfernt zeichnen, sonst fuellt er in Ego-Sicht das Bild.
   // Die Kamera zielt dabei auf dieselbe Stelle, damit er mittig bleibt.
   const MIN_LOCK_DIST = 4.0;
+  V.lockDist = MIN_LOCK_DIST; // js/arena3d.js gleicht die Trefferreichweite daran an
   function bossSpot() {
     const b = view.boss || {}, bx = b.x || 0, by = b.y || 0;
     if (!view.lockOn) return { x: bx, y: by };
