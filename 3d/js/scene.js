@@ -5,8 +5,8 @@
 (function () {
   const V = SW.View3D, RA = 9, EYE = 1.5, WALL = 3.4;
   let renderer = null, scene = null, camera = null, canvas = null, bossMesh = null, weapon = null;
-  let groundMesh = null, wallMesh = null, bossMats = [], palette = '';
-  let raf = 0, last = 0, lost = false, ready = false, pitch = .08;
+  let bossClub = null, telegraph = null, groundMesh = null, wallMesh = null, bossMats = [], weaponMats = [], palette = '';
+  let raf = 0, last = 0, lost = false, ready = false, pitch = .08, baseFov = 56, roll = 0;
   const view = { x: -6, y: 0, yaw: 0, boss: { x: 3, y: 0 }, sky: null, gnd: null };
   const onFrame = [];
 
@@ -53,11 +53,23 @@
     bossMesh = SW.View3D.placeholders.fighter({ color: 0x5a2a6e, horns: true, height: 2.1 });
     bossMats = [];
     bossMesh.traverse(o => { if (o.isMesh && o.material && o.material.emissive) bossMats.push(o.material); });
+    // Keule des Bosses: Ausholen und Schlag sind damit auch ohne 2D-Sprite lesbar.
+    bossClub = new THREE.Mesh(new THREE.BoxGeometry(.1, 1.15, .1),
+      new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: .85 }));
+    bossClub.position.set(.42, 1.05, .1); bossClub.rotation.set(-.4, 0, .3); bossClub.castShadow = true;
+    bossMesh.add(bossClub);
     scene.add(bossMesh);
 
     weapon = makeWeapon();
     camera.add(weapon);
     scene.add(camera);
+
+    // Angriffsanzeige am Boden: Sektor in Blickrichtung des Bosses, nur beim Ausholen sichtbar.
+    const sector = new THREE.RingGeometry(.6, 2.4, 28, 1, Math.PI / 2 - .55, 1.1);
+    sector.rotateX(Math.PI / 2);
+    telegraph = new THREE.Mesh(sector, new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    telegraph.position.y = .04; telegraph.visible = false;
+    scene.add(telegraph);
     scene.add(root);
     palette = '';
   }
@@ -66,6 +78,7 @@
   function makeWeapon() {
     const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xd9dee4, metalness: .3, roughness: .32 });
     const blade = new THREE.Mesh(new THREE.BoxGeometry(.036, .52, .012), steel); blade.position.y = .34;
+    weaponMats = [steel];
     const edge = new THREE.Mesh(new THREE.BoxGeometry(.01, .5, .016), new THREE.MeshStandardMaterial({ color: 0xf0f4f8, metalness: .2, roughness: .25 }));
     edge.position.y = .34;
     const guard = new THREE.Mesh(new THREE.BoxGeometry(.13, .026, .04), new THREE.MeshStandardMaterial({ color: 0xb8923a, metalness: .45, roughness: .4 })); guard.position.y = .075;
@@ -124,7 +137,8 @@
     renderer.setSize(w, h, false);
     // Gleiches Blickfeld wie proj() in arena3d.js: FOC = Breite * 0.62, Horizont bei 42 % Hoehe.
     camera.aspect = w / h;
-    camera.fov = 2 * Math.atan((h / 2) / (w * .62)) * 180 / Math.PI;
+    baseFov = 2 * Math.atan((h / 2) / (w * .62)) * 180 / Math.PI;
+    camera.fov = baseFov;
     pitch = Math.atan((.5 * h - .42 * h) / (w * .62));
     camera.updateProjectionMatrix();
   };
@@ -134,6 +148,12 @@
   V.isReady = () => ready;
   V.hasContext = () => !lost;
   V.canvas = () => canvas;
+  // Werte der Ansicht fuer Tests (keine Spiellogik).
+  V.state = () => ({
+    weaponY: weapon ? weapon.position.y : 0, weaponTilt: weapon ? weapon.rotation.z : 0,
+    bossSwing: bossClub ? bossClub.rotation.x : 0, roll, fov: camera ? camera.fov : 0,
+    telegraph: !!(telegraph && telegraph.visible)
+  });
 
   V.show = function () {
     if (!ready) return false;
@@ -156,6 +176,9 @@
     weapon.rotation.set(-.2 + rise * .45 - swing * .9 + bl * .1, -.3 + swing * .7, .45 + rise * .2 + bl * .5);
     weapon.position.x -= rec * .04;
     weapon.position.y += rec * .03;
+    // Aufgeladener Schlag: Klinge glueht mit dem Ladefortschritt (0 bis 1,35 s in der Simulation).
+    const ch = Math.min(1, (view.charge || 0) / 1.35);
+    weaponMats.forEach(m => { m.emissive.setHex(ch > 0 ? 0xffca4a : 0x000000); m.emissiveIntensity = ch * 1.2; });
   }
 
   function animateBoss(t) {
@@ -170,15 +193,49 @@
     let glow = 0x000000, power = 0;
     if (flash > 0) { glow = 0xff4020; power = .35 + flash * .65; }
     else if (b.guarding) { glow = 0x2f6fa8; power = .28; }
-    else if (wind > 0) { glow = 0xffa040; power = .18 + wind * .3; }
+    else if (wind > 0) { glow = 0xffa040; power = .1 + wind * .16; }
     bossMats.forEach(m => { m.emissive.setHex(glow); m.emissiveIntensity = power; });
+
+    // Keule: Ausholen (wind) und Zuschlagen (fswing laeuft von .18 auf 0).
+    const strike = view.fswing > 0 ? 1 - Math.max(0, view.fswing) / .18 : 0;
+    let target = -.4 - wind * 1.25 + strike * 2.1;
+    if (b.st === 'rec' && !strike) target = .15;
+    if (bossClub) {
+      bossClub.rotation.x = mix(bossClub.rotation.x, target, .3);
+      bossClub.rotation.z = mix(bossClub.rotation.z, .3 - strike * .25, .3);
+    }
+    // Trefferbereich am Boden: nur beim Ausholen, Farbe warnt vor unblockbaren Angriffen.
+    if (telegraph) {
+      const on = wind > 0 && !strike;
+      telegraph.visible = on;
+      telegraph.position.set(b.x || 0, .04, b.y || 0);
+      telegraph.rotation.y = bossMesh.rotation.y;
+      if (on) {
+        telegraph.material.color.setHex(b.unblock ? 0xb45cff : 0xff5a3c);
+        telegraph.material.opacity = .1 + wind * .35;
+      }
+    }
   }
 
   function sync(t) {
     const c = Math.cos(view.yaw || 0), s = Math.sin(view.yaw || 0);
     const sh = view.shake || 0, jx = sh ? (Math.random() - .5) * sh * .12 : 0, jz = sh ? (Math.random() - .5) * sh * .12 : 0;
-    camera.position.set(view.x + jx, EYE, view.y + jz);
-    camera.lookAt(view.x + c * 3, EYE - Math.tan(pitch) * 3, view.y + s * 3);
+    const dodge = Math.min(1, (view.dodge || 0) / .38), bl = Math.max(0, Math.min(1, view.bl || 0));
+    camera.position.set(view.x + jx, EYE - dodge * .45 - bl * .04, view.y + jz);
+    // Lock-on zielt auf die Brust des Bosses; ohne Sperre gilt die feste Neigung wie im 2D-Bild.
+    const b = view.boss;
+    if (view.lockOn && b) {
+      const dx = b.x - view.x, dz = b.y - view.y, d = Math.hypot(dx, dz) || 1;
+      const far = Math.max(d, 2.2) / d;
+      camera.lookAt(view.x + dx * far, 1.05 + Math.sin(t * 2.2) * .02, view.y + dz * far);
+    } else {
+      camera.lookAt(view.x + c * 3, EYE - Math.tan(pitch) * 3, view.y + s * 3);
+    }
+    // Ausweichen kippt die Kamera kurz, Deckung zieht das Bild etwas zusammen.
+    roll = mix(roll, -dodge * .16, .25);
+    camera.rotateZ(roll);
+    const fov = baseFov + dodge * 5 - bl * 1.5;
+    if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     applyPalette(false);
     if (bossMesh) animateBoss(t);
     if (weapon) { weapon.visible = view.state !== 'win' && view.state !== 'lose'; animateWeapon(t); }

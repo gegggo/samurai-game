@@ -448,7 +448,7 @@ SW.Arena = (function () {
     const b = S.boss, pm = S.pm;
     return {
       x: S.px, y: S.py, yaw: S.yaw, lockOn: S.lockOn, state: S.state, phase: S.phase, shake: S.shake,
-      bl: S.bl, bob: S.bob, hurt: S.hurt, fswing: S.fswing,
+      bl: S.bl, bob: S.bob, hurt: S.hurt, fswing: S.fswing, dodge: S.dodgeT, charge: S.charging ? S.chargeT : 0,
       boss: { x: b.x, y: b.y, st: b.st, t: b.t, dur: b.dur, guarding: b.guarding, flash: b.flash, unblock: !!(b.atk && b.atk.unblock) },
       pm: pm ? { name: pm.name, anim: pm.anim, t: pm.t, wind: pm.m.wind, hitN: pm.hitN, n: pm.n, rec: pm.rec } : null,
       sky: S.ar.sky, gnd: S.ar.gnd

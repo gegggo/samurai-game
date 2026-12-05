@@ -480,7 +480,7 @@ Punkte 3-6 (04.12.2026)
 - Tests auf neues Manifest-Format (`man.sprites`) angepasst: props_regression, decor_regression.
 
 
-## 3D-Prototyp (Branch `3d-prototype`, P1+P2)
+## 3D-Prototyp (Branch `3d-prototype`, P1-P3)
 
 Ziel: Boss-Arenen in WebGL, ohne die 2D-Simulation anzutasten. Der Ordner `3d/` ist optional:
 fehlt er oder fehlt WebGL, laeuft das Spiel unveraendert im Pixel-Stil.
@@ -500,5 +500,15 @@ P2: Die WebGL-Arena ist im Stil `3d` sichtbar. `SW.Arena.draw` teilt sich in Sze
 - Waffe: 3D-Klinge in Ego-Ansicht, folgt Ausholen/Schlag/Erholung und Block; im 3D-Stil wird die 2D-Klinge nicht zusaetzlich gezeichnet (Wurfgeschoss und Treffer-Spark bleiben).
 - Test: `python3 3d/tests/scene_smoke.py` prueft Geruest, Arena, Overlay-Durchsicht, Uebergabe der Kamera und den Fallback ohne WebGL.
 
-Noch offen (P3/P4): Treffer-/Block-/Ausweichanzeige direkt in 3D, feinere Lock-on-Kamera, FPS-Messung auf dem iPhone.
+P3: Kampfzustande sind in der 3D-Ansicht ablesbar, ohne die 2D-Simulation zu duplizieren.
+- Boss: Keule als Platzhalter. Ausholen hebt sie, der Schlag senkt sie; Treffersektor am Boden (Radius 2.4, wie `REACH`) erscheint nur beim Ausholen und ist bei unblockbaren Angriffen violett statt rot.
+- Deckung: Waffe wird hochgenommen, Kamera zieht leicht zurueck, Bild enger (FOV -1.5).
+- Ausweichen: Kamera kippt kurz (`dodgeT`/.38), FOV weitet (+5), Hoehe sinkt.
+- Aufladen: Klinge glueht mit `chargeT` (0 bis 1,35 s).
+- Treffer: bestehender Kamera-Shake aus `shake`; der rote Trefferrand bleibt 2D.
+- Lock-on zielt auf die Brust des Bosses (1.05 Hoehe) statt auf den Horizont; ohne Sperre gilt die feste 2D-Neigung.
+- `SW.Arena.view()` liefert zusaetzlich `dodge` und `charge`; `SW.View3D.state()` dient nur den Tests.
+- Test: `python3 3d/tests/scene_smoke.py` prueft jetzt zusaetzlich Deckung, Ausweichen, Ausholen und das Ende der Trefferanzeige (13 Pruefungen).
+
+Noch offen (P4/P5): FPS-Messung auf dem iPhone, Go/No-Go.
 Der 2D-/Lite-Pfad bleibt unveraendert; die Regressionsteile 1-7 laufen weiter auf Pixel.

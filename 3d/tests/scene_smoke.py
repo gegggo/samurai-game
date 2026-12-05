@@ -27,6 +27,26 @@ try:
         rec('Geruest: Three.js laedt, WebGL-Kontext steht', pg.evaluate("SW.View3D.hasContext()"))
         rec('Geruest: keine JS-Fehler', not errs, errs[:3])
 
+        # 1b) Kampf-Transforms: Deckung, Ausweichen, Ausholen und Aufladen wirken auf die Ansicht
+        baseFov = pg.evaluate("SW.View3D.state().fov")
+        pg.evaluate("""() => SW.View3D.setView({ x: -4, y: 0, yaw: 0, lockOn: true, state: 'fight', bl: 1, dodge: 0, charge: 1.2,
+          fswing: 0, boss: { x: 3, y: 0, st: 'wind', t: .6, dur: 1, guarding: false, flash: 0, unblock: false } })""")
+        pg.wait_for_timeout(300)
+        st = pg.evaluate("SW.View3D.state()")
+        rec('Ansicht: Deckung hebt die Waffe und zieht das Bild zusammen',
+            st['weaponY'] > -.5 and st['fov'] < baseFov - 1, dict(st, base=round(baseFov, 2)))
+        rec('Ansicht: Ausholen hebt die Keule und zeigt den Trefferbereich',
+            st['bossSwing'] < -.7 and st['telegraph'], st)
+        pg.evaluate("""() => SW.View3D.setView({ bl: 0, dodge: .3, charge: 0, fswing: 0 })""")
+        pg.wait_for_timeout(250)
+        st1 = pg.evaluate("SW.View3D.state()")
+        rec('Ansicht: Ausweichen kippt die Kamera und weitet das Bild',
+            st1['roll'] < -.05 and st1['fov'] > baseFov + 1, dict(st1, base=round(baseFov, 2)))
+        pg.evaluate("""() => SW.View3D.setView({ bl: 0, dodge: 0, charge: 0, fswing: .09, boss: { x: 3, y: 0, st: 'rec', t: 0, dur: .3, guarding: false, flash: 0, unblock: false } })""")
+        pg.wait_for_timeout(250)
+        st2 = pg.evaluate("SW.View3D.state()")
+        rec('Ansicht: Trefferbereich verschwindet beim Zuschlagen', not st2['telegraph'], st2)
+
         # 2) Arena im Spiel: Stil 3d, Bosskampf startet, 3D liegt unter dem 2D-Overlay
         pg2 = b.new_page(viewport={'width': 852, 'height': 393})
         e2 = []
@@ -58,6 +78,10 @@ try:
         rec('Spiel: #game bleibt ueber der 3D-Flaeche durchsichtig (nur Overlay)', state['overlayClear'])
         rec('Spiel: Ansicht liest Kamera und Boss aus der Simulation', state['view'] and state['sameCamera'])
         rec('Spiel: keine JS-Fehler', not e2, e2[:3])
+        pg2.evaluate("() => { const s = SW.Arena.debug(); s.state = 'fight'; s.hurt = 0; s.boss.wait = 999; s.boss.st = 'idle'; SW.Arena.press('block'); }")
+        pg2.wait_for_timeout(250)
+        st3 = pg2.evaluate("SW.View3D.state()")
+        rec('Spiel: Deckung aus dem Kampf hebt die 3D-Waffe', st3['weaponY'] > -.5, st3)
         if shot:
             pg2.screenshot(path=shot)
             print('Screenshot: ' + shot)

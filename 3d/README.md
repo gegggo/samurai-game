@@ -10,7 +10,9 @@ nur eine austauschbare Ansicht auf dieselbe Simulation.
 - **P2 fertig:** runde Arena (Wand, Pfosten, Bodenringe, Speichen, Licht, Schatten),
   Platzhalter-Boss mit Zustandsfarben und Waffe in Ego-Ansicht. Die 3D-Fläche liegt
   unter `#game`; HUD, Texte und Treffereffekte zeichnet weiterhin `js/arena3d.js`.
-- P3 offen: Angriffs-/Block-/Ausweich-/Trefferanzeige in 3D, Lock-on-Kamera feinjustieren.
+- **P3 fertig:** Angriff, Deckung, Ausweichen und Treffer sind in der 3D-Ansicht lesbar
+  (Keule des Bosses, Treffersektor am Boden, hochgehobene Waffe, Kamera-Kippen beim
+  Ausweichen, Ladenglühen). Lock-on blickt auf die Brust des Bosses statt auf den Horizont.
 - P4 offen: FPS-Messung auf dem iPhone.
 - P5 offen: Go/No-Go in `PROJECT_STATUS.md`.
 
