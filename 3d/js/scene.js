@@ -157,10 +157,10 @@
 
   V.show = function () {
     if (!ready) return false;
-    if (canvas.style.display !== 'block') { canvas.style.display = 'block'; V.resize(); }
+    if (canvas.style.display !== 'block') { canvas.style.display = 'block'; V.resize(); if (V.perf) V.perf.show(); }
     start(); return true;
   };
-  V.hide = function () { stop(); if (canvas) canvas.style.display = 'none'; };
+  V.hide = function () { stop(); if (canvas) canvas.style.display = 'none'; if (V.perf) V.perf.hide(); };
 
   function animateWeapon(t) {
     const pm = view.pm, bl = Math.max(0, Math.min(1, view.bl || 0));
@@ -244,9 +244,10 @@
   function frame(now) {
     if (!ready || lost) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
-    const t = now / 1000, dt = Math.min(.1, last ? t - last : 0); last = t;
+    const t = now / 1000, raw = last ? t - last : 0, dt = Math.min(.1, raw); last = t;
     sync(t);
     renderer.render(scene, camera);
+    if (V.perf) V.perf.sample(raw, renderer.info.render); // echte Frame-Zeit, nicht die fuer Animation gekappte
     onFrame.forEach(fn => { try { fn(dt, t); } catch (e) { /* Effekt darf Bild nicht stoppen */ } });
   }
   function start() { if (!raf && ready && !lost) raf = requestAnimationFrame(frame); }

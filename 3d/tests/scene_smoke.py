@@ -81,10 +81,14 @@ try:
         pg2.evaluate("() => { const s = SW.Arena.debug(); s.state = 'fight'; s.hurt = 0; s.boss.wait = 999; s.boss.st = 'idle'; SW.Arena.press('block'); }")
         pg2.wait_for_timeout(250)
         st3 = pg2.evaluate("SW.View3D.state()")
-        rec('Spiel: Deckung aus dem Kampf hebt die 3D-Waffe', st3['weaponY'] > -.5, st3)
+        rec('Spiel: Deckung aus dem Kampf hebt die 3D-Waffe', st3['weaponTilt'] > .6, st3)
+        perf = pg2.evaluate("() => ({ on: SW.View3D.perf.visible(), box: !!document.getElementById('perf3d'), text: SW.View3D.perf.text() })")
+        rec('Messung: FPS-Box laeuft im 3D-Kampf', perf['on'] and perf['box'] and 'FPS' in perf['text'], perf)
         if shot:
             pg2.screenshot(path=shot)
             print('Screenshot: ' + shot)
+        pg2.evaluate("() => SW.View3D.perf.hide()")
+        rec('Messung: Box laesst sich ausblenden', not pg2.evaluate("SW.View3D.perf.visible()"))
 
         # 3) Rueckfall: ohne WebGL bleibt Pixel
         pg3 = b.new_page(viewport={'width': 852, 'height': 393})

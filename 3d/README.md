@@ -13,7 +13,8 @@ nur eine austauschbare Ansicht auf dieselbe Simulation.
 - **P3 fertig:** Angriff, Deckung, Ausweichen und Treffer sind in der 3D-Ansicht lesbar
   (Keule des Bosses, Treffersektor am Boden, hochgehobene Waffe, Kamera-Kippen beim
   Ausweichen, Ladenglühen). Lock-on blickt auf die Brust des Bosses statt auf den Horizont.
-- P4 offen: FPS-Messung auf dem iPhone.
+- **P4 fertig:** `3d/js/perf-overlay.js` zeigt im 3D-Kampf FPS, mittlere und schlechteste
+  Frame-Zeit, Draw-Calls, Dreiecke, JS-Heap und Zeichenflaeche. Geraetemessung (iPhone) offen.
 - P5 offen: Go/No-Go in `PROJECT_STATUS.md`.
 
 Im Stil `3d` bekommen nur Boss-Arenen die WebGL-Ansicht. Die offene Welt zeichnet mit
@@ -41,6 +42,7 @@ dem Lite-Renderer. Normale Gegner (`worldcombat.js`) bleiben unberührt.
   vendor/THREE-LICENSE.txt
   js/scene.js            Szene, Kamera, Licht, Render-Loop, Resize, Context-Loss
   js/placeholders.js     Kapsel-Figuren als Platzhalter
+  js/perf-overlay.js     FPS, Frame-Zeit, Draw-Calls, Heap (P4)
   assets/models/         spaeter GLB (noch leer)
   tests/scene_smoke.py   Headless-Pruefung: Geruest, Arena, Overlay, Fallback
 ```

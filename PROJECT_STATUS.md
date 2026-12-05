@@ -480,7 +480,7 @@ Punkte 3-6 (04.12.2026)
 - Tests auf neues Manifest-Format (`man.sprites`) angepasst: props_regression, decor_regression.
 
 
-## 3D-Prototyp (Branch `3d-prototype`, P1-P3)
+## 3D-Prototyp (Branch `3d-prototype`, P1-P4)
 
 Ziel: Boss-Arenen in WebGL, ohne die 2D-Simulation anzutasten. Der Ordner `3d/` ist optional:
 fehlt er oder fehlt WebGL, laeuft das Spiel unveraendert im Pixel-Stil.
@@ -510,5 +510,11 @@ P3: Kampfzustande sind in der 3D-Ansicht ablesbar, ohne die 2D-Simulation zu dup
 - `SW.Arena.view()` liefert zusaetzlich `dodge` und `charge`; `SW.View3D.state()` dient nur den Tests.
 - Test: `python3 3d/tests/scene_smoke.py` prueft jetzt zusaetzlich Deckung, Ausweichen, Ausholen und das Ende der Trefferanzeige (13 Pruefungen).
 
-Noch offen (P4/P5): FPS-Messung auf dem iPhone, Go/No-Go.
+P4: Messung fuer das Geraet.
+- `3d/js/perf-overlay.js` zeigt unten links FPS (500-ms-Fenster), mittlere und schlechteste Frame-Zeit, Draw-Calls, Dreiecke, JS-Heap (wo der Browser `performance.memory` liefert), CSS-Groesse und Pixelverhaeltnis.
+- Die Box erscheint nur waehrend eines 3D-Arenakampfs (`SW.View3D.show()`), verschwindet mit `hide()`; `SW.View3D.perf.toggle()` fuer Entwickler.
+- Keine Aenderung an Simulation, HUD oder Render-Pfad; Pixel/Lite laden `3d/` weiterhin nicht.
+- `sw.js` cacht `3d/js/perf-overlay.js` mit.
+
+Noch offen (P5): Geraetemessung auf dem iPhone (FPS in einer echten Boss-Arena, Akku/Waerme) und Go/No-Go.
 Der 2D-/Lite-Pfad bleibt unveraendert; die Regressionsteile 1-7 laufen weiter auf Pixel.
