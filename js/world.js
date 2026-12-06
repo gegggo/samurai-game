@@ -82,7 +82,45 @@ SW.World = (function () {
   }
   // Linien (Straßen, Flüsse): geglättet, in 64er-Felder einsortiert (Abfrage nur im eigenen Feld, Segmente 8 Kacheln überlappt)
   function chaikin(p) { const q = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } q.push(p[p.length - 1]); return q; }
-  function roadCurve(p) { return chaikin(chaikin(chaikin(p))); } // 3x = weiche Kurven statt harter 90°-Ecken
+  // Ecken mit grossem Radius ausrunden: pro Knick eine quadratische Kurve ueber bis zu 10 Kacheln,
+  // danach Chaikin fuer gleichmaessige Punktdichte. So entstehen weite Boegen statt enger Knicke.
+  function fillet(p) {
+    if (p.length < 3) return p.slice();
+    const out = [p[0]];
+    for (let i = 1; i < p.length - 1; i++) {
+      const a = p[i - 1], v = p[i], b = p[i + 1];
+      const da = Math.hypot(v[0] - a[0], v[1] - a[1]) || 1, db = Math.hypot(b[0] - v[0], b[1] - v[1]) || 1;
+      const ta = Math.min(.45, 14 / da), tb = Math.min(.45, 14 / db);
+      const p1 = [v[0] + (a[0] - v[0]) * ta, v[1] + (a[1] - v[1]) * ta];
+      const p2 = [v[0] + (b[0] - v[0]) * tb, v[1] + (b[1] - v[1]) * tb];
+      out.push(p1);
+      const n = Math.max(4, Math.ceil((Math.hypot(v[0] - p1[0], v[1] - p1[1]) + Math.hypot(p2[0] - v[0], p2[1] - v[1])) / 2));
+      for (let k = 1; k <= n; k++) {
+        const t = k / n, mt = 1 - t;
+        out.push([mt * mt * p1[0] + 2 * mt * t * v[0] + t * t * p2[0], mt * mt * p1[1] + 2 * mt * t * v[1] + t * t * p2[1]]);
+      }
+    }
+    out.push(p[p.length - 1]);
+    return out;
+  }
+  // Fillet + Chaikin und danach ein leichtes Maandern: auch lange Geraden bekommen
+  // eine ruhige Querwelle. Maske und Render nutzen dieselbe Kurve, also bleibt es stimmig.
+  function roadCurve(p) {
+    const q = chaikin(chaikin(fillet(p)));
+    if (q.length < 4) return q;
+    const acc = [0];
+    for (let i = 1; i < q.length; i++) acc.push(acc[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]));
+    const tot = acc[acc.length - 1];
+    const out = [];
+    for (let i = 0; i < q.length; i++) {
+      const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      const fade = Math.min(1, acc[i] / 12, (tot - acc[i]) / 12); // Enden bleiben am Anschlusspunkt
+      const amp = (Math.sin(acc[i] * .33) * 1.15 + Math.sin(acc[i] * .12 + 1.7) * .75) * fade;
+      out.push([q[i][0] - dy / L * amp, q[i][1] + dx / L * amp]);
+    }
+    return out;
+  }
   function lineIndex(key) {
     const m = new Map(); let lid = 0;
     SEG.forEach(s => s[key].forEach(pl => {
@@ -105,8 +143,18 @@ SW.World = (function () {
   // Geglättete Wege für die Karte (lückenlos auch beim Hineinzoomen).
   const ROAD_LINES = SEG.reduce((a, s) => a.concat(s.roads.map(roadCurve)), []);
   const roadDist = (x, y) => lineDist(RI, x, y);
+  // Wege: Die Kachelmaske bleibt breit genug fuer Gehbarkeit (4-Nachbarn).
+  // Sichtbar ist trotzdem das geschwungene Vektorband aus render.js -> keine Kachel-Treppen.
+  function roadHalf(x, y) {
+    const w = 1.88 + Math.sin(x * .045 + y * .021) * .2 + Math.sin(y * .07 - x * .013) * .18;
+    return Math.max(1.7, Math.min(2.2, w));
+  }
+  function onRoad(x, y, rd) {
+    if (rd < roadHalf(x, y)) return true;
+    return rd < 4.6 && twoRoads(x, y); // Kreuzung: beide Wege liegen in Reichweite
+  }
   // Kreuzung: liegen zwei verschiedene Wege in Reichweite, wird der Gras-Splitter zwischen ihnen gepflastert.
-  const JUNC_R2 = 8.41; // 2.9 Kacheln
+  const JUNC_R2 = 21.16; // 4.6 Kacheln (breitere Wege)
   function twoRoads(x, y) {
     const l = RI.get((x >> 6) + (y >> 6) * 1000); if (!l) return false;
     let bd = 9801, bid = -1;
@@ -180,7 +228,7 @@ SW.World = (function () {
     if (x < 0 || y < 0 || x >= WW || y >= HH) return T.SEA;
     const wx = warpX(x, y), wy = warpY(x, y), c = code(wx, wy);
     if (!c) return T.SEA; // Meer: schwarz, nicht betretbar
-    const baseReg = (c & 127) - 1, rd = lineDist(RI, wx, wy), road = (rd < 1.05 || (rd < 2.9 && twoRoads(wx, wy))) && !nearSolid(x, y, 1); // Weg endet vor Gebäuden
+    const baseReg = (c & 127) - 1, rd = lineDist(RI, wx, wy), road = onRoad(wx, wy, rd) && !nearSolid(x, y, 1); // Weg endet vor Gebäuden
     if (c > 127) return road ? T.BRIDGE : code(wx + 7, wy) > 127 && code(wx - 7, wy) > 127 && code(wx, wy + 7) > 127 && code(wx, wy - 7) > 127 ? T.DEEP : T.WATER; // See
     if (lineDist(VI, wx, wy) < 2.5) return road ? T.BRIDGE : T.WATER; // Fluss, Brücke wo ein Weg kreuzt
     const reg = blendRegion(baseReg, wx, wy, x, y);
@@ -520,7 +568,7 @@ SW.World = (function () {
     if (reg === 1 && (Math.hypot(x - CEN[1][0], y - CEN[1][1]) < 30 || roadDist(x, y) < 7.5)) return 0;
     if (h(x, y, 77) >= (t === T.CAVE ? .06 : DENS[reg] === undefined ? .05 : DENS[reg])) return 0;
     for (let i = 0; i < ZONES.length; i++) { const z = ZONES[i]; if (Math.abs(x - z[0]) < z[2] && Math.abs(y - z[1]) < z[3] && t !== T.CAVE) return 0; }
-    if (roadDist(x, y) < 3.5 || nearStruct(x, y, 1.5)) return 0;
+    if (roadDist(x, y) < 6.4 || nearStruct(x, y, 1.5)) return 0;
     if (t === T.CAVE) return O.BOULDER;
     const r = h(x, y, 78);
     if (reg === 12) return r < .75 ? O.TREE : O.BOULDER;
@@ -544,7 +592,7 @@ SW.World = (function () {
     }
     // Schmale Grasritzen zwischen zwei Wegen schliessen (Kreuzung wird gepflastert).
     const isP = v => v === T.PATH || v === T.BRIDGE;
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; pass < 4; pass++) {
       const src = c.t.slice();
       for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
         const kk = j * 16 + i, v = src[kk];
@@ -592,7 +640,7 @@ SW.World = (function () {
     return terrainSolid(tx, ty) || structSolidAt(x, y);
   }
   build();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt, nearStruct,
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt, nearStruct,
     roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, roomInDoorway, trackRooms, trackRoom,
     buildVillageFence, addProjectStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();

@@ -1,13 +1,13 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 05.12.2026, Version **0.71.7** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.15** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
 - **Phase 29** war die letzte abgeschlossene Phase (PR #34 gemergt, 2D/2.5D-Kern komplett).
-- **Laufende Teilaufgabe:** 0.71.7 vereint den Bugfix-Pass 0.71.4 mit Region-Musik, Höhlen-Innenraum samt Truhe, Lauf-Protokoll, Erste-Schritte-Karte und Screenshot-Set. Zusammen geführt, `node --check` grün; Gerätetest offen.
-- **Bearbeitungsstand:** implementiert; volle Regression am 05.12.2026 gelaufen und bestanden (160 Prüfungen in sieben Teilen, 0 Fehler).
+- **Laufende Teilaufgabe:** 0.71.14/0.71.15 zeichnen Wege als deckende braune Linie mit dunklem Rand und runden Ecken, legen Grasbueschel, Blumen, Kiesel und kleine Steine darauf und lassen die Weglinie leicht maandern. Im Cloud-Browser gesehen; iPhone offen.
+- **Bearbeitungsstand:** implementiert; volle Regression zuletzt am 05.12.2026 (160 Prüfungen grün). Für 0.71.8 nur Node-Harness gelaufen (Browser/Playwright in der Sandbox nicht verfügbar).
 - **Gesamtstatus:** Funktionen implementiert und getestet; offen bleibt nur die Zielhardware (iPhone/Safari), darum noch kein „Phase abgeschlossen und getestet“.
 
 ## 2. Fertige Funktionen
@@ -16,7 +16,8 @@ Stand: 05.12.2026, Version **0.71.7** (`js/config.js`), Welt 8000×5200.
 
 **Welt und Grafik**
 - Weltgenerierung 8000×5200 aus 10 Layout-Dateien, 26 Wege, 3 Flüsse, Chunk-Cache, Regionsübergänge – geprüft (Node-Harness + Browser).
-- Wege als Vektorlinien aus Layoutdaten, 3× Chaikin, gerundete Ecken, gepflasterte Kreuzungen – geprüft (ASCII-Karte + Browser).
+- Wege: Vektorlinien aus Layoutdaten, 5× Chaikin; sichtbar nur angedeutet: vier gestaffelte Streifen aus plattgetretenem Gras (2,0–5,2 Kacheln, aussen weich),  aus je drei versetzten Ellipsen, dazu Kiesel und Feldsteine als Pixel-Rock-Sprites (`deco_rock_a/b`, Fallback Polygon). Ecken als weite Boegen (Fillet-Radius bis 10 Kacheln). Gehbare Kachelmaske 1,7–2,2 Kacheln halbe Breite, Objekte bleiben 6,4 Kacheln vom Weg. Die Kachelmaske (Gehbarkeit, Objektabstand) ist 4-fach zusammenhängend – Node-Harness (Kreuzungs-Mulden 4 ≤ 10, Wegzusammenhang 100 %) und Sichtprüfung im Cloud-Browser.
+- Boden: eine ruhige Basiskachel pro Region statt 12 Varianten/Spiegelungen; Regionston bleibt als leichter Filter. Wegkacheln zeigen den Boden darunter, die Wegfläche kommt allein aus dem Band. Deko je Region (Schnee: Fels/Grabstein, Sakura: Blüten/Laternen/Torii, Festung: Urnen/Kisten, Geistertal: Gräber/Lagerfeuer …), ~2 Deko-Teile pro 8×8-Chunk – im Cloud-Browser gesehen.
 - Kartenansicht mit denselben Weglinien – geprüft.
 - Canvas-Kachelrenderer, Lite- und Pixel-Modus (Umschalten mit Ladebildschirm), Tag/Nacht, Sprite-Atlas (WebP) mit Deko pro Chunk, animierte Truhen/Lagerfeuer – im Browser geprüft; Atlas-Ladevorgang geprüft.
 - Dorf mit Gebäuden, Steinlaternen nur an Dörfern/Schreinen, keine freistehenden Säulen – geprüft.
@@ -46,9 +47,10 @@ Versionen aus `index.html` (`?v=`), Stand `b1656eb`.
 
 | Pfad | Zweck | Version |
 |---|---|---|
-| `js/config.js` | Version 0.71.7, Kern-Konfiguration | v151 |
-| `js/world.js` | Weglinien, Kreuzungen, Chunk-Füllung, Weltobjekte, Tür-/Raumlogik, Höhlenmarker | v136 |
-| `js/render.js` | Kacheln, `jaggedClip`, `roundPathCorners`, Innenraum-Paletten, Bodenblend, `caveRoom` | v166 |
+| `js/config.js` | Version 0.71.15, Kern-Konfiguration | v159 |
+| `js/world.js` | Weglinien (`fillet` + 2× Chaikin + Maandern), `roadHalf`/`onRoad` (breiter), `roadDist` exportiert, Kreuzungen (4,6), Chunk-Füllung (4 Pässe), Weltobjekte, Tür-/Raumlogik, Höhlenmarker | v142 |
+| `js/render.js` | Kacheln (eine Basiskachel), `drawRoadRibbon` (angedeuteter Trampelstreifen, Culling) und `roadDetails` (Erd-Flicken, Kiesel, Feldsteine), `jaggedClip`, Innenraum-Paletten, Bodenblend, `caveRoom` | v178 |
+| `js/decor.js` | Deko je Region, höhere Dichte, kein Deko im Wegband (2,1) | v8 |
 | `js/trials.js` | Schrein-Prüfungen, Joystick-Anzeige | v130 |
 | `js/ui.js` | Karte mit Weglinien, HUD | v122 |
 | `js/menus.js` | Skilltree-SVG, Tagebuch, Charakter/Karma, Lauf-Protokoll | v126 |
@@ -117,6 +119,52 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+UI 0.71.15 – Wege deckend braun mit Maandern (06.12.2026)
+- `js/render.js`: kein halbtransparenter Trampelstreifen mehr. `drawRoadRibbon` zeichnet einen weichen Gras-Saum (Alpha 0,10/0,16), einen dunklen Rand `#3a2b1e` (3,05 Kacheln) und darauf Basis `#6b5138` plus Erdtextur (je 2,75 Kacheln), alles additiv gestrichen mit runden Enden/Ecken. `roadDetails` legt Grasbueschel (eigene `grassTuft`-Striche), Blumen-Sprites, Kiesel und kleine `deco_rock_a/b` auf den Weg, Erd-Flecken nur noch Alpha 0,22.
+- `js/world.js`: `roadCurve` bekommt ein leichtes Maandern (zwei Sinuswellen, Amplitude ~1,9 Kacheln, an den Enden ausgeblendet), damit auch lange Geraden kurvig sind. Maske und Render nutzen dieselbe Kurve.
+- Version 0.71.15; `?v=` fuer config, world und render in `index.html`.
+- Geprueft: `node --check`; Node-Harness `roadcheck2` (Kreuzungs-Mulden 4, 26 Regionen angebunden, Wegkacheln 1173/1173 zusammenhaengend, Coverage 1,0); Sichtpruefung im Cloud-Browser (Bambuswald): braunes Band, runde Ecke, Blumen und Steine. **Offen:** iPhone, Frame-Zeit nicht neu gemessen.
+
+UI 0.71.13 – Steine als Pixel-Sprites, Wege kräftiger (06.12.2026)
+- `js/render.js`: Feldsteine nutzen jetzt `R.drawSprite` mit `deco_rock_a`/`deco_rock_b` (0,5–0,85 Kacheln breit) statt grauer Ellipsen; Fallback bleibt ein zweitonniges Polygon. Häufigkeit auf 5,5 % der Weg-Samples gesenkt.
+- Weg kräftiger: Trampelstreifen Alpha 0,09–0,16 (vorher 0,07–0,13), Erdstreifen 0,24 bei 1,9 Kacheln Breite, Erd-Flicken 0,17–0,33.
+- Version 0.71.13; `?v=` fuer config und render in `index.html`.
+- Geprueft: `node --check`; Sichtpruefung im Cloud-Browser (Bambuswald, Dorfplatz): Weg deutlicher, Steine als Pixel-Rocks. **Offen:** iPhone.
+
+UI 0.71.12 – Wege breiter und Ecken weiter (06.12.2026)
+- `js/world.js`: `fillet()` rundet jeden Layout-Knick mit einer quadratischen Kurve ueber bis zu 10 Kacheln aus, danach 2× Chaikin. `roadHalf` 1,7–2,2 (vorher 0,92–1,2), Kreuzungsradius 4,6 statt 2,9, Objektabstand 6,4 statt 3,5, Fuell-Paesse 4 statt 2.
+- `js/render.js`: Bandbreiten ×1,85 (5,2 / 4,1 / 3,0 / 1,95 Kacheln), Erdstreifen 1,75, Erd-Flicken und Steine groesser; Flicken bewusst kleiner als die Bandbreite, damit sie nicht als Sandpfuetzen wirken.
+- `js/decor.js`: Deko-Abstand 2,1 Kacheln.
+- Version 0.71.12; `?v=` fuer config, world, render und decor in `index.html`.
+- Geprueft: `node --check`; Node-Harness (Kreuzungs-Mulden 2 ≤ 10, Regionen 20–25 angebunden); Sichtpruefung im Cloud-Browser (Bambuswald): Band ~7 Kacheln sichtbar, Boegen statt Knicke. **Offen:** iPhone.
+
+UI 0.71.11 – Wege nur noch angedeutet (06.12.2026)
+- `js/render.js`: Das volle Erdband ist weg. `drawRoadRibbon` zeichnet vier gestaffelte Streifen aus hellem, plattgetretenem Gras (Breiten 2,8 / 2,2 / 1,6 / 1,05 Kacheln, Alpha 0,07–0,13) und darin einen schwachen Erdstreifen (Alpha 0,17, 0,95 Kacheln).
+- `roadDetails`: Erd-Flicken entstehen aus je drei versetzten, halbtransparenten Ellipsen (Alpha 0,12–0,24) mit Wegtextur — ausgefranster Rand, Gras scheint durch. Dazu Kiesel und seltene Feldsteine (grau, zweitonnig).
+- Sackgassen-Auslaufen und Kreuzungs-Naht entfallen, weil es keine deckende Kante mehr gibt. `js/decor.js` laesst Deko bis 1,1 Kacheln an den Weg heran.
+- Version 0.71.11; `?v=` fuer config, render und decor in `index.html`.
+- Geprueft: `node --check`; Sichtpruefung im Cloud-Browser (Bambuswald). Drei Zwischenstaende verworfen (Insel-Flecken, zu grelle Ovale, harte Bandkante). **Offen:** iPhone.
+
+UI 0.71.10 – Wege mit BOTW-Details (06.12.2026)
+- `js/render.js`: `roadDetails()` zeichnet pro Weg-Sample (alle 0,5 Kacheln, deterministisch gehasht) flache, laengs gerichtete Erd-Flecken (Alpha 0,16–0,18), zwei winzige Kiesel, dreiteilige Grasbueschel knapp innerhalb der Kante und drei Erdkruemel knapp ausserhalb. Erdkruemel nur auf begehbarem Boden (kein Wasser, Lava, Fels, Bruecke, Wand, Treppe).
+- Groessen an die Kachelgroesse gekoppelt (rund 4,5 % pro Pixelstein), damit es bei jedem Zoom gleich fein bleibt.
+- Version 0.71.10; `?v=` fuer config und render in `index.html`.
+- Geprueft: `node --check`; Sichtpruefung im Cloud-Browser (Dorf-Kreuzung, Bambuswald): Flecken/Kiesel/Grasbueschel sichtbar, keine Bloecke mehr. Erste Fassung hatte zu grosse, deckende Ellipsen (verworfen). **Offen:** Nahtlinie an rechtwinkligen Wegtreffpunkten, iPhone.
+
+UI 0.71.9 – Wege als geschwungenes Band, keine Kacheltreppen (06.12.2026)
+- `js/world.js`: `roadCurve` glättet Layout-Wege 5× (statt 3×) → langgezogene Kurven ohne kurze Ecken. `roadHalf` 0,92–1,2 Kacheln, `roadDist` exportiert.
+- `js/render.js`: `groundUnder()` zeichnet unter Wegkacheln den Nachbarboden; die sichtbare Wegfläche ist ein Stroke mit Wegtextur-Pattern (`drawRoadRibbon`), Breite 2,05 Kacheln, runde Ecken, nur echte Hindernisse (Brücke, Wasser, Lava, Fels) unterbrechen. Sackgassen laufen in drei Stufen aus; an Kreuzungen entfällt das Auslaufen. Weg-Bounding-Boxen und Sichtbarkeitsprüfung vor `W.t()`, damit keine Chunks außerhalb des Blicks gebaut werden.
+- `js/decor.js`: keine Deko im Wegband (`W.roadDist < 1.9`), weil das Band breiter ist als die Kachelmaske.
+- Version 0.71.9; `?v=` für config, world und render in `index.html`.
+- Geprüft: `node --check`; Node-Harness (Kreuzungs-Mulden 4 ≤ 10, Regionen 20–25 angebunden, alle Wegkacheln im Spawn-Umkreis in einer Komponente); Sichtprüfung im Cloud-Browser an Dorf-Kreuzung und Bambuswald (Band geschwungen, Enden laufen aus, 0,71 s/Frame wie ohne Wege → kein Performance-Regress). **Offen:** feine Nahtlinien an rechtwinkligen Wegtreffpunkten, iPhone.
+
+UI 0.71.8 – Naturpfade und ruhiger Boden mit Deko je Region (06.12.2026)
+- `js/world.js`: Wege sind Naturpfade. `roadHalf()` schwankt weich zwischen 0,9 und 1,55 Kacheln (Sinus + Chunk-Hash), `onRoad()` franst die Kante mit einem Hash-Sprenkel aus. Die Kreuzungsregel (zwei Wege ≤ 2,9 Kacheln) bleibt.
+- `js/render.js`: `roundPathCorners()` entfernt, damit keine Viertelkreis-Ecken mehr entstehen; Wegkanten nutzen weiter Kachel 1/2, per Hash gemischt. Boden zeichnet nur noch eine Basiskachel (`variant = 0`) statt 12 Varianten/Spiegelungen; Regionston bleibt über `REGION_TILE_FILTERS`.
+- `js/decor.js`: Deko-Listen je Region (Bambus, Schnee, Vulkan, Düne, Sun Coast, Karst, Sakura, Festung, Flüsterklamm, Drachenwall, Geistertal, Frostwall, Wolkensteppe, Jade, Verdant). Dichte von 3 auf 5 Versuche pro 8×8-Chunk; Blumen nur auf Gras/Waldboden. Dorf-Deko weiter nur an Gebäuden.
+- Version 0.71.8; `?v=` für config, world, render und decor in `index.html`.
+- Geprüft (Node-Harness): Wegbreite 0,25–4 Kacheln gemessen (Mittel 2,4), alle Wegkacheln im Spawn-Umkreis in einer Komponente, Kreuzungs-Mulden 5 (Grenze 10), Regionen 20–25 angebunden; Deko 424 Teile im Spawn-Bereich, 0 auf Hindernis/Weg/Wasser/Gebäude, deterministisch, alle Sprite-IDs im Atlas, Dorf-Deko nur an Gebäuden. `node --check` grün. **Nicht geprüft:** Sicht/Optik, Browser-Suite (kein Playwright/Chromium in der Sandbox), iPhone.
 
 Sammelmerge 0.71.7 – Region-Musik, Höhlen-Innenraum mit Truhe, Lauf-Protokoll, Erste Schritte (05.12.2026)
 - `js/audio.js`: acht Musik-Stimmungen je Region (Dorf, Wald, Bambus, Schrein, Gipfel, Wasser, Ruinen, Höhle). Regionswechsel erst am Taktende (jede 8. Note), dabei senkt `dip()` die Musikbus-Lautstärke kurz auf 30 % und blendet über ~0,5 s zurück.

@@ -317,47 +317,169 @@ SW.Render = (function () {
     }
     c.restore();
   }
-  // Weg-Kurven: äußere Ecken werden mit Nachbarboden rund geschnitten, innere Kurven mit Weg aufgefüllt.
-  // shortcut: nur Viertelkreise (Radius .5 Kachel), keine eigenen Kurven-Tiles; reicht für 45°/90°-Wege.
-  function roundPathCorners(c, x, y, px, py, u, region) {
-    const r = u * .5, isP = t => t === T.PATH || t === T.BRIDGE;
-    for (let sx = -1; sx <= 1; sx += 2) for (let sy = -1; sy <= 1; sy += 2) {
-      const a = W.t(x + sx, y), b = W.t(x, y + sy), d = W.t(x + sx, y + sy);
-      const cx = sx < 0 ? px + r : px + u - r, cy = sy < 0 ? py + r : py + u - r;
-      const cxp = sx < 0 ? px : px + u - r, cyp = sy < 0 ? py : py + u - r;
-      if (isP(a) && isP(b) && !isP(d)) { // Innenkurve: Viertelkreis Weg in die Ecke
-        c.save(); c.beginPath(); c.rect(cxp, cyp, r, r); c.clip();
-        c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.clip();
-        drawTileSprite(c, T.PATH, px, py, u, 0, region); c.restore();
-        continue;
-      }
-      if (isP(a) || isP(b) || a !== b) continue; // Außenkurve nur auf gleichartigem Boden
-      c.save(); c.beginPath(); c.rect(cxp, cyp, r, r); c.clip();
-      c.beginPath(); c.rect(px - u, py - u, 3 * u, 3 * u); c.moveTo(cx + r, cy); c.arc(cx, cy, r, 0, TAU); c.clip('evenodd');
-      drawTileSprite(c, a, px, py, u, 0, region); c.restore();
-    }
-  }
   // ---------- Terrain ----------
+  // Boden unter einer Wegkachel: naechster Nicht-Weg-Nachbar, sonst Gras.
+  const UNDER = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+  function groundUnder(x, y) {
+    for (let i = 0; i < UNDER.length; i++) {
+      const t = W.t(x + UNDER[i][0], y + UNDER[i][1]);
+      if (t !== T.PATH && t !== T.BRIDGE) return t;
+    }
+    return T.GRASS;
+  }
+  // Wege als geschwungenes Band: ein dicker Stroke mit Wegtextur. Die Kante folgt der Kurve,
+  // nicht der Kacheltreppe; runde Enden/Joints halten Kurven weich.
+  let roadCv = null;
+  function roadPattern(c, u, ox, oy) {
+    const S = Math.ceil(u + 1);
+    if (!roadCv) roadCv = document.createElement('canvas');
+    if (roadCv.width !== S) { roadCv.width = roadCv.height = S; }
+    const g = roadCv.getContext('2d');
+    g.clearRect(0, 0, S, S);
+    // neunmal kacheln, damit die Pattern-Flaeche lueckenlos gefuellt ist (Versatz = Weltausrichtung)
+    const sx = ((ox % S) + S) % S, sy = ((oy % S) + S) % S;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) drawTileSprite(g, T.PATH, sx + i * S, sy + j * S, u, 0, 0);
+    return c.createPattern(roadCv, 'repeat');
+  }
+  const roadBoxes = [];
+  function lineBox(lines, i) {
+    if (roadBoxes[i]) return roadBoxes[i];
+    const p = lines[i];
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const q of p) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
+    return (roadBoxes[i] = [x0, y0, x1, y1]);
+  }
+  // Wege nur andeuten (BOTW-Waldweg): ein sehr schwacher Trampelstreifen plus
+  // unregelmaessige Erd-Flicken, zwischen denen das Gras stehen bleibt.
+  function drawRoadRibbon(c, x0, x1, y0, y1, ox, oy, u) {
+    const lines = W.roads;
+    if (!lines || !lines.length) return;
+    const pat = roadPattern(c, u, ox, oy);
+    if (!pat) return;
+    const smp = [];
+    c.save();
+    c.beginPath();
+    for (let li = 0; li < lines.length; li++) {
+      const pts = lines[li], bb = lineBox(lines, li);
+      // Nur Wege im Blick: W.t() baut Chunks, ein Aufruf pro Wegpunkt der ganzen Welt kostet Frames.
+      if (bb[2] < x0 - 3 || bb[0] > x1 + 3 || bb[3] < y0 - 3 || bb[1] > y1 + 3) continue;
+      let open = false;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], segLen = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const n = Math.max(1, Math.ceil(segLen / .5)), ux = (b[0] - a[0]) / segLen, uy = (b[1] - a[1]) / segLen;
+        for (let k = 0; k <= n; k++) {
+          const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n;
+          if (x < x0 - 3 || x > x1 + 3 || y < y0 - 3 || y > y1 + 3) { open = false; continue; }
+          const t = W.t(Math.round(x), Math.round(y));
+          if (t === T.BRIDGE || t === T.WATER || t === T.DEEP || t === T.SEA || t === T.LAVA || t === T.ROCK) { open = false; continue; }
+          const X = x * u + ox, Y = y * u + oy;
+          smp.push({ X, Y, x, y, dx: ux, dy: uy });
+          if (open) c.lineTo(X, Y); else { c.moveTo(X, Y); open = true; }
+        }
+      }
+    }
+    // Weg als deckende braune Linie mit runden Ecken: erst weicher Gras-Saum,
+    // dann dunkler Rand, dann die volle Erdkante.
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.globalAlpha = .1;
+    c.strokeStyle = 'rgba(150,164,96,1)';
+    c.lineWidth = Math.max(3, 4.6 * u);
+    c.stroke();
+    c.globalAlpha = .16;
+    c.lineWidth = Math.max(3, 3.7 * u);
+    c.stroke();
+    c.globalAlpha = 1;
+    c.strokeStyle = '#3a2b1e';             // dunkler Rand
+    c.lineWidth = Math.max(3, 3.05 * u);
+    c.stroke();
+    c.strokeStyle = '#6b5138';             // braune Basis
+    c.lineWidth = Math.max(2, 2.75 * u);
+    c.stroke();
+    c.strokeStyle = pat;                   // Erdtextur darauf, etwas zurueckgenommen
+    c.globalAlpha = .5;
+    c.lineWidth = Math.max(2, 2.75 * u);
+    c.stroke();
+    c.restore();
+    roadDetails(c, smp, u, pat);
+  }
+  // Auf dem Weg: helle Erd-Flecken, Grasbueschel, Blumen und kleine Steine.
+  function grassTuft(c, x, y, u, h) {
+    c.strokeStyle = 'rgba(' + (92 + (h * 46 | 0)) + ',' + (128 + (h * 46 | 0)) + ',62,.95)';
+    c.lineWidth = Math.max(1, u * .05);
+    c.beginPath();
+    for (let k = 0; k < 3; k++) {
+      const bx = x + (k - 1) * u * .07, a = h * 6.28 + k * .9;
+      c.moveTo(bx, y);
+      c.lineTo(bx + Math.cos(a) * u * .08, y - u * (.16 + k * .04));
+    }
+    c.stroke();
+  }
+  function roadDetails(c, smp, u, pat) {
+    if (!smp.length) return;
+    c.save(); c.imageSmoothingEnabled = false;
+    for (let i = 0; i < smp.length; i++) {
+      const s = smp[i], nx = -s.dy, ny = s.dx, ang = Math.atan2(s.dy, s.dx);
+      const gx = Math.floor(s.x * 2), gy = Math.floor(s.y * 2);
+      const h = W.h(gx, gy, 811), h2 = W.h(gx, gy, 812), h3 = W.h(gx, gy, 813);
+      // helle und dunkle Erd-Flecken, damit die Flaeche nicht flach wirkt
+      if (h < .55) {
+        const o = (h2 - .5) * 1.2 * u;
+        c.globalAlpha = .22;
+        c.fillStyle = h3 > .5 ? 'rgba(186,156,112,1)' : 'rgba(96,74,50,1)';
+        c.beginPath();
+        c.ellipse(s.X + nx * o, s.Y + ny * o, u * (.14 + h2 * .2), u * (.1 + h3 * .1), ang, 0, TAU);
+        c.fill();
+      }
+      // Grasbueschel mitten auf dem Weg und an den Raendern (bricht die gerade Kante)
+      if (h2 > .62 && h3 < .86) grassTuft(c, s.X + nx * (h - .5) * 2.0 * u, s.Y + ny * (h - .5) * 2.6 * u, u, h3);
+      if (h2 < .30) grassTuft(c, s.X + nx * (.5 - h) * 2.9 * u, s.Y + ny * (.5 - h) * 3.3 * u, u, h);
+      // Blumen
+      if (h3 > .90) {
+        const o = (h2 - .5) * 1.8 * u, id = h < .34 ? 'deco_flower_pink' : h < .67 ? 'deco_flower_yellow' : 'deco_flower_small';
+        c.globalAlpha = 1;
+        R.drawSprite(c, id, s.X + nx * o, s.Y + ny * o + u * .1, .45 + h2 * .2, u);
+      }
+      // kleine Steine
+      if (h > .93) {
+        const o = (h2 - .5) * 1.7 * u, sx = s.X + nx * o, sy = s.Y + ny * o;
+        c.globalAlpha = 1;
+        if (!R.drawSprite(c, h2 < .5 ? 'deco_rock_a' : 'deco_rock_b', sx, sy + u * .35, .32 + h3 * .22, u)) {
+          c.fillStyle = 'rgba(112,104,94,1)';
+          c.beginPath(); c.ellipse(sx, sy, u * .17, u * .11, 0, 0, TAU); c.fill();
+        }
+      }
+      // Kiesel
+      if (h3 > .86 && h3 < .9) {
+        const o = (h - .5) * 2.0 * u;
+        c.globalAlpha = .9;
+        c.fillStyle = 'rgba(70,58,42,1)';
+        c.fillRect(Math.round(s.X + nx * o), Math.round(s.Y + ny * o), Math.max(2, Math.round(u * .09)), Math.max(2, Math.round(u * .07)));
+      }
+    }
+    c.restore();
+  }
   function drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time) {
     if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles)) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const type = W.t(x, y), region = W.terrainRegionAt ? W.terrainRegionAt(x, y) : W.regionAt(x, y);
-        let variant = Math.floor(W.h(x, y, 81 + region * 97) * tileVariantCount(type));
-        // Ordnung: Fels/Weg -> Mitte = Füllkachel 0 (ungespiegelt), Rand (Nachbar anderer Typ) = Kachel 1/2. shortcut: Zelle-Zuordnung nach Sheet ungeprüft (assets fehlen im Zip), bei falscher Optik Indizes tauschen.
-        if (type === T.ROCK || type === T.PATH) {
+        // Wegkacheln zeigen den Boden darunter; die sichtbare Wegflaeche kommt als geschwungenes Band (drawRoadRibbon).
+        const dt = type === T.PATH ? groundUnder(x, y) : type;
+        // Eine ruhige Basiskachel pro Region: keine 12 Varianten/Mirror mehr, Abwechslung kommt aus der Deko.
+        let variant = 0;
+        // Fels: Mitte = Pflasterkachel (0/2 gespiegelt), Rand = Felskante (1). shortcut: Zelle-Zuordnung nach Sheet ungeprüft.
+        if (dt === T.ROCK) {
           const edge = W.t(x - 1, y) !== type || W.t(x + 1, y) !== type || W.t(x, y - 1) !== type || W.t(x, y + 1) !== type;
-          const flip = 3 * Math.floor(W.h(x, y, 9) * 4); // Spiegelung 0-3 (nur Fels): bricht das Raster auf
-          // Fels: Mitte = Pflasterkachel (0/2 gespiegelt), Rand = Felskante (1). Weg: Mitte 0, Rand 1/2.
-          variant = type === T.ROCK ? (edge ? 1 : (variant & 1 ? 2 : 0)) + flip : edge ? 1 + (variant & 1) : 0;
+          const flip = 3 * Math.floor(W.h(x, y, 9) * 4); // Spiegelung 0-3: bricht das Raster auf
+          variant = (edge ? 1 : 0) + flip;
         }
-        const gid = SW.Mix && SW.Mix.ground(type, region, x, y), gim = gid && R.spriteImg(gid);
+        const gid = SW.Mix && SW.Mix.ground(dt, region, x, y), gim = gid && R.spriteImg(gid);
         if (gim) { c.save(); c.imageSmoothingEnabled = false; c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; R.blit(c, gid, gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
-        else drawTileSprite(c, type, x * u + ox, y * u + oy, u, variant, region);
+        else drawTileSprite(c, dt, x * u + ox, y * u + oy, u, variant, region);
         drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant % 3);
-        if (type === T.PATH) roundPathCorners(c, x, y, x * u + ox, y * u + oy, u, region);
         drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant % 4);
       }
       paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
+      drawRoadRibbon(c, x0, x1, y0, y1, ox, oy, u);
       return;
     }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
