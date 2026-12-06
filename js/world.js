@@ -208,8 +208,7 @@ SW.World = (function () {
       put('lantern', s.w - .92, .08, .42, .62, false);
       return items;
     }
-    if (s.type === 'cave') { // Höhle: Schlafmatte, Vorräte, Laternen an der Rückwand
-      put('rug', center - .9, s.h / 2, 1.8, .9, false);
+    if (s.type === 'cave') { // Höhle: Schlafmatte, Vorräte, Laternen an der Rückwand (kein Teppich auf dem Felsboden)
       put('lantern', 1.0, .08, .42, .62, false); put('lantern', s.w - 1.42, .08, .42, .62, false);
       put('bedroll', 1.12, 1.15, .68, .52, true);
       put('crate', s.w - 1.7, 1.2, .56, .56, true);
@@ -324,7 +323,8 @@ SW.World = (function () {
     add('cage', cx - 10, cy + 8, 2, 2); add('cage', cx - 7, cy + 8, 2, 2);
     const [kx, ky] = CEN[8];                       // Hollow Caves: Höhlentempel
     add('shrine', kx + 5, ky - 14, 10, 6);
-    add('cave', kx + 18, ky - 12, 5, 5);            // Höhle: betretbar über die Tür unten, Innenraum wie ein Haus
+    const cave = add('cave', kx + 18, ky - 12, 5, 5); // Höhle: betretbar über die Tür unten, Innenraum wie ein Haus; Truhe innen setzt inventory.js
+    [[-8,-8],[8,8],[-8,8],[8,-8]].forEach(o => add('pillar', kx + o[0], ky + o[1], 1, 1));
     [[-8, -12], [2, -12], [-8, 2], [2, 2]].forEach(o => add('house', K[0] - 40 + o[0], K[1] + o[1], 6, 5).grp = 'peak'); // Bergdorf (Berg 1)
     add('shrine', K[0] + 45, K[1] - 11, 10, 6); // Tempel (Berg 2)
     add('shrine', K[0] - 155, K[1] - 10, 10, 6); // Windturm-Schrein (Berg 3)
@@ -366,7 +366,7 @@ SW.World = (function () {
     const fl = SEG[0] && SEG[0].rivers[1] ? SEG[0].rivers[1][0] : LK; // Wasserfall: Quelle des Ostflusses
     POI.push({ id: 'village', x: vx, y: vy }, { id: 'huts', x: bx - 23, y: by - 10 }, { id: 'shrine', x: sx + 10, y: sy - 8 },
       { id: 'hermit', x: CEN[3][0] - 18, y: CEN[3][1] + 17 }, { id: 'lake', x: LK[0], y: LK[1] }, { id: 'lookout', x: CEN[5][0] + 7, y: CEN[5][1] - 7 },
-      { id: 'falls', x: fl[0], y: fl[1] }, { id: 'ruins', x: rx, y: ry }, { id: 'camp', x: cx, y: cy }, { id: 'cave', x: kx + 10, y: ky - 11 },
+      { id: 'falls', x: fl[0], y: fl[1] }, { id: 'ruins', x: rx, y: ry }, { id: 'camp', x: cx, y: cy }, { id: 'cave', x: (cave ? cave.x + cave.w / 2 : kx + 10), y: (cave ? cave.y + cave.h / 2 : ky - 11) }, // Marker sitzt auf der Höhle, nicht daneben
       { id: 'grove', x: CEN[9][0], y: CEN[9][1] }, { id: 'garden', x: CEN[10][0], y: CEN[10][1] }, { id: 'marsh', x: CEN[11][0], y: CEN[11][1] },
       { id: 'frost', x: CEN[12][0], y: CEN[12][1] }, { id: 'ember', x: CEN[13][0], y: CEN[13][1] }, { id: 'dunes', x: CEN[14][0], y: CEN[14][1] }, { id: 'coast', x: CEN[15][0], y: CEN[15][1] },
       { id: 'karst', x: K[0], y: K[1] }, { id: 'peakvillage', x: K[0] - 40, y: K[1] }, { id: 'temple', x: K[0] + 50, y: K[1] - 5 }, { id: 'windspire', x: K[0] - 150, y: K[1] }, { id: 'cloudspire', x: K[0] - 40, y: K[1] - 110 });

@@ -227,7 +227,7 @@ SW.Combat = (function () {
     dmg *= 1 - S.ps.dmgRed; S.php -= dmg; flt('-' + Math.max(1, Math.round(dmg)), blocked ? '#9cf' : '#ff6a5a');
     if (blocked) S.shake = Math.max(S.shake, .12);
     else { S.hurt = .3; S.shake = .3; if (S.pm && !S.pm.hitN) S.pm = null; S.buf = null; S.breath = false; }
-    if (S.php <= 0) { S.php = 0; S.state = 'lose'; S.t = 0; S.pm = null; }
+    if (S.php <= 0) { S.php = 0; S.state = 'lose'; S.t = 0; S.pm = null; if (SW.Save && SW.Save.bump) SW.Save.bump('deaths'); }
   }
   function foeStrike() {
     const f = S.foe, A = f.atk, ps = S.ps, p = ph();
@@ -251,6 +251,7 @@ SW.Combat = (function () {
   function reward() {
     if (S.spot.trial) { const o = SW.Trials.duelWon(S.spot.trial); Object.assign(o, { coins: 0, items: [], karma: 0, secret: null }); S.rew = o; SW.Save.touch(); return; } // Schrein-Duell: nur Prüfungsbelohnung, keine Münzen/Beute
     S.rew = K.grant(S.spot, S.st);
+    if (SW.Save && SW.Save.bump) SW.Save.bump('wins');
     SW.Save.touch();
   }
   // Belohnung für einen besiegten Gegner (Arena und Weltkampf): spot = Gegnerpunkt, st = Kampfstatistik für Yin/Yang

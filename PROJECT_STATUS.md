@@ -1,12 +1,12 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 05.12.2026, Version **0.71.2** (`js/config.js`), Welt 8000×5200.
+Stand: 05.12.2026, Version **0.71.8** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
 - **Phase 29** war die letzte abgeschlossene Phase (PR #34 gemergt, 2D/2.5D-Kern komplett).
-- **Laufende Teilaufgabe:** Bugfix-Pass 0.71.4 (Innenraum nur durch die Tür, Steinböden in Steinbauten/Höhlen, Joystick in Schreinen, Bodenübergänge, Höhlenkacheln) – implementiert, lokal geprüft, committet und auf `main` gepusht.
+- **Laufende Teilaufgabe:** 0.71.7 vereint den Bugfix-Pass 0.71.4 mit Region-Musik, Höhlen-Innenraum samt Truhe, Lauf-Protokoll, Erste-Schritte-Karte und Screenshot-Set. Zusammen geführt, `node --check` grün; Gerätetest offen.
 - **Bearbeitungsstand:** implementiert; volle Regression am 05.12.2026 gelaufen und bestanden (160 Prüfungen in sieben Teilen, 0 Fehler).
 - **Gesamtstatus:** Funktionen implementiert und getestet; offen bleibt nur die Zielhardware (iPhone/Safari), darum noch kein „Phase abgeschlossen und getestet“.
 
@@ -27,10 +27,14 @@ Stand: 05.12.2026, Version **0.71.2** (`js/config.js`), Welt 8000×5200.
 - Quests: 54 inkl. Hauptquest mit offenem Ende; Karma und Yin-Yang; Skilltree 108 Skills in 7 Zweigen (SVG-Symbole) – implementiert; Skilltree-Sicht geprüft, Skilltree-Regression im CI.
 - Inventar (61 Items), Crafting, Shops/Schmied, Sammeln, Baumfällen, Schreine + fünf Siegel, Prüfungen, Dorfbau-Projekte, Inschriften – implementiert; Teil-Regressionen im CI.
 - PWA/Offline (Service Worker, Manifest), Audio, Sprachumschaltung – implementiert; Offline-Vorladen nicht neu geprüft.
+- Musik je Region: acht Stimmungen (Dorf, Wald, Bambus, Schrein, Gipfel, Wasser, Ruinen, Höhle), Wechsel am Taktende mit kurzem Lautstärke-Dip – im Node-Harness geprüft, Klang nicht gehört.
+- Höhle betretbar: Innenraum als Fels (Kiesboden, Stalaktiten, Kristalllicht, Durchgang ohne Türblatt) mit fester Truhe (3 Essence) – Logik im Node-Harness geprüft, Optik offen.
+- Lauf-Protokoll: Spielzeit, Siege, Niederlagen, verdiente Ryō im Spielstand und in den Einstellungen – Node-Harness geprüft.
+- Erste-Schritte-Karte im Quests-Tab (Ältester, Holz, Schrein) – implementiert, DOM nicht geprüft.
+- `tests/ui_screens.py`: Screenshot-Set 852×393 mit Prüfungen für iOS-Zoom, Überlauf, Höhle und Truhe – implementiert, hier nicht ausgeführt.
 
 ## 3. Noch offene Funktionen
 
-- **Höhle nicht betretbar** – Tür-/Gitter-Variante liegt als Asset vor, Zugangslogik fehlt (bewusst zurückgestellt).
 - **Schmale Wege** und **weicher Bodenübergang** – geplant, nicht umgesetzt.
 - **Balance-Feinschliff** – offen.
 - **3D-Welt** – bewusst zurückgestellt; erst Prototyp der Boss-Arena in echtem 3D, dann Entscheidung. Keine Weltmodelle vor dieser Entscheidung.
@@ -42,12 +46,16 @@ Versionen aus `index.html` (`?v=`), Stand `b1656eb`.
 
 | Pfad | Zweck | Version |
 |---|---|---|
-| `js/config.js` | Version 0.71.4, Kern-Konfiguration | v148 |
-| `js/world.js` | Weglinien, Kreuzungen, Chunk-Füllung, Weltobjekte, Tür-/Raumlogik | v135 |
-| `js/render.js` | Kacheln, `jaggedClip`, `roundPathCorners`, Innenraum-Paletten, Bodenblend | v165 |
+| `js/config.js` | Version 0.71.7, Kern-Konfiguration | v151 |
+| `js/world.js` | Weglinien, Kreuzungen, Chunk-Füllung, Weltobjekte, Tür-/Raumlogik, Höhlenmarker | v136 |
+| `js/render.js` | Kacheln, `jaggedClip`, `roundPathCorners`, Innenraum-Paletten, Bodenblend, `caveRoom` | v166 |
 | `js/trials.js` | Schrein-Prüfungen, Joystick-Anzeige | v130 |
 | `js/ui.js` | Karte mit Weglinien, HUD | v122 |
-| `js/menus.js` | Skilltree-SVG, Tagebuch, Charakter/Karma | v125 |
+| `js/menus.js` | Skilltree-SVG, Tagebuch, Charakter/Karma, Lauf-Protokoll | v126 |
+| `js/audio.js` | Musik je Region (8 Stimmungen, weicher Übergang) | v5 |
+| `js/progress.js` | Spielstand, Lauf-Protokoll | v120 |
+| `js/quests.js` | Quests, Erste-Schritte-Karte | v124 |
+| `tests/ui_screens.py` | Screenshot-/Sichtset Handy-Querformat | – |
 | `css/main.css` | Menü- und Skilltree-Styles | v127 |
 | `js/layout-frontier.js` | neue Wege Regionen 20–25 | v116 |
 | `js/layout-interstice.js` | neue Wege Regionen 20–25 | v116 |
@@ -109,6 +117,25 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+Sammelmerge 0.71.7 – Region-Musik, Höhlen-Innenraum mit Truhe, Lauf-Protokoll, Erste Schritte (05.12.2026)
+- `js/audio.js`: acht Musik-Stimmungen je Region (Dorf, Wald, Bambus, Schrein, Gipfel, Wasser, Ruinen, Höhle). Regionswechsel erst am Taktende (jede 8. Note), dabei senkt `dip()` die Musikbus-Lautstärke kurz auf 30 % und blendet über ~0,5 s zurück.
+- `js/world.js` + `js/inventory.js`: Kartenmarker `cave` sitzt auf der Höhlenmitte; feste epische Truhe im Höhlen-Innenraum (`chest_cave_temple`, 3 Essence, Offen-Zustand im Spielstand). Teppich aus der Höhlen-Einrichtung entfernt.
+- `js/render.js`: `caveRoom()` zeichnet den Höhlen-Innenraum als Fels (unregelmäßiger Rand, Kies-/Muldenboden, Moos, Stalaktiten, Kristalllicht, Durchgang ohne Türblatt); Fläche und Türkoordinaten unverändert, Kollision bleibt gleich.
+- `js/progress.js` + `js/combat.js` + `js/worldcombat.js` + `js/inventory.js`: Lauf-Protokoll (Spielzeit, Siege, Niederlagen, verdiente Ryō) im Spielstand und in den Einstellungen anzeigen.
+- `js/quests.js`: Erste-Schritte-Karte im Quests-Tab (Ältester ansprechen, Holz schlagen, Schrein aktivieren), hakt sich selbst ab.
+- `tests/ui_screens.py`: Screenshot-Set im Handy-Querformat (852×393@2x) mit Prüfungen für JS-Fehler, Suchfeld ≥16 px + `border-box`, Überlauf, Höhle/Truhe und leere Bilder. Bewusst nicht in der CI.
+- Version 0.71.7; `?v=` für config, audio, world, render, menus, progress, combat, inventory, quests in `index.html`.
+- Geprüft: `node --check` über alle `js/*.js`; Node-Harness für Musik (14 Checks), Höhle/Truhe (11), Höhlen-Zeichnung (9) und Lauf-Protokoll (6) – alle grün. **Nicht geprüft:** Sicht/Optik, iPhone, Screenshot-Set (Chromium startet in der Arbeitsumgebung nicht).
+
+World 0.71.8 – Flacher Gras-/Waldboden, Steckenbleiben-Schutz (06.12.2026)
+- Aus Commit `12dafc8` (Branch `3d-prototype`) herausgelöst: nur Welt-Änderungen, hier auf `main`. Der 3D-Teil (Lock-on-Reichweite in `js/arena3d.js`, `3d/js/scene.js`) bleibt im Branch `3d-prototype`.
+- assets/images/world/world-plain-tiles.png + tools/build_plain_tiles.py: flache Gras-/Waldkacheln mit gemischten Farben, weichen Nähten und Wald-Deko; tools/dev_headless_fonts.sh für Headless-Tests.
+- js/render.js: `R.plainTiles` zeichnet Gras/Wald mit den flachen Kacheln, `paintPlainSeams()` glättet Kanten; Raum-Innenrand `ROOM_INSIDE_MARGIN` (Spieler blieb am Türrand stecken).
+- js/player.js: `p.rescue()` schiebt die Figur auf das nächste freie Plätzchen, wenn sie in einem Hindernis steht.
+- js/world.js, js/decor.js: Anpassungen an die neuen Kacheln und Deko; sw.js: Kachelbild im Vorab-Cache.
+- Version 0.71.8; `?v=` für config, render, decor, player, world erhöht; tests/sprite_assets_smoke.py prüft decor.js ohne feste Versionsnummer.
+- Geprüft (Sandbox, Chromium ohne Gerät): `node --check` alle js; decor_, room_tiles_, house_entry_, cave_entry_, props_, pickup_regression, visual_ und sprite_assets_smoke bestanden. NICHT gelaufen: volle Regression (7 Teile), Gerätetest iPhone.
 
 UI 0.71.4 – Bodenübergänge spiegeln richtig, kaputte Höhlenkacheln entfernt (05.12.2026)
 - js/render.js: Der 50/50-Bodenblend (`paintTerrainTransitions`) hielt immer die Süd-/Ost­hälfte der Kachel. Bei Nord- und Westnachbarn landete die Nachbartextur darum um 180° verdreht auf der falschen Seite. Jetzt werden diese Kanten vor dem Zeichnen gespiegelt.

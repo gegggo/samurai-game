@@ -136,6 +136,7 @@ SW.WCombat = (function () {
   }
   function kill(s) {
     s.w.st = 'dead'; s.dead = true; P.php = Math.min(P.pmax, P.php + P.pmax * P.ps.healWin);
+    if (SW.Save && SW.Save.bump) SW.Save.bump('wins');
     const r = K.grant(s, P.st);
     P.st = { heavy: 0, special: 0, counter: 0, parry: 0, dodge: 0, block: 0, breath: 0 };
     const L = [T('combat_victory'), '+' + r.xp + ' XP'];
@@ -176,6 +177,7 @@ SW.WCombat = (function () {
     if (w.hits > 0) { w.t = 0; w.dur = (A.gap || .3) / sp; } else { w.st = 'rec'; w.t = 0; w.dur = A.rec / sp; }
   }
   function die() {
+    if (SW.Save && SW.Save.bump) SW.Save.bump('deaths');
     P.php = 0;
     K.spots.forEach(s => { if (s.w) { if (s.amb) s.dead = true; else { s.x = s.w.hx; s.y = s.w.hy; } s.w = null; } });
     const p = SW.Player; p.x = W.spawn.x; p.y = W.spawn.y; SW.cam.x = p.x; SW.cam.y = p.y;

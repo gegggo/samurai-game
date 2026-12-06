@@ -159,6 +159,11 @@ SW.Relations = (function () {
 SW.Save = (function () {
   const KEY = 'sw_progress_v1', BAK = 'sw_progress_v1_bak', FUT = 'sw_progress_v1_future', RP = 'sw_progress_v1_rp', NRP = 4, GAP = 600000, VER = 3, V = {};
   let tmr = 0, acc = 0, lp = null, wiped = false, pt = 0;
+  // Lauf-Protokoll (0.71.6): Zahlen fürs Balancing, im Spielstand gespeichert.
+  const LOGV = { deaths: 0, wins: 0, coins: 0 };
+  V.log = LOGV;
+  V.bump = function (k, n) { if (!(k in LOGV)) return; LOGV[k] += Math.max(0, Math.floor(Number(n) || 1)); V.touch(); };
+  V.info = () => ({ pt: Math.floor(pt), deaths: LOGV.deaths, wins: LOGV.wins, coins: LOGV.coins });
   const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h >>> 0; };
   V.data = () => ({
     v: VER, gv: SW.version, char: SW.Char.dump(), ess: SW.Essence.dump(), yy: SW.YinYang.dump(), karma: SW.Karma.dump(), rel: SW.Relations.dump(), skills: SW.Skills.dump(),
@@ -167,7 +172,8 @@ SW.Save = (function () {
     village: SW.Village ? SW.Village.dump() : null, dlg: SW.Dialog ? SW.Dialog.dump() : null, gather: SW.Gather ? SW.Gather.dump() : null, time: SW.Time ? SW.Time.dump() : null,
     pos: SW.Player ? { x: Math.round(SW.Player.x * 100) / 100, y: Math.round(SW.Player.y * 100) / 100 } : null,
     defeated: SW.Combat.spots.filter(s => s.dead && !s.respawn).map(s => s.id), pt: Math.floor(pt),
-    disc: SW.UI ? [...SW.UI.disc] : [], seen: SW.UI ? [...SW.UI.seen] : [], pins: SW.UI ? SW.UI.dumpPins() : []
+    disc: SW.UI ? [...SW.UI.disc] : [], seen: SW.UI ? [...SW.UI.seen] : [], pins: SW.UI ? SW.UI.dumpPins() : [],
+    log: { deaths: LOGV.deaths, wins: LOGV.wins, coins: LOGV.coins }
   });
   V.save = function () {
     if (tmr) { clearTimeout(tmr); tmr = 0; } // zuerst entriegeln, sonst blockiert ein verworfener Timer (hold) alle späteren touch()
@@ -314,6 +320,7 @@ SW.Save = (function () {
     if (SW.Gather) step(() => SW.Gather.load(d.gather));
     step(() => (d.defeated || []).forEach(id => { const s = SW.Combat.spot(id); if (s) s.dead = true; }));
     if (SW.UI) step(() => { (d.disc || []).forEach(i => SW.UI.disc.add(i)); (d.seen || []).forEach(i => SW.UI.seen.add(i)); SW.UI.loadPins(d.pins); });
+    step(() => { const g = d.log || {}; LOGV.deaths = Math.max(0, Math.floor(+g.deaths || 0)); LOGV.wins = Math.max(0, Math.floor(+g.wins || 0)); LOGV.coins = Math.max(0, Math.floor(+g.coins || 0)); });
     step(() => {
       const q = d.pos, W = SW.World;
       if (!q || !isFinite(q.x) || !isFinite(q.y) || q.x < 1 || q.y < 1 || q.x > SW.CFG.W - 1 || q.y > SW.CFG.H - 1) return;
