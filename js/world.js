@@ -4,7 +4,7 @@ SW.World = (function () {
   const T = { GRASS: 0, FOREST: 1, BAMBOO: 2, ROCK: 3, WATER: 4, DEEP: 5, PATH: 6, BRIDGE: 7, SAND: 8, STONE: 9, CAVE: 10, DIRT: 11, SNOW: 12, ASH: 13, LAVA: 14, DUNE: 15, STAIR: 16, WALL: 17, SEA: 18 };
   const O = { NONE: 0, TREE: 1, BAMBOO: 2, BOULDER: 3, PILLAR: 4 };
   // Shared geometry for room rendering, entry detection and player collision.
-  const ROOM_WALL_THICKNESS = .18, ROOM_ENTRY_MARGIN = .42;
+  const ROOM_WALL_THICKNESS = .18, ROOM_ENTRY_MARGIN = .42, ROOM_INSIDE_MARGIN = .2;
   const PAL = [[98,142,70],[58,102,58],[118,150,84],[112,108,112],[58,128,168],[34,88,134],[180,150,100],[130,92,58],[214,196,146],[150,148,150],[58,52,66],[150,122,86],[232,238,244],[74,62,60],[226,92,34],[226,190,120],[176,170,160],[160,138,110],[0,0,0]];
   // Regionen 0-8: Dorf, Bambus, Schrein, Wald, See, Gebirge, Ruinen, Banditen, Höhlen; 9-16 siehe Namen reg_N. Mitten aus dem Layout (CEN).
   const ROCKY = [2, 2, .66, 2, 2, .56, 2, 2, .58, 2, 2, 2];
@@ -487,7 +487,9 @@ SW.World = (function () {
   }
   // Innenraum ist nur aktiv, wenn der Spieler ihn durch die Tür betreten hat (s.entered) und sicher drin steht.
   function roomInsideBox(s, x, y) {
-    const m = ROOM_ENTRY_MARGIN;
+    // Kleiner Rand als die Wandstaerke: sonst kippt `entered` schon, waehrend der Spieler noch
+    // in der unteren Wandzone am Tuerrand steht -> dort ist er dann im Koerper eingesperrt.
+    const m = ROOM_INSIDE_MARGIN;
     return !!s && !!s.door && x > s.x + m && x < s.x + s.w - m && y > s.y + m && y < s.y + s.h - m;
   }
   // Steht der Spieler im sichtbaren Gebaeudekoerper (nicht nur im Grundriss)?
@@ -522,13 +524,15 @@ SW.World = (function () {
       if (!s.entered) { // Außenansicht: nur sichtbarer Körper, Türkanal bleibt frei
         const b = roomBody(s);
         if (x < b.x0 || x >= b.x1 || y < b.y0) continue;
-        const inChannel = x >= s.x + s.d0 - .06 && x < s.x + s.d1 + 1 + .06 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH; // .1 breiter als innen (Tuerkante .04): Seitenpunkte des Spielers (Radius .28) bleiben beim Umschalten innen/aussen frei, sonst Haenger
+        // Gleiche Tueroeffnung wie innen: unterschiedliche Raender liessen den Spieler am Tuerrand
+        // beim Umschalten von innen nach aussen in der Wand haengen.
+        const inChannel = x >= s.x + s.d0 && x < s.x + s.d1 + 1 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH;
         if (!inChannel) return true;
         continue;
       }
       const dx = x - s.x, dy = y - s.y, wall = ROOM_WALL_THICKNESS;
       const top = dy < wall, left = dx < wall, right = dx >= s.w - wall, bottom = dy >= s.h - wall;
-      const doorway = bottom && dx >= s.d0 + .04 && dx < s.d1 + 1 - .04;
+      const doorway = bottom && dx >= s.d0 && dx < s.d1 + 1;
       if ((top || left || right || bottom) && !doorway) return true;
       if (player && roomInteriorActive(s, player.x, player.y) && Array.isArray(s.roomItems)) {
         for (let j = 0; j < s.roomItems.length; j++) {

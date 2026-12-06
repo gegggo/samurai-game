@@ -46,7 +46,7 @@ assert index.index('js/visual.js') < index.index('js/render.js')
 for name in EXPECTED:
     assert name in render, f"Renderer does not reference {name}"
     assert name in worker, f"Service worker does not precache {name}"
-assert "['pixel', 'lite']" in menus and "SW.Visual.set(m)" in menus
+assert "['pixel', 'lite', '3d']" in menus and "SW.Visual.set(m)" in menus
 assert "mode: 'pixel'" in visual and "V.set" in visual
 assert "SW.Visual.isPixel()" in render, "Pixel renderer path missing"
 assert "ART.pickups.src" in render and "drawImage(ART.pickups" in render, "Collectible pickup sprites are not wired into the renderer"

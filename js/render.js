@@ -8,7 +8,8 @@ SW.Render = (function () {
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
-  const ART = { tiles: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image(), regionTransitions: new Image(), mountainEdges: new Image(), extra: new Image(), pickups: new Image() };
+  const ART = { tiles: new Image(), plain: new Image(), props: new Image(), actors: new Image(), biomes: new Image(), details: new Image(), regionTransitions: new Image(), mountainEdges: new Image(), extra: new Image(), pickups: new Image() };
+  ART.plain.src = 'assets/images/world/world-plain-tiles.png?v=5';
   ART.tiles.src = 'assets/images/world/world-tiles-full.png?v=3';
   ART.props.src = 'assets/images/world/world-props.png?v=33';
   ART.actors.src = 'assets/images/world/world-actors.png?v=2';
@@ -38,6 +39,9 @@ SW.Render = (function () {
   };
   function tileVariantCount(type) { return TRANSFORMABLE_TILES.has(type) ? 12 : 3; }
   R.tileVariantCount = tileVariantCount;
+  // Prototyp "flaechig": Gras/Wald nutzen eine ruhige Basiskachel (ohne gebackene Blumen),
+  // die Details kommen nur noch als Deko-Sprites mit Prozentverteilung je Region (js/decor.js).
+  R.plainTiles = true;
   R.regionTileFilters = REGION_TILE_FILTERS;
   function drawTileSprite(c, type, dx, dy, size, variant, region) {
     if (type < 0 || type > 18) return false;
@@ -55,6 +59,13 @@ SW.Render = (function () {
         c.drawImage(img, sx, sy, cellSize, cellSize, -destSize / 2, -destSize / 2, destSize, destSize);
       } else c.drawImage(img, sx, sy, cellSize, cellSize, destX, destY, destSize, destSize);
     };
+    if (R.plainTiles && (type === T.GRASS || type === T.FOREST) && artLoaded(ART.plain)) {
+      // Drei Fassungen je Biom (ruhig, aufgehellt, mit Erd-/Grasflecken) fuer gemischte Farben.
+      const pv = ((v % 3) + 3) % 3, px = (type * 3 + pv) * 64;
+      c.imageSmoothingEnabled = false;
+      c.drawImage(ART.plain, px, 0, 64, 64, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
+      c.restore(); return true;
+    }
     const extraVariants = EXTRA_TILE_VARIANTS.get(type);
     if (extraVariants && artLoaded(ART.extra)) {
       const cell = extraVariants[sourceVariant];
@@ -163,8 +174,45 @@ SW.Render = (function () {
     return artLoaded(im) ? im : null;
   };
   R.blit = function (c, id, im, dx, dy, dw, dh) { const m = SPR.man, e = m.sprites[id], k = e.k || m.scale || 1; c.drawImage(im, e.x * k, e.y * k, e.w * k, e.h * k, dx, dy, dw, dh); };
+  // Waldboden-Deko ohne Atlas-Eintrag: klein und procedual gezeichnet, damit kein neues Sheet noetig ist.
+  const DECO_ART = {
+    deco_fern: (c, cx, by, u) => {
+      const h = u * .88, w = u * .36;
+      c.save(); c.lineCap = 'round';
+      const frond = (off, len, lw, col) => {
+        c.strokeStyle = col; c.lineWidth = Math.max(1, u * lw);
+        c.beginPath(); c.moveTo(cx + off * .25, by);
+        c.quadraticCurveTo(cx + off * 2.2, by - h * len * .55, cx + off * 1.4, by - h * len); c.stroke();
+      };
+      for (let i = -3; i <= 3; i++) frond(i * w * .30, 1 - Math.abs(i) * .12, .085, '#26461f');
+      for (let i = -3; i <= 3; i++) frond(i * w * .30, 1 - Math.abs(i) * .12, .045, i % 2 ? '#5f9b46' : '#74b356');
+      c.restore();
+    },
+    deco_mushroom: (c, cx, by, u) => {
+      const s = u * .24, capW = u * .36, capH = u * .24;
+      c.save(); c.imageSmoothingEnabled = false;
+      c.fillStyle = '#2a2018'; c.fillRect(Math.round(cx - s * .42), Math.round(by - capH - s), Math.ceil(s * .9), Math.ceil(capH + s));
+      c.fillStyle = '#e8dfc6'; c.fillRect(Math.round(cx - s * .32), Math.round(by - capH - s * .9), Math.ceil(s * .64), Math.ceil(capH + s * .9));
+      c.fillStyle = '#7a3428'; c.beginPath(); c.ellipse(cx, by - capH - s * .9, capW * .66, capH * .78, 0, Math.PI, 0); c.fill();
+      c.fillStyle = '#b2553f'; c.beginPath(); c.ellipse(cx, by - capH - s * .95, capW * .56, capH * .62, 0, Math.PI, 0); c.fill();
+      c.fillStyle = '#f2e7cf';
+      c.fillRect(Math.round(cx - capW * .3), Math.round(by - capH - s * 1.6), Math.max(1, u * .035), Math.max(1, u * .035));
+      c.fillRect(Math.round(cx + capW * .12), Math.round(by - capH - s * 1.9), Math.max(1, u * .03), Math.max(1, u * .03));
+      c.restore();
+    },
+    deco_leafpile: (c, cx, by, u) => {
+      c.save();
+      const leaf = [[-.26, -.03, .17, '#7b4a22'], [.06, -.06, .15, '#b9803a'], [.28, .02, .13, '#8f5a28'], [-.02, .08, .16, '#a86c2d']];
+      leaf.forEach(([dx, dy, r, col], i) => {
+        c.fillStyle = col; c.beginPath();
+        c.ellipse(cx + dx * u, by + dy * u, r * u * 1.25, r * u * .62, i * .7, 0, TAU); c.fill();
+      });
+      c.restore();
+    }
+  };
   R.drawSprite = function (ctx, id, cx, baseY, widthTiles, tileSize) {
     const im = R.spriteImg(id), m = SPR.man, e = m && m.sprites && m.sprites[id];
+    if ((!im || !e) && DECO_ART[id]) { DECO_ART[id](ctx, cx, baseY, tileSize); return true; }
     if (!im || !e) return false;
     const w = tileSize * widthTiles, h = w * e.h / e.w, k = e.k || m.scale || 1;
     ctx.save(); ctx.imageSmoothingEnabled = false;
@@ -316,6 +364,52 @@ SW.Render = (function () {
       }
     }
     c.restore();
+  }
+  // Kachelkanten der flachen Tiles: treffen zwei Varianten desselben Bioms aufeinander (N/O/S/W),
+  // zieht die hoehere Variante die niedrigere zur Haelfte (zackige Kante) in ihre Kachelmitte.
+  // Ergebnis ist ein 50/50-Uebergang statt einer harten Kachellinie. Typwechsel macht paintTerrainTransitions.
+  function plainVariantAt(x, y) {
+    const region = W.terrainRegionAt ? W.terrainRegionAt(x, y) : W.regionAt(x, y);
+    return Math.floor(W.h(x, y, 81 + region * 97) * 12) % 3;
+  }
+  function paintPlainSeams(c, x, y, px, py, u, type, pv, region) {
+    if (!R.plainTiles || !artLoaded(ART.plain) || (type !== T.GRASS && type !== T.FOREST)) return;
+    const sz = Math.ceil(u + 1), hf = Math.floor(sz / 2), dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    // Gleicher Farbfilter wie die Grundkachel, sonst sind die Nahtstuecke dunkler.
+    const filter = SW.Visual && SW.Visual.isPixel() ? (REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)') : 'none';
+    for (let d = 0; d < 4; d++) {
+      const nx = x + dirs[d][0], ny = y + dirs[d][1];
+      if (W.t(nx, ny) !== type) continue;
+      const nv = plainVariantAt(nx, ny);
+      if (nv === pv || pv < nv) continue; // nur eine Seite mischt, sonst doppelt
+      c.save();
+      if (d === 3) { c.translate(2 * px + sz, 0); c.scale(-1, 1); }
+      else if (d === 0) { c.translate(0, 2 * py + sz); c.scale(1, -1); }
+      jaggedClip(c, px, py, sz, d === 0 || d === 2 ? 'y' : 'x', hf, x * 131 + d * 7, y * 71 + type * 5 + nv * 3 + pv);
+      c.imageSmoothingEnabled = false; c.filter = filter;
+      c.drawImage(ART.plain, (type * 3 + nv) * 64, 0, 64, 64, Math.round(px), Math.round(py), sz, sz);
+      c.restore();
+    }
+  }
+  // Weg-Kurven: äußere Ecken werden mit Nachbarboden rund geschnitten, innere Kurven mit Weg aufgefüllt.
+  // shortcut: nur Viertelkreise (Radius .5 Kachel), keine eigenen Kurven-Tiles; reicht für 45°/90°-Wege.
+  function roundPathCorners(c, x, y, px, py, u, region) {
+    const r = u * .5, isP = t => t === T.PATH || t === T.BRIDGE;
+    for (let sx = -1; sx <= 1; sx += 2) for (let sy = -1; sy <= 1; sy += 2) {
+      const a = W.t(x + sx, y), b = W.t(x, y + sy), d = W.t(x + sx, y + sy);
+      const cx = sx < 0 ? px + r : px + u - r, cy = sy < 0 ? py + r : py + u - r;
+      const cxp = sx < 0 ? px : px + u - r, cyp = sy < 0 ? py : py + u - r;
+      if (isP(a) && isP(b) && !isP(d)) { // Innenkurve: Viertelkreis Weg in die Ecke
+        c.save(); c.beginPath(); c.rect(cxp, cyp, r, r); c.clip();
+        c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.clip();
+        drawTileSprite(c, T.PATH, px, py, u, 0, region); c.restore();
+        continue;
+      }
+      if (isP(a) || isP(b) || a !== b) continue; // Außenkurve nur auf gleichartigem Boden
+      c.save(); c.beginPath(); c.rect(cxp, cyp, r, r); c.clip();
+      c.beginPath(); c.rect(px - u, py - u, 3 * u, 3 * u); c.moveTo(cx + r, cy); c.arc(cx, cy, r, 0, TAU); c.clip('evenodd');
+      drawTileSprite(c, a, px, py, u, 0, region); c.restore();
+    }
   }
   // ---------- Terrain ----------
   // Boden unter einer Wegkachel: naechster Nicht-Weg-Nachbar, sonst Gras.
@@ -472,9 +566,11 @@ SW.Render = (function () {
           const flip = 3 * Math.floor(W.h(x, y, 9) * 4); // Spiegelung 0-3: bricht das Raster auf
           variant = (edge ? 1 : 0) + flip;
         }
-        const gid = SW.Mix && SW.Mix.ground(dt, region, x, y), gim = gid && R.spriteImg(gid);
+        // Im flaechigen Modus keine Mix-Boden-Sprites: die tragen die gebackenen Blumen wieder ein.
+        const gid = !R.plainTiles && SW.Mix && SW.Mix.ground(dt, region, x, y), gim = gid && R.spriteImg(gid);
         if (gim) { c.save(); c.imageSmoothingEnabled = false; c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; R.blit(c, gid, gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
         else drawTileSprite(c, dt, x * u + ox, y * u + oy, u, variant, region);
+        paintPlainSeams(c, x, y, x * u + ox, y * u + oy, u, dt, variant % 3, region);
         drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant % 3);
         drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant % 4);
       }

@@ -280,8 +280,9 @@ Object.assign(SW.TEXT.de, {
 
 // Phase 31: Grafikprofile.
 Object.assign(SW.TEXT.de, {
-  visual_title: 'Grafikstil', visual_pixel: '16-Bit-Pixel-Art', visual_lite: 'Lite – bisheriger Stil',
-  visual_hint: 'Echte 16-Bit-Sprites, strukturierte Bodentexturen und detailreiche Weltobjekte. Lite behält den bisherigen Renderer.'
+  visual_title: 'Grafikstil', visual_pixel: '16-Bit-Pixel-Art', visual_lite: 'Lite – bisheriger Stil', visual_3d: '3D (Beta) – Boss-Arenen',
+  visual_hint: 'Echte 16-Bit-Sprites, strukturierte Bodentexturen und detailreiche Weltobjekte. Lite behält den bisherigen Renderer. 3D lädt Three.js erst bei Auswahl; die offene Welt bleibt im Lite-Renderer.',
+  visual_3d_fail: '3D nicht verfügbar: WebGL fehlt oder Three.js lädt nicht. Der Stil bleibt Pixel.'
 });
 
 

@@ -15,6 +15,19 @@ SW.Player = (function () {
     }
     return false;
   }
+  // Sicherheitsnetz: steht die Figur in einem Hindernis (Laden, Teleport, Wechsel Innen/Aussen),
+  // waere jede Bewegung blockiert und sie bliebe fuer immer stecken. Dann auf das naechste
+  // freie Plaetzchen schieben. Laeuft nur an, wenn wirklich etwas ueberlappt.
+  let stuckT = 0;
+  p.rescue = function () {
+    if (!blocked(p.x, p.y)) return false;
+    for (let r = .06; r <= .9; r += .06)
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
+        if (!blocked(x, y)) { p.x = x; p.y = y; return true; }
+      }
+    return false;
+  };
   p.update = function (dt, v) {
     const m = Math.hypot(v.x, v.y);
     p.moving = m > .01;
@@ -42,11 +55,16 @@ SW.Player = (function () {
     // Große dt-Werte (z. B. nach einem Tab-Wechsel) dürfen keine dünnen Hindernisse überspringen.
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / .2));
     const sx = dx / steps, sy = dy / steps;
+    const bx = p.x, by = p.y;
     for (let i = 0; i < steps; i++) {
       if (!blocked(p.x + sx, p.y)) p.x += sx;
       if (!blocked(p.x, p.y + sy)) p.y += sy;
       if (W.trackRooms) W.trackRooms(p.x, p.y);
     }
+    if (Math.hypot(p.x - bx, p.y - by) < .001) {
+      stuckT += dt;
+      if (stuckT > .3 && p.rescue()) stuckT = 0;
+    } else stuckT = 0;
   };
   // Verschiebung mit Kollision (Ausweichrolle, Rückstoß)
   p.push = function (dx, dy) { if (!blocked(p.x + dx, p.y)) p.x += dx; if (!blocked(p.x, p.y + dy)) p.y += dy; };

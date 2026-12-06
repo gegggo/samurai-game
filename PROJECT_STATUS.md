@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.15** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.16** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -120,6 +120,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 
 # Changelog (neueste oben)
 
+World 0.71.16 – Wege-Stand und flacher Boden zusammengeführt (06.12.2026)
+- Merge von `main` (0.71.8: flache Gras-/Waldkacheln, `R.plainTiles`, `paintPlainSeams`, `p.rescue`, 3D-Ansicht) in den Wege-Stand (0.71.15: deckendes braunes Wegband, Mäandern, Grasbüschel/Blumen/Kiesel auf dem Weg).
+- js/render.js: `drawTerrain` nimmt den Boden unter Wegkacheln (`groundUnder`), lässt im flachen Modus die Mix-Sprites weg und legt Naht-Glättung plus Wegband/Details darüber; `roundPathCorners` bleibt erhalten.
+- js/decor.js: Deko-Listen je Region bleiben, dazu `OK_PLAIN`/`WOODS` für flächige Gras-/Waldkacheln; Sperre am Wegband (2,1 Kacheln) bleibt.
+- Version 0.71.16; `?v=` für config 160, world 143, render 191, decor 13; player 124, 3d/loader.js unverändert.
+- Geprüft: `node --check` alle `js/*.js` und `3d/js/*.js`; `3d/tests/scene_smoke.py` 20/20; Startseite headless geladen. NICHT geprüft: Sicht/Optik der Wege, iPhone.
+
 UI 0.71.15 – Wege deckend braun mit Maandern (06.12.2026)
 - `js/render.js`: kein halbtransparenter Trampelstreifen mehr. `drawRoadRibbon` zeichnet einen weichen Gras-Saum (Alpha 0,10/0,16), einen dunklen Rand `#3a2b1e` (3,05 Kacheln) und darauf Basis `#6b5138` plus Erdtextur (je 2,75 Kacheln), alles additiv gestrichen mit runden Enden/Ecken. `roadDetails` legt Grasbueschel (eigene `grassTuft`-Striche), Blumen-Sprites, Kiesel und kleine `deco_rock_a/b` auf den Weg, Erd-Flecken nur noch Alpha 0,22.
 - `js/world.js`: `roadCurve` bekommt ein leichtes Maandern (zwei Sinuswellen, Amplitude ~1,9 Kacheln, an den Enden ausgeblendet), damit auch lange Geraden kurvig sind. Maske und Render nutzen dieselbe Kurve.
@@ -175,6 +182,15 @@ Sammelmerge 0.71.7 – Region-Musik, Höhlen-Innenraum mit Truhe, Lauf-Protokoll
 - `tests/ui_screens.py`: Screenshot-Set im Handy-Querformat (852×393@2x) mit Prüfungen für JS-Fehler, Suchfeld ≥16 px + `border-box`, Überlauf, Höhle/Truhe und leere Bilder. Bewusst nicht in der CI.
 - Version 0.71.7; `?v=` für config, audio, world, render, menus, progress, combat, inventory, quests in `index.html`.
 - Geprüft: `node --check` über alle `js/*.js`; Node-Harness für Musik (14 Checks), Höhle/Truhe (11), Höhlen-Zeichnung (9) und Lauf-Protokoll (6) – alle grün. **Nicht geprüft:** Sicht/Optik, iPhone, Screenshot-Set (Chromium startet in der Arbeitsumgebung nicht).
+
+World 0.71.8 – Flacher Gras-/Waldboden, Steckenbleiben-Schutz (06.12.2026)
+- Aus Commit `12dafc8` (Branch `3d-prototype`) herausgelöst: nur Welt-Änderungen, hier auf `main`. Der 3D-Teil (Lock-on-Reichweite in `js/arena3d.js`, `3d/js/scene.js`) bleibt im Branch `3d-prototype`.
+- assets/images/world/world-plain-tiles.png + tools/build_plain_tiles.py: flache Gras-/Waldkacheln mit gemischten Farben, weichen Nähten und Wald-Deko; tools/dev_headless_fonts.sh für Headless-Tests.
+- js/render.js: `R.plainTiles` zeichnet Gras/Wald mit den flachen Kacheln, `paintPlainSeams()` glättet Kanten; Raum-Innenrand `ROOM_INSIDE_MARGIN` (Spieler blieb am Türrand stecken).
+- js/player.js: `p.rescue()` schiebt die Figur auf das nächste freie Plätzchen, wenn sie in einem Hindernis steht.
+- js/world.js, js/decor.js: Anpassungen an die neuen Kacheln und Deko; sw.js: Kachelbild im Vorab-Cache.
+- Version 0.71.8; `?v=` für config, render, decor, player, world erhöht; tests/sprite_assets_smoke.py prüft decor.js ohne feste Versionsnummer.
+- Geprüft (Sandbox, Chromium ohne Gerät): `node --check` alle js; decor_, room_tiles_, house_entry_, cave_entry_, props_, pickup_regression, visual_ und sprite_assets_smoke bestanden. NICHT gelaufen: volle Regression (7 Teile), Gerätetest iPhone.
 
 UI 0.71.4 – Bodenübergänge spiegeln richtig, kaputte Höhlenkacheln entfernt (05.12.2026)
 - js/render.js: Der 50/50-Bodenblend (`paintTerrainTransitions`) hielt immer die Süd-/Ost­hälfte der Kachel. Bei Nord- und Westnachbarn landete die Nachbartextur darum um 180° verdreht auf der falschen Seite. Jetzt werden diese Kanten vor dem Zeichnen gespiegelt.
@@ -544,3 +560,51 @@ Punkte 3-6 (04.12.2026)
 - Hoehle: neuer Gebäudetyp `cave` (5x5, nahe Hoehlentempel) mit Tuer-Sprite `prop_cave_door`, Steinboden-Innenraum und Moebeln; nutzt das Haus-Raumsystem. Das rein optische `prop_cave_a` aus decor.js entfaellt. Gitter-Sprite (`prop_cave_grate`) noch ungenutzt. Test: tests/cave_entry_regression.py.
 - Wege: Strassenradius 1.6 -> 1.05 (ca. 2 Tiles breit); Pixel-Renderer rundet aeussere Wegecken (`roundPathCorners`). Keine eigenen Kurven-Tiles, Innenecken bleiben eckig. Sichtpruefung auf Handy nötig.
 - Tests auf neues Manifest-Format (`man.sprites`) angepasst: props_regression, decor_regression.
+
+
+## 3D-Prototyp (Branch `3d-prototype`, P1-P5)
+
+Ziel: Boss-Arenen in WebGL, ohne die 2D-Simulation anzutasten. Der Ordner `3d/` ist optional:
+fehlt er oder fehlt WebGL, laeuft das Spiel unveraendert im Pixel-Stil.
+
+- Neuer Grafikstil `3d` (`js/visual.js`, `SW.Visual.isThree()`), Knopf und Texte in `menus.js`, `lang-de.js`, `config.js`. Standard bleibt Pixel; die Auswahl wird wie bisher gespeichert.
+- `3d/loader.js` laedt Three.js und die Ansicht **erst bei Auswahl** des Stils. Pixel- und Lite-Spieler laden nichts aus `3d/`.
+- `3d/js/scene.js`: Geruest mit runder Arena (Radius 9), Wand, Bodenringen, Licht/Schatten, Kamera aus `{x, y, yaw}`, Resize und Context-Loss-Behandlung (verlorener WebGL-Kontext wird neu aufgebaut).
+- `3d/js/placeholders.js`: Kapsel-Platzhalter fuer Figuren; spaeter GLB aus `3d/assets/models/`.
+- Three.js r160 liegt lokal in `3d/vendor/` (MIT, Lizenzdatei dabei), kein CDN. Die Dateien sind im Vorab-Cache von `sw.js`.
+- Entwicklerseite `3d/test.html` zeigt die Szene ohne Spielstand (ziehen = Kamera, WASD = bewegen).
+- Fallback: `ensure()` meldet `nogl` bzw. Ladefehler; Menue und Start setzen den Stil auf Pixel zurueck und zeigen `visual_3d_fail`.
+
+P2: Die WebGL-Arena ist im Stil `3d` sichtbar. `SW.Arena.draw` teilt sich in Szene (WebGL) und Overlay (`#game`, durchsichtig): HUD, Meldungen, Trefferzahlen, Konterrahmen und der Bildschirm-Fade bleiben 2D.
+- `SW.Arena.view()` liefert der Ansicht nur Kopien: Kamera `{x, y, yaw}`, Boss-Position/-Zustand, Waffenphase, Arena-Palette aus `data/combat.json`. Die Simulation bleibt unberuehrbar.
+- Die 3D-Flaeche (Canvas `#webgl3d`) liegt als erstes Body-Element unter `#game`; 2D-Overlay und DOM-Buttons bleiben oben. Nur waehrend eines Arenakampfs sichtbar, danach gestoppt.
+- Arena: Wand mit 8 Pfosten, Bodenringe und Speichen wie 2D, Licht mit Schatten, Himmel/Boden in Arena-Farben. Boss ist ein Kapsel-Platzhalter mit Farben fuer Wache, Ausholen, Treffer und Stagger.
+- Waffe: 3D-Klinge in Ego-Ansicht, folgt Ausholen/Schlag/Erholung und Block; im 3D-Stil wird die 2D-Klinge nicht zusaetzlich gezeichnet (Wurfgeschoss und Treffer-Spark bleiben).
+- Test: `python3 3d/tests/scene_smoke.py` prueft Geruest, Arena, Overlay-Durchsicht, Uebergabe der Kamera und den Fallback ohne WebGL.
+
+P3: Kampfzustande sind in der 3D-Ansicht ablesbar, ohne die 2D-Simulation zu duplizieren.
+- Boss: Keule als Platzhalter. Ausholen hebt sie, der Schlag senkt sie; Treffersektor am Boden (Radius 2.4, wie `REACH`) erscheint nur beim Ausholen und ist bei unblockbaren Angriffen violett statt rot.
+- Deckung: Waffe wird hochgenommen, Kamera zieht leicht zurueck, Bild enger (FOV -1.5).
+- Ausweichen: Kamera kippt kurz (`dodgeT`/.38), FOV weitet (+5), Hoehe sinkt.
+- Aufladen: Klinge glueht mit `chargeT` (0 bis 1,35 s).
+- Treffer: bestehender Kamera-Shake aus `shake`; der rote Trefferrand bleibt 2D.
+- Lock-on zielt auf die Brust des Bosses (1.05 Hoehe) statt auf den Horizont; ohne Sperre gilt die feste 2D-Neigung.
+- `SW.Arena.view()` liefert zusaetzlich `dodge` und `charge`; `SW.View3D.state()` dient nur den Tests.
+- Test: `python3 3d/tests/scene_smoke.py` prueft jetzt zusaetzlich Deckung, Ausweichen, Ausholen und das Ende der Trefferanzeige (13 Pruefungen).
+
+P4: Messung fuer das Geraet.
+- `3d/js/perf-overlay.js` zeigt unten links FPS (500-ms-Fenster), mittlere und schlechteste Frame-Zeit, Draw-Calls, Dreiecke, JS-Heap (wo der Browser `performance.memory` liefert), CSS-Groesse und Pixelverhaeltnis.
+- Die Box erscheint nur waehrend eines 3D-Arenakampfs (`SW.View3D.show()`), verschwindet mit `hide()`; `SW.View3D.perf.toggle()` fuer Entwickler.
+- Keine Aenderung an Simulation, HUD oder Render-Pfad; Pixel/Lite laden `3d/` weiterhin nicht.
+- `sw.js` cacht `3d/js/perf-overlay.js` mit.
+
+P5: Geraetemessung und Bewertung.
+- Geraet: iPhone 14 Pro, iOS 18.6.2, Boss-Arena (Onyx Shadow Warrior) ueber GitHub Pages (Branch `3d-prototype`).
+- Messung: **60 FPS**, mittlere Frame-Zeit **16,7 ms**, Maximum **17 ms**, 23 Draw-Calls, 1,7k Dreiecke, Zeichenflaeche 852x393 CSS bei DPR 2. Kein JS-Heap-Wert (Safari liefert `performance.memory` nicht).
+- **Go fuer die Arena-Ansicht (P2-P4):** 60 FPS ohne Einbrueche im Messfenster. Die Arena ist damit als 3D-Ansicht tragfaehig.
+- Nach der Messung behoben: Bei "Victory" blieb der Boss rot (Trefferrot lief ausserhalb von `fight()` nicht aus) und stand in Ego-Naehe vor dem Belohnungstext. Jetzt wird das Gluehen ausserhalb des Kampfes abgeschaltet und der Boss nach dem Sieg ausgeblendet.
+- Nach dem Gerätetest behoben: Lock-on zeichnet den Boss mindestens 4,0 Einheiten entfernt (vorher 1,6, Bild gefuellt); die Kamera zielt dabei weiter auf ihn. Freie Kamera drehte beim Ziehen nach rechts nach links - Vorzeichen korrigiert, rechts ziehen dreht jetzt rechts.
+- Freie Kamera laeuft jetzt mit 7,5 statt 5,2 Einheiten/s (`FREE_SPD` in `js/arena3d.js`); Lock-on bleibt bei 5,2. Test simuliert 0,5 s: 3,95 vs 2,6 Einheiten.
+- Offen: Akku/Waerme ueber laengere Kaempfe, Test auf aelteren Geraeten, Abgleich der optischen Distanz mit der echten Trefferreichweite (2,7).
+- Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
+- 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
