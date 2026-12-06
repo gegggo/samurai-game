@@ -513,10 +513,8 @@ SW.Render = (function () {
     if (!paths.length) { c.restore(); return; }
     // Weg als deckende braune Linie mit runden Ecken. Jeder Weg ist ein eigenes
     // Path2D und alle Wege werden Lage fuer Lage gestrichen: erst ueberall der
-    // Gras-Saum, dann ueberall der dunkle Rand, dann ueberall die Erdkante.
-    // So deckt die Erdkante an einer Gabelung den Rand des anderen Wegs zu und
-    // die Wege laufen als ein Fleck zusammen, statt sich mit dunklen Kanten zu
-    // kreuzen.
+    // Gras-Saum, dann ueberall die braune Erdkante (ohne dunklen Rand).
+    // Die Wege laufen als ein Fleck zusammen, statt sich mit Kanten zu kreuzen.
     c.lineCap = 'round'; c.lineJoin = 'round';
     const layer = (col, w, alpha) => {
       c.strokeStyle = col; c.lineWidth = Math.max(1, w * u); c.globalAlpha = alpha;
@@ -524,7 +522,6 @@ SW.Render = (function () {
     };
     layer('rgba(150,164,96,1)', 3.0, .1);   // weicher Gras-Saum
     layer('rgba(150,164,96,1)', 2.4, .16);
-    layer('#3a2b1e', 2.15, 1);              // dunkler Rand
     layer('#6b5138', 1.9, 1);               // braune Basis
     layer(pat, 1.9, .5);                    // Erdtextur darauf, etwas zurueckgenommen
     c.globalAlpha = 1;

@@ -298,7 +298,7 @@ SW.UI = (function () {
       c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
       c.beginPath(); c.rect(0, 0, s, hh); c.clip();
       for (let pass = 0; pass < 2; pass++) {
-        c.strokeStyle = pass ? '#e6cd90' : 'rgba(18,14,8,.6)';
+        c.strokeStyle = pass ? '#e6cd90' : 'rgba(40,30,20,.3)';
         c.lineWidth = pass ? lw : lw + 2 * d;
         for (let i = 0; i < roads.length; i++) {
           const r = roads[i]; c.beginPath();

@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.26** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.27** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,12 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.27 – Dunkler Rand um die Wege entfernt (06.12.2026)
+- js/render.js: die Lage `#3a2b1e` (dunkler Rand, Breite 2,15) unter der braunen Wegfläche ist weg. Der Weg ist jetzt nur noch Gras-Saum + braune Basis + Erdtextur; an Gabelungen stoßen die Flächen ohne dunkle Naht zusammen.
+- js/ui.js: Kartenlinie: Schatten von `rgba(18,14,8,.6)` auf `rgba(40,30,20,.3)` abgeschwächt, damit die Karte denselben weichen Rand zeigt.
+- Version 0.71.27; `?v=` config 171, render 194, ui 123.
+- Geprüft: Weltansicht bei (1900,2436) und Kartenausschnitt (1950,2400) im Headless-Browser, keine JS-Fehler. NICHT geprüft: iPhone.
 
 World 0.71.26 – Doppelter Ost-West-Weg über dem Lager zusammengelegt (06.12.2026)
 - js/layout.js: der Weg Lager → Hollow Caves lief ab Lager auf y 2370, der Weg Lager → Süden auf y 2436, beide 400 Kacheln nebeneinander. Der obere Weg liegt jetzt auf demselben Band (y 2436, Punkte 1716 / 1900 / 2132 geteilt) und zweigt erst bei (2132,2400) nach Norden ab.
