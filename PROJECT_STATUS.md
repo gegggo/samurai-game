@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.28** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.29** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.29 – Dreiecksschleife an der Festung durch Ruinenturm ersetzt (06.12.2026)
+- js/layout-fortress.js: die zwei kurzen Festungswege bildeten ein Dreieck mit drei scharfen Ecken. Jetzt bleibt ein Stich von (4180,2480) nach (4290,2510).
+- js/world.js: an dessen Ende steht die „Alte Wacht“ – ein Ruinenturm (4298,2492) mit zwei Mauerresten (4291/4305,2504) und eigenem Kartenpunkt (4300,2503).
+- js/config.js / js/lang-de.js: Name `poi_fortruin` = „Old Watch“ / „Alte Wacht“.
+- Version 0.71.29; `?v=` config 173, world 146, layout-fortress 117, lang-de 134.
+- Geprüft: Karte zeigt den Weg ohne Schleife und den neuen Diamanten, Name wird aufgelöst; Turm und Mauerreste liegen im Weltobjekt-Liste; keine JS-Fehler. NICHT geprüft: Weltansicht der Ruine (Screenshot traf die Stelle nicht) und iPhone.
 
 World 0.71.28 – Stummel geschlossen, Meer auf der Karte dunkelblau (06.12.2026)
 - js/layout.js: Weg nach Norden endete bei (1946,1632) im Nichts, jetzt weiter bis (1946,1380) an den Querweg (über den See = Brücke, wie beim bestehenden Weg).

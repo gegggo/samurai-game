@@ -485,6 +485,9 @@ SW.World = (function () {
     if (CEN[17]) POI.push({ id: 'sakura', x: CEN[17][0], y: CEN[17][1] }, { id: 'sakuratown', x: 4170, y: 1491 });
     if (CEN[19]) POI.push({ id: 'mist', x: CEN[19][0], y: CEN[19][1] }, { id: 'pilotcamp', x: CEN[19][0]-150, y: CEN[19][1]+70 }, { id: 'pilotdungeon', x: CEN[19][0]+145, y: CEN[19][1]-55 });
     if (CEN[18]) POI.push({ id: 'fortress', x: CEN[18][0], y: CEN[18][1] });
+    // Alte Wacht: kleiner Ruinenturm am Ende des Festungswegs (ersetzt die Dreiecksschleife)
+    add('tower', 4298, 2492, 2, 2); add('ruinwall', 4291, 2504, 1, 1); add('ruinwall', 4305, 2504, 1, 1);
+    POI.push({ id: 'fortruin', x: 4300, y: 2503 });
     if (CEN[20]) POI.push({ id: 'dragonwall', x: CEN[20][0], y: CEN[20][1] });
     if (CEN[21]) POI.push({ id: 'spiritvalley', x: CEN[21][0], y: CEN[21][1] });
     if (CEN[22]) POI.push({ id: 'frostwall', x: CEN[22][0], y: CEN[22][1] });

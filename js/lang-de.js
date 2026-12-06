@@ -3,7 +3,7 @@
 // Chunk 1: Menü, Orte, Kampf, Gegner, Charakterwerte, Zeit. Chunk 2: Gegenstände, Skills, Händler. Chunk 3: Quests, Dialoge, Schreine.
 SW.TEXT.de = Object.assign(SW.TEXT.de || {}, {
   menu: 'Menü', close: 'Schließen', locked: 'Kommt in Phase {n}', enter_final_portal: 'Portal betreten',
-  reg_19: 'Flüsterklamm', poi_mist: 'Flüsterklamm', shr_mist: 'Nebel-Schrein', reg_20: 'Drachenwall', reg_21: 'Tal der Geister', reg_22: 'Frostwall', reg_23: 'Wolkensteppe', reg_24: 'Jadehochland', reg_25: 'Grünes Becken', poi_dragonwall: 'Drachenwall', poi_spiritvalley: 'Tal der Geister', poi_frostwall: 'Frostwall', poi_cloudsteppe: 'Wolkensteppe', poi_jadehighlands: 'Jadehochland', poi_gaptemple: 'Gezeitentempel', poi_pilotcamp: 'Räuberlager', poi_pilotdungeon: 'Versunkener Schrein-Dungeon',
+  reg_19: 'Flüsterklamm', poi_mist: 'Flüsterklamm', shr_mist: 'Nebel-Schrein', reg_20: 'Drachenwall', reg_21: 'Tal der Geister', reg_22: 'Frostwall', reg_23: 'Wolkensteppe', reg_24: 'Jadehochland', reg_25: 'Grünes Becken', poi_dragonwall: 'Drachenwall', poi_spiritvalley: 'Tal der Geister', poi_frostwall: 'Frostwall', poi_cloudsteppe: 'Wolkensteppe', poi_jadehighlands: 'Jadehochland', poi_gaptemple: 'Gezeitentempel', poi_pilotcamp: 'Räuberlager', poi_pilotdungeon: 'Versunkener Schrein-Dungeon', poi_fortruin: 'Alte Wacht',
   it_berry: 'Wilde Beeren', itd_berry: 'Süß und herb. Heilt außerhalb des Kampfs.',
   it_seal_gem_ruby: 'Rubin-Siegelstein', itd_seal_gem_ruby: 'Der rote Edelstein des Rubin-Bergwächters.',
   it_seal_gem_emerald: 'Smaragd-Siegelstein', itd_seal_gem_emerald: 'Der grüne Edelstein des Smaragd-Schlangendämons.',
