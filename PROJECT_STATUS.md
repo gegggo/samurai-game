@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.23** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.24** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,11 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.24 – Kreuzung westlich von Sun Coast zusammengelegt (06.12.2026)
+- js/layout-frontier.js: der Weg Region 20 → Cloudsteppe lief ab Camp 64 Kacheln parallel neben dem Weg Camp → Region 20 (auf der Karte ein Rechteck aus zwei Leitungen). Er zweigt jetzt erst bei (2132,3288) ab und führt als kurzer Stich über (2252,3300) nach Cloudsteppe (2284,3340).
+- Version 0.71.24; `?v=` config 168, layout-frontier 118.
+- Geprüft: Kartenausschnitte (2100,2436) zeigt nur noch ein T statt des Rechtecks, (2220,3320) zeigt den Stich nach Cloudsteppe; beides Headless ohne JS-Fehler, Layout per Node geladen (6 Wege, keine offenen Enden). NICHT geprüft: iPhone.
 
 World 0.71.23 – Doppelte Wegstrecken und Hinode-Haken entfernt (06.12.2026)
 - js/layout.js: der Zulauf zum Dorf Hinode bog vor dem Knoten (797,1165) zurück ((947,1071) → (819,1180) → (797,1165)); auf der Karte stand dort ein Stummel. Jetzt glatt über (880,1136).
