@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.22** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.23** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,14 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.23 – Doppelte Wegstrecken und Hinode-Haken entfernt (06.12.2026)
+- js/layout.js: der Zulauf zum Dorf Hinode bog vor dem Knoten (797,1165) zurück ((947,1071) → (819,1180) → (797,1165)); auf der Karte stand dort ein Stummel. Jetzt glatt über (880,1136).
+- js/layout.js: der Weg Camp → Norden (1946,1632) startete ab Camp auf demselben Band wie Camp → Hollow Caves (rund 70 Kacheln doppelt); er beginnt jetzt am gemeinsamen Punkt (1769,2395).
+- js/layout-frontier.js: Camp → Region 23 lief rund 420 Kacheln auf dem Band von Camp → Region 20; er zweigt jetzt bei (2132,2436) ab.
+- js/layout-frontier.js: Region 21 → Region 24 lief rund 410 Kacheln parallel zu Region 20 → Region 24; er endet jetzt an der Abzweigung (3700,4050).
+- Version 0.71.23; `?v=` config 167, layout 117, layout-frontier 117.
+- Geprüft: Prüfung über alle 27 Wege (Abstand < 3 Kacheln, Strecke > 30 Kacheln) findet keinen Doppelweg mehr (vorher drei: layout 7/11, frontier 0/1, frontier 3/4); Kartenausschnitte Hinode, Camp, Gezeitentempel, Cloudsteppe im Headless-Chromium ohne JS-Fehler gesehen. NICHT geprüft: iPhone.
 
 World 0.71.22 – Wegstücke Sakura (Ost) und Region 25 (Nord) aus den gelieferten Kartendateien (06.12.2026)
 - js/layout-sakura.js: Sakura-Weg ab (4350,1490) über (4540,1390) hinaus nach Osten verlängert bis (4780,1548) — neue Punkte (4662,1407), (4722,1502), (4780,1548).
