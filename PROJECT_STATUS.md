@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.24** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.25** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,11 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.25 – Kreuzung Cloudsteppe ist jetzt ein echtes X (06.12.2026)
+- js/layout-frontier.js: der Stich zum Ort (2132,3288 → 2284,3340) ist weg; er bildete mit dem Westweg nach Frostwall ein Viereck. Stattdessen trifft der Westweg den Nord-Süd-Weg jetzt an einem gemeinsamen Punkt (2132,3350), der Ort (2284,3340) liegt am Ostarm. Aus dem Viereck wird eine einfache Kreuzung (5 statt 6 Wege).
+- Version 0.71.25; `?v=` config 169, layout-frontier 119.
+- Geprüft: Kartenausschnitt um (2200,3330) im Headless-Browser: sauberes X, Wolkensteppe am Ostarm, keine JS-Fehler. NICHT geprüft: iPhone.
 
 World 0.71.24 – Kreuzung westlich von Sun Coast zusammengelegt (06.12.2026)
 - js/layout-frontier.js: der Weg Region 20 → Cloudsteppe lief ab Camp 64 Kacheln parallel neben dem Weg Camp → Region 20 (auf der Karte ein Rechteck aus zwei Leitungen). Er zweigt jetzt erst bei (2132,3288) ab und führt als kurzer Stich über (2252,3300) nach Cloudsteppe (2284,3340).
