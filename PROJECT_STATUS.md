@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 05.12.2026, Version **0.71.7** (`js/config.js`), Welt 8000×5200.
+Stand: 05.12.2026, Version **0.71.8** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -127,6 +127,15 @@ Sammelmerge 0.71.7 – Region-Musik, Höhlen-Innenraum mit Truhe, Lauf-Protokoll
 - `tests/ui_screens.py`: Screenshot-Set im Handy-Querformat (852×393@2x) mit Prüfungen für JS-Fehler, Suchfeld ≥16 px + `border-box`, Überlauf, Höhle/Truhe und leere Bilder. Bewusst nicht in der CI.
 - Version 0.71.7; `?v=` für config, audio, world, render, menus, progress, combat, inventory, quests in `index.html`.
 - Geprüft: `node --check` über alle `js/*.js`; Node-Harness für Musik (14 Checks), Höhle/Truhe (11), Höhlen-Zeichnung (9) und Lauf-Protokoll (6) – alle grün. **Nicht geprüft:** Sicht/Optik, iPhone, Screenshot-Set (Chromium startet in der Arbeitsumgebung nicht).
+
+World 0.71.8 – Flacher Gras-/Waldboden, Steckenbleiben-Schutz (06.12.2026)
+- Aus Commit `12dafc8` (Branch `3d-prototype`) herausgelöst: nur Welt-Änderungen, hier auf `main`. Der 3D-Teil (Lock-on-Reichweite in `js/arena3d.js`, `3d/js/scene.js`) bleibt im Branch `3d-prototype`.
+- assets/images/world/world-plain-tiles.png + tools/build_plain_tiles.py: flache Gras-/Waldkacheln mit gemischten Farben, weichen Nähten und Wald-Deko; tools/dev_headless_fonts.sh für Headless-Tests.
+- js/render.js: `R.plainTiles` zeichnet Gras/Wald mit den flachen Kacheln, `paintPlainSeams()` glättet Kanten; Raum-Innenrand `ROOM_INSIDE_MARGIN` (Spieler blieb am Türrand stecken).
+- js/player.js: `p.rescue()` schiebt die Figur auf das nächste freie Plätzchen, wenn sie in einem Hindernis steht.
+- js/world.js, js/decor.js: Anpassungen an die neuen Kacheln und Deko; sw.js: Kachelbild im Vorab-Cache.
+- Version 0.71.8; `?v=` für config, render, decor, player, world erhöht; tests/sprite_assets_smoke.py prüft decor.js ohne feste Versionsnummer.
+- Geprüft (Sandbox, Chromium ohne Gerät): `node --check` alle js; decor_, room_tiles_, house_entry_, cave_entry_, props_, pickup_regression, visual_ und sprite_assets_smoke bestanden. NICHT gelaufen: volle Regression (7 Teile), Gerätetest iPhone.
 
 UI 0.71.4 – Bodenübergänge spiegeln richtig, kaputte Höhlenkacheln entfernt (05.12.2026)
 - js/render.js: Der 50/50-Bodenblend (`paintTerrainTransitions`) hielt immer die Süd-/Ost­hälfte der Kachel. Bei Nord- und Westnachbarn landete die Nachbartextur darum um 180° verdreht auf der falschen Seite. Jetzt werden diese Kanten vor dem Zeichnen gespiegelt.

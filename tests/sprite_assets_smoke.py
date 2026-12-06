@@ -44,7 +44,7 @@ worker = (ROOT / "sw.js").read_text(encoding="utf-8")
 decor = (ROOT / "js/decor.js").read_text(encoding="utf-8")
 assert "props-atlas.json?v=2" in render and "R.drawSprite" in render
 assert "prop_chest_' + (s.rar" in render and "prop_campfire_' + frame" in render
-assert 'js/decor.js?v=4' in index
+assert 'js/decor.js?v=' in index
 assert "props-atlas-4.webp" in worker
 assert "deco_target" in decor and "torii_small" in decor
 print("PASS: 299 sprites, 5 WebP atlases, renderer, decor and offline precache")
