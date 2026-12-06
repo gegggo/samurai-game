@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.25** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.26** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,12 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.26 – Doppelter Ost-West-Weg über dem Lager zusammengelegt (06.12.2026)
+- js/layout.js: der Weg Lager → Hollow Caves lief ab Lager auf y 2370, der Weg Lager → Süden auf y 2436, beide 400 Kacheln nebeneinander. Der obere Weg liegt jetzt auf demselben Band (y 2436, Punkte 1716 / 1900 / 2132 geteilt) und zweigt erst bei (2132,2400) nach Norden ab.
+- js/layout.js: der Weg nach Norden (Ende 1946,1632) beginnt jetzt an (1769,2436) statt (1769,2395), also auf dem gemeinsamen Band.
+- Version 0.71.26; `?v=` config 170, layout 118.
+- Geprüft: Kartenausschnitt um (1950,2400) im Headless-Browser: ein Band statt zwei, Abzweig sauber, keine JS-Fehler. NICHT geprüft: iPhone.
 
 World 0.71.25 – Kreuzung Cloudsteppe ist jetzt ein echtes X (06.12.2026)
 - js/layout-frontier.js: der Stich zum Ort (2132,3288 → 2284,3340) ist weg; er bildete mit dem Westweg nach Frostwall ein Viereck. Stattdessen trifft der Westweg den Nord-Süd-Weg jetzt an einem gemeinsamen Punkt (2132,3350), der Ort (2284,3340) liegt am Ostarm. Aus dem Viereck wird eine einfache Kreuzung (5 statt 6 Wege).
