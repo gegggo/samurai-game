@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.21** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.22** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.22 – Wegstücke Sakura (Ost) und Region 25 (Nord) aus den gelieferten Kartendateien (06.12.2026)
+- js/layout-sakura.js: Sakura-Weg ab (4350,1490) über (4540,1390) hinaus nach Osten verlängert bis (4780,1548) — neue Punkte (4662,1407), (4722,1502), (4780,1548).
+- js/layout-interstice.js: Weg von Region 25 (3260,3050) über (3159,2653) hinaus nach Norden verlängert bis (3440,2300) — neue Punkte (3160,2480), (3190,2350), (3260,2300), (3440,2300).
+- Nicht übernommen: js/layout.js der Lieferung hat den älteren Hinode-Verlauf ohne die 0.71.21-Korrektur, js/layout-frontier.js fehlt die direkte Straße Camp → Region 23. Beide bleiben auf dem Stand von main.
+- Version 0.71.22; `?v=` config 166, layout-sakura 117, layout-interstice 117.
+- Geprüft: Dateigrößen gleich den gelieferten Dateien (2344 / 2019 Bytes), `node --check`. NICHT geprüft: Karte/Spielsicht, iPhone.
 
 World 0.71.21 – Weg-Lücke Iron Peaks → Sakura geschlossen, Haken bei Hinode weg (06.12.2026)
 - js/layout.js: neue Straße vom Knoten Iron Peaks (3185,1566) nach Osten bis zum Sakura-Weg (3600,1500). Vorher endeten beide Wege mit ~415 Kacheln Lücke, auf der Karte war dort keine Verbindung.
