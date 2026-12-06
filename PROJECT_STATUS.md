@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.20** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.21** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,12 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.21 – Weg-Lücke Iron Peaks → Sakura geschlossen, Haken bei Hinode weg (06.12.2026)
+- js/layout.js: neue Straße vom Knoten Iron Peaks (3185,1566) nach Osten bis zum Sakura-Weg (3600,1500). Vorher endeten beide Wege mit ~415 Kacheln Lücke, auf der Karte war dort keine Verbindung.
+- js/layout.js: der Weg Hinode → Grove startete mit einem Haken zurück über den eigenen Zulauf ((797,1165) → (822,1180) → (922,1099)); die ersten beiden Punkte liegen jetzt bei (860,1186)/(925,1190). Dadurch war der Zulauf doppelt gezeichnet (zwei Bänder) und bildete einen Knoten.
+- Version 0.71.21; `?v=` config 165, layout 116.
+- Geprüft: `node --check`; `SW.World.roads` = 27 Linien, neue Straße liegt 1,6 Kacheln vom Messpunkt (3400,1533); bei Hinode ist nur noch eine Linie innerhalb 2,4 Kacheln von (820,1180) (vorher zwei). NICHT geprüft: iPhone, Spielsicht an beiden Stellen (nur Kartenansicht im Überblick).
 
 World 0.71.20 – Knick im verschmolzenen Weg weg (06.12.2026)
 - js/world.js: `mergeParallel()` nahm vorher alle Nachbarn im Radius und setzte jeden Punkt hart auf deren Mittelwert. An der Reichweite-Grenze sprang die Kurve dadurch um bis zu 2,5 Kacheln → sichtbarer Zacken im Band.
