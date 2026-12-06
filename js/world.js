@@ -149,14 +149,14 @@ SW.World = (function () {
   // sie als EIN Band und gabeln erst, wo sie wirklich auseinandergehen. Ohne das
   // bleibt ein spitzer Gras-Splitter mit zwei dunklen Raendern mitten im Weg.
   (function mergeParallel() {
-    const R = 5.0, R2 = R * R;
+    const R = 5.0, FADE = 3.0, R2 = R * R;
     for (let pass = 0; pass < 5; pass++) {
       const grid = new Map(), pts = [];
       ROAD_CURVES.forEach((p, li) => {
         for (let i = 0; i < p.length; i++) {
           const q = p[i], a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)];
           const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
-          const rec = { x: q[0], y: q[1], dx: dx / L, dy: dy / L, li, i, sx: 0, sy: 0, n: 0 };
+          const rec = { x: q[0], y: q[1], dx: dx / L, dy: dy / L, li, i, bd: R2, bq: null };
           const id = pts.push(rec) - 1, k = (q[0] >> 3) + ',' + (q[1] >> 3);
           let cell = grid.get(k); if (!cell) grid.set(k, cell = []); cell.push(id);
         }
@@ -166,23 +166,41 @@ SW.World = (function () {
         for (let gx = bx - 1; gx <= bx + 1; gx++) for (let gy = by - 1; gy <= by + 1; gy++) {
           const cell = grid.get(gx + ',' + gy); if (!cell) continue;
           for (let c = 0; c < cell.length; c++) {
-            const q = pts[cell[c]];
-            // Dieselbe Linie darf sich selbst nicht an ihren Nachbarpunkten ziehen,
-            // aber ein Weg, der zuruecklaeuft (Schleife/Haarnadel), verschmilzt mit
-            // seinem eigenen Rueckweg.
-            if (q.li === p.li && Math.abs(q.i - p.i) < 12) continue;
-            const ex = q.x - p.x, ey = q.y - p.y;
-            if (ex * ex + ey * ey > R2) continue;
-            if (Math.abs(p.dx * q.dx + p.dy * q.dy) < .9) continue; // quer = echte Kreuzung, bleibt
-            p.sx += (p.x + q.x) / 2; p.sy += (p.y + q.y) / 2; p.n++;
+            const q = pts[cell[c]], ex = q.x - p.x, ey = q.y - p.y, d2 = ex * ex + ey * ey;
+            if (d2 >= p.bd) continue;
+            const dot = p.dx * q.dx + p.dy * q.dy;
+            if (q.li === p.li) {
+              // Derselbe Weg: nur der Rueckweg (Haarnadel/Schleife) verschmilzt, also
+              // Gegenrichtung und ein paar Punkte Abstand. Nachbarpunkte bleiben.
+              if (Math.abs(q.i - p.i) < 6 || dot > -.8) continue;
+            } else if (Math.abs(dot) < .9) continue; // quer laufend = echte Kreuzung, bleibt
+            p.bd = d2; p.bq = q;
           }
         }
       }
+      // Nur den naechsten Partner nehmen und die Anziehung zum Rand hin ausblenden:
+      // im Kern voll angleichen, zwischen FADE und R linear. Ohne diese Blende springt
+      // die Kurve am Rand der Reichweite um bis zu R/2 Kacheln -> sichtbarer Knick.
       pts.forEach(p => {
-        if (!p.n) return;
-        const mx = p.sx / p.n, my = p.sy / p.n;
-        ROAD_CURVES[p.li][p.i] = [mx, my];
+        if (!p.bq) return;
+        const d = Math.sqrt(p.bd), m = d <= R - FADE ? 1 : (R - d) / FADE;
+        if (m <= 0) return;
+        const mx = (p.x + p.bq.x) / 2, my = (p.y + p.bq.y) / 2;
+        ROAD_CURVES[p.li][p.i] = [p.x + (mx - p.x) * m, p.y + (my - p.y) * m];
       });
+    }
+    // Das Angleichen setzt Punkte um Bruchteile einer Kachel; weil jeder Punkt einen
+    // anderen Nachbarn als Partner hat, entstehen dabei kleine Zacken. Zwei glaettende
+    // Durchlaeufe (Punkt und seine beiden Nachbarn, Enden fest) nehmen die Knicke raus.
+    for (let pass = 0; pass < 2; pass++) {
+      for (const p of ROAD_CURVES) {
+        if (p.length < 3) continue;
+        const src = p.map(q => [q[0], q[1]]);
+        for (let i = 1; i < p.length - 1; i++) {
+          p[i] = [src[i - 1][0] * .25 + src[i][0] * .5 + src[i + 1][0] * .25,
+                  src[i - 1][1] * .25 + src[i][1] * .5 + src[i + 1][1] * .25];
+        }
+      }
     }
   })();
   const RI = lineIndex('roads', ROAD_CURVES), VI = lineIndex('rivers');

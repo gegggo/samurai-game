@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.19** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.20** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,14 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.20 – Knick im verschmolzenen Weg weg (06.12.2026)
+- js/world.js: `mergeParallel()` nahm vorher alle Nachbarn im Radius und setzte jeden Punkt hart auf deren Mittelwert. An der Reichweite-Grenze sprang die Kurve dadurch um bis zu 2,5 Kacheln → sichtbarer Zacken im Band.
+- js/world.js: jetzt nur noch der **nächste** Partner, Anziehung mit Blende: im Kern (bis 2 Kacheln) voll, zwischen 2 und 5 Kacheln linear auf 0 (`FADE = 3`). Danach zwei glättende Durchläufe über jede Wegekurve (0,25 / 0,5 / 0,25, Enden fest).
+- js/world.js: derselbe Weg verschmilzt mit seinem Rückweg nur bei Gegenrichtung (Dot < −0,8) und mindestens 6 Punkten Abstand; Nachbarpunkte bleiben, sonst würden Kurven plattgedrückt.
+- Version 0.71.20; `?v=` config 164, world 145.
+- Geprüft: `node --check`; headless X829/Y1170: glattes Band, kein Knick, keine JS-Fehler. NICHT geprüft: iPhone.
+- Offen: bei X860/Y1147 laufen weiterhin drei schmale Wege nebeneinander (echte, getrennte Routen, ~3 Kacheln Abstand) – nicht verschmolzen.
 
 World 0.71.19 – Nahe Wege verschmelzen, Kreuzungen ohne dunkle Kante (06.12.2026)
 - js/world.js: neue Funktion für die Wegekurven (`ROAD_CURVES`) und `mergeParallel()`: Punkte zweier Wege, die näher als 5 Kacheln laufen und parallel sind (Richtungs-Dot > 0,9), werden auf die gemeinsame Mitte gezogen – 5 Durchläufe, volle Angleichung. Der Rückweg desselben Wegs (Schleife/Haarnadel) zählt mit, wenn er mindestens 12 Punkte entfernt liegt. Danach teilen sich die Wege ein Band und gabeln erst, wo sie wirklich auseinandergehen. Echte Querkreuzungen bleiben unberührt (Richtungsfilter).
