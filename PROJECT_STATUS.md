@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.29** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.72.0** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,14 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.72.0 – P1: echte 3D-Boss-Arena mit Three.js (06.12.2026)
+- `lib/three.min.js` (Three.js r149, 608 KB) liegt im Repo und wird **erst** geladen, wenn der Stil „3D“ gewählt ist.
+- `js/view3d.js` (neu): Szene, Kamera, Licht, Boden, Wand, Platzhalter-Gegner, Schatten-Blob, `ensure/setView/show/hide/isReady`. Qualitätsstufen `low` (Handy: 0,75×, keine Schatten) und `high` (PC: Schatten, 1,5×). Stilwechsel lädt automatisch nach; WebGL-Fehler fallen auf Pixel zurück.
+- `js/arena3d.js` bleibt unverändert: die Simulation ruft weiter `SW.View3D.*`, die Darstellung kommt jetzt aus WebGL.
+- `css/main.css`: Overlay `#view3d` (über `#game`, unter dem HUD). `index.html`: Script-Tag, `?v=` config 174, css 128, view3d 11.
+- Testeinstieg: `index.html?demo3d=1` startet mit 3D direkt einen Demo-Kampf (Ruin Warden). Normal: Einstellungen → Grafikstil → 3D, dann in einen Boss laufen.
+- Geprüft: Headless-Chromium (SwiftShader), iPhone-13-Viewport: `ensure()` lädt Three.js, Arena startet (`state intro`), Overlay sichtbar, Bild gerendert, keine JS-Fehler; Tier `low` erkannt. NICHT geprüft: echtes iPhone 14 Pro, fps.
 
 World 0.71.29 – Dreiecksschleife an der Festung durch Ruinenturm ersetzt (06.12.2026)
 - js/layout-fortress.js: die zwei kurzen Festungswege bildeten ein Dreieck mit drei scharfen Ecken. Jetzt bleibt ein Stich von (4180,2480) nach (4290,2510).
