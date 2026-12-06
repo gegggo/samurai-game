@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.17** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.19** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.19 – Nahe Wege verschmelzen, Kreuzungen ohne dunkle Kante (06.12.2026)
+- js/world.js: neue Funktion für die Wegekurven (`ROAD_CURVES`) und `mergeParallel()`: Punkte zweier Wege, die näher als 5 Kacheln laufen und parallel sind (Richtungs-Dot > 0,9), werden auf die gemeinsame Mitte gezogen – 5 Durchläufe, volle Angleichung. Der Rückweg desselben Wegs (Schleife/Haarnadel) zählt mit, wenn er mindestens 12 Punkte entfernt liegt. Danach teilen sich die Wege ein Band und gabeln erst, wo sie wirklich auseinandergehen. Echte Querkreuzungen bleiben unberührt (Richtungsfilter).
+- js/world.js: `lineIndex()` nimmt fertige Kurven entgegen, Maske (`RI`) und Zeichnen (`ROAD_LINES`) nutzen dieselben verschmolzenen Kurven – sonst läuft Deko neben dem Band.
+- js/render.js: jeder Weg ist ein eigenes `Path2D`, gestrichen wird Lage für Lage (Saum alle → Rand alle → Erde alle). Damit deckt die Erdkante an einer Gabelung den Rand des anderen Wegs zu; vorher schnitt eine dunkle Kante als spitzer Keil in die Fläche.
+- Version 0.71.19; `?v=` config 163, world 144, render 193.
+- Geprüft: `node --check` alle `js/*.js`; headless X829/Y1170 (deine Stelle): ein geschlossenes Band statt Gras-Splitter mit dunklem Keil; keine JS-Fehler; Merge kostet ~63 ms beim Start (Messergebnis im Browser). NICHT geprüft: iPhone, ganze Karte abgelaufen. Wege können durch das Verschmelzen bis ~2 Kacheln wandern.
 
 World 0.71.17 – Wege schmaler, Linien zu Zügen verkettet (06.12.2026)
 - js/render.js: Wegband von 2,75 auf 1,9 Kacheln Kern verkleinert (Rand 2,15, Saum 3,0/2,4). Zwei nah parallele Wege wirkten vorher als eine breite Platte mit Grasnaht.

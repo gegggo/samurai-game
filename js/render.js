@@ -487,14 +487,14 @@ SW.Render = (function () {
     if (!lines || !lines.length) return;
     const pat = roadPattern(c, u, ox, oy);
     if (!pat) return;
-    const smp = [];
+    const smp = [], paths = [];
     c.save();
-    c.beginPath();
     for (let li = 0; li < lines.length; li++) {
       const pts = lines[li], bb = lineBox(lines, li);
       // Nur Wege im Blick: W.t() baut Chunks, ein Aufruf pro Wegpunkt der ganzen Welt kostet Frames.
       if (bb[2] < x0 - 3 || bb[0] > x1 + 3 || bb[3] < y0 - 3 || bb[1] > y1 + 3) continue;
       let open = false;
+      const path = new Path2D();
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i], b = pts[i + 1], segLen = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
         const n = Math.max(1, Math.ceil(segLen / .5)), ux = (b[0] - a[0]) / segLen, uy = (b[1] - a[1]) / segLen;
@@ -505,31 +505,29 @@ SW.Render = (function () {
           if (t === T.BRIDGE || t === T.WATER || t === T.DEEP || t === T.SEA || t === T.LAVA || t === T.ROCK) { open = false; continue; }
           const X = x * u + ox, Y = y * u + oy;
           smp.push({ X, Y, x, y, dx: ux, dy: uy });
-          if (open) c.lineTo(X, Y); else { c.moveTo(X, Y); open = true; }
+          if (open) path.lineTo(X, Y); else { path.moveTo(X, Y); open = true; }
         }
       }
+      paths.push(path);
     }
-    // Weg als deckende braune Linie mit runden Ecken: erst weicher Gras-Saum,
-    // dann dunkler Rand, dann die volle Erdkante.
+    if (!paths.length) { c.restore(); return; }
+    // Weg als deckende braune Linie mit runden Ecken. Jeder Weg ist ein eigenes
+    // Path2D und alle Wege werden Lage fuer Lage gestrichen: erst ueberall der
+    // Gras-Saum, dann ueberall der dunkle Rand, dann ueberall die Erdkante.
+    // So deckt die Erdkante an einer Gabelung den Rand des anderen Wegs zu und
+    // die Wege laufen als ein Fleck zusammen, statt sich mit dunklen Kanten zu
+    // kreuzen.
     c.lineCap = 'round'; c.lineJoin = 'round';
-    c.globalAlpha = .1;
-    c.strokeStyle = 'rgba(150,164,96,1)';
-    c.lineWidth = Math.max(3, 3.0 * u);
-    c.stroke();
-    c.globalAlpha = .16;
-    c.lineWidth = Math.max(3, 2.4 * u);
-    c.stroke();
+    const layer = (col, w, alpha) => {
+      c.strokeStyle = col; c.lineWidth = Math.max(1, w * u); c.globalAlpha = alpha;
+      for (let i = 0; i < paths.length; i++) c.stroke(paths[i]);
+    };
+    layer('rgba(150,164,96,1)', 3.0, .1);   // weicher Gras-Saum
+    layer('rgba(150,164,96,1)', 2.4, .16);
+    layer('#3a2b1e', 2.15, 1);              // dunkler Rand
+    layer('#6b5138', 1.9, 1);               // braune Basis
+    layer(pat, 1.9, .5);                    // Erdtextur darauf, etwas zurueckgenommen
     c.globalAlpha = 1;
-    c.strokeStyle = '#3a2b1e';             // dunkler Rand
-    c.lineWidth = Math.max(3, 2.15 * u);
-    c.stroke();
-    c.strokeStyle = '#6b5138';             // braune Basis
-    c.lineWidth = Math.max(2, 1.9 * u);
-    c.stroke();
-    c.strokeStyle = pat;                   // Erdtextur darauf, etwas zurueckgenommen
-    c.globalAlpha = .5;
-    c.lineWidth = Math.max(2, 1.9 * u);
-    c.stroke();
     c.restore();
     roadDetails(c, smp, u, pat);
   }

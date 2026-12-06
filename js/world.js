@@ -121,15 +121,18 @@ SW.World = (function () {
     }
     return out;
   }
-  function lineIndex(key) {
+  function lineIndex(key, curves) {
     const m = new Map(); let lid = 0;
-    SEG.forEach(s => s[key].forEach(pl => {
-      const p = key === 'roads' ? roadCurve(pl) : chaikin(chaikin(pl)), id = key === 'roads' ? lid++ : -1;
+    const list = curves || SEG.reduce((a, s) => a.concat(s[key].map(pl => key === 'roads' ? roadCurve(pl) : chaikin(chaikin(pl)))), []);
+    list.forEach(p => {
+      {
       for (let i = 0; i < p.length - 1; i++) {
-        const a = p[i], b = p[i + 1], sg = [a[0], a[1], b[0], b[1], id];
+        const a = p[i], b = p[i + 1], sg = [a[0], a[1], b[0], b[1], key === 'roads' ? lid : -1];
         for (let bx = (Math.min(a[0], b[0]) - 8) >> 6; bx <= (Math.max(a[0], b[0]) + 8) >> 6; bx++) for (let by = (Math.min(a[1], b[1]) - 8) >> 6; by <= (Math.max(a[1], b[1]) + 8) >> 6; by++) { const k = bx + by * 1000; if (!m.has(k)) m.set(k, []); m.get(k).push(sg); }
       }
-    }));
+      if (key === 'roads') lid++;
+      }
+    });
     return m;
   }
   function segDist2(s, x, y) { const dx = s[2] - s[0], dy = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy || 1))), ex = x - s[0] - dx * t, ey = y - s[1] - dy * t; return ex * ex + ey * ey; }
@@ -139,9 +142,52 @@ SW.World = (function () {
     for (let i = 0; i < l.length; i++) d = Math.min(d, segDist2(l[i], x, y));
     return Math.sqrt(d);
   }
-  const RI = lineIndex('roads'), VI = lineIndex('rivers');
+  // Geglättete Wege: Maske (RI) und Zeichnen (ROAD_LINES) nutzen dieselben Kurven.
+  const ROAD_CURVES = SEG.reduce((a, s) => a.concat(s.roads.map(roadCurve)), []);
+  // Zwei Wege, die fast parallel dicht nebeneinander laufen, teilen sich eine Spur:
+  // die Punkte werden zur Mitte gezogen, bis sie deckungsgleich sind. Danach laufen
+  // sie als EIN Band und gabeln erst, wo sie wirklich auseinandergehen. Ohne das
+  // bleibt ein spitzer Gras-Splitter mit zwei dunklen Raendern mitten im Weg.
+  (function mergeParallel() {
+    const R = 5.0, R2 = R * R;
+    for (let pass = 0; pass < 5; pass++) {
+      const grid = new Map(), pts = [];
+      ROAD_CURVES.forEach((p, li) => {
+        for (let i = 0; i < p.length; i++) {
+          const q = p[i], a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)];
+          const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+          const rec = { x: q[0], y: q[1], dx: dx / L, dy: dy / L, li, i, sx: 0, sy: 0, n: 0 };
+          const id = pts.push(rec) - 1, k = (q[0] >> 3) + ',' + (q[1] >> 3);
+          let cell = grid.get(k); if (!cell) grid.set(k, cell = []); cell.push(id);
+        }
+      });
+      for (let a = 0; a < pts.length; a++) {
+        const p = pts[a], bx = p.x >> 3, by = p.y >> 3;
+        for (let gx = bx - 1; gx <= bx + 1; gx++) for (let gy = by - 1; gy <= by + 1; gy++) {
+          const cell = grid.get(gx + ',' + gy); if (!cell) continue;
+          for (let c = 0; c < cell.length; c++) {
+            const q = pts[cell[c]];
+            // Dieselbe Linie darf sich selbst nicht an ihren Nachbarpunkten ziehen,
+            // aber ein Weg, der zuruecklaeuft (Schleife/Haarnadel), verschmilzt mit
+            // seinem eigenen Rueckweg.
+            if (q.li === p.li && Math.abs(q.i - p.i) < 12) continue;
+            const ex = q.x - p.x, ey = q.y - p.y;
+            if (ex * ex + ey * ey > R2) continue;
+            if (Math.abs(p.dx * q.dx + p.dy * q.dy) < .9) continue; // quer = echte Kreuzung, bleibt
+            p.sx += (p.x + q.x) / 2; p.sy += (p.y + q.y) / 2; p.n++;
+          }
+        }
+      }
+      pts.forEach(p => {
+        if (!p.n) return;
+        const mx = p.sx / p.n, my = p.sy / p.n;
+        ROAD_CURVES[p.li][p.i] = [mx, my];
+      });
+    }
+  })();
+  const RI = lineIndex('roads', ROAD_CURVES), VI = lineIndex('rivers');
   // Geglättete Wege für die Karte (lückenlos auch beim Hineinzoomen).
-  const ROAD_LINES = SEG.reduce((a, s) => a.concat(s.roads.map(roadCurve)), []);
+  const ROAD_LINES = ROAD_CURVES;
   const roadDist = (x, y) => lineDist(RI, x, y);
   // Wege: Die Kachelmaske bleibt breit genug fuer Gehbarkeit (4-Nachbarn).
   // Sichtbar ist trotzdem das geschwungene Vektorband aus render.js -> keine Kachel-Treppen.
