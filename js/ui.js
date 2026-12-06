@@ -193,21 +193,22 @@ SW.UI = (function () {
   function explore(n) { const m = SW.Char.addXp(n); if (m.length) showBanner(m.join(' ')); }
 
   // Flächenfarbe je Region (Index = W.regionAt)
+  const SEACOL = [18, 57, 79]; // Meer/unkartiert auf der Karte statt Schwarz
   const RCOL = [[143, 160, 95], [74, 122, 58], [138, 130, 112], [58, 100, 56], [64, 112, 96], [126, 118, 108], [118, 106, 92], [140, 100, 60], [88, 78, 98], [44, 84, 56], [128, 126, 120], [88, 112, 70], [225, 232, 238], [118, 62, 42], [214, 176, 98], [205, 190, 140], [140, 124, 108], [214, 150, 176], [132, 112, 104], [76, 104, 116], [105, 112, 126], [73, 105, 84], [175, 196, 211], [175, 154, 112], [82, 132, 94]];
   // Übersichtsbild der Welt, schrittweise erzeugt (blockiert den Start nicht)
   function stepOverview() {
     if (ovRow >= OSH) return;
     const n = Math.min(Math.max(1, Math.floor(7200 / OSW)), OSH - ovRow), img = oc.createImageData(OSW, n); // ca. 7200 Bildpunkte je Bild, blockiert nichts
     for (let j = 0; j < n; j++) for (let i = 0; i < OSW; i++) {
-      const c = W.PAL[W.terrain(i * OV + OV / 2 | 0, (ovRow + j) * OV + OV / 2 | 0)], k = (j * OSW + i) * 4;
+      const tt = W.terrain(i * OV + OV / 2 | 0, (ovRow + j) * OV + OV / 2 | 0), c = tt === W.T.SEA ? SEACOL : W.PAL[tt], k = (j * OSW + i) * 4;
       img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
     }
     oc.putImageData(img, 0, ovRow);
-    // Kartenbild im Stil des World Draft: Meer schwarz, Regionen als Flächen, Wasser, Wege, heller Küstenrand
+    // Kartenbild im Stil des World Draft: Meer dunkelblau, Regionen als Flächen, Wasser, Wege, heller Küstenrand
     const im2 = oc2.createImageData(OSW, n), TT = W.T, h = OV / 4 | 0;
     for (let j = 0; j < n; j++) for (let i = 0; i < OSW; i++) {
       const X0 = i * OV + OV / 2 | 0, Y0 = (ovRow + j) * OV + OV / 2 | 0, t = W.terrain(X0, Y0), k = (j * OSW + i) * 4;
-      let c = [0, 0, 0];
+      let c = [18, 57, 79]; // offenes Meer / unkartiert statt Schwarz
       if (t !== TT.SEA) {
         c = RCOL[W.terrainRegionAt(X0, Y0)] || RCOL[0];
         if (t === TT.DEEP) c = [32, 70, 150]; else if (t === TT.WATER) c = [58, 110, 190]; else if (t === TT.LAVA) c = [200, 70, 30]; else if (t === TT.SAND) c = [222, 204, 150];
@@ -282,7 +283,7 @@ SW.UI = (function () {
     if (!mapC) return;
     const c = mapC.getContext('2d'), s = mapC.width, hh = mapC.height, p = SW.Player, v = U.view, ppw = s / WW * v.z, d = SW.dpr || 1;
     const X = wx => (wx - v.x) * ppw + s / 2, Y = wy => (wy - v.y) * ppw + hh / 2;
-    c.fillStyle = '#000'; c.fillRect(0, 0, s, hh);
+    c.fillStyle = '#12394f'; c.fillRect(0, 0, s, hh); // unkartierte Flaeche als offenes Meer statt Schwarz
     c.imageSmoothingEnabled = v.z < 2.5;
     { // nur sichtbaren Ausschnitt des Übersichtsbildes zeichnen (riesige Zielgrößen verträgt iOS nicht, Bild wurde schwarz)
       const sx0 = Math.max(0, (v.x - s / 2 / ppw) / OV), sy0 = Math.max(0, (v.y - hh / 2 / ppw) / OV), sx1 = Math.min(OSW, (v.x + s / 2 / ppw) / OV), sy1 = Math.min(OSH, (v.y + hh / 2 / ppw) / OV);

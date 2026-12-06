@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.27** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.28** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,15 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.28 – Stummel geschlossen, Meer auf der Karte dunkelblau (06.12.2026)
+- js/layout.js: Weg nach Norden endete bei (1946,1632) im Nichts, jetzt weiter bis (1946,1380) an den Querweg (über den See = Brücke, wie beim bestehenden Weg).
+- js/layout-sakura.js: Nebenweg endete bei (4250,1650), jetzt zurück bis (4246,1487) an den Hauptweg.
+- js/layout-fortress.js: die zwei kurzen Festungswege endeten einzeln; sie treffen sich jetzt bei (4360,2430) und bilden einen kleinen Ring.
+- js/layout-mist.js: Weg endete bei (5276,1900) 380 Kacheln vor Flüsterklamm, jetzt bis zum Ortsmittelpunkt (5600,2100).
+- js/ui.js: Meer/unkartierte Fläche auf Karte und Minimap ist nicht mehr schwarz, sondern dunkelblau (18,57,79); nur die Kartenbilder, die Spielwelt bleibt unverändert.
+- Version 0.71.28; `?v=` config 172, layout 119, layout-sakura 118, layout-fortress 116, layout-mist 116, ui 126.
+- Geprüft: Doppel-/Enden-Prüfung über 26 Wege: keine Stummel mehr außer den vier Ortsenden (Wolkensteppe, Frostwall, Tal der Geister, Flüsterklamm); Karte an den vier Stellen und am Weltrand im Headless-Browser gesehen, keine JS-Fehler. NICHT geprüft: iPhone.
 
 World 0.71.27 – Dunkler Rand um die Wege entfernt (06.12.2026)
 - js/render.js: die Lage `#3a2b1e` (dunkler Rand, Breite 2,15) unter der braunen Wegfläche ist weg. Der Weg ist jetzt nur noch Gras-Saum + braune Basis + Erdtextur; an Gabelungen stoßen die Flächen ohne dunkle Naht zusammen.
