@@ -436,6 +436,43 @@ SW.Render = (function () {
     return c.createPattern(roadCv, 'repeat');
   }
   const roadBoxes = [];
+  // W.roads besteht aus vielen Segmenten; benachbarte Segmente treffen sich punktgenau.
+  // Getrennt gestrichen entstehen an flachen Kreuzungen zwei Baender mit Grasnaht
+  // dazwischen. Darum hier zu durchgehenden Zuegen verketten: ein Stroke, ein Rand.
+  let roadChainCache = null, roadChainSource = null;
+  function roadChains() {
+    const src = W.roads;
+    if (!src || !src.length) return src;
+    if (roadChainSource === src && roadChainCache) return roadChainCache;
+    const key = p => Math.round(p[0] * 4) + ',' + Math.round(p[1] * 4);
+    const used = new Array(src.length).fill(false), byStart = new Map(), byEnd = new Map();
+    for (let i = 0; i < src.length; i++) {
+      const p = src[i];
+      if (p.length < 2) continue;
+      if (!byStart.has(key(p[0]))) byStart.set(key(p[0]), i);
+      if (!byEnd.has(key(p[p.length - 1]))) byEnd.set(key(p[p.length - 1]), i);
+    }
+    const out = [];
+    for (let i = 0; i < src.length; i++) {
+      if (used[i] || src[i].length < 2) continue;
+      used[i] = true;
+      let pts = src[i].slice();
+      for (let g = 0; g < 500; g++) { // vorwaerts anhaengen
+        const nx = byStart.get(key(pts[pts.length - 1]));
+        if (nx === undefined || used[nx]) break;
+        used[nx] = true; pts = pts.concat(src[nx].slice(1));
+      }
+      for (let g = 0; g < 500; g++) { // rueckwaerts voranstellen
+        const pv = byEnd.get(key(pts[0]));
+        if (pv === undefined || used[pv]) break;
+        used[pv] = true; pts = src[pv].slice(0, -1).concat(pts);
+      }
+      out.push(pts);
+    }
+    roadBoxes.length = 0;
+    roadChainSource = src; roadChainCache = out;
+    return out;
+  }
   function lineBox(lines, i) {
     if (roadBoxes[i]) return roadBoxes[i];
     const p = lines[i];
@@ -446,7 +483,7 @@ SW.Render = (function () {
   // Wege nur andeuten (BOTW-Waldweg): ein sehr schwacher Trampelstreifen plus
   // unregelmaessige Erd-Flicken, zwischen denen das Gras stehen bleibt.
   function drawRoadRibbon(c, x0, x1, y0, y1, ox, oy, u) {
-    const lines = W.roads;
+    const lines = roadChains();
     if (!lines || !lines.length) return;
     const pat = roadPattern(c, u, ox, oy);
     if (!pat) return;
@@ -477,21 +514,21 @@ SW.Render = (function () {
     c.lineCap = 'round'; c.lineJoin = 'round';
     c.globalAlpha = .1;
     c.strokeStyle = 'rgba(150,164,96,1)';
-    c.lineWidth = Math.max(3, 4.6 * u);
+    c.lineWidth = Math.max(3, 3.0 * u);
     c.stroke();
     c.globalAlpha = .16;
-    c.lineWidth = Math.max(3, 3.7 * u);
+    c.lineWidth = Math.max(3, 2.4 * u);
     c.stroke();
     c.globalAlpha = 1;
     c.strokeStyle = '#3a2b1e';             // dunkler Rand
-    c.lineWidth = Math.max(3, 3.05 * u);
+    c.lineWidth = Math.max(3, 2.15 * u);
     c.stroke();
     c.strokeStyle = '#6b5138';             // braune Basis
-    c.lineWidth = Math.max(2, 2.75 * u);
+    c.lineWidth = Math.max(2, 1.9 * u);
     c.stroke();
     c.strokeStyle = pat;                   // Erdtextur darauf, etwas zurueckgenommen
     c.globalAlpha = .5;
-    c.lineWidth = Math.max(2, 2.75 * u);
+    c.lineWidth = Math.max(2, 1.9 * u);
     c.stroke();
     c.restore();
     roadDetails(c, smp, u, pat);
@@ -517,25 +554,25 @@ SW.Render = (function () {
       const h = W.h(gx, gy, 811), h2 = W.h(gx, gy, 812), h3 = W.h(gx, gy, 813);
       // helle und dunkle Erd-Flecken, damit die Flaeche nicht flach wirkt
       if (h < .55) {
-        const o = (h2 - .5) * 1.2 * u;
+        const o = (h2 - .5) * .7 * u;
         c.globalAlpha = .22;
         c.fillStyle = h3 > .5 ? 'rgba(186,156,112,1)' : 'rgba(96,74,50,1)';
         c.beginPath();
-        c.ellipse(s.X + nx * o, s.Y + ny * o, u * (.14 + h2 * .2), u * (.1 + h3 * .1), ang, 0, TAU);
+        c.ellipse(s.X + nx * o, s.Y + ny * o, u * (.12 + h2 * .16), u * (.09 + h3 * .08), ang, 0, TAU);
         c.fill();
       }
       // Grasbueschel mitten auf dem Weg und an den Raendern (bricht die gerade Kante)
-      if (h2 > .62 && h3 < .86) grassTuft(c, s.X + nx * (h - .5) * 2.0 * u, s.Y + ny * (h - .5) * 2.6 * u, u, h3);
-      if (h2 < .30) grassTuft(c, s.X + nx * (.5 - h) * 2.9 * u, s.Y + ny * (.5 - h) * 3.3 * u, u, h);
+      if (h2 > .62 && h3 < .86) grassTuft(c, s.X + nx * (h - .5) * 1.2 * u, s.Y + ny * (h - .5) * 1.4 * u, u, h3);
+      if (h2 < .30) grassTuft(c, s.X + nx * (.5 - h) * 1.3 * u, s.Y + ny * (.5 - h) * 1.5 * u, u, h);
       // Blumen
       if (h3 > .90) {
-        const o = (h2 - .5) * 1.8 * u, id = h < .34 ? 'deco_flower_pink' : h < .67 ? 'deco_flower_yellow' : 'deco_flower_small';
+        const o = (h2 - .5) * 1.1 * u, id = h < .34 ? 'deco_flower_pink' : h < .67 ? 'deco_flower_yellow' : 'deco_flower_small';
         c.globalAlpha = 1;
         R.drawSprite(c, id, s.X + nx * o, s.Y + ny * o + u * .1, .45 + h2 * .2, u);
       }
       // kleine Steine
       if (h > .93) {
-        const o = (h2 - .5) * 1.7 * u, sx = s.X + nx * o, sy = s.Y + ny * o;
+        const o = (h2 - .5) * 1.0 * u, sx = s.X + nx * o, sy = s.Y + ny * o;
         c.globalAlpha = 1;
         if (!R.drawSprite(c, h2 < .5 ? 'deco_rock_a' : 'deco_rock_b', sx, sy + u * .35, .32 + h3 * .22, u)) {
           c.fillStyle = 'rgba(112,104,94,1)';
@@ -544,7 +581,7 @@ SW.Render = (function () {
       }
       // Kiesel
       if (h3 > .86 && h3 < .9) {
-        const o = (h - .5) * 2.0 * u;
+        const o = (h - .5) * 1.3 * u;
         c.globalAlpha = .9;
         c.fillStyle = 'rgba(70,58,42,1)';
         c.fillRect(Math.round(s.X + nx * o), Math.round(s.Y + ny * o), Math.max(2, Math.round(u * .09)), Math.max(2, Math.round(u * .07)));

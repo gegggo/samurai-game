@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.71.16** (`js/config.js`), Welt 8000×5200.
+Stand: 06.12.2026, Version **0.71.17** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.71.17 – Wege schmaler, Linien zu Zügen verkettet (06.12.2026)
+- js/render.js: Wegband von 2,75 auf 1,9 Kacheln Kern verkleinert (Rand 2,15, Saum 3,0/2,4). Zwei nah parallele Wege wirkten vorher als eine breite Platte mit Grasnaht.
+- js/render.js: Erdflecken, Grasbüschel, Blumen, Steine und Kiesel auf die neue Bandbreite gezogen (Abstände ×0,55–0,65).
+- js/render.js: `roadChains()` verkettet Segmente, die punktgenau aneinander enden, zu einem Zug – ein Stroke, ein Rand, keine Doppelkante an der Naht.
+- Version 0.71.17; `?v=` config 161, render 192.
+- Geprüft: `node --check` alle `js/*.js`; Sichtprüfung headless bei X847/Y1158 und X860/Y1147: zwei getrennte schmale Wege statt einer breiten Fläche. NICHT geprüft: iPhone.
 
 World 0.71.16 – Wege-Stand und flacher Boden zusammengeführt (06.12.2026)
 - Merge von `main` (0.71.8: flache Gras-/Waldkacheln, `R.plainTiles`, `paintPlainSeams`, `p.rescue`, 3D-Ansicht) in den Wege-Stand (0.71.15: deckendes braunes Wegband, Mäandern, Grasbüschel/Blumen/Kiesel auf dem Weg).
