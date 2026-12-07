@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.72.3** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.72.4** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.72.4 – alles 3D wieder in `3d/` (07.12.2026)
+- `js/view3d.js` → `3d/view3d.js`; Three.js nur noch einmal in `3d/vendor/three.min.js` (r149, MIT). `lib/three.min.js` entfällt, `SRC` in `view3d.js` und `index.html` zeigen auf `3d/`.
+- Alter Prototyp entfernt (`3d/loader.js`, `3d/js/scene.js`, `placeholders.js`, `perf-overlay.js`, `3d/test.html`, `3d/tests/scene_smoke.py`): zweiter Renderer, der den neuen überschrieb. Code bleibt in der Git-Historie.
+- `sw.js`-Vorab-Cache: nur noch `3d/view3d.js` + `3d/vendor/three.min.js`. `3d/README.md` neu (Schnittstelle, Regeln, Stand, Rückbau).
+- Version 0.72.4; `?v=` view3d 1 (neuer Pfad).
+- Geprüft (Cloud-Chromium, `?demo3d=1`): Three.js r149 und `3d/view3d.js` laden aus `3d/`, keine 404, keine JS-Fehler, `SW.View3D.isReady()` true, Arena läuft, HUD (Angriffs-Taste) über dem Bild. NICHT geprüft: echtes iPhone, Offline-Cache nach SW-Update.
 
 World 0.72.3 – freie Kamera stand quer zur Bewegung, Arena zu eng (07.12.2026)
 - Ursache 1: `js/view3d.js` rechnete die Blickrichtung mit `(sin yaw, cos yaw)`, Simulation und Bewegung in `arena3d.js` aber mit `(cos yaw, sin yaw)`. Bei Lock-on fiel das nicht auf (Kamera zielt direkt auf den Boss), bei Lock-off stand die Kamera 90° quer: vor/zurück lief seitlich, gefühlt langsam, und Ziehen drehte in die falsche Richtung. Jetzt `cos`/`sin` wie in der Simulation.

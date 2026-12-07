@@ -4,7 +4,7 @@
 // Die Simulation liegt in js/arena3d.js und kennt keine Zeichenroutinen: hier kommt nur
 // A.view() an (Spieler, Gegner, Zustand). Diese Datei schreibt nie Spielwerte.
 SW.View3D = (function () {
-  const SRC = 'lib/three.min.js';
+  const SRC = '3d/vendor/three.min.js';
   const V = { ready: false, loading: null, tier: 'auto', lockDist: 4.2 };
   let cv, rd, scene, cam, boss, bossMat, floor, wall, light, sun, view = null, tierNow = 'low';
 
