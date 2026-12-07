@@ -102,9 +102,12 @@ Neue Objekte: in `js/models.js` einen Zweig in `buildProp`/`buildHouse` ergänze
   `js/render.js` lässt die 2D-Welt weg, solange diese Ansicht läuft; HUD/Menüs bleiben.
   Chunks werden einzeln gebaut und entladen; bei Dauerruckeln senkt sich einmalig die
   Renderauflösung.
-- **Modelle sind Platzhalter:** reine Primitiv-Körper, keine Texturen, keine Animation
-  außer Lauf- und Stand-Wippen. Echte Modelle (glTF) sind der nächste Ausbauschritt,
-  `M.figure`/`M.prop` sind die einzigen Stellen dafür.
+- **Modelle (0.75.1) ausgearbeitet, aber weiter nur Primitive:** Bäume mit Wurzeln, Zweigen
+  und Blüten, Fels/Säule/Torii/Laterne mit Sockel und Moos, Häuser mit Dachlagen, Balken und
+  Fenstern, Figuren mit Rüstung, Helm, Gürtel und Waffe, Wolf mit Schnauze und Schwanz.
+  Figuren sind je fünf verschmolzene Teile (weniger Draw-Calls) plus dezente Idle-Animation.
+  Keine Texturen; echte Modelle (glTF) bleiben der nächste Ausbauschritt, `M.figure`/`M.prop`
+  sind die einzigen Stellen dafür.
 - **Offen:** iPhone-Messung nach dem Umbau (fps, Wärme), echte Modelle, Wetter.
 - Testeinstieg Arena: `index.html?demo3d=1`. Welt: Einstellungen → Grafikstil → 3D.
 

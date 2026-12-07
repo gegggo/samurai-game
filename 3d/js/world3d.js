@@ -313,6 +313,7 @@ SW.World3D = (function () {
         const key = enemyKey(e.type);
         const m = put(key, () => SW.Models.figure(e.type === 'shadow' ? 'shadow' : e.type), e.x, e.y, H(e.x, e.y), faceTo(p.x - e.x, p.y - e.y));
         if (m.userData.legs && m.userData.legs.length) { const s = Math.sin(t * 3 + e.x) * .18; m.userData.legs[0].rotation.x = s; m.userData.legs[1].rotation.x = -s; }
+        if (m.userData.idle) m.userData.idle(t, 0);
       }
       if (I && I.chests) for (const e of I.chests) {
         if (!near(e.x, e.y)) continue;
@@ -529,6 +530,7 @@ SW.World3D = (function () {
     player.rotation.y = -face - Math.PI / 2; // Modell schaut nach -z; face 0 = Osten
     const u = player.userData;
     if (u && u.legs) { const s = Math.sin(t * 11) * .55 * moving; u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = -s * .6; }
+    if (u && u.idle) u.idle(t, moving);
     animateCombat(dt);
     // Kamera hinter dem Spieler; camOff dreht sie um den Spieler und bleibt stehen.
     const ox = Math.sin(camOff) * BACK, oz = Math.cos(camOff) * BACK;

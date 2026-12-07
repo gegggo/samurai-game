@@ -58,7 +58,7 @@ Versionen aus `index.html` (`?v=`), Stand `59464c3` (0.75.0).
 | `js/menus.js` | Skilltree-SVG, Einstellungen inkl. 3D-Sichtweite | v128 |
 | `3d/loader.js` | laedt Three.js r160 und Module erst im 3D-Stil | v26 |
 | `3d/js/world3d.js` | 3D-Welt: Berge, Chunks, Modelle, Wasser, Tag/Nacht, Kamera 360°, Sichtweite | – |
-| `3d/js/models.js` | Modelle aus Primitiven (Baeume, Haeuser, Figuren, Truhen) | – |
+| `3d/js/models.js` | Modelle aus Primitiven (Baeume, Haeuser, Figuren, Truhen), mit Details und Idle-Animation | – |
 | `3d/js/scene.js` | Boss-Arena in 3D | – |
 | `js/arena3d.js` | Pseudo-3D-Boss-Arena (Simulation) | v126 |
 | `js/audio.js` | Musik je Region (8 Stimmungen, weicher Übergang) | v5 |
@@ -68,6 +68,8 @@ Versionen aus `index.html` (`?v=`), Stand `59464c3` (0.75.0).
 | `tests/regression.py` | acht Testteile inkl. 3D-Welt und 2D/2,5D-Rueckfall (Teil 8) | – |
 | `tests/chromium_deps.sh` | holt die Chromium-Systemlibs mit oder ohne root (Cache unter `~/.cache/samurai-chromium-libs`) | – |
 | `tests/run_regression_parts.sh` | laeuft Teil 1–8 nacheinander | – |
+| `tools/make_region_layout.py` | erzeugt alle additiven Regions-Layouts aus der Spec | – |
+| `tools/layout_specs.py` | Spec-Tabelle je Layout (bbox, centers, roads, rivers, Kachelzeilen) | – |
 | `tools/validate_data.py` | Daten-Validator, Navigation-Timeout auf 90 s | – |
 | `PROJECT_STATUS.md` | dieses Dokument, Format nach Kap. 33.7 | committet |
 
@@ -123,6 +125,12 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+Regionen und Modelle 0.75.1 – ein Layout-Generator, ausgebautes 3D (07.12.2026)
+- `tools/make_region_layout.py` + `tools/layout_specs.py` (neu): alle neun additiven Layouts (frontier, sakura, fortress, mist, mist-transition, interstice, landmass, coastline, gap-temples) entstehen aus einer Spec-Tabelle. `python3 tools/make_region_layout.py` schreibt sie, `--check` vergleicht ohne Schreiben, `<id>` schreibt nur eine Region. Ausgabe byte-identisch zu vorher (keine Weltänderung); bbox, Mittelpunkte, Wege, Flüsse und Kachelzeilen stehen je Region an einer Stelle in der Spec.
+- Alte Kopie-Skripte `tools/make_layout_{fortress,sakura,coastline,interstice,gap_temple,frontier}.py` entfernt – sie reproduzierten die committeten Dateien nicht mehr. `tools/make_layout.py` (Basiskarte aus dem Draft-Bild) bleibt unverändert.
+- `3d/js/models.js`: Modelle deutlich ausgebaut (weiter nur Primitive, kein glTF) – fünf Baumarten mit Wurzeln, Zweigen, Blüten; Fels, Säule, Torii und Steinlaterne mit Sockel und Moos; Häuser, Halle, Schrein, Zelt und Höhle mit Dachlagen, Balken, Fenstern, Stufe; Figuren mit Rüstung, Helm, Maske, Gürtel, Umhang, Schwertscheide, Katana mit Tsuba; Wolf mit Schnauze, Ohren und Schwanz. Figuren sind je fünf verschmolzene Teile statt rund zehn Meshes (weniger Draw-Calls), Beine hängen an der Hüfte; `3d/js/world3d.js` ruft eine dezente Idle-Animation auf.
+- Geprüft: Generator `--check` 9× OK und nach dem Lauf `git status -- js/` leer; `node --check` auf `3d/js/models.js`/`world3d.js`; Regression Teil 1 33/33 (nach dem Layout-Umbau) und Teil 8 14/14, keine JS-Fehler. Modelle im Headless-Screenshot gesehen (`artifacts/models-*.png`).
 
 Tests – Regressionssuite auf 0.75.0 gehoben, Teil 8 fuer 3D und 2D/2,5D (07.12.2026)
 - `tests/regression.py`: neuer Teil 8 prueft die 3D-Welt (Three.js laedt, Canvas unter dem HUD, Berge/Wasser, Sichtweitenstufen inkl. ganzer Karte, Kamera 360°, Klettern/Sprung mit Ausdauer, Berg-Wachen) und den Rueckfall auf 2D/2,5D (Pixel und Lite zeichnen weiter, 3D-Boden aus, Kletter-/Sprungknopf verborgen, Steilhaenge dort ohne Klettern).

@@ -58,9 +58,8 @@ jobs:
           python -m py_compile tools/build_world_sheets.py
           python -m py_compile tools/build_region_transitions.py
           python -m py_compile tools/build_extra_world_tiles.py
-          python -m py_compile tools/make_layout_interstice.py
-          python -m py_compile tools/make_layout_gap_temple.py
-          python -m py_compile tools/make_layout_coastline.py
+          python -m py_compile tools/make_region_layout.py
+          python -m py_compile tools/layout_specs.py
 
       - name: Regenerate and verify pickup sprites
         run: |
@@ -94,12 +93,8 @@ jobs:
       - name: Verify collectible pickups and berry healing
         run: python tests/pickup_regression.py
 
-      - name: Verify generated map overlays
-        run: |
-          python tools/make_layout_interstice.py
-          python tools/make_layout_gap_temple.py
-          python tools/make_layout_coastline.py
-          git diff --exit-code -- js/layout-interstice.js js/layout-gap-temples.js js/layout-coastline.js
+      - name: Verify generated region layouts
+        run: python tools/make_region_layout.py --check
 
       - name: Regression Teil 1 - Speichern, Inventar, Quests, Skilltree, Karte
         run: python tests/regression.py 1

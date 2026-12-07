@@ -1,12 +1,16 @@
 'use strict';
 // 3D-Modelle (S3 Objekte, S4 Figuren): reine Koerper aus Primitiven, keine Spiellogik.
 // Objekte werden zu EINEM Geometriestueck mit Backfarben zusammengekopiert, damit die
-// Welt sie mit wenigen Draw-Calls instanziert zeichnen kann. Figuren sind kleine Groups.
+// Welt sie mit wenigen Draw-Calls instanziert zeichnen kann.
+// Figuren bestehen aus wenigen verschmolzenen Teilen (2 Beine, Rumpf, 2 Arme) und
+// brauchen damit rund 5 Draw-Calls statt einem pro Koerperteil.
 SW.Models = (function () {
   const M = {}, cache = {};
   const T = () => window.THREE;
-  const tr = () => new (T().MeshLambertMaterial)({ vertexColors: true });
   let MAT = null;
+
+  // Ein gemeinsames Material fuer alle Figuren/Objekte (Farbe kommt aus den Vertex-Farben).
+  M.material = function () { return MAT || (MAT = new (T().MeshLambertMaterial)({ vertexColors: true })); };
 
   // ---- Geometrie-Helfer -------------------------------------------------
   function paint(g, hex) {
@@ -48,97 +52,228 @@ SW.Models = (function () {
   function cone(r, h, s) { return new (G().ConeGeometry)(r, h, s || 8); }
   function ico(r, d) { return new (G().IcosahedronGeometry)(r, d || 0); }
   function sph(r) { return new (G().SphereGeometry)(r, 10, 8); }
+  function torus(r, t, seg) { return new (G().TorusGeometry)(r, t, 5, seg || 12); }
+  const mesh = list => new (G().Mesh)(merge(list), M.material());
 
   const WOOD = 0x4a3626, BARK = 0x584431, STONE = 0x76736b, PLASTER = 0xd9d0b6;
+  const IRON = 0x53555f, GOLD = 0xc9a03c, PAPER = 0xe9e2ce, SKIN = 0xd8b48a, BLADE = 0xdfe4ea;
 
   // ---- Objekte (S3) -----------------------------------------------------
-  function buildProp(kind, v) {
-    const L = [];
-    if (kind === 'pine') {
-      L.push(part(cyl(.07, .13, 1.0, 6), WOOD, 0, .5, 0));
-      L.push(part(cone(.62, 1.0, 7), 0x2f5a2c, 0, 1.05, 0));
-      L.push(part(cone(.5, .9, 7), 0x376331, 0, 1.55, 0));
-      L.push(part(cone(.34, .8, 7), 0x3f6d35, 0, 2.05, 0));
-    } else if (kind === 'broad') {
-      L.push(part(cyl(.09, .15, .95, 6), WOOD, 0, .47, 0));
-      L.push(part(ico(.62), 0x35682f, 0, 1.35, 0, 0, v, 0));
-      L.push(part(ico(.42), 0x3d7336, .38, 1.15, .18));
-      L.push(part(ico(.36), 0x2e5c2a, -.32, 1.2, -.2));
-      L.push(part(ico(.3), 0x427a38, 0, 1.85, 0));
-    } else if (kind === 'sakura') {
-      L.push(part(cyl(.09, .16, 1.0, 6), 0x5a4038, 0, .5, 0));
-      L.push(part(ico(.58), 0xdfa0b8, 0, 1.4, 0, 0, v, 0));
-      L.push(part(ico(.4), 0xe8b2c6, .36, 1.18, .14));
-      L.push(part(ico(.34), 0xd690aa, -.3, 1.22, -.16));
-      L.push(part(ico(.28), 0xf0c4d4, .04, 1.86, .02));
-    } else if (kind === 'dead') {
-      L.push(part(cyl(.08, .16, 1.4, 6), BARK, 0, .7, 0));
-      L.push(part(cyl(.04, .07, .9, 5), BARK, .3, 1.35, 0, 0, 0, -.7));
-      L.push(part(cyl(.04, .07, .8, 5), BARK, -.26, 1.5, .1, .5, 0, .8));
-    } else if (kind === 'bamboo') {
-      for (let i = 0; i < 4; i++) {
-        const a = v * 6.28 + i * 1.6, r = i ? .18 : 0;
-        L.push(part(cyl(.05, .06, 2.4 + (i % 2) * .5, 5), 0x7a9a3f, Math.cos(a) * r, 1.2, Math.sin(a) * r, 0, a, (i % 3 - 1) * .05));
-        L.push(part(cone(.16, .5, 5), 0x8fae48, Math.cos(a) * r, 2.3, Math.sin(a) * r, 0, a, 1.1));
-      }
-    } else if (kind === 'rock') {
-      L.push(part(ico(.62), STONE, 0, .34, 0, .3, v * 6.28, 0, 1, .8, 1));
-      L.push(part(ico(.36), 0x807d74, .46, .2, .18, 0, v * 4, .4));
-      L.push(part(ico(.26), 0x63615a, -.4, .16, -.22));
-    } else if (kind === 'pillar') {
-      L.push(part(box(.5, 1.6, .5), 0x8a8578, 0, .8, 0, 0, v * 6.28, 0));
-      L.push(part(box(.66, .18, .66), 0x9a9488, 0, 1.66, 0));
-      L.push(part(box(.36, .1, .36), 0x6a6055, .04, 1.8, 0, 0, .3, .1));
-    } else if (kind === 'torii') {
-      L.push(part(cyl(.09, .1, 2.1, 6), 0xb5352b, -.8, 1.05, 0));
-      L.push(part(cyl(.09, .1, 2.1, 6), 0xb5352b, .8, 1.05, 0));
-      L.push(part(box(2.2, .16, .2), 0xb5352b, 0, 2.16, 0));
-      L.push(part(box(2.5, .12, .26), 0x8f2a22, 0, 2.34, 0));
-      L.push(part(box(1.7, .12, .16), 0xb5352b, 0, 1.72, 0));
-    } else if (kind === 'lantern') {
-      L.push(part(box(.36, .16, .36), STONE, 0, .08, 0));
-      L.push(part(cyl(.09, .11, .5, 6), STONE, 0, .4, 0));
-      L.push(part(box(.34, .3, .34), 0xd8c48a, 0, .78, 0));
-      L.push(part(cone(.32, .22, 4), STONE, 0, 1.02, 0, 0, Math.PI / 4, 0));
-    } else return buildHouse(kind, v);
+  function propPine(v) {
+    const L = [], lean = (v - .5) * .07;
+    L.push(part(cyl(.15, .21, .18, 6), BARK, 0, .09, 0));                                  // Wurzelansatz
+    L.push(part(cyl(.06, .13, 1.2, 6), WOOD, lean * .2, .62, 0, lean, 0, 0));              // Stamm
+    for (const s of [-1, 1]) L.push(part(cone(.2, .34, 5), BARK, s * .13, .02, .04, 0, 0, s * 1.35)); // Wurzeln
+    const layers = [[.66, 1.02, 1.16, 0x2a5028], [.56, .92, 1.52, 0x30592c], [.46, .82, 1.86, 0x356331], [.34, .7, 2.18, 0x3b6b34], [.2, .52, 2.42, 0x447a38]];
+    for (let i = 0; i < layers.length; i++) {
+      const l = layers[i];
+      L.push(part(cone(l[0], l[1], 7), l[3], (i % 2 ? .035 : -.035), l[2], (i % 3 ? .02 : -.02), 0, v * 6.28 + i * .9, i % 2 ? .04 : -.04));
+    }
+    for (const s of [-1, 1]) L.push(part(cone(.26, .44, 5), 0x2e562b, s * .36, 1.3 + (s > 0 ? .2 : 0), .06, 0, 0, s * 1.2)); // Zweige
+    L.push(part(cone(.1, .3, 5), 0x4a7d3c, 0, 2.66, 0));                                   // Spitze
     return merge(L);
+  }
+
+  function propBroad(v) {
+    const L = [], green = [0x2f6129, 0x35682f, 0x3d7336, 0x2e5c2a, 0x427a38];
+    L.push(part(cyl(.15, .22, .2, 6), BARK, 0, .1, 0));
+    L.push(part(cyl(.08, .16, .95, 6), WOOD, 0, .52, 0, (v - .5) * .06, 0, 0));
+    L.push(part(cyl(.05, .08, .55, 5), WOOD, .16, 1.15, .04, 0, 0, -.75));                 // Gabel
+    L.push(part(cyl(.05, .08, .5, 5), WOOD, -.14, 1.2, -.03, .2, 0, .85));
+    const clusters = [[0, 1.42, 0, .6, 0], [.4, 1.2, .18, .44, 1], [-.36, 1.26, -.2, .4, 3], [.12, 1.5, -.34, .38, 2], [-.2, 1.55, .3, .34, 4], [.02, 1.92, .02, .3, 1], [.52, 1.5, -.24, .27, 2], [-.5, 1.42, .26, .25, 0]];
+    for (const c of clusters) L.push(part(ico(c[3]), green[c[4]], c[0], c[1], c[2], 0, v * 6.28 + c[0], 0));
+    L.push(part(ico(.22), 0x467f3a, .3, .98, -.16));                                        // unterer Busch
+    return merge(L);
+  }
+
+  function propSakura(v) {
+    const L = [], pink = [0xd99cb4, 0xdfa0b8, 0xe8b2c6, 0xd690aa, 0xf0c4d4];
+    L.push(part(cyl(.14, .2, .18, 6), 0x4a3630, 0, .09, 0));
+    L.push(part(cyl(.08, .16, 1.0, 6), 0x5a4038, 0, .52, 0, (v - .5) * .08, 0, .05));
+    L.push(part(cyl(.04, .07, .6, 5), 0x5a4038, .2, 1.22, .05, 0, 0, -.8));
+    L.push(part(cyl(.04, .07, .55, 5), 0x5a4038, -.18, 1.3, -.06, .25, 0, .85));
+    const clots = [[0, 1.42, 0, .56, 0], [.4, 1.2, .16, .42, 1], [-.34, 1.26, -.18, .38, 3], [.06, 1.86, .02, .32, 4], [.56, 1.44, -.2, .26, 2], [-.52, 1.5, .22, .26, 1], [.3, 1.66, .3, .2, 0]];
+    for (const c of clots) L.push(part(ico(c[3]), pink[c[4]], c[0], c[1], c[2], 0, v * 6.28 + c[0] * 2, 0));
+    L.push(part(ico(.19), pink[4], -.24, 1.0, .18));                                        // haengende Bluete
+    L.push(part(ico(.15), pink[2], .28, .96, -.14));
+    return merge(L);
+  }
+
+  function propDead(v) {
+    const L = [];
+    L.push(part(cyl(.16, .22, .18, 6), BARK, 0, .09, 0));
+    L.push(part(cyl(.07, .17, 1.5, 6), BARK, 0, .78, 0, .05, 0, .04));
+    L.push(part(cyl(.035, .07, 1.0, 5), BARK, .3, 1.5, .04, 0, 0, -.85));
+    L.push(part(cyl(.035, .07, .9, 5), BARK, -.27, 1.62, -.06, .4, 0, .95));
+    L.push(part(cyl(.025, .05, .55, 5), BARK, .38, 1.98, .1, 0, .4, -1.25));                // duennes Reisig
+    L.push(part(cyl(.04, .06, .3, 5), BARK, -.05, 1.3, .14, 1.2, 0, .2));                   // Stummel
+    for (const s of [-1, 1]) L.push(part(cone(.17, .3, 5), BARK, s * .14, .02, .02, 0, 0, s * 1.3));
+    return merge(L);
+  }
+
+  function propBamboo(v) {
+    const L = [], culm = 0x7a9a3f, node = 0x6a8a36, leaf = 0x8fae48;
+    for (let i = 0; i < 5; i++) {
+      const a = v * 6.28 + i * 1.42, r = i ? .17 + (i % 2) * .07 : 0, h = 2.25 + (i % 3) * .38;
+      const lean = (i % 2 ? .05 : -.04);
+      L.push(part(cyl(.045, .055, h, 5), culm, Math.cos(a) * r, h / 2, Math.sin(a) * r, lean, a, lean));
+      for (let k = 1; k <= 3; k++) L.push(part(cyl(.058, .058, .03, 5), node, Math.cos(a) * r, k * h / 3.4, Math.sin(a) * r));
+      L.push(part(cone(.15, .46, 5), leaf, Math.cos(a) * r, h - .1, Math.sin(a) * r, 0, a, 1.15));
+      L.push(part(cone(.11, .34, 5), leaf, Math.cos(a) * r + .12, h - .3, Math.sin(a) * r, .4, a + 1, .9));
+    }
+    return merge(L);
+  }
+
+  function propRock(v) {
+    const L = [];
+    L.push(part(ico(.62), STONE, 0, .34, 0, .3, v * 6.28, 0, 1, .78, 1));
+    L.push(part(ico(.36), 0x807d74, .46, .2, .18, 0, v * 4, .4));
+    L.push(part(ico(.26), 0x63615a, -.4, .16, -.22));
+    L.push(part(ico(.18), 0x8a8880, .05, .62, -.12, .2, v * 3, .2, 1.2, .7, 1));            // Kuppe
+    L.push(part(box(.05, .22, .4), 0x4f4d47, -.14, .3, .3, .3, 0, .2));                    // Riss
+    L.push(part(ico(.11), 0x5f6b46, .18, .56, .1, 0, 0, 0, 1.4, .5, 1.4));                 // Moos
+    return merge(L);
+  }
+
+  function propPillar(v) {
+    const L = [];
+    L.push(part(box(.62, .12, .62), 0x7d7a70, 0, .06, 0));
+    L.push(part(box(.5, .16, .5), 0x8a8578, 0, .2, 0));
+    L.push(part(box(.44, 1.3, .44), 0x8a8578, .02, .93, 0, 0, v * 6.28, 0));
+    L.push(part(box(.5, .1, .5), 0x9a9488, .02, 1.62, 0, 0, v * 6.28, 0, 1, 1, 1));
+    L.push(part(box(.34, .16, .34), 0x6a6055, .04, 1.76, 0, .18, .3, .12));                 // gebrochene Krone
+    L.push(part(box(.46, .05, .46), 0x6f6b62, .02, 1.12, 0, 0, v * 6.28, 0));               // Sims
+    L.push(part(box(.1, .5, .46), 0x767168, .2, .85, 0, 0, 0, 0));                          // Schattenkante
+    L.push(part(ico(.09), 0x62704a, -.16, 1.66, .14, 0, 0, 0, 1.4, .5, 1.2));               // Moos
+    return merge(L);
+  }
+
+  function propTorii(v) {
+    const L = [], red = 0xb5352b, dark = 0x8f2a22;
+    L.push(part(cyl(.16, .18, .2, 6), STONE, -.8, .1, 0));                                  // Steinsockel
+    L.push(part(cyl(.16, .18, .2, 6), STONE, .8, .1, 0));
+    L.push(part(cyl(.09, .11, 2.2, 8), red, -.8, 1.12, 0, 0, 0, .018));                     // Pfeiler, leicht geneigt
+    L.push(part(cyl(.09, .11, 2.2, 8), red, .8, 1.12, 0, 0, 0, -.018));
+    L.push(part(box(.34, .14, .12), dark, -.8, 1.9, .13));                                  // Halter
+    L.push(part(box(.34, .14, .12), dark, .8, 1.9, .13));
+    L.push(part(box(1.86, .13, .14), red, 0, 1.72, 0));                                     // Nuki
+    L.push(part(box(2.12, .14, .2), red, 0, 2.14, 0));                                      // Shimaki
+    L.push(part(box(.62, .18, .18), dark, 0, 2.16, 0));                                     // Plakette
+    L.push(part(box(1.6, .1, .26), dark, 0, 2.35, 0, 0, 0, .035));                          // Kasagi, gebogen
+    for (const s of [-1, 1]) {
+      L.push(part(box(.5, .1, .26), dark, s * .72, 2.38, 0, 0, 0, s * .16));                // Fluegelspitzen
+      L.push(part(box(.14, .5, .14), red, s * .52, 1.45, 0));                               // Gitterstrebe
+    }
+    return merge(L);
+  }
+
+  function propLantern(v) {
+    const L = [], light = 0xd8c48a;
+    L.push(part(box(.42, .1, .42), 0x6f6c64, 0, .05, 0));
+    L.push(part(cyl(.2, .26, .1, 6), STONE, 0, .15, 0));
+    L.push(part(cyl(.1, .12, .52, 6), STONE, 0, .45, 0));
+    L.push(part(cyl(.17, .17, .07, 6), STONE, 0, .73, 0));                                  // Sims
+    L.push(part(box(.3, .24, .3), 0x8a8578, 0, .86, 0));
+    for (const d of [[.17, 0], [-.17, 0], [0, .17], [0, -.17]]) L.push(part(box(.05, .14, .05), 0x3a362e, d[0], .86, d[1])); // Fensterrahmen
+    L.push(part(box(.24, .16, .24), light, 0, .86, 0, 0, 0, 0, .8, 1, .8));
+    L.push(part(box(.34, .05, .34), STONE, 0, 1.0, 0));
+    L.push(part(cone(.3, .24, 4), 0x76736b, 0, 1.13, 0, 0, Math.PI / 4, 0));
+    L.push(part(ico(.055), STONE, 0, 1.28, 0));
+    L.push(part(ico(.07), 0x62704a, -.12, .08, .12, 0, 0, 0, 1.6, .5, 1.6));                // Moos
+    return merge(L);
+  }
+
+  function buildProp(kind, v) {
+    if (kind === 'pine') return propPine(v);
+    if (kind === 'broad') return propBroad(v);
+    if (kind === 'sakura') return propSakura(v);
+    if (kind === 'dead') return propDead(v);
+    if (kind === 'bamboo') return propBamboo(v);
+    if (kind === 'rock') return propRock(v);
+    if (kind === 'pillar') return propPillar(v);
+    if (kind === 'torii') return propTorii(v);
+    if (kind === 'lantern') return propLantern(v);
+    return buildHouse(kind, v);
   }
 
   // Haeuser: Grundflaeche 1x1, Wand .55, Dach bis 1.0 -> Instanz skaliert auf echte Groesse.
   function buildHouse(type, v) {
     const L = [];
     const roof = type === 'hall' ? 0x8a3a2e : type === 'shrine' ? 0x9a3a34 : type === 'hut' ? 0x8a7a4a : type === 'tent' ? 0xa89878 : [0x3a3a3e, 0x4a3a34, 0x333f38, 0x45353f][v % 4];
-    const wall = type === 'shrine' ? 0xe9e2ce : type === 'hall' ? 0xcfc3a4 : type === 'hut' ? 0xbc9f72 : PLASTER;
+    const wall = type === 'shrine' ? PAPER : type === 'hall' ? 0xcfc3a4 : type === 'hut' ? 0xbc9f72 : PLASTER;
     if (type === 'tent') {
-      L.push(part(cone(.78, 1.0, 6), 0xa89878, 0, .5, 0));
-      L.push(part(cyl(.03, .03, 1.2, 4), WOOD, 0, .6, 0));
-      L.push(part(box(.5, .5, .04), 0x3a3128, 0, .22, .62, -.18, 0, 0));
+      L.push(part(cone(.8, 1.04, 6), 0xa89878, 0, .52, 0, 0, v, 0));                        // Zeltbahn
+      L.push(part(cone(.66, .5, 6), 0x9a8a6c, 0, .28, 0, 0, v + .4, 0));                    // untere Lage
+      L.push(part(cyl(.028, .028, 1.4, 4), WOOD, 0, .68, 0));                               // Mittelstange
+      L.push(part(box(.16, .22, .02), 0x8a7a5a, .1, 1.3, 0, 0, 0, -.15));                   // Wimpel
+      for (const s of [-1, 1]) {
+        L.push(part(cyl(.012, .012, .95, 3), 0x6a6250, s * .42, .28, .34, .9, 0, s * .7));  // Halteseile
+        L.push(part(cyl(.03, .03, .16, 4), WOOD, s * .66, .03, .55, .3, 0, 0));             // Heringe
+      }
+      L.push(part(box(.5, .46, .05), 0x2a2318, 0, .25, .56, -.18, 0, 0));                   // offener Eingang
+      L.push(part(box(.56, .1, .05), 0x8a7a5a, 0, .5, .6, -.18, 0, 0));
       return merge(L);
     }
     if (type === 'cave') {
-      L.push(part(ico(.95), 0x5a5750, 0, .4, 0, 0, v, 0, 1.2, .75, 1));
-      L.push(part(ico(.5), 0x4e4b46, .75, .3, -.3));
-      L.push(part(box(.55, .62, .3), 0x101014, 0, .28, .56));
+      L.push(part(ico(.98), 0x5a5750, 0, .42, 0, 0, v, 0, 1.25, .78, 1));                   // Felsmasse
+      L.push(part(ico(.62), 0x4e4b46, .78, .3, -.28, .3, v, 0));
+      L.push(part(ico(.46), 0x615e57, -.74, .26, .18, 0, v * 2, .2));
+      L.push(part(box(.58, .66, .32), 0x0e0e12, 0, .3, .58));                               // Durchgang
+      L.push(part(box(.7, .12, .18), 0x6a6760, 0, .66, .56, .12, 0, 0));                    // Sturz
+      L.push(part(ico(.2), 0x6a6760, -.55, .14, .62));                                      // Geröll
+      L.push(part(ico(.14), 0x625f58, .56, .1, .66));
       return merge(L);
     }
-    L.push(part(box(1.02, .07, 1.02), 0x8a8578, 0, .035, 0));                    // Sockel
-    L.push(part(box(.92, .5, .92), wall, 0, .3, 0));                              // Waende
-    for (const sx of [-.44, .44]) for (const sz of [-.44, .44]) L.push(part(box(.07, .5, .07), WOOD, sx, .3, sz)); // Pfosten
-    L.push(part(box(.96, .06, .06), WOOD, 0, .5, .46));                          // Balken vorn
-    L.push(part(box(.06, .06, .96), WOOD, .46, .5, 0));
+    L.push(part(box(1.02, .07, 1.02), 0x8a8578, 0, .035, 0));                               // Sockel
+    L.push(part(box(.9, .5, .9), wall, 0, .3, 0));                                          // Waende
+    for (const sx of [-.44, .44]) for (const sz of [-.44, .44]) L.push(part(box(.08, .52, .08), WOOD, sx, .31, sz)); // Pfosten
+    L.push(part(box(.96, .07, .07), WOOD, 0, .5, .44));                                     // Balken vorn/hinten
+    L.push(part(box(.96, .07, .07), WOOD, 0, .5, -.44));
+    L.push(part(box(.07, .07, .96), WOOD, .44, .5, 0));
+    L.push(part(box(.07, .07, .96), WOOD, .44 + .02, .22, 0));                              // Sockelrahmen
+    L.push(part(box(.96, .05, .96), 0x9a9488, 0, .1, 0, 0, 0, 0, 1, 1, 1));                 // Schwelle
     if (type === 'hall' || type === 'shrine') {
-      L.push(part(cone(.7, .42, 4), roof, 0, .72, 0, 0, Math.PI / 4, 0));
-      L.push(part(box(1.0, .07, .07), type === 'hall' ? 0xc9a03c : 0x6a6055, 0, .9, 0));
-    } else {
-      L.push(part(cone(.66, .38, 4), roof, 0, .7, 0, 0, Math.PI / 4, 0));
-      L.push(part(box(.94, .06, .06), 0x2a2a2c, 0, .53, 0));                      // Traufe
-      L.push(part(box(.06, .06, .94), 0x2a2a2c, 0, .53, 0));
+      L.push(part(box(1.1, .06, 1.1), 0x8a8578, 0, .56, 0));                                // Umgang
+      L.push(part(box(.4, .1, .22), 0x9a9488, 0, .12, .6));                                 // Stufe
+      L.push(part(box(.34, .07, .18), 0x9a9488, 0, .05, .74));
+      L.push(part(cone(.78, .44, 4), roof, 0, .78, 0, 0, Math.PI / 4, 0));                  // Dach, Ueberstand
+      L.push(part(cone(.58, .34, 4), roof, 0, 1.02, 0, 0, Math.PI / 4, 0));                 // zweite Dachlage
+      L.push(part(box(1.16, .05, .1), type === 'hall' ? 0x6a6055 : GOLD, 0, .9, 0));        // Firstbalken
+      if (type === 'hall') L.push(part(box(1.2, .05, .1), 0x6a6055, 0, .68, 0));
+      else L.push(part(part_torus_ring(), GOLD, 0, 1.12, 0));                               // Ring am Schrein
+      if (type === 'shrine') {
+        L.push(part(box(.7, .05, .04), 0xd8c48a, 0, .86, .5));                              // Shimenawa
+        L.push(part(box(.12, .18, .1), 0xa89878, 0, .25, .58));                             // Opferkasten
+      }
+      L.push(part(box(.22, .34, .05), 0x5a4028, 0, .18, .46));                              // Tuer
+      for (const sx of [-.26, .26]) {
+        L.push(part(box(.16, .16, .04), PAPER, sx, .34, .46));                              // Fenster
+        L.push(part(box(.02, .16, .05), WOOD, sx, .34, .47));
+        L.push(part(box(.16, .02, .05), WOOD, sx, .34, .47));
+      }
+      L.push(part(box(.12, .18, .12), 0xd8c48a, -.33, .66, .5));                            // Laterne am Eingang
+      return merge(L);
     }
-    L.push(part(box(.19, .3, .05), 0x5a4028, 0, .17, .46));                       // Tuer
-    L.push(part(box(.1, .1, .05), 0xf2c14e, -.26, .33, .46));                     // Fenster
-    L.push(part(box(.1, .1, .05), 0xf2c14e, .26, .33, .46));
+    L.push(part(cone(.72, .4, 4), roof, 0, .72, 0, 0, Math.PI / 4, 0));                     // Dach
+    L.push(part(cone(.5, .26, 4), roof, 0, .92, 0, 0, Math.PI / 4, .02));                   // obere Lage
+    L.push(part(box(.98, .06, .08), 0x2a2a2c, 0, .54, .46));                                // Traufe
+    L.push(part(box(.98, .06, .08), 0x2a2a2c, 0, .54, -.46));
+    L.push(part(box(.08, .06, .98), 0x2a2a2c, .46, .54, 0));
+    L.push(part(box(.08, .06, .98), 0x2a2a2c, -.46, .54, 0));
+    L.push(part(box(.8, .05, .05), WOOD, 0, .62, 0));                                       // Kehlbalken
+    L.push(part(box(.2, .34, .05), 0x5a4028, 0, .18, .46));                                 // Tuer
+    L.push(part(box(.24, .03, .06), 0x3a2a1c, 0, .33, .47));                                // Tuersturz
+    for (const sx of [-.27, .27]) {
+      L.push(part(box(.15, .14, .04), PAPER, sx, .34, .46));
+      L.push(part(box(.02, .14, .05), WOOD, sx, .34, .47));
+      L.push(part(box(.15, .02, .05), WOOD, sx, .34, .47));
+    }
+    L.push(part(box(.5, .08, .16), 0x9a9488, 0, .06, .6));                                  // Trittstufe
+    L.push(part(box(.12, .12, .12), 0x6a6760, -.58, .06, .42));                             // Steinhaufen
+    if (type === 'hut') { L.push(part(cone(.78, .12, 6), 0x8f7f52, 0, .6, 0, 0, v, 0)); }   // Strohkranz
     return merge(L);
   }
+  function part_torus_ring() { const r = new (G().TorusGeometry)(.19, .035, 5, 14); r.rotateX(Math.PI / 2); return r; }
 
   M.prop = function (kind, opt) {
     const v = opt && opt.v != null ? opt.v : 0;
@@ -146,114 +281,225 @@ SW.Models = (function () {
     if (!cache[key]) cache[key] = buildProp(kind, v);
     return cache[key];
   };
-  M.material = function () { return MAT || (MAT = tr()); };
 
   // ---- Figuren (S4) -----------------------------------------------------
-  function mat(hex) { return new (T().MeshLambertMaterial)({ color: hex }); }
-  function limb(g, hex, w, h, d, x, y, z) {
-    const m = new (G().Mesh)(box(w, h, d), mat(hex));
-    m.position.set(x, y, z); m.castShadow = false;
-    g.add(m); return m;
+  // Jedes bewegliche Teil ist EIN verschmolzenes Geometriestueck (Vertex-Farben).
+  function figureMesh(list) { return mesh(list); }
+
+  function legGeo(pants, footColor) {
+    return [part(box(.15, .44, .17), pants, 0, -.22, 0), part(box(.16, .07, .25), footColor || 0x2a2a2c, 0, -.45, .04)];
   }
+
+  function weaponKatana() {
+    return [
+      part(box(.042, .52, .05), BLADE, .02, -.47, .03, 0, 0, .1),                           // Klinge
+      part(box(.05, .18, .06), 0x2a2a30, .0, -.12, 0),                                      // Griff
+      part(box(.055, .03, .09), 0x8a7a3a, -.01, -.2, .01),                                  // Griffwicklung
+      part(cyl(.07, .07, .018, 8), 0x6a6055, .015, -.24, .02),                              // Tsuba
+    ];
+  }
+  function weaponClub() {
+    const L = [
+      part(cyl(.05, .085, .62, 6), 0x5a4028, .03, -.6, .02, 0, 0, .12),
+      part(cyl(.09, .09, .04, 6), 0x3a3020, .05, -.34, .02),
+    ];
+    for (let i = 0; i < 3; i++) L.push(part(ico(.033), 0x8a8a92, .06 + (i % 2) * .045, -.5 - i * .13, .03 + (i % 2) * .05));
+    return L;
+  }
+
   function humanoid(opt) {
     const o = opt || {}, g = new (G().Group)();
     const kim = o.kimono != null ? o.kimono : 0xb5352b, pants = o.pants != null ? o.pants : 0x2b2b33;
-    const skin = 0xd8b48a, hat = o.hat;
-    const sc = o.scale || 1;
-    const legL = limb(g, pants, .15, .46, .16, -.12, .24, 0), legR = limb(g, pants, .15, .46, .16, .12, .24, 0);
-    limb(g, kim, .42, .5, .26, 0, .72, 0);
-    limb(g, kim, .5, .16, .3, 0, .94, 0);                    // Schultern
-    const armL = limb(g, kim, .12, .42, .13, -.29, .72, 0);
-    // Rechter Arm haengt an einer Schulter-Achse, damit Schwert und Arm zusammen schwingen.
-    const armPivot = new (G().Group)(); armPivot.position.set(.29, .95, 0); g.add(armPivot);
-    const armR = new (G().Mesh)(box(.12, .42, .13), mat(kim)); armR.position.set(0, -.23, 0); armR.castShadow = false; armPivot.add(armR);
-    const head = new (G().Mesh)(sph(.17), mat(skin)); head.position.set(0, 1.14, 0); g.add(head);
-    if (hat) {
-      const h = new (G().Mesh)(cone(hat.r || .3, hat.h || .16, 10), mat(hat.c || 0xd8c48a));
-      h.position.set(0, 1.28, 0); g.add(h);
+    const accent = o.accent != null ? o.accent : 0x2a2a30, skin = o.skin != null ? o.skin : SKIN;
+    const sc = o.scale || 1, hipY = .5;
+    const body = new (G().Group)(); g.add(body);
+
+    const legL = figureMesh(legGeo(pants, o.foot)); legL.position.set(-.11, hipY, 0);
+    const legR = figureMesh(legGeo(pants, o.foot)); legR.position.set(.11, hipY, 0);
+    g.add(legL, legR);
+
+    // Rumpf: Kimono, Guertel, evtl. Ruestung, Kopf, Hut.
+    const B = [];
+    B.push(part(box(.42, .3, .28), kim, 0, .6, 0));                                         // Huefte/Rock
+    B.push(part(box(.44, .06, .3), accent, 0, .72, 0));                                     // Guertel
+    B.push(part(box(.1, .07, .06), accent, .13, .7, .15));                                  // Guertelknoten
+    B.push(part(box(.4, .36, .26), kim, 0, .88, 0));                                        // Brust
+    if (o.armor) {
+      B.push(part(box(.42, .3, .29), o.armor, 0, .9, 0));                                   // Brustplatte
+      B.push(part(box(.43, .04, .3), 0x3a3a42, 0, .77, 0));
+      B.push(part(box(.43, .04, .3), 0x3a3a42, 0, 1.03, 0));
+      for (const s of [-1, 1]) B.push(part(box(.17, .11, .22), o.armor, s * .3, 1.03, 0, 0, 0, s * .18)); // Schulterplatten
+      if (o.spikes) for (const s of [-1, 1]) B.push(part(cone(.06, .2, 5), 0xc9c4b4, s * .34, 1.14, 0, 0, 0, s * .5));
+    } else {
+      B.push(part(box(.46, .14, .3), kim, 0, 1.02, 0));                                     // Schultertuch
     }
-    if (o.horns) {
-      for (const s of [-1, 1]) {
-        const h = new (G().Mesh)(cone(.05, .2, 5), mat(0xe8e0cc));
-        h.position.set(s * .12, 1.3, -.02); h.rotation.z = -s * .4; g.add(h);
+    if (o.bodyColor) B.push(part(box(.36, .3, .04), o.bodyColor, 0, .9, -.15));             // Ruecken/Umhang
+    B.push(part(box(.1, .09, .1), skin, 0, 1.06, 0));                                       // Hals
+    B.push(part(sph(.165), skin, 0, 1.19, 0));                                              // Kopf
+    if (o.mask) {
+      B.push(part(box(.2, .11, .06), o.mask, 0, 1.15, .14));                                // Gesichtsmaske
+      for (const s of [-1, 1]) B.push(part(box(.05, .025, .02), 0x14161a, s * .055, 1.18, .17));
+    } else {
+      for (const s of [-1, 1]) B.push(part(box(.03, .022, .02), 0x1c1a18, s * .055, 1.2, .15));
+    }
+    if (o.hair !== false) {
+      B.push(part(box(.24, .08, .24), o.hairColor || 0x2a2320, 0, 1.3, 0));                 // Haare
+      if (o.topknot !== false) B.push(part(cyl(.045, .055, .12, 5), o.hairColor || 0x2a2320, 0, 1.38, -.02, .3, 0, 0));
+    }
+    if (o.headband) B.push(part(box(.3, .05, .28), o.headband, 0, 1.29, 0));                // Stirnband
+    if (o.horns) for (const s of [-1, 1]) B.push(part(cone(.05, .22, 5), 0xe8e0cc, s * .12, 1.36, -.02, 0, 0, -s * .4));
+    if (o.tusks) for (const s of [-1, 1]) B.push(part(cone(.022, .08, 4), 0xe8e0cc, s * .06, 1.09, .16, 1.1, 0, 0));
+    if (o.hat) B.push(part(cone(o.hat.r || .3, o.hat.h || .16, 10), o.hat.c || 0xd8c48a, 0, 1.34, 0));
+    if (o.hood) B.push(part(cone(.2, .3, 6), o.hood, 0, 1.31, -.02, 0, 0, 0, 1.2, 1, 1.2));
+    if (o.helmet) {
+      B.push(part(box(.3, .16, .3), o.helmet, 0, 1.31, 0));
+      B.push(part(cone(.16, .14, 4), o.helmet, 0, 1.44, 0, 0, Math.PI / 4, 0));
+      if (o.crest) B.push(part(cone(.05, .3, 4), 0xc9a03c, 0, 1.58, .02, .2, 0, 0));
+      B.push(part(box(.34, .04, .2), o.helmet, 0, 1.24, .1));                               // Nackenschutz
+    }
+    if (o.sash) B.push(part(box(.3, .1, .04), o.sash, 0, .6, .16));
+    if (o.scabbard) B.push(part(box(.05, .05, .6), 0x2a2a30, -.2, .66, -.16, 0, .5, .25));
+    if (o.pack) B.push(part(box(.24, .26, .18), 0x8a7a5a, 0, .9, -.22));                    // Tragekorb
+    body.add(figureMesh(B));
+
+    // Arme: linker Arm am Koerper, rechter Arm als Achse (Kampf).
+    const armGeo = () => [part(box(.12, .4, .13), kim, 0, -.2, 0), part(sph(.055), skin, 0, -.41, 0)];
+    const armL = figureMesh(armGeo()); armL.position.set(-.28, .99, 0); g.add(armL);
+    const armPivot = new (G().Group)(); armPivot.position.set(.28, .99, 0); g.add(armPivot);
+    const armRList = armGeo();
+    if (o.weapon === 'club') for (const p of weaponClub()) armRList.push(p);
+    else if (o.weapon === 'katana') for (const p of weaponKatana()) armRList.push(p);
+    else if (o.staff) armRList.push(part(cyl(.03, .035, 1.7, 5), 0x6a5238, 0, -.45, .04));  // Stab in der Hand
+    armPivot.add(figureMesh(armRList));
+
+    // Idle: ruhiges Atmen, leichte Gewichtsverlagerung.
+    const phase = (o.phase || 0) * 6.28;
+    g.userData = {
+      legs: [legL, legR], arms: [armL, armPivot.children[0]], head: null,
+      armPivot, weapon: null, body, kind: o.kind || 'samurai',
+      idle: function (t, moving) {
+        const m = moving || 0;
+        body.position.y = Math.sin(t * 1.7 + phase) * .012 * (1 - m * .7) + Math.abs(Math.sin(t * 9)) * .018 * m;
+        body.rotation.z = Math.sin(t * .9 + phase) * .014 * (1 - m);
+        armL.rotation.z = Math.sin(t * 1.1 + phase) * .05 * (1 - m) + .04;
       }
-    }
-    let weapon = null;
-    if (o.weapon) {
-      weapon = new (G().Mesh)(box(.05, o.weapon === 'club' ? .9 : .98, .05), mat(o.weapon === 'club' ? 0x5a4028 : 0xdfe4ea));
-      weapon.position.set(.05, -.19, .02); weapon.rotation.z = .18; armPivot.add(weapon);
-    }
+    };
     g.scale.setScalar(sc);
-    g.userData = { legs: [legL, legR], arms: [armL, armR], head, armPivot, weapon };
     return g;
   }
+
   function wolf() {
-    const g = new (G().Group)(), fur = 0x50505a, dark = 0x3a3a42;
-    limb(g, fur, .34, .34, .78, 0, .52, 0);
-    limb(g, dark, .26, .26, .3, 0, .56, -.46);
-    for (const sx of [-.16, .16]) for (const sz of [-.28, .28]) limb(g, dark, .1, .42, .1, sx, .21, sz);
-    const tail = new (G().Mesh)(cone(.09, .42, 5), mat(fur)); tail.position.set(0, .6, .5); tail.rotation.x = -1.0; g.add(tail);
-    const ear = new (G().Mesh)(cone(.06, .16, 4), mat(0x2a2a30)); ear.position.set(-.08, .74, -.44); g.add(ear);
-    const ear2 = ear.clone(); ear2.position.x = .08; g.add(ear2);
-    g.userData = { legs: [] };
+    const g = new (G().Group)(), fur = 0x50505a, dark = 0x3a3a42, light = 0x6a6a74;
+    const body = [part(box(.34, .34, .78), fur, 0, .52, 0), part(box(.3, .28, .34), light, 0, .46, .1)];
+    body.push(part(box(.3, .3, .3), fur, 0, .56, -.44));                                    // Brust
+    body.push(part(box(.2, .22, .22), fur, 0, .68, -.58, .35, 0, 0));                       // Hals
+    const torso = figureMesh(body); g.add(torso);
+    const head = [part(box(.24, .2, .24), fur, 0, .78, -.68), part(box(.16, .13, .2), light, 0, .74, -.83)];
+    head.push(part(box(.08, .07, .06), 0x1a1a1e, 0, .73, -.94));                            // Schnauze
+    for (const s of [-1, 1]) {
+      head.push(part(box(.05, .04, .04), 0xd8c060, s * .07, .83, -.8));                     // Augen
+      head.push(part(cone(.06, .16, 4), dark, s * .08, .93, -.64, 0, 0, s * .15));           // Ohren
+    }
+    const headM = figureMesh(head); g.add(headM);
+    const tail = figureMesh([part(cone(.09, .34, 5), fur, 0, .62, .46, -1.05, 0, 0), part(cone(.07, .26, 5), dark, 0, .74, .68, -1.25, 0, 0)]);
+    g.add(tail);
+    const legs = [];
+    for (let i = 0; i < 4; i++) {
+      const sx = i < 2 ? -.16 : .16, sz = i % 2 ? -.28 : .28;
+      const m = figureMesh([part(box(.11, .3, .12), dark, 0, -.14, 0), part(box(.12, .07, .16), 0x2a2a30, 0, -.28, .03)]);
+      m.position.set(sx, .32, sz); g.add(m); legs.push(m);
+    }
+    const phase = Math.random() * 6.28;
+    g.userData = {
+      legs, arms: [], head: headM, armPivot: null, weapon: null, body: torso, kind: 'wolf',
+      idle: function (t, moving) {
+        const m = moving || 0, s = Math.sin(t * 7 + phase);
+        for (let i = 0; i < legs.length; i++) legs[i].rotation.x = s * .35 * m * (i % 2 ? 1 : -1);
+        tail.rotation.y = Math.sin(t * 2.2 + phase) * .25 * (1 - m);
+        headM.rotation.x = Math.sin(t * 1.8 + phase) * .05;
+        torso.position.y = Math.sin(t * 2.5 + phase) * .01;
+      }
+    };
     return g;
   }
+
   M.figure = function (kind, opt) {
-    const k = String(kind || ''), o = opt || {};
-    if (k === 'player') return humanoid({ kimono: 0xb5352b, pants: 0x26262e, weapon: 'katana', hat: { r: .3, h: .16, c: 0xc9b183 } });
+    const k = String(kind || ''), o = Object.assign({}, opt || {});
+    o.phase = o.v != null ? (o.v % 7) / 7 : Math.random();
+    if (k === 'player') return humanoid({ kimono: 0xb5352b, pants: 0x26262e, armor: 0x6d6f78, accent: 0x2a2a30, mask: 0x3b3b44, hat: { r: .32, h: .15, c: 0xc9b183 }, weapon: 'katana', scabbard: true, topknot: true, kind: 'player', phase: o.phase });
     if (k === 'npc') {
       const pal = [0x3f6b8a, 0x6a4a7a, 0x3f7a5a, 0x8a5a3a, 0x5a5a8a, 0x7a3a4a];
-      return humanoid({ kimono: pal[(o.v || 0) % pal.length], pants: 0x2e2a30, hat: { r: .34, h: .18, c: 0xcdb98e } });
+      const kim = pal[(o.v || 0) % pal.length];
+      return humanoid({ kimono: kim, pants: 0x2e2a30, accent: kim, hat: { r: .34, h: .17, c: 0xcdb98e }, pack: (o.v || 0) % 3 === 0, kind: 'npc', phase: o.phase });
     }
     if (k === 'wolf') return wolf();
-    if (k === 'monk') {
-      const g = humanoid({ kimono: 0x8a6a3a, pants: 0x6a5228, hat: { r: .24, h: .12, c: 0xc9b183 } });
-      const staff = new (G().Mesh)(cyl(.035, .04, 1.7, 5), mat(0x6a5238)); staff.position.set(.36, .85, .04); g.add(staff);
-      return g;
-    }
-    if (k === 'shadow') return humanoid({ kimono: 0x2a2a38, pants: 0x1c1c26, weapon: 'katana' });
-    if (/warden|boss/i.test(k)) return humanoid({ kimono: 0x4a2a5e, pants: 0x2a1c34, horns: true, weapon: 'club', scale: 1.35 });
-    if (/oni/i.test(k)) return humanoid({ kimono: 0x7a2a26, pants: 0x3a1c1a, horns: true, weapon: 'club', scale: 1.25 });
-    if (/monk|templ/i.test(k)) return M.figure('monk');
+    if (k === 'monk') return humanoid({ kimono: 0x8a6a3a, pants: 0x6a5228, accent: 0xb08a4a, hat: { r: .24, h: .11, c: 0xc9b183 }, staff: true, hair: false, kind: 'monk', phase: o.phase });
+    if (k === 'shadow') return humanoid({ kimono: 0x2a2a38, pants: 0x1c1c26, accent: 0x16161e, mask: 0x12121a, hood: 0x22222e, weapon: 'katana', sash: 0x8a2a3a, kind: 'shadow', phase: o.phase });
+    if (/warden|boss/i.test(k)) return humanoid({ kimono: 0x4a2a5e, pants: 0x2a1c34, armor: 0x5a3a6e, accent: 0x2a1c34, mask: 0x2a1c34, horns: true, spikes: true, crest: true, weapon: 'club', bodyColor: 0x3a2448, scale: 1.35, kind: 'warden', phase: o.phase });
+    if (/oni/i.test(k)) return humanoid({ kimono: 0x7a2a26, pants: 0x3a1c1a, skin: 0xa0442f, accent: 0x3a1c1a, mask: 0x8a3a2a, horns: true, tusks: true, weapon: 'club', scale: 1.25, hair: false, kind: 'oni', phase: o.phase });
+    if (/monk|templ/i.test(k)) return M.figure('monk', opt);
     if (/wolf|dog|beast/i.test(k)) return wolf();
-    if (/shadow|ninja|assassin/i.test(k)) return M.figure('shadow');
-    return humanoid({ kimono: 0x7a5a3a, pants: 0x3a2e26, weapon: 'katana' });
+    if (/shadow|ninja|assassin/i.test(k)) return M.figure('shadow', opt);
+    return humanoid({ kimono: 0x7a5a3a, pants: 0x3a2e26, accent: 0x4a3a26, headband: 0x8a2a2a, weapon: 'katana', kind: 'bandit', phase: o.phase });
   };
+
   // Kleine Dinge (S2-Rest): Truhe, Schrein, Altar, Portal, Inschrift, Tor, Pickup.
   M.thing = function (kind) {
-    const g = new (G().Group)();
-    const add = (m, x, y, z) => { m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
+    const g = new (G().Group)(), L = [];
     if (kind === 'chest') {
-      add(new (G().Mesh)(box(.7, .42, .45), mat(0x6b4a2a)), 0, .21, 0);
-      add(new (G().Mesh)(box(.74, .16, .49), mat(0xc9a03c)), 0, .5, 0);
-      add(new (G().Mesh)(box(.1, .12, .1), mat(0x8a6a2a)), .26, .54, 0);
+      L.push(part(box(.7, .42, .45), 0x6b4a2a, 0, .21, 0));
+      L.push(part(box(.72, .09, .47), 0x5a3d22, 0, .06, 0));                                // Fuss
+      L.push(part(box(.74, .14, .49), 0x8a6532, 0, .47, 0, 0, 0, 0, 1, 1, 1));              // Deckel
+      L.push(part(box(.74, .05, .5), 0xc9a03c, 0, .4, 0));                                  // Scharnierband
+      for (const s of [-1, 1]) L.push(part(box(.07, .3, .05), 0x8a6a2a, s * .3, .26, .23)); // Beschlaege
+      L.push(part(box(.12, .14, .06), 0xc9a03c, 0, .3, .24));                               // Schloss
+      L.push(part(box(.04, .06, .02), 0x3a2a18, 0, .3, .27));
     } else if (kind === 'shrine') {
-      add(new (G().Mesh)(cyl(.52, .62, .22, 8), mat(0x8a8578)), 0, .11, 0);
-      add(new (G().Mesh)(box(.4, 1.2, .4), mat(0x9a9488)), 0, .8, 0);
-      const r = new (G().Mesh)(new (G().TorusGeometry)(.34, .06, 6, 16), mat(0xf2c14e));
-      r.rotation.x = Math.PI / 2; add(r, 0, 1.45, 0);
-      add(new (G().Mesh)(cone(.5, .26, 4), mat(0x6a6055)), 0, 1.72, 0).rotation.y = Math.PI / 4;
+      L.push(part(cyl(.52, .62, .22, 8), 0x8a8578, 0, .11, 0));
+      L.push(part(box(.4, 1.2, .4), 0x9a9488, 0, .8, 0));
+      L.push(part(box(.48, .1, .48), 0x8a8578, 0, 1.38, 0));
+      const ring = new (G().TorusGeometry)(.3, .05, 5, 16); ring.rotateX(Math.PI / 2);
+      L.push(part(ring, GOLD, 0, 1.48, 0));
+      L.push(part(cone(.58, .28, 4), 0x6a6055, 0, 1.72, 0, 0, Math.PI / 4, 0));
+      L.push(part(cone(.4, .2, 4), 0x6a6055, 0, 1.9, 0, 0, Math.PI / 4, 0));
+      L.push(part(box(.7, .05, .05), 0xd8c48a, 0, 1.52, .2));                               // Shimenawa
+      for (const s of [-1, 1]) L.push(part(box(.08, .3, .08), 0x7d7a70, s * .26, .3, .18)); // Opferschalen
+      L.push(part(box(.2, .12, .2), 0xc9a03c, 0, 1.2, .24));                                // Goldplatte
     } else if (kind === 'altar') {
-      add(new (G().Mesh)(box(1.3, .5, .85), mat(0x8a8578)), 0, .25, 0);
-      add(new (G().Mesh)(box(1.4, .1, .95), mat(0x9a9488)), 0, .53, 0);
-      add(new (G().Mesh)(box(.3, .26, .3), mat(0xc9a03c)), 0, .7, 0);
+      L.push(part(box(1.3, .5, .85), 0x8a8578, 0, .25, 0));
+      L.push(part(box(1.4, .1, .95), 0x9a9488, 0, .53, 0));
+      L.push(part(box(.3, .26, .3), 0xc9a03c, 0, .7, 0));
+      L.push(part(ico(.1), 0xf2c14e, 0, .9, 0));
+      for (const s of [-1, 1]) L.push(part(box(.12, .08, .12), 0x7d7a70, s * .5, .62, .3));
     } else if (kind === 'portal') {
-      const r = new (G().Mesh)(new (G().TorusGeometry)(.85, .09, 6, 20), mat(0x7fd0ff));
-      r.position.y = 1.15; g.add(r);
-      const d = new (G().Mesh)(new (G().CircleGeometry)(.78, 18), new (G().MeshBasicMaterial)({ color: 0x3fa8d8, transparent: true, opacity: .35, side: 2 }));
-      d.position.y = 1.15; g.add(d);
+      const ring = new (G().TorusGeometry)(.85, .09, 6, 20);
+      g.add(new (G().Mesh)(paint(ring, 0x7fd0ff), M.material()));
+      const disc = new (G().Mesh)(new (G().CircleGeometry)(.78, 18),
+        new (G().MeshBasicMaterial)({ color: 0x3fa8d8, transparent: true, opacity: .35, side: 2 }));
+      disc.position.y = 1.15; g.add(disc);
+      return g;
     } else if (kind === 'inscription') {
-      add(new (G().Mesh)(box(.9, .8, .25), mat(0x8f8a7e)), 0, .4, 0);
-      add(new (G().Mesh)(box(.8, .1, .1), mat(0xd8c48a)), 0, .62, .14);
+      L.push(part(box(.9, .8, .25), 0x8f8a7e, 0, .4, 0));
+      L.push(part(box(1.0, .08, .34), 0x7d7a70, 0, .04, 0));
+      for (let i = 0; i < 3; i++) L.push(part(box(.26, .06, .04), 0xd8c48a, 0, .56 - i * .14, .14));
+      L.push(part(box(.04, .16, .04), 0x8f8a7e, .22, .56, .14));                            // eingemeisselte Zeichen
+      L.push(part(box(.12, .04, .04), 0xd8c48a, -.16, .3, .14));
     } else if (kind === 'pickup') {
-      const m = new (G().Mesh)(new (G().OctahedronGeometry)(.2), mat(0xf2c14e)); add(m, 0, .28, 0);
+      L.push(part(new (G().OctahedronGeometry)(.2), 0xf2c14e, 0, .28, 0));
+      const halo = new (G().TorusGeometry)(.24, .012, 4, 14); halo.rotateX(Math.PI / 2);
+      L.push(part(halo, 0xffe9a8, 0, .28, 0));
     } else if (kind === 'gate') {
-      add(new (G().Mesh)(box(.3, 2.2, .3), mat(0x6a6055)), -.75, 1.1, 0);
-      add(new (G().Mesh)(box(.3, 2.2, .3), mat(0x6a6055)), .75, 1.1, 0);
-      add(new (G().Mesh)(box(1.9, .3, .4), mat(0x7a7065)), 0, 2.25, 0);
+      for (const s of [-1, 1]) {
+        L.push(part(box(.32, 2.2, .32), 0x6a6055, s * .75, 1.1, 0));
+        L.push(part(box(.42, .12, .42), 0x5a564d, s * .75, .06, 0));
+      }
+      L.push(part(box(1.96, .3, .4), 0x7a7065, 0, 2.25, 0));
+      L.push(part(box(1.7, .12, .2), 0x6a6055, 0, 2.06, 0));
+      L.push(part(box(.5, .34, .1), 0x8a8578, 0, 1.84, .12));                               // Plakette
     } else {
-      add(new (G().Mesh)(box(.4, .4, .4), mat(0x999999)), 0, .2, 0);
+      L.push(part(box(.4, .4, .4), 0x999999, 0, .2, 0));
     }
+    g.add(figureMesh(L));
     return g;
   };
 
