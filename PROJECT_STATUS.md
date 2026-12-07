@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.72.5** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.73.0** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.73.0 – S2 Anfang: 3D-Weltboden in der offenen Welt (07.12.2026)
+- `3d/js/world3d.js` (neu): Terrain-Chunks 16×16 Kacheln, 5×5 geladen, Höhe automatisch aus dem Kacheltyp (Wasser tief, Weg flach, Fels hoch), Farbe aus `SW.World.PAL`; Bäume/Bambus/Felsen/Häuser als Platzhalter (InstancedMesh), Spieler als Kapsel; Kamera hinter dem Spieler, Norden oben; Nebel, eine Sonne, keine Schatten.
+- `js/render.js`: im Stil 3D zeichnet `world3d` den Boden (eigener Canvas `#webglworld` unter `#game`), `#game` behält nur Joystick; HUD, Menüs, Kampf unverändert 2D. Eigenes Canvas, weil die Arena ihren Renderer (`#webgl3d`) behält.
+- `3d/loader.js` lädt `world3d.js` mit; `sw.js`-Cache und `?v=` (loader 10) nachgezogen. Version 0.73.0.
+- Noch offen (S2-Rest): NPCs/Truhen/Schreine/Gegner/Pickups als Billboards, Tag/Nacht-Tönung, Kamera-Drehen, Dorf-Details.
+- Geprüft (Cloud-Chromium): Stil 3D → `#webglworld` block, Weltboden mit Hügeln, Weg als braunes Band, Bäume/Häuser/Spieler sichtbar, HUD (Minimap, Kompass, Sprint) intakt; Umschalten 3D↔Pixel blendet den 3D-Boden korrekt aus/ein; Arena (`?demo3d=1`) unverändert; keine JS-Fehler, keine 404. NICHT geprüft: echtes iPhone, fps, Laden beim Chunkwechsel auf echter Hardware.
 
 World 0.72.5 – alter 3D-Renderer wieder aktiv, Arena-Größe übernommen (07.12.2026)
 - Entscheidung: der fertige Prototyp (`3d/js/scene.js`) bleibt der Renderer; `3d/view3d.js` ist verworfen (zu wenig: keine Waffe, kein Treffersektor, kein Overlay; dazu sin/cos-Fehler).

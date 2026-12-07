@@ -11,6 +11,7 @@ Pixel zurück.
   README.md               Zweck, Schnittstelle, Regeln
   loader.js               lädt Three.js + Module erst bei Stil „3D“ (?v= in index.html)
   js/scene.js             aktiver Renderer: Arena, Kamera, Boss, Waffe, Treffersektor
+  js/world3d.js           Weltboden 3D (S2): Terrain-Chunks, Wege, Wasser, Platzhalter
   js/placeholders.js      Kapsel-Figuren (Platzhalter bis echte Modelle)
   js/perf-overlay.js      FPS/Frame/draw/tri/heap (P4, an während 3D läuft)
   vendor/three.min.js     Three.js r160 (MIT), lokal – kein CDN, offline/PWA
@@ -68,8 +69,15 @@ Regeln:
 - **P4 fertig:** FPS-/Frame-Overlay (`js/perf-overlay.js`), sichtbar während 3D läuft.
 - **P5:** iPhone 14 Pro / iOS 18.6.2 maß 60 fps (16,7 ms) – mit dem Prototyp;
   nach Umbau auf Radius 12 noch nicht neu gemessen.
-- Testeinstieg: `index.html?demo3d=1` startet direkt einen Demo-Kampf.
-- Als Nächstes: Welt-Boden (S2), dann Objekte (S3), dann Modelle (S4) – siehe 3D-Plan.
+- **S2 erst angefangen:** `js/world3d.js` zeichnet den Weltboden als Terrain-Chunks
+  (Höhe automatisch aus dem Kacheltyp, Farbe aus `SW.World.PAL`): Wege flach und
+  braun, Wasser/Meer tiefer, Fels hoch. Bäume/Bambus/Felsen/Häuser als Platzhalter
+  (Kegel, Klumpen, Kästen), Spieler als Kapsel. Kamera hinter dem Spieler, Norden oben.
+  `js/render.js` lässt die 2D-Welt weg, solange diese Ansicht läuft; HUD/Menüs bleiben.
+- **S2 fehlt noch:** alle 2D-Figuren (NPCs, Truhen, Schreine, Gegner, Pickups)
+  als Billboards, Tag/Nacht-Tönung, Kamera-Drehen, Dorf-Details.
+- Als Nächstes: S2 fertigstellen, dann Objekte (S3), dann Modelle (S4) – siehe 3D-Plan.
+- Testeinstieg Arena: `index.html?demo3d=1`. Welt: Einstellungen → Grafikstil → 3D.
 
 ## Rückbau
 

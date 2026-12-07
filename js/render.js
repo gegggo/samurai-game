@@ -1222,6 +1222,10 @@ SW.Render = (function () {
   R.resize = function (w, h) { vign = null; vw = w; vh = h; };
   R.resume = function () { glowSpr = null; vign = null; }; // iOS verwirft Offscreen-Canvas
   function drawScene(c, cw, ch, time) {
+    // Stil '3d': der Weltboden kommt aus 3d/world3d.js (eigener Canvas unter #game),
+    // hier bleibt nur Overlay (Joystick). HUD/Menues zeichnen weiter wie immer.
+    if (SW.World3D && SW.World3D.active() && SW.World3D.show()) { SW.World3D.drawOverlay(c, cw, ch); return; }
+    if (SW.World3D) SW.World3D.hide();
     if (!shades) mkShades();
     const tileDivisor = SW.Visual && SW.Visual.isPixel() ? R.pixelTileDivisor : 9.5;
     const u = R.tile = Math.max(12, Math.round(ch / tileDivisor * (SW.zoom || 1))), cam = SW.cam, p = SW.Player;
