@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.72.2** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.72.3** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,12 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.72.3 – freie Kamera stand quer zur Bewegung, Arena zu eng (07.12.2026)
+- Ursache 1: `js/view3d.js` rechnete die Blickrichtung mit `(sin yaw, cos yaw)`, Simulation und Bewegung in `arena3d.js` aber mit `(cos yaw, sin yaw)`. Bei Lock-on fiel das nicht auf (Kamera zielt direkt auf den Boss), bei Lock-off stand die Kamera 90° quer: vor/zurück lief seitlich, gefühlt langsam, und Ziehen drehte in die falsche Richtung. Jetzt `cos`/`sin` wie in der Simulation.
+- Ursache 2: Arena-Radius 9 – rückwärts waren ab Start nur ~2 Kacheln Platz, dann kam die Wand. `RA` jetzt 12 (`SW.Arena.RADIUS`), `view3d.js` baut Boden/Rand/Wand/Pfosten mit demselben Radius.
+- Version 0.72.3; `?v=` arena3d 126, view3d 14.
+- Geprüft (Cloud-Chromium, `?demo3d=1`): Lock-off, S gedrückt → Spieler läuft 4,2 Kacheln gerade nach hinten (vorher Wand nach 2), Boss bleibt mittig; Ziehen nach rechts dreht nach rechts (Boss wandert links aus dem Bild), W läuft genau in Blickrichtung (Richtungsfehler < 0,5°); Pixel-2D-Arena zeichnet mit Radius 12 sauber. NICHT geprüft: echtes iPhone 14 Pro.
 
 World 0.72.2 – 3D-Bild verdeckte das HUD (07.12.2026)
 - Ursache: `#view3d` hatte `z-index: 1`, alle HUD-Teile (`#mini`, `#compass`, `#pos`, `#menu-btn`, `#banner`, `#cbt`) aber kein `z-index`. Das 3D-Bild lag damit über Minimap, Kompass, Menü-Knopf und Kampftasten – Steuerung lief (Taps gingen durch `pointer-events:none`), man sah sie nur nicht.

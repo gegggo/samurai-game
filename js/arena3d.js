@@ -6,8 +6,9 @@
 // Kamera: Lock-on auf den Boss (wie Z-Targeting), daher braucht Bewegung nur den Joystick: oben = vor, unten = zurück, seitlich = Kreisen.
 SW.Arena = (function () {
   const D = SW.Data, K = SW.Combat, W = SW.World, TAU = 6.2832, SWING = .18, DODGE = .38;
-  const RA = 9, EYE = 1.5, WALL = 3.4, PSPD = 5.2, FREE_SPD = 7.5, ROLL = 8.5, PREACH = 2.7; // FREE_SPD: freie Kamera laeuft schneller
+  const RA = 12, EYE = 1.5, WALL = 3.4, PSPD = 5.2, FREE_SPD = 7.5, ROLL = 8.5, PREACH = 2.7; // RA 12 (vorher 9): Platz zum Rueckwaertsgehen bei freier Kamera; FREE_SPD: freie Kamera laeuft schneller
   const A = { active: false }, held = { block: false, breath: false };
+  A.RADIUS = RA; // view3d.js baut Boden/Wand mit demselben Radius
   let S = null;
   const T = (k, n) => SW.t(k, n), $ = id => document.getElementById(id);
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -348,7 +349,7 @@ SW.Arena = (function () {
     }
     // Bodenmarkierung
     c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = Math.max(1, ch / 200);
-    for (const R of [3, 6, RA - .2]) { const n = 48; for (let i = 0; i < n; i++) line(c, Math.cos(i / n * TAU) * R, Math.sin(i / n * TAU) * R, Math.cos((i + 1) / n * TAU) * R, Math.sin((i + 1) / n * TAU) * R); }
+    for (const R of [3, 6, 9, RA - .2]) { const n = 48; for (let i = 0; i < n; i++) line(c, Math.cos(i / n * TAU) * R, Math.sin(i / n * TAU) * R, Math.cos((i + 1) / n * TAU) * R, Math.sin((i + 1) / n * TAU) * R); }
     for (let i = 0; i < 8; i++) line(c, 0, 0, Math.cos(i / 8 * TAU) * RA, Math.sin(i / 8 * TAU) * RA);
   }
   function drawBoss(c, cw, ch, time) {

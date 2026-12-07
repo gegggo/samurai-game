@@ -42,6 +42,7 @@ SW.View3D = (function () {
   function setup() {
     const T = window.THREE;
     if (!T || !webglOk()) throw new Error('kein WebGL');
+    const R = (SW.Arena && SW.Arena.RADIUS) || 12; // gleicher Radius wie die Simulation (arena3d.js)
 
     cv = document.createElement('canvas');
     cv.id = 'view3d';
@@ -62,17 +63,17 @@ SW.View3D = (function () {
     cam = new T.PerspectiveCamera(62, 1, .08, 140);
 
     // Boden: runde Arena, Radius 9 Kacheln
-    floor = new T.Mesh(new T.CircleGeometry(9, 56), new T.MeshStandardMaterial({ color: 0x6f6a5e, roughness: .95, metalness: 0 }));
+    floor = new T.Mesh(new T.CircleGeometry(R, 56), new T.MeshStandardMaterial({ color: 0x6f6a5e, roughness: .95, metalness: 0 }));
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
     // Randlinie, damit man die Arena-Grenze sieht
-    const rim = new T.Mesh(new T.RingGeometry(8.55, 8.9, 64), new T.MeshBasicMaterial({ color: 0x2c2620, side: T.DoubleSide }));
+    const rim = new T.Mesh(new T.RingGeometry(R - .45, R - .1, 64), new T.MeshBasicMaterial({ color: 0x2c2620, side: T.DoubleSide }));
     rim.rotation.x = -Math.PI / 2; rim.position.y = .02;
     scene.add(rim);
 
     // Wand: offener Zylinder, von innen sichtbar
-    wall = new T.Mesh(new T.CylinderGeometry(9.4, 9.4, 3.6, 56, 1, true), new T.MeshStandardMaterial({ color: 0x6a6055, roughness: 1, side: T.BackSide }));
+    wall = new T.Mesh(new T.CylinderGeometry(R + .4, R + .4, 3.6, 56, 1, true), new T.MeshStandardMaterial({ color: 0x6a6055, roughness: 1, side: T.BackSide }));
     wall.position.y = 1.8;
     scene.add(wall);
 
@@ -95,7 +96,7 @@ SW.View3D = (function () {
     const postMat = new T.MeshStandardMaterial({ color: 0x40382f, roughness: .95 });
     const tipMat = new T.MeshStandardMaterial({ color: 0xffb060, emissive: 0xff8a30, emissiveIntensity: 1.1, roughness: .6 });
     for (let i = 0; i < 4; i++) {
-      const a = i / 4 * Math.PI * 2 + Math.PI / 4, px = Math.cos(a) * 8.2, pz = Math.sin(a) * 8.2;
+      const a = i / 4 * Math.PI * 2 + Math.PI / 4, px = Math.cos(a) * (R - .8), pz = Math.sin(a) * (R - .8);
       const post = new T.Mesh(new T.CylinderGeometry(.16, .2, 2.6, 8), postMat);
       post.position.set(px, 1.3, pz);
       const tip = new T.Mesh(new T.SphereGeometry(.2, 10, 8), tipMat);
@@ -156,7 +157,7 @@ SW.View3D = (function () {
 
     cam.position.set(v.x, 1.5, v.y);
     if (v.lockOn && v.boss) cam.lookAt(v.boss.x, 1.15, v.boss.y);
-    else { const y = v.yaw || 0; cam.lookAt(v.x + Math.sin(y) * 6, 1.15, v.y + Math.cos(y) * 6); }
+    else { const y = v.yaw || 0; cam.lookAt(v.x + Math.cos(y) * 6, 1.15, v.y + Math.sin(y) * 6); } // wie arena3d: vorwaerts = (cos yaw, sin yaw)
 
     const b = v.boss;
     if (b) {
