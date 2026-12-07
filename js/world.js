@@ -703,13 +703,23 @@ SW.World = (function () {
     if (gateOpenAt(x, y)) return false;
     return terrainSolid(x, y) || structSolid(x, y);
   }
+  // Im 3D-Stil blockiert ein Baum nur den Stamm, nicht die ganze Kachel. Sonst steht im Wald
+  // eine Wand, die breiter ist als das Modell (und bei knappem Baum-Budget ganz unsichtbar).
+  const TREE_CORE = .42; // Radius um die Kachelmitte, dort ist der Stamm
+  function treePass(x, y) {
+    if (!(SW.World3D && SW.World3D.active && SW.World3D.active())) return false;
+    const tx = Math.floor(x), ty = Math.floor(y);
+    if (o(tx, ty) !== O.TREE) return false;
+    const dx = x - (tx + .5), dy = y - (ty + .5);
+    return dx * dx + dy * dy > TREE_CORE * TREE_CORE;
+  }
   function solidAt(x, y) {
     const tx = Math.floor(x), ty = Math.floor(y);
     if (gateOpenAt(tx, ty)) return false;
     // Keep terrain tile collision, but evaluate houses at the actual sub-tile position.
     // Previously terrainSolid() also called structSolid(), making the entire house tile
     // footprint solid and preventing the player from walking around the exterior.
-    return terrainSolid(tx, ty) || structSolidAt(x, y);
+    return (terrainSolid(tx, ty) && !treePass(x, y)) || structSolidAt(x, y);
   }
   build();
   return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt, nearStruct,

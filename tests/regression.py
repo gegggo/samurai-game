@@ -1455,6 +1455,38 @@ try:
       }""")
       rec('Kamera: Q/E (und Ziehen) drehen die 3D-Kamera ueber 180 Grad ohne Anschlag',
           r['wrapped'] and r['max'] > 3.14 and r['min'] < 0.2, json.dumps(r))
+      # 4b Kamera-Neigung: nach oben/unten kippen, begrenzt
+      r = ev(pg, """() => {
+        const V = SW.World3D, p0 = V.cameraPitch();
+        const key = k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+        for (let i = 0; i < 6; i++) key('PageDown');
+        const p1 = V.cameraPitch();
+        for (let i = 0; i < 40; i++) key('PageUp');
+        const p2 = V.cameraPitch();
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'PageUp' }));
+        return { p0: Math.round(p0 * 100) / 100, p1: Math.round(p1 * 100) / 100, p2: Math.round(p2 * 100) / 100 };
+      }""")
+      rec('Kamera: Neigung laesst sich heben und senken und bleibt in den Grenzen',
+          r['p1'] > r['p0'] + .3 and r['p2'] < r['p0'] - .3 and r['p2'] >= -.25, json.dumps(r))
+      # 4c Ebenen gewellt (Taeler sichtbar), Baum blockt nur am Stamm
+      r = ev(pg, """() => {
+        const V = SW.World3D, W = SW.World, c = W.CEN[19], hs = [];
+        for (let i = 0; i < 80; i++) {
+          const x = c[0] + (i % 10) * 3, y = c[1] + Math.floor(i / 10) * 3;
+          if (W.t(x, y) === W.T.GRASS) hs.push(V.heightAt(x + .5, y + .5));
+        }
+        const span = hs.length ? Math.max(...hs) - Math.min(...hs) : 0;
+        let tree = null;
+        for (let i = 0; i < 6000 && !tree; i++) {
+          const x = (i * 37) % W.WIDTH, y = (i * 91) % W.HEIGHT;
+          if (W.o(x, y) === W.O.TREE && W.t(x, y) === W.T.GRASS) tree = [x, y];
+        }
+        return { span: Math.round(span * 10) / 10, tree: !!tree,
+                 core: tree ? W.solidAt(tree[0] + .5, tree[1] + .5) : null,
+                 edge: tree ? W.solidAt(tree[0] + .97, tree[1] + .5) : null };
+      }""")
+      rec('3D: Ebenen sind gewellt (Taeler sichtbar) und Baeume blocken nur am Stamm',
+          r['span'] > .3 and r['tree'] and r['core'] is True and r['edge'] is False, json.dumps(r))
       # 5 Klettern und Springen: Steilhang sperrt ohne Klettern, Klettern kostet Ausdauer
       r = ev(pg, """() => {
         const V = SW.World3D, W = SW.World, p = SW.Player, out = { found: false };

@@ -67,7 +67,7 @@ Regeln:
 - **S2** Weltboden: Terrain-Chunks, Höhen aus Kacheltyp, Wege/Wasser, HUD bleibt 2D.
 - **S3** Objekte: Bäume (Kiefer/Laub/Sakura/Dürr), Bambus, Fels, Säule, Häuser/Hütten/Halle/Schrein/Zelt/Höhle als Modelle, instanziert je Sorte; warme Fenster nachts.
 - **S4** Figuren: Spieler, NPCs, Gegner (Bandit, Wolf, Mönch, Schatten, Oni, Wächter) als Körper aus Primitiven, Lauf-Animation.
-- **S5** Atmosphäre: Tag/Nacht aus `SW.Time.h` (Himmel, Nebel, Sonne, Hemisphäre), Kamera-Drehen per Ziehen rechts / Q/E, volle 360° ohne Anschlag; die Blickrichtung bleibt stehen und Laufen folgt ihr.
+- **S5** Atmosphäre: Tag/Nacht aus `SW.Time.h` (Himmel, Nebel, Sonne, Hemisphäre), Kamera-Drehen per Ziehen rechts / Q/E, volle 360° ohne Anschlag; senkrechtes Ziehen oder PageUp/PageDown kippt die Kamera zwischen flach und steil (`cameraPitch()`). Die Blickrichtung bleibt stehen und Laufen folgt ihr.
 - **Berge (0.75.0):** Höhen aus zwei weichen Rausch-Ebenen, Amplitude je Biom (bis ~80 Kacheln).
   Fels ist begehbar; steile Hänge brauchen Klettern (Knopf/Taste C, kostet Ausdauer), Springen
   (Knopf/Taste F) hilft kurz über Steilstücke. Berg-Wachen stehen auf Fels über 25 Kacheln.

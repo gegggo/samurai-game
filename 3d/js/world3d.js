@@ -17,12 +17,17 @@ SW.World3D = (function () {
     else if (STEPS.indexOf(+s) >= 0) VIEW = +s;
   } catch (e) { /* Einstellung optional */ }
   const EYE = 4.2, BACK = 6.3, LOOK = 2.8, FOV = 58; // naeher am Spieler, BOTW-Blick
+  const PITCH = [.5, -.22, 1.3];           // Kamera-Neigung: Standard, flachster und steilster Blick
   const CAM_PROBE = [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4], [2.8, 0], [0, 2.8]];
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
+  // Platz je Sorte. Gezeichnet wird nach Naehe zum Spieler, damit keine Kollisionsflaeche
+  // ohne sichtbares Modell in der Naehe steht (sonst unsichtbare Waende im Wald).
+  const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200 };
+  const capFor = k => CAP[k] || PROP_LIM;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
   let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
-  let px = 0, py = 0, face = 0, lastPx = 0, lastPy = 0, moving = 0;
-  let camOff = 0, dragId = -1, dragX = 0, keys = {};
+  let px = 0, py = 0, face = 0, lastPx = 0, lastPy = 0, moving = 0, walkPhase = 0;
+  let camOff = 0, camPitch = PITCH[0], dragId = -1, dragX = 0, dragY = 0, keys = {};
   let skyT = 0, dprCap = 1, slow = 0, fast = 0;
 
   const mobile = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || Math.min(screen.width, screen.height) < 500;
@@ -57,17 +62,22 @@ SW.World3D = (function () {
     const k = clamp((m - .38) / .62, 0, 1);
     return k * k; // 0 Ebene, 1 hoechster Gipfel
   }
+  // Ebenen waren komplett flach (mountain() klemmt niedriges Rauschen auf 0). Diese Wellen
+  // geben Taelern und Mulden eine sichtbare Form; die Steigung bleibt unter der Kletterschwelle.
+  function valleyAt(x, y) {
+    return (sn(x, y, 150, 705) - .5) * 3.4 + (sn(x, y, 46, 706) - .5) * .7;
+  }
   function tileH(t, x, y) {
     const T = W().T, n = W().h(x, y, 91);
     if (t === T.WATER) return -.35;
     if (t === T.DEEP || t === T.SEA) return -1.1;
     if (t === T.LAVA) return -.15;
-    const mnt = ampAt(x, y) * mountain(x, y);
-    if (t === T.PATH || t === T.BRIDGE || t === T.STONE || t === T.STAIR) return .03 + mnt;
-    if (t === T.ROCK) return .6 + n * .6 + mnt * 1.15;
+    const mnt = ampAt(x, y) * mountain(x, y), vl = valleyAt(x, y);
+    if (t === T.PATH || t === T.BRIDGE || t === T.STONE || t === T.STAIR) return .03 + mnt + vl;
+    if (t === T.ROCK) return .6 + n * .6 + mnt * 1.15 + vl * .8;
     if (t === T.WALL) return 1.3;
-    if (t === T.CAVE) return .5 + n * .5;
-    return .16 + n * .42 + mnt; // Gras/Schnee/Asche tragen die Haenge mit
+    if (t === T.CAVE) return .5 + n * .5 + vl * .5;
+    return .16 + n * .42 + mnt + vl; // Gras/Schnee/Asche tragen die Haenge mit
   }
   // Eckenhoehe: Mittel der bis zu vier angrenzenden Kacheln (glatte Kanten).
   function cornerH(x, y) {
@@ -204,7 +214,7 @@ SW.World3D = (function () {
     bucket(key).push(item);
     if (!inst.has(key)) {
       const T = window.THREE, geo = SW.Models.prop(geomKey, { v: vs || 0 });
-      const m = new T.InstancedMesh(geo, SW.Models.material(), /house|hut|hall|shrine|tent|cave/.test(geomKey) ? HOUSE_LIM : PROP_LIM);
+      const m = new T.InstancedMesh(geo, SW.Models.material(), /house|hut|hall|shrine|tent|cave/.test(geomKey) ? HOUSE_LIM : capFor(geomKey));
       m.count = 0; m.frustumCulled = false;
       inst.set(key, m); propGrp.add(m);
     }
@@ -238,26 +248,31 @@ SW.World3D = (function () {
 
   function buildProps(x0, x1, y0, y1) {
     const Wd = W(), T = Wd.T, glowList = [];
-    const lim = x => x.length < PROP_LIM;
     const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [] };
+    const near2 = (x, y) => (x + .5 - px) * (x + .5 - px) + (y + .5 - py) * (y + .5 - py);
     for (let y = Math.max(0, y0); y <= Math.min(Wd.HEIGHT - 1, y1); y++) {
       for (let x = Math.max(0, x0); x <= Math.min(Wd.WIDTH - 1, x1); x++) {
         const o = Wd.o(x, y); if (!o) continue;
         const h = Wd.h(x, y, 7), xf = x + .5, zf = y + .5, y0h = tileH(Wd.t(x, y), x, y);
         if (o === Wd.O.TREE) {
-          const k = treeKind(x, y, Wd.t(x, y)); if (!lim(lists[k])) continue;
-          const s = .82 + h * .5;
-          lists[k].push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: s, sy: .85 + Wd.h(x, y, 9) * .55, sz: s });
+          const k = treeKind(x, y, Wd.t(x, y)), s = .82 + h * .5;
+          lists[k].push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: s, sy: .85 + Wd.h(x, y, 9) * .55, sz: s, d: near2(x, y) });
         } else if (o === Wd.O.BAMBOO) {
-          if (lim(lists.bamboo)) lists.bamboo.push({ x: xf, y: y0h, z: zf, r: h * 6.28 });
+          lists.bamboo.push({ x: xf, y: y0h, z: zf, r: h * 6.28, d: near2(x, y) });
         } else if (o === Wd.O.BOULDER) {
-          if (lim(lists.rock)) lists.rock.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .7, sy: .7 + Wd.h(x, y, 5) * .6, sz: .8 + h * .7 });
+          lists.rock.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .7, sy: .7 + Wd.h(x, y, 5) * .6, sz: .8 + h * .7, d: near2(x, y) });
         } else if (o === Wd.O.PILLAR) {
-          if (lim(lists.pillar)) lists.pillar.push({ x: xf, y: y0h, z: zf, r: h * 6.28 });
+          lists.pillar.push({ x: xf, y: y0h, z: zf, r: h * 6.28, d: near2(x, y) });
         }
       }
     }
-    for (const k in lists) for (const it of lists[k]) pushProp(k, k, it);
+    // Budget reicht nicht fuer den ganzen Ring: die naechsten Bäume gewinnen, nicht die
+    // ersten in Leserichtung. So steht jede blockierende Kachel auch als Modell in Sicht.
+    for (const k in lists) {
+      const l = lists[k], cap = capFor(k);
+      if (l.length > cap) { l.sort((a, b) => a.d - b.d); l.length = cap; }
+      for (const it of l) pushProp(k, k, it);
+    }
     // Gebaeude: Modell je Typ, Grundflaeche w x h, Hoehe je Typ.
     if (Wd.S) for (let i = 0; i < Wd.S.length; i++) {
       const s = Wd.S[i];
@@ -438,13 +453,15 @@ SW.World3D = (function () {
       el.__w3bind = true;
       el.addEventListener('pointerdown', e => {
         if (!V.active() || SW.paused || e.clientX < window.innerWidth * .55) return;
-        dragId = e.pointerId; dragX = e.clientX;
+        dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY;
         try { el.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
       });
       el.addEventListener('pointermove', e => {
         if (dragId !== e.pointerId) return;
         camOff = wrap(camOff - (e.clientX - dragX) * .007);
-        dragX = e.clientX;
+        // Senkrecht ziehen kippt die Kamera: nach unten = von oben schauen, nach oben = flacher.
+        camPitch = clamp(camPitch + (e.clientY - dragY) * .005, PITCH[1], PITCH[2]);
+        dragX = e.clientX; dragY = e.clientY;
       });
       const end = e => { if (dragId === e.pointerId) dragId = -1; };
       el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
@@ -453,6 +470,7 @@ SW.World3D = (function () {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       keys[k] = true;
       if (V.active() && (k === 'q' || k === 'e')) camOff = wrap(camOff + (k === 'q' ? .12 : -.12));
+      if (V.active() && (k === 'PageUp' || k === 'PageDown')) camPitch = clamp(camPitch + (k === 'PageDown' ? .08 : -.08), PITCH[1], PITCH[2]);
     });
     window.addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
   }
@@ -519,28 +537,47 @@ SW.World3D = (function () {
     const p = SW.Player;
     if (!p) return;
     lastPx = px; lastPy = py;
-    px += (p.x - px) * Math.min(1, dt * 10); py += (p.y - py) * Math.min(1, dt * 10);
+    // Weiches Nachziehen, bildratenunabhaengig: kein Ruckeln am Anfang/Ende einer Bewegung.
+    const k = 1 - Math.exp(-dt * 20);
+    px += (p.x - px) * k; py += (p.y - py) * k;
     face = p.face || 0;
-    moving = Math.min(1, Math.hypot(px - lastPx, py - lastPy) / Math.max(.0001, dt) / 4);
+    const spd = Math.hypot(px - lastPx, py - lastPy) / Math.max(.0001, dt);
+    moving = Math.min(1, spd / 4);
+    walkPhase += dt * (3.4 + spd * 1.9); // Schrittphase laeuft mit dem Tempo, springt nicht zurueck
     const cxp = Math.floor(p.x / CS), cyp = Math.floor(p.y / CS);
-    if (cxp !== lastCx || cyp !== lastCy) { lastCx = cxp; lastCy = cyp; ensureChunks(cxp, cyp); const sp = CS * (VIEW + 1); buildProps(cxp * CS - sp, cxp * CS + sp, cyp * CS - sp, cyp * CS + sp); }
+    // Gleicher Ring wie die Chunks: keine Bäume eine Ebene ausserhalb des Sichtfelds zeichnen.
+    if (cxp !== lastCx || cyp !== lastCy) { lastCx = cxp; lastCy = cyp; ensureChunks(cxp, cyp); const sp = CS * VIEW; buildProps(cxp * CS - sp, cxp * CS + sp + CS - 1, cyp * CS - sp, cyp * CS + sp + CS - 1); }
     if (mapMode) stepMapBuild();
     // Spieler
-    player.position.set(px, heightAt(px, py) + (p.jumpY || 0) + moving * Math.abs(Math.sin(t * 9)) * .05, py);
-    player.rotation.y = -face - Math.PI / 2; // Modell schaut nach -z; face 0 = Osten
+    player.position.set(px, heightAt(px, py) + (p.jumpY || 0) + moving * Math.abs(Math.sin(walkPhase)) * .045, py);
+    // Drehung weich nachziehen (kuerzester Weg), sonst schnappt die Figur bei jeder Richtungsaenderung.
+    const wantYaw = -face - Math.PI / 2; // Modell schaut nach -z; face 0 = Osten
+    let dyaw = ((wantYaw - player.rotation.y + Math.PI) % TAU + TAU) % TAU - Math.PI;
+    player.rotation.y += dyaw * (1 - Math.exp(-dt * 14));
     const u = player.userData;
-    if (u && u.legs) { const s = Math.sin(t * 11) * .55 * moving; u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = -s * .6; }
+    if (u && u.legs) { const s = Math.sin(walkPhase) * .55 * moving; u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = -s * .6; }
     if (u && u.idle) u.idle(t, moving);
     animateCombat(dt);
-    // Kamera hinter dem Spieler; camOff dreht sie um den Spieler und bleibt stehen.
-    const ox = Math.sin(camOff) * BACK, oz = Math.cos(camOff) * BACK;
-    const cxw = px + ox, czw = py + oz;
+    // Kamera auf einer Kugel um den Spieler: camOff dreht, camPitch kippt nach oben/unten.
+    // Steht ein Hang im Ruecken, rueckt der Boom naeher heran, statt die Kamera nach oben zu
+    // schieben: sonst wird aus jedem flachen Blick im Tal ein Blick von oben.
+    const cp = Math.cos(camPitch), spp = Math.sin(camPitch);
     const gy = heightAt(px, py);
-    // Kamera darf an steilen Haengen nicht unter die Oberflaeche rutschen: Umgebung abtasten.
-    let camH = heightAt(cxw, czw);
-    for (const q of CAM_PROBE) camH = Math.max(camH, heightAt(cxw + q[0], czw + q[1]));
-    cam.position.set(cxw, Math.max(gy + EYE, camH + 2.4), czw);
-    cam.lookAt(px - Math.sin(camOff) * LOOK, gy + 1.15, py - Math.cos(camOff) * LOOK);
+    const camYp = gy + 1.15 + spp * BACK;
+    let dist = BACK, cxw = px, czw = py, camH = gy;
+    for (let i = 0; i < 7; i++) {
+      cxw = px + Math.sin(camOff) * cp * dist;
+      czw = py + Math.cos(camOff) * cp * dist;
+      camH = heightAt(cxw, czw);
+      const k = dist / BACK;
+      for (const q of CAM_PROBE) camH = Math.max(camH, heightAt(cxw + q[0] * k, czw + q[1] * k));
+      if (camYp >= camH + 1 || dist < 1.8) break;
+      dist *= .78;
+    }
+    cam.position.set(cxw, Math.max(camYp, camH + 1, gy + .8), czw);
+    // Blickpunkt wandert mit der Neigung: flach = weit voraus, steil = naeher am Spieler.
+    const look = LOOK * (.5 + cp * .5);
+    cam.lookAt(px - Math.sin(camOff) * look, gy + 1.15, py - Math.cos(camOff) * look);
     recycle(); updateThings(t);
     skyT += dt;
     if (skyT > .4) { skyT = 0; applySky(); }
@@ -598,8 +635,9 @@ SW.World3D = (function () {
     }
   };
   V.heightAt = heightAt;
-  V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py) } : null; };
+  V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py), pitch: camPitch } : null; };
   V.cameraYaw = function () { return camOff; };
+  V.cameraPitch = function () { return camPitch; };
   // Sichtweite: Chunk-Radius 3–8 (7x7 ... 17x17) oder 'map' (ganze Welt als grobe Flaeche).
   V.STEPS = STEPS;
   V.dist = function () { return mapMode ? 'map' : VIEW; };

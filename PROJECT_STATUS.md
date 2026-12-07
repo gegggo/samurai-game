@@ -7,7 +7,7 @@ Stand: 07.12.2026, Version **0.75.0** (`js/config.js`), Welt 8000×5200.
 
 - **Phase 29** war die letzte abgeschlossene Phase (PR #34 gemergt, 2D/2.5D-Kern komplett).
 - **Laufende Teilaufgabe:** Stand 0.75.0 – 3D-Welt mit grossen Bergen, Klettern/Springen und Berg-Wachen; die normale 2D-/2,5D-Ansicht bleibt Standard und unveraendert spielbar. Regressionssuite dafuer um Teil 8 erweitert.
-- **Bearbeitungsstand:** implementiert; volle Regression am 07.12.2026 in 8 Teilen, 175 Prüfungen grün (Chromium headless 852×393 auf der Cloud-VM). 3D lief dort mit SwiftShader, also ohne GPU; iPhone weiter offen.
+- **Bearbeitungsstand:** implementiert; volle Regression am 07.12.2026 in 8 Teilen, 177 Prüfungen grün (Chromium headless 852×393 auf der Cloud-VM). 3D lief dort mit SwiftShader, also ohne GPU; iPhone weiter offen.
 - **Gesamtstatus:** Funktionen implementiert und getestet; offen bleibt nur die Zielhardware (iPhone/Safari), darum noch kein „Phase abgeschlossen und getestet“.
 
 ## 2. Fertige Funktionen
@@ -38,7 +38,7 @@ Stand: 07.12.2026, Version **0.75.0** (`js/config.js`), Welt 8000×5200.
 
 - **Schmale Wege** und **weicher Bodenübergang** – geplant, nicht umgesetzt.
 - **Balance-Feinschliff** – offen.
-- **3D-Welt** – umgesetzt (0.73.0–0.75.0): Terrain-Chunks, Modelle, Tag/Nacht, Wasser, Kamera 360°, Sichtweitenstufen, Klettern/Springen, Berg-Wachen. Offen ist nur die Messung auf echter Hardware (fps, Speicher, iPhone).
+- **3D-Welt** – umgesetzt (0.73.0–0.75.2): Terrain-Chunks mit gewellten Ebenen (Täler), Modelle, Tag/Nacht, Wasser, Kamera 360° und kippbar, Sichtweitenstufen, Klettern/Springen, Berg-Wachen. Offen ist nur die Messung auf echter Hardware (fps, Speicher, iPhone).
 - **iPhone-Feinschliff** seit 0.62 unbestätigt.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
@@ -57,7 +57,7 @@ Versionen aus `index.html` (`?v=`), Stand `59464c3` (0.75.0).
 | `js/ui.js` | Karte, HUD, Kletter-/Sprungknopf nur im 3D-Stil | v127 |
 | `js/menus.js` | Skilltree-SVG, Einstellungen inkl. 3D-Sichtweite | v128 |
 | `3d/loader.js` | laedt Three.js r160 und Module erst im 3D-Stil | v26 |
-| `3d/js/world3d.js` | 3D-Welt: Berge, Chunks, Modelle, Wasser, Tag/Nacht, Kamera 360°, Sichtweite | – |
+| `3d/js/world3d.js` | 3D-Welt: Berge, Täler, Chunks, Modelle, Wasser, Tag/Nacht, Kamera 360° + Neigung, Sichtweite | – |
 | `3d/js/models.js` | Modelle aus Primitiven (Baeume, Haeuser, Figuren, Truhen), mit Details und Idle-Animation | – |
 | `3d/js/scene.js` | Boss-Arena in 3D | – |
 | `js/arena3d.js` | Pseudo-3D-Boss-Arena (Simulation) | v126 |
@@ -83,10 +83,10 @@ Versionen aus `index.html` (`?v=`), Stand `59464c3` (0.75.0).
 ## 6. Testergebnisse
 
 **Ausgeführt und bestanden (07.12.2026, Chromium 159 headless, 852×393, Cloud-VM)**
-- `tests/regression.py` Teil 1: 33 Prüfungen, Teil 2: 18, Teil 3: 24, Teil 4: 19, Teil 5: 25, Teil 6: 33, Teil 7: 9, Teil 8: 14.
-- **Summe: 175 Prüfungen, 0 fehlgeschlagen.**
+- `tests/regression.py` Teil 1: 33 Prüfungen, Teil 2: 18, Teil 3: 24, Teil 4: 19, Teil 5: 25, Teil 6: 33, Teil 7: 9, Teil 8: 16.
+- **Summe: 177 Prüfungen, 0 fehlgeschlagen.**
 - Neu/aktualisiert in Teil 1: Wege liegen als Vektorlinien vollständig in der Welt (25 Linien, 22.752 Kacheln Länge, war 26 erwartet – Anzahl nach dem Weg-Umbau 0.71.25/0.71.29 angepasst); Regionen 20–25 angebunden; Kreuzungen gepflastert (4 Gras-Mulden, Toleranz 10); keine freistehenden Stein-Säulen.
-- Neu in Teil 8 (3D und Rueckfall): Stilwechsel laedt Three.js und legt `#webglworld` unter das HUD; Gebirgsbiome heben sich (hoechste Probe 38 Kacheln), Wasser liegt bei −0,35; Sichtweite 7×7 bis 17×17 und "Ganze Karte" schalten um und bleiben in `localStorage`; Kamera dreht per Q/E 4,8 rad (ueber 180°, kein Anschlag); Steilhang (dh 0,51) sperrt ohne Klettern, Klettern kostet 3,6 Ausdauer in 0,1 s und gewinnt Hoehe, Sprung kostet 10 Ausdauer und hebt 0,62; Berg-Wachen (`mtn_12/20/22`, 6 Stueck) stehen auf Fels ueber 25 Kacheln; Pixel-Stil schaltet 3D-Boden und Kletterknopf aus und zeichnet die Welt (556 Farben); Lite-Stil bleibt spielbar, Steilhaenge brauchen dort kein Klettern.
+- Neu in Teil 8 (3D und Rueckfall): Stilwechsel laedt Three.js und legt `#webglworld` unter das HUD; Gebirgsbiome heben sich (hoechste Probe 38 Kacheln), Wasser liegt bei −0,35; Sichtweite 7×7 bis 17×17 und "Ganze Karte" schalten um und bleiben in `localStorage`; Kamera dreht per Q/E 4,8 rad (ueber 180°, kein Anschlag); Steilhang (dh 0,51) sperrt ohne Klettern, Klettern kostet 3,6 Ausdauer in 0,1 s und gewinnt Hoehe, Sprung kostet 10 Ausdauer und hebt 0,62; Berg-Wachen (`mtn_12/20/22`, 6 Stueck) stehen auf Fels ueber 25 Kacheln; Kamera-Neigung laesst sich heben/senken und bleibt in den Grenzen; Ebenen sind gewellt (Spannweite 10,7 Hoeheneinheiten auf 30 Kacheln) und ein Baum blockt nur am Stamm (Kachelmitte solide, Kachelrand frei); Pixel-Stil schaltet 3D-Boden und Kletterknopf aus und zeichnet die Welt (556 Farben); Lite-Stil bleibt spielbar, Steilhaenge brauchen dort kein Klettern.
 - `node --check` ueber alle `js/*.js` und `3d/js/*.js` – bestanden. Alle Script-Tags aus `index.html` liegen im Repo, keine fehlenden Dateien.
 - Testumgebung: Playwright/Chromium fehlte in der VM. `tests/chromium_deps.sh` holt die Systemlibs (libglib, libnss, libgbm …): mit root per `playwright install-deps`, ohne root als debs in `~/.cache/samurai-chromium-libs` entpackt und nur per `LD_LIBRARY_PATH` eingebunden. `tests/run_regression_parts.sh` ruft das Skript selbst auf; Chromium startet immer mit `--no-sandbox`, damit die Suite auch in Containern laeuft.
 
@@ -106,7 +106,7 @@ Versionen aus `index.html` (`?v=`), Stand `59464c3` (0.75.0).
 - iPhone seit 0.62 nie bestätigt; iOS-Zoom im Tagebuch war schon einmal ein Fehler (0.71.1), weitere Layoutfehler möglich.
 - Kreuzungen: fünf einzelne Gras-Mulden bleiben (Messung in der Regression); der Füll-Pass ist heuristisch, nicht bewiesen lückenlos.
 - Wege hängen an Layoutdaten – neue Regionen ohne Wegpolylinie bleiben weglos.
-- Regressionsstand ist belegt (175 Prüfungen in 8 Teilen grün); Aussagen „getestet“ gelten nur für Chromium headless in 852×393, nicht für Safari/iPhone. Die 3D-Tests liefen mit SwiftShader ohne GPU – Bild, Hoehen und Logik sind geprueft, fps nicht.
+- Regressionsstand ist belegt (177 Prüfungen in 8 Teilen grün); Aussagen „getestet“ gelten nur für Chromium headless in 852×393, nicht für Safari/iPhone. Die 3D-Tests liefen mit SwiftShader ohne GPU – Bild, Hoehen und Logik sind geprueft, fps nicht.
 - Statusdatei heißt `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei, keine Doppelpflege.
 - `js/arena3d.js` ist Pseudo-3D; ein echter 3D-Austausch ist vorbereitet, aber unerprobt (FPS und Speicher auf iPhone unbekannt).
 
@@ -125,6 +125,14 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.75.2 – Täler sichtbar, keine unsichtbaren Bäume, Kamera kippbar, weichere Bewegung (07.12.2026)
+- `3d/js/world3d.js`: Ebenen waren exakt flach, weil `mountain()` niedriges Rauschen auf 0 klemmt (keine Baseplate, das Gelände ist ein Netz). Jetzt liegen leichte Wellen und Mulden in `tileH`; die Steigung bleibt unter der Kletterschwelle, Wasser und Wege unverändert.
+- Bäume, Bambus, Fels und Säulen kommen jetzt nach Nähe zum Spieler ins Instanz-Budget (vorher entschied die Leserichtung) und werden nur im gezeichneten Chunk-Ring gebaut. Der Extra-Ring außerhalb des Sichtfelds ist weg – dort standen Bäume, die blockierten, aber nie zu sehen waren.
+- `js/world.js`: im 3D-Stil blockiert ein Baum nur den Stamm (Radius 0,42 um die Kachelmitte) statt der ganzen Kachel; 2D bleibt unverändert.
+- Kamera: senkrechtes Ziehen (rechte Bildhälfte) oder PageUp/PageDown kippt die Kamera zwischen flach (0,02) und steil (1,3 rad); der Blickpunkt wandert mit und die Figur bleibt im Bild. `SW.World3D.cameraPitch()` für Tests.
+- Bewegung: Nachziehen ist bildratenunabhängig (kein Nachziehen mehr bei niedriger fps), die Figur dreht weich statt zu schnappen, die Schrittphase läuft mit dem Tempo mit (kein Fuß-Schieben beim Sprint).
+- Regression Teil 8: zwei neue Prüfungen (Kamera-Neigung, Wellen + Baumstamm) → **177 Prüfungen, 0 fehlgeschlagen**.
 
 Regionen und Modelle 0.75.1 – ein Layout-Generator, ausgebautes 3D (07.12.2026)
 - `tools/make_region_layout.py` + `tools/layout_specs.py` (neu): alle neun additiven Layouts (frontier, sakura, fortress, mist, mist-transition, interstice, landmass, coastline, gap-temples) entstehen aus einer Spec-Tabelle. `python3 tools/make_region_layout.py` schreibt sie, `--check` vergleicht ohne Schreiben, `<id>` schreibt nur eine Region. Ausgabe byte-identisch zu vorher (keine Weltänderung); bbox, Mittelpunkte, Wege, Flüsse und Kachelzeilen stehen je Region an einer Stelle in der Spec.
