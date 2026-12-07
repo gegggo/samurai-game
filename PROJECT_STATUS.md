@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.72.4** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.72.5** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.72.5 – alter 3D-Renderer wieder aktiv, Arena-Größe übernommen (07.12.2026)
+- Entscheidung: der fertige Prototyp (`3d/js/scene.js`) bleibt der Renderer; `3d/view3d.js` ist verworfen (zu wenig: keine Waffe, kein Treffersektor, kein Overlay; dazu sin/cos-Fehler).
+- `3d/js/scene.js`: Arena-Radius kommt jetzt aus `SW.Arena.RADIUS` (12) statt fest 9 – Boden, Wand, Pfosten, Ringe und Schattenkamera wachsen mit.
+- `index.html` lädt `3d/loader.js?v=9` (nicht mehr den neuen Renderer); `sw.js`-Vorab-Cache wieder `loader.js`, `vendor/three.min.js`, `placeholders.js`, `perf-overlay.js`, `scene.js`; Three.js zurück auf r160.
+- `css/main.css`: `#view3d`-Regel entfernt (Canvas heißt `#webgl3d` und liegt unter `#game`). Version 0.72.5, css `?v=` 130.
+- Geprüft (Cloud-Chromium, `?demo3d=1`): lädt `loader.js`, `three.min.js` (r160), `placeholders.js`, `perf-overlay.js`, `scene.js` – keine 404, keine JS-Fehler; `#webgl3d` unter `#game`, HUD (Angriffs-Taste) klickbar; `SW.Arena.RADIUS` 12 und Boden/Wand sichtbar größer; Lock-off: S läuft exakt rückwärts (cos/sin, Richtung stimmt), Ziehen nach rechts dreht nach rechts (Boss wandert links raus); FPS-Overlay an. NICHT geprüft: echtes iPhone und fps nach Radius-Umbau.
 
 World 0.72.4 – alles 3D wieder in `3d/` (07.12.2026)
 - `js/view3d.js` → `3d/view3d.js`; Three.js nur noch einmal in `3d/vendor/three.min.js` (r149, MIT). `lib/three.min.js` entfällt, `SRC` in `view3d.js` und `index.html` zeigen auf `3d/`.

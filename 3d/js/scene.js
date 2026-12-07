@@ -3,7 +3,9 @@
 // Platzhalter-Boss und Waffe in Ego-Ansicht. Keine Spiellogik: gelesen wird nur SW.Arena.view().
 // Zeichnet unter #game; das 2D-Overlay (HUD, Texte, Effekte) bleibt in js/arena3d.js.
 (function () {
-  const V = SW.View3D, RA = 9, EYE = 1.5, WALL = 3.4;
+  const V = SW.View3D, EYE = 1.5, WALL = 3.4;
+  // Arena-Radius kommt aus der Simulation (arena3d.js), damit 3D und 2D gleich groß sind.
+  const RA = (SW.Arena && SW.Arena.RADIUS) || 12;
   let renderer = null, scene = null, camera = null, canvas = null, bossMesh = null, weapon = null;
   let bossClub = null, telegraph = null, groundMesh = null, wallMesh = null, bossMats = [], weaponMats = [], palette = '';
   let raf = 0, last = 0, lost = false, ready = false, pitch = .08, baseFov = 56, roll = 0, winFade = 0;

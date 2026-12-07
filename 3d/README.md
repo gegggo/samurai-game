@@ -9,38 +9,45 @@ Pixel zurück.
 ```
 3d/
   README.md               Zweck, Schnittstelle, Regeln
-  view3d.js               Szene, Kamera, Licht, Boden/Wand, Boss-Platzhalter, Render  (aktiv)
-  vendor/three.min.js     Three.js r149 (MIT), lokal – kein CDN, offline/PWA
+  loader.js               lädt Three.js + Module erst bei Stil „3D“ (?v= in index.html)
+  js/scene.js             aktiver Renderer: Arena, Kamera, Boss, Waffe, Treffersektor
+  js/placeholders.js      Kapsel-Figuren (Platzhalter bis echte Modelle)
+  js/perf-overlay.js      FPS/Frame/draw/tri/heap (P4, an während 3D läuft)
+  vendor/three.min.js     Three.js r160 (MIT), lokal – kein CDN, offline/PWA
   vendor/THREE-LICENSE.txt
-  # Archiv, wird NICHT geladen:
-  loader.js               alter Lader (lädt js/scene.js)
-  js/scene.js             alter Prototyp-Renderer
-  js/placeholders.js      Kapsel-Figuren des Prototyps
-  js/perf-overlay.js      FPS-Overlay des Prototyps (P4)
-  test.html               Entwicklerseite des Prototyps
-  tests/scene_smoke.py    Headless-Test des Prototyps
+  test.html               Entwicklerseite: Szene ohne Spielstand ansehen
+  tests/scene_smoke.py    Headless-Test (Gerüst, Arena, Overlay, Fallback)
 ```
 
-**Nur `view3d.js` ist aktiv.** Die Archiv-Dateien stehen in `index.html` in keinem
-Script-Tag und in `sw.js` in keiner Cache-Liste. Würde `loader.js` wieder geladen,
-überschriebe `js/scene.js` die Funktionen von `3d/view3d.js` und die Arena fröre ein
-(Fehler 0.72.1) – deshalb bleibt der Lader aus.
+Die Fassung aus 0.72.0–0.72.4 (`view3d.js`) ist mit 0.72.5 verworfen. Sie war
+ärmer als der Prototyp (keine Waffe, kein Treffersektor, kein Overlay) und hatte
+die Blickrichtung mit `sin`/`cos` vertauscht. `view3d.js` steht nur noch in der
+Git-Historie.
 
-Der Prototyp (P1–P5, iPhone-Messung 60 fps) ist die Vorlage für die fehlenden
-Punkte im neuen Renderer: Kampf lesbar (P3: Boss-Waffe, Treffersektor, Deckung,
-Ausweich-Kippen) und FPS-/Frame-Overlay (P4).
+## Aufbau
+
+- `index.html` lädt nur `3d/loader.js`. Erst wenn der Stil `3D` gewählt ist,
+  lädt `SW.View3D.ensure()` Three.js und die Module nachher.
+- Reihenfolge: `loader.js` → `placeholders.js` → `perf-overlay.js` → `scene.js`
+  (`scene.js` baut die Szene in `SW.View3D.init()`).
+- Der WebGL-Canvas `#webgl3d` liegt **unter** `#game`. `#game` wird im 3D-Kampf
+  durchsichtig geschrieben (`clearRect`) und zeichnet nur HUD, Texte und
+  Trefferzahlen. Deshalb ist das HUD immer sichtbar.
+- Arena-Radius kommt aus der Simulation: `SW.Arena.RADIUS` (zurzeit 12). Boden,
+  Wand, Pfosten, Ringe und Schattenkamera richten sich danach.
 
 ## Schnittstelle
 
 `js/arena3d.js` rechnet die Simulation und gibt eine Kopie an `SW.View3D`:
 
 ```js
-SW.View3D.ensure()        // Three.js laden, Szene bauen (einmal)
+SW.View3D.ensure()        // Three.js + Module laden, Szene bauen (einmal)
 SW.View3D.isReady()
-SW.View3D.setView(v)      // {x, y, yaw, lockOn, boss:{x,y,st,guarding,flash}, gnd, sky, state}
+SW.View3D.setView(v)      // {x, y, yaw, lockOn, boss, pm, bl, bob, dodge, charge, sky, gnd, state}
 SW.View3D.show() / hide()
-SW.View3D.lockDist        // Abstand, den die Kamera bei Lock-on hält
-SW.View3D.setTier('auto'|'low'|'high')
+SW.View3D.lockDist        // 4,0 – Abstand, den die Kamera bei Lock-on hält
+SW.View3D.state()         // Messwerte für Tests (nur lesen)
+SW.View3D.perf            // FPS-Overlay: show/hide/toggle/visible
 ```
 
 Regeln:
@@ -48,24 +55,24 @@ Regeln:
 - Keine Spiellogik in `3d/`. Die Ansicht liest nur, sie schreibt nie Spielwerte.
 - Vorwärtsrichtung ist `(cos yaw, sin yaw)` – genau wie Bewegung und Lock-on in
   `js/arena3d.js`. Wer hier `sin`/`cos` tauscht, steht 90° quer (Fehler 0.72.3).
-- `#view3d` liegt mit `pointer-events:none` über `#game` und **unter** dem HUD
-  (`z-index` 0; HUD ohne `z-index` liegt darüber).
 - WebGL fehlt oder Start scheitert: Meldung, Stil fällt auf Pixel zurück.
 - Bei jeder Änderung: `?v=` in `index.html` erhöhen, Version in `js/config.js`,
   `PROJECT_STATUS.md` nachziehen.
 
 ## Stand
 
-- **Aktiv (0.72.4):** `3d/view3d.js` – echte 3D-Boss-Arena (three.js) – runder Boden, Wand, vier Pfosten,
-  Boss als Kapsel-Platzhalter mit Zustandsfarben, Schatten-Blob, zwei
-  Qualitätsstufen (`low` Handy: 0,75×, keine Schatten; `high` PC: Schatten,
-  Fackellicht), HUD/Kampftasten unverändert in 2D.
+- **Arena fertig:** runde Arena (Radius aus der Simulation), Wand, Pfosten,
+  Bodenringe und Speichen, Licht/Schatten, Boss als Kapsel-Platzhalter mit
+  Zustandsfarben, Keule, Treffersektor am Boden, Schwert in Ego-Ansicht,
+  Deckung/Ausweichen/Laden sichtbar, Lock-on zielt auf die Brust.
+- **P4 fertig:** FPS-/Frame-Overlay (`js/perf-overlay.js`), sichtbar während 3D läuft.
+- **P5:** iPhone 14 Pro / iOS 18.6.2 maß 60 fps (16,7 ms) – mit dem Prototyp;
+  nach Umbau auf Radius 12 noch nicht neu gemessen.
 - Testeinstieg: `index.html?demo3d=1` startet direkt einen Demo-Kampf.
-- Als Nächstes: Welt-Boden (S2) in 3D, dann Objekte (S3), dann Modelle (S4) –
-  siehe 3D-Plan.
+- Als Nächstes: Welt-Boden (S2), dann Objekte (S3), dann Modelle (S4) – siehe 3D-Plan.
 
 ## Rückbau
 
-1. Script-Tag `3d/view3d.js` in `index.html` entfernen.
+1. Script-Tag `3d/loader.js` in `index.html` entfernen.
 2. `3d/`-Einträge aus der Vorab-Cache-Liste in `sw.js` entfernen.
 3. Ordner `3d/` löschen.
