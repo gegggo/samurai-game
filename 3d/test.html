@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>3D-Gerüst – Samurai Wanderer</title>
+<style>
+  html, body { margin: 0; background: #0b0b0e; color: #f4ecd8; font: 14px/1.4 Georgia, serif; overflow: hidden; }
+  #hint { position: fixed; left: 12px; top: 10px; z-index: 5; padding: 8px 10px; background: rgba(0,0,0,.55); }
+  #hint b { color: #ffe27a; }
+</style>
+</head>
+<body>
+<div id="hint"><b>3D-Gerüst (P1)</b> – ziehen = Kamera, WASD/Pfeile = bewegen<br><span id="state">lade Three.js…</span></div>
+<script src="../js/config.js" defer></script>
+<script src="loader.js?v=7" defer></script>
+<script>
+window.addEventListener('DOMContentLoaded', function () {
+  var state = document.getElementById('state'), x = -6, y = 0, yaw = 0, drag = null;
+  SW.View3D.ensure().then(function () {
+    SW.View3D.setView({ x: x, y: y, yaw: yaw, boss: { x: 3, y: 0 }, sky: ['#9cc4d6', '#dbe8c9'], gnd: ['#5f8f45', '#34592b'] });
+    SW.View3D.show();
+    state.textContent = 'bereit – WebGL ' + (SW.View3D.hasContext() ? 'ok' : 'verloren');
+  }).catch(function (e) {
+    state.textContent = 'Fehler: ' + e + ' (Fallback auf Pixel im Spiel)';
+  });
+  function push() { SW.View3D.setView && SW.View3D.setView({ x: x, y: y, yaw: yaw }); }
+  addEventListener('pointerdown', function (e) { drag = e.clientX; });
+  addEventListener('pointermove', function (e) { if (drag === null) return; yaw -= (e.clientX - drag) * .008; drag = e.clientX; push(); });
+  addEventListener('pointerup', function () { drag = null; });
+  addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase(), c = Math.cos(yaw), s = Math.sin(yaw);
+    if (k === 'w' || k === 'arrowup') { x += c * .4; y += s * .4; }
+    else if (k === 's' || k === 'arrowdown') { x -= c * .4; y -= s * .4; }
+    else if (k === 'a' || k === 'arrowleft') { x += s * .4; y -= c * .4; }
+    else if (k === 'd' || k === 'arrowright') { x -= s * .4; y += c * .4; }
+    else return;
+    e.preventDefault(); push();
+  });
+});
+</script>
+</body>
+</html>

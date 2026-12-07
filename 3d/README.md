@@ -9,16 +9,26 @@ Pixel zurück.
 ```
 3d/
   README.md               Zweck, Schnittstelle, Regeln
-  view3d.js               Szene, Kamera, Licht, Boden/Wand, Boss-Platzhalter, Render
+  view3d.js               Szene, Kamera, Licht, Boden/Wand, Boss-Platzhalter, Render  (aktiv)
   vendor/three.min.js     Three.js r149 (MIT), lokal – kein CDN, offline/PWA
   vendor/THREE-LICENSE.txt
+  # Archiv, wird NICHT geladen:
+  loader.js               alter Lader (lädt js/scene.js)
+  js/scene.js             alter Prototyp-Renderer
+  js/placeholders.js      Kapsel-Figuren des Prototyps
+  js/perf-overlay.js      FPS-Overlay des Prototyps (P4)
+  test.html               Entwicklerseite des Prototyps
+  tests/scene_smoke.py    Headless-Test des Prototyps
 ```
 
-Der frühere Prototyp (`loader.js`, `js/scene.js`, `js/placeholders.js`,
-`js/perf-overlay.js`, `test.html`, `tests/scene_smoke.py`) ist mit 0.72.4
-entfernt. Er lief parallel zum jetzigen Renderer, überschrieb beim Laden dessen
-Funktionen und ließ die Arena einfrieren (0.72.1). Der Code steht in der
-Git-Historie (vor Commit „World 0.72.4“).
+**Nur `view3d.js` ist aktiv.** Die Archiv-Dateien stehen in `index.html` in keinem
+Script-Tag und in `sw.js` in keiner Cache-Liste. Würde `loader.js` wieder geladen,
+überschriebe `js/scene.js` die Funktionen von `3d/view3d.js` und die Arena fröre ein
+(Fehler 0.72.1) – deshalb bleibt der Lader aus.
+
+Der Prototyp (P1–P5, iPhone-Messung 60 fps) ist die Vorlage für die fehlenden
+Punkte im neuen Renderer: Kampf lesbar (P3: Boss-Waffe, Treffersektor, Deckung,
+Ausweich-Kippen) und FPS-/Frame-Overlay (P4).
 
 ## Schnittstelle
 
@@ -46,7 +56,7 @@ Regeln:
 
 ## Stand
 
-- **P1 fertig:** echte 3D-Boss-Arena (three.js) – runder Boden, Wand, vier Pfosten,
+- **Aktiv (0.72.4):** `3d/view3d.js` – echte 3D-Boss-Arena (three.js) – runder Boden, Wand, vier Pfosten,
   Boss als Kapsel-Platzhalter mit Zustandsfarben, Schatten-Blob, zwei
   Qualitätsstufen (`low` Handy: 0,75×, keine Schatten; `high` PC: Schatten,
   Fackellicht), HUD/Kampftasten unverändert in 2D.

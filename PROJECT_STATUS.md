@@ -122,7 +122,7 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 
 World 0.72.4 – alles 3D wieder in `3d/` (07.12.2026)
 - `js/view3d.js` → `3d/view3d.js`; Three.js nur noch einmal in `3d/vendor/three.min.js` (r149, MIT). `lib/three.min.js` entfällt, `SRC` in `view3d.js` und `index.html` zeigen auf `3d/`.
-- Alter Prototyp entfernt (`3d/loader.js`, `3d/js/scene.js`, `placeholders.js`, `perf-overlay.js`, `3d/test.html`, `3d/tests/scene_smoke.py`): zweiter Renderer, der den neuen überschrieb. Code bleibt in der Git-Historie.
+- Alter Prototyp (`3d/loader.js`, `3d/js/scene.js`, `placeholders.js`, `perf-overlay.js`, `3d/test.html`, `3d/tests/scene_smoke.py`) liegt wieder im Ordner, aber als **Archiv**: kein Script-Tag, kein Cache-Eintrag. Geladen wird nur `3d/view3d.js`; würde `loader.js` laden, überschreibt `scene.js` den neuen Renderer (Fehler 0.72.1).
 - `sw.js`-Vorab-Cache: nur noch `3d/view3d.js` + `3d/vendor/three.min.js`. `3d/README.md` neu (Schnittstelle, Regeln, Stand, Rückbau).
 - Version 0.72.4; `?v=` view3d 1 (neuer Pfad).
 - Geprüft (Cloud-Chromium, `?demo3d=1`): Three.js r149 und `3d/view3d.js` laden aus `3d/`, keine 404, keine JS-Fehler, `SW.View3D.isReady()` true, Arena läuft, HUD (Angriffs-Taste) über dem Bild. NICHT geprüft: echtes iPhone, Offline-Cache nach SW-Update.
