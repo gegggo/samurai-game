@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.72.1** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.72.2** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,11 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.72.2 – 3D-Bild verdeckte das HUD (07.12.2026)
+- Ursache: `#view3d` hatte `z-index: 1`, alle HUD-Teile (`#mini`, `#compass`, `#pos`, `#menu-btn`, `#banner`, `#cbt`) aber kein `z-index`. Das 3D-Bild lag damit über Minimap, Kompass, Menü-Knopf und Kampftasten – Steuerung lief (Taps gingen durch `pointer-events:none`), man sah sie nur nicht.
+- `css/main.css`: `#view3d` auf `z-index: 0` (über `#game`, unter allem HUD). `index.html`: `?v=` css 129. Version 0.72.2.
+- Geprüft (Cloud-Chromium, `?demo3d=1`): HP-/Sta-Leiste, Boss-Leiste und Dodge/Block/Special/Heavy/Strike sind wieder sichtbar; `elementFromPoint` auf der Angriffs-Taste liefert `cb-attack` (vorher lag das 3D-Bild darüber). NICHT geprüft: echtes iPhone 14 Pro.
 
 World 0.72.1 – 3D-Ansicht war eingefroren: alter Prototyp im Loader (07.12.2026)
 - Ursache: `index.html` lud noch `3d/loader.js` (alter 3D-Prototyp). Bei gespeichertem Stil „3D“ hat dessen `3d/js/scene.js` die Funktionen von `SW.View3D` überschrieben und ein zweites WebGL-Bild gebaut: das Arena-Bild stand still (keine Bewegung, kein Kampf, keine Kamera), bzw. der Stil fiel still auf Pixel zurück.
