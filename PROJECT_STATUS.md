@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.73.1** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.74.0** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,15 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.74.0 – 3D-Welt S2–S7: Modelle, Figuren, Tag/Nacht, Wasser, Kamera (07.12.2026)
+- `3d/js/models.js` neu: Modelle aus Primitiven, als EIN Geometriestück mit Backfarben zusammengekopiert (eigener Merge, keine Addons). Objekte: Kiefer, Laubbaum, Sakura, dürrer Baum, Bambus, Fels, Steinsäule, Häuser/Hütte/Halle/Schrein/Zelt/Höhle. Figuren: Spieler (mit Katana), NPC (Kimono + Kasa), Bandit, Wolf, Mönch, Schatten, Oni, Wächter. Dinge: Truhe, Schrein, Altar, Portal, Inschrift, Tor, Pickup.
+- S3 `3d/js/world3d.js`: Objekte und Gebäude als instanzierte Modelle je Sorte (ein Draw-Call pro Sorte), Baumart nach Region/Kacheltyp (Sakura in Region 17, dürr in Asche/Lava), Grundfläche/Höhe aus der Struktur, warme Fenster nachts.
+- S4: Figuren an ihren echten Positionen als Modelle statt Kapseln; Gegner blicken zum Spieler, Lauf-Animation für Spieler und Gegner, Pickups drehen sich.
+- S5: Tag/Nacht aus `SW.Time.h` – Himmel, Nebel, Sonnenstand, Hemisphärenlicht und Fensterlichter wandern durch Morgen/Mittag/Abend/Nacht. Kamera-Drehen per Ziehen auf der rechten Bildhälfte (links bleibt Joystick) oder Q/E; beim Laufen dreht sie sich zurück.
+- S6: Wasser als eigene, leicht schwankende Fläche; Chunks werden einzeln gebaut und entladen (kein Voll-Neuaufbau mehr); bei dauerhaft langsamen Frames senkt sich die Renderauflösung einmalig.
+- S7: `3d/README.md` mit Stufen, Modell-Anleitung und Stand; Version 0.74.0; `?v=` loader 13; `js/models.js` in der Vorab-Cache-Liste.
+- Geprüft (Cloud-Chromium, ohne GPU): Dorf mit Modellhäusern/Bäumen/NPCs, Nacht mit Fensterlichtern, See mit Wasserfläche, Kamera-Ziehen (yaw −0,84), Umschalten 3D↔Pixel, keine JS-Fehler/404. NICHT geprüft: iPhone/fps, Wärme, Chunkwechsel-Ruckler auf Hardware.
 
 World 0.73.1 – NPCs, Truhen, Schreine und Gegner im 3D-Boden (07.12.2026)
 - `3d/js/world3d.js`: Figuren und Dinge als Platzhalter-Körper an den echten Positionen – NPCs (Kapsel + Kopf), Gegner (Kapsel, Farbe nach Typ), Truhen (Kasten + Golddeckel), Schreine (Säule + Goldring), Altar, Portal (Torus), Inschriften, Tor, Pickups. Pool je Sorte, pro Frame gesetzt, nur im Umkreis von 70 Kacheln; fehlende Modullisten werden abgefangen.

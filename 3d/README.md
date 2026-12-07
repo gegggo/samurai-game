@@ -11,8 +11,9 @@ Pixel zurück.
   README.md               Zweck, Schnittstelle, Regeln
   loader.js               lädt Three.js + Module erst bei Stil „3D“ (?v= in index.html)
   js/scene.js             aktiver Renderer: Arena, Kamera, Boss, Waffe, Treffersektor
-  js/world3d.js           Weltboden 3D (S2): Terrain-Chunks, Wege, Wasser, Platzhalter
-  js/placeholders.js      Kapsel-Figuren (Platzhalter bis echte Modelle)
+  js/models.js            Modelle aus Primitiven: Bäume, Häuser, Figuren, Truhen, Schrein (S3/S4)
+  js/world3d.js           offene Welt 3D (S2–S6): Terrain, Objekte, Figuren, Wasser, Tag/Nacht
+  js/placeholders.js      Kapsel-Figuren der Arena (Platzhalter bis echte Modelle)
   js/perf-overlay.js      FPS/Frame/draw/tri/heap (P4, an während 3D läuft)
   vendor/three.min.js     Three.js r160 (MIT), lokal – kein CDN, offline/PWA
   vendor/THREE-LICENSE.txt
@@ -60,6 +61,19 @@ Regeln:
 - Bei jeder Änderung: `?v=` in `index.html` erhöhen, Version in `js/config.js`,
   `PROJECT_STATUS.md` nachziehen.
 
+## Stufen
+
+- **S1** Gerüst: Three.js lokal, Canvas unter `#game`, Laden nur bei Stil „3D“.
+- **S2** Weltboden: Terrain-Chunks, Höhen aus Kacheltyp, Wege/Wasser, HUD bleibt 2D.
+- **S3** Objekte: Bäume (Kiefer/Laub/Sakura/Dürr), Bambus, Fels, Säule, Häuser/Hütten/Halle/Schrein/Zelt/Höhle als Modelle, instanziert je Sorte; warme Fenster nachts.
+- **S4** Figuren: Spieler, NPCs, Gegner (Bandit, Wolf, Mönch, Schatten, Oni, Wächter) als Körper aus Primitiven, Lauf-Animation.
+- **S5** Atmosphäre: Tag/Nacht aus `SW.Time.h` (Himmel, Nebel, Sonne, Hemisphäre), Kamera-Drehen per Ziehen rechts / Q/E.
+- **S6** Wasser, Chunk-Streaming (5×5, baut/entlädt einzeln), adaptive Auflösung bei Dauerruckeln.
+- **S7** Doku, Prüfung, Rückbau (dieses README, `PROJECT_STATUS.md`, Version, `?v=`).
+
+Neue Objekte: in `js/models.js` einen Zweig in `buildProp`/`buildHouse` ergänzen und in
+`world3d.js` (`buildProps` bzw. `updateThings`) eintragen. Figuren: `M.figure(kind)`.
+
 ## Stand
 
 - **Arena fertig:** runde Arena (Radius aus der Simulation), Wand, Pfosten,
@@ -69,18 +83,18 @@ Regeln:
 - **P4 fertig:** FPS-/Frame-Overlay (`js/perf-overlay.js`), sichtbar während 3D läuft.
 - **P5:** iPhone 14 Pro / iOS 18.6.2 maß 60 fps (16,7 ms) – mit dem Prototyp;
   nach Umbau auf Radius 12 noch nicht neu gemessen.
-- **S2 erst angefangen:** `js/world3d.js` zeichnet den Weltboden als Terrain-Chunks
-  (Höhe automatisch aus dem Kacheltyp, Farbe aus `SW.World.PAL`): Wege flach und
-  braun, Wasser/Meer tiefer, Fels hoch. Bäume/Bambus/Felsen/Häuser als Platzhalter
-  (Kegel, Klumpen, Kästen), Spieler als Kapsel. Kamera hinter dem Spieler, Norden oben.
+- **S2–S6 fertig (0.74.0):** `js/world3d.js` zeichnet die offene Welt als Terrain-Chunks
+  (Höhe automatisch aus dem Kacheltyp, Farbe aus `SW.World.PAL`), Wasser als bewegte
+  Fläche, Objekte und Häuser als instanzierte Modelle, Figuren an ihren echten
+  Positionen (Umkreis 70 Kacheln), Tag/Nacht aus `SW.Time`, Kamera-Drehen per Ziehen
+  auf der rechten Bildhälfte (links gehört dem Joystick) oder Q/E.
   `js/render.js` lässt die 2D-Welt weg, solange diese Ansicht läuft; HUD/Menüs bleiben.
-- **Figuren/Dinge (Platzhalter):** NPCs (Kapsel + Kopf), Gegner (Kapsel, Farbe nach Typ),
-  Truhen, Schreine (Säule + Goldring), Altar, Portal, Inschriften, Tor und Pickups
-  stehen als einfache Körper an ihren echten Positionen. Pool wird pro Frame neu
-  gesetzt, nur im Umkreis von 70 Kacheln.
-- **S2 fehlt noch:** Tag/Nacht-Tönung, Kamera-Drehen, Dorf-Details, eigene Formen
-  je Gegnertyp (S4: Modelle).
-- Als Nächstes: S2 fertigstellen, dann Objekte (S3), dann Modelle (S4) – siehe 3D-Plan.
+  Chunks werden einzeln gebaut und entladen; bei Dauerruckeln senkt sich einmalig die
+  Renderauflösung.
+- **Modelle sind Platzhalter:** reine Primitiv-Körper, keine Texturen, keine Animation
+  außer Lauf- und Stand-Wippen. Echte Modelle (glTF) sind der nächste Ausbauschritt,
+  `M.figure`/`M.prop` sind die einzigen Stellen dafür.
+- **Offen:** iPhone-Messung nach dem Umbau (fps, Wärme), echte Modelle, Wetter.
 - Testeinstieg Arena: `index.html?demo3d=1`. Welt: Einstellungen → Grafikstil → 3D.
 
 ## Rückbau

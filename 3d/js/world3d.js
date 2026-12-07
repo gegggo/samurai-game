@@ -1,19 +1,24 @@
 'use strict';
-// 3D-Boden der offenen Welt (S2): Terrain-Chunks mit Hoehen, Wege/Wasser als Farbe,
-// Baeume/Felsen/Haeuser als einfache Platzhalter (Modelle kommen in S4).
-// Eigene Three.js-Szene auf eigenem Canvas (#webglworld) UNTER #game. Die 2D-Zeichnung
-// in js/render.js faellt weg, solange diese Ansicht laeuft; HUD, Menues und Kampf bleiben 2D.
-// Keine Spiellogik: gelesen werden nur Kacheln, Objekte, Strukturen und die Spielerposition.
+// 3D-Boden der offenen Welt (S2-S6): Terrain-Chunks, Wege/Wasser, Objekte und Haeuser als
+// instanzierte Modelle (3d/js/models.js), Figuren als Platzhalter-Modelle, Tag/Nacht,
+// Kamera-Drehen per Ziehen auf der rechten Bildhaelfte, Chunk-Streaming.
+// Eigene Three.js-Szene auf eigenem Canvas (#webglworld) UNTER #game. Die 2D-Zeichnung in
+// js/render.js faellt weg, solange diese Ansicht laeuft; HUD, Menues und Kampf bleiben 2D.
+// Keine Spiellogik: gelesen werden nur Kacheln, Objekte, Strukturen, Figuren und die Zeit.
 SW.World3D = (function () {
   const V = { ready: false, error: null };
   const W = () => SW.World;
-  const CS = 16, VIEW = 2;            // Chunk-Groesse in Kacheln, geladener Radius in Chunks (5x5)
+  const CS = 16, VIEW = 2;                 // Chunk-Groesse in Kacheln, geladener Radius in Chunks (5x5)
   const EYE = 5.4, BACK = 8.5, LOOK = 3.2, FOV = 58;
-  let cv, rd, scene, cam, sun, player, chunkGrp, propGrp, thingGrp, raf = 0, last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
-  let trees = null, bamboo = null, rocks = null, houses = null;
-  let px = 0, py = 0, cx = 0, cy = 0, face = 0;
+  const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
+  let cv, rd, scene, cam, hemi, sun, player, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
+  let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
+  let px = 0, py = 0, face = 0, lastPx = 0, lastPy = 0, moving = 0;
+  let camOff = 0, dragId = -1, dragX = 0, keys = {};
+  let skyT = 0, dprCap = 1, slow = 0, fast = 0;
 
   const mobile = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || Math.min(screen.width, screen.height) < 500;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
   // ---- Hoehen aus dem Kacheltyp (automatisch, ohne Handarbeit) -----------
   function tileH(t, x, y) {
@@ -42,8 +47,10 @@ SW.World3D = (function () {
     out[0] = p[0] / 255 * v; out[1] = p[1] / 255 * v; out[2] = p[2] / 255 * v;
   }
   function heightAt(x, y) { return cornerH(Math.floor(x), Math.floor(y)); }
+  const isWater = t => t === W().T.WATER || t === W().T.SEA || t === W().T.DEEP;
 
-  // ---- Terrain ----------------------------------------------------------
+  // ---- Terrain-Chunks ---------------------------------------------------
+  const chunks = new Map();
   function buildChunk(cx, cy) {
     const T = window.THREE, n = CS + 1, cnt = n * n;
     const pos = new Float32Array(cnt * 3), col = new Float32Array(cnt * 3), idx = [];
@@ -51,7 +58,7 @@ SW.World3D = (function () {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const wx = cx * CS + i, wy = cy * CS + j, o = (j * n + i) * 3;
       pos[o] = i - CS / 2; pos[o + 1] = cornerH(wx, wy); pos[o + 2] = j - CS / 2;
-      colorOf(W().t(Math.min(wx, W().WIDTH - 1), Math.min(wy, W().HEIGHT - 1)), wx, wy, rgb);
+      colorOf(W().t(clamp(wx, 0, W().WIDTH - 1), clamp(wy, 0, W().HEIGHT - 1)), wx, wy, rgb);
       col[o] = rgb[0]; col[o + 1] = rgb[1]; col[o + 2] = rgb[2];
     }
     for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) {
@@ -67,200 +74,298 @@ SW.World3D = (function () {
     m.position.set(cx * CS + CS / 2, 0, cy * CS + CS / 2);
     m.matrixAutoUpdate = false; m.updateMatrix();
     chunkGrp.add(m);
+    // Wasserflaeche ueber den Wasser-/See-Kacheln (eigenes Mesh, leicht bewegt).
+    const wp = [], wi = [];
+    for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) {
+      const wx = cx * CS + i, wy = cy * CS + j, t = W().t(clamp(wx, 0, W().WIDTH - 1), clamp(wy, 0, W().HEIGHT - 1));
+      if (!isWater(t)) continue;
+      const h = tileH(t, wx, wy) + .16, o = wp.length / 3;
+      wp.push(i - CS / 2, h, j - CS / 2, i - CS / 2 + 1, h, j - CS / 2, i - CS / 2, h, j - CS / 2 + 1, i - CS / 2 + 1, h, j - CS / 2 + 1);
+      wi.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
+    }
+    let wm = null;
+    if (wp.length) {
+      const wg = new T.BufferGeometry();
+      wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3));
+      wg.setIndex(wi); wg.computeVertexNormals();
+      wm = new T.Mesh(wg, waterMat);
+      wm.position.set(cx * CS + CS / 2, 0, cy * CS + CS / 2);
+      wm.matrixAutoUpdate = false; wm.updateMatrix();
+      waterGrp.add(wm);
+    }
+    chunks.set(cx + ',' + cy, { terrain: m, water: wm });
+  }
+  function ensureChunks(cxp, cyp) {
+    const want = new Set();
+    for (let j = -VIEW; j <= VIEW; j++) for (let i = -VIEW; i <= VIEW; i++) {
+      const key = (cxp + i) + ',' + (cyp + j);
+      want.add(key);
+      if (!chunks.has(key)) buildChunk(cxp + i, cyp + j);
+    }
+    for (const [key, c] of chunks) {
+      if (want.has(key)) continue;
+      chunkGrp.remove(c.terrain); c.terrain.geometry.dispose();
+      if (c.water) { waterGrp.remove(c.water); c.water.geometry.dispose(); }
+      chunks.delete(key);
+    }
   }
 
-  // ---- Platzhalter fuer Objekte und Haeuser ----------------------------
-  let dummy = null; // THREE.Object3D, in setup gesetzt
-  function placeInstanced(mesh, list) {
-    if (!list.length) { mesh.count = 0; return; }
-    list.forEach((it, i) => {
-      dummy.position.set(it.x, it.y, it.z);
-      dummy.rotation.set(0, it.r || 0, 0);
-      dummy.scale.set(it.sx || 1, it.sy || 1, it.sz || 1);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    });
-    mesh.count = list.length;
-    mesh.instanceMatrix.needsUpdate = true;
+  // ---- Objekte und Haeuser (S3), instanziert je Sorte --------------------
+  const inst = new Map(), buckets = new Map(), dummy = { o: null };
+  function bucket(key) {
+    let b = buckets.get(key);
+    if (!b) { b = []; buckets.set(key, b); }
+    return b;
   }
+  function pushProp(key, geomKey, item, vs) {
+    bucket(key).push(item);
+    if (!inst.has(key)) {
+      const T = window.THREE, geo = SW.Models.prop(geomKey, { v: vs || 0 });
+      const m = new T.InstancedMesh(geo, SW.Models.material(), /house|hut|hall|shrine|tent|cave/.test(geomKey) ? HOUSE_LIM : PROP_LIM);
+      m.count = 0; m.frustumCulled = false;
+      inst.set(key, m); propGrp.add(m);
+    }
+  }
+  function flushProps() {
+    for (const [key, m] of inst) {
+      const list = buckets.get(key) || [];
+      const n = Math.min(list.length, m.instanceMatrix.count);
+      for (let i = 0; i < n; i++) {
+        const it = list[i];
+        dummy.o.position.set(it.x, it.y, it.z);
+        dummy.o.rotation.set(0, it.r || 0, 0);
+        dummy.o.scale.set(it.sx || 1, it.sy || 1, it.sz || 1);
+        dummy.o.updateMatrix();
+        m.setMatrixAt(i, dummy.o.matrix);
+      }
+      m.count = n; m.instanceMatrix.needsUpdate = true;
+    }
+    for (const b of buckets.values()) b.length = 0;
+  }
+
+  function treeKind(x, y, t) {
+    const T = W().T;
+    if (W().regionAt(x, y) === 17) return 'sakura';
+    if (t === T.BAMBOO) return 'bamboo';
+    if (t === T.ASH || t === T.LAVA) return 'dead';
+    if (t === T.SNOW) return 'pine';
+    return W().h(x, y, 3) < .55 ? 'pine' : 'broad';
+  }
+  const S_KIND = { house: 'house', hut: 'hut', hall: 'hall', shrine: 'shrine', tent: 'tent', cave: 'cave' };
 
   function buildProps(x0, x1, y0, y1) {
-    const Wd = W(), T = Wd.T, tr = [], ba = [], ro = [], ho = [];
-    const lim = 420;
+    const Wd = W(), T = Wd.T, glowList = [];
+    const lim = x => x.length < PROP_LIM;
+    const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [] };
     for (let y = Math.max(0, y0); y <= Math.min(Wd.HEIGHT - 1, y1); y++) {
       for (let x = Math.max(0, x0); x <= Math.min(Wd.WIDTH - 1, x1); x++) {
         const o = Wd.o(x, y); if (!o) continue;
-        if (o === Wd.O.TREE) { if (tr.length < lim) tr.push({ x: x + .5, y: tileH(Wd.t(x, y), x, y), z: y + .5, r: Wd.h(x, y, 7) * 6.28, sx: .8 + Wd.h(x, y, 8) * .5, sy: .8 + Wd.h(x, y, 9) * .6, sz: .8 + Wd.h(x, y, 8) * .5 }); }
-        else if (o === Wd.O.BAMBOO) { if (ba.length < lim) ba.push({ x: x + .5, y: tileH(Wd.t(x, y), x, y), z: y + .5, r: 0 }); }
-        else if (o === Wd.O.BOULDER || o === Wd.O.PILLAR) { if (ro.length < lim) ro.push({ x: x + .5, y: tileH(Wd.t(x, y), x, y), z: y + .5, r: Wd.h(x, y, 6) * 6.28, sx: .8 + Wd.h(x, y, 4) * .7, sy: .7 + Wd.h(x, y, 5) * .9, sz: .8 + Wd.h(x, y, 4) * .7 }); }
+        const h = Wd.h(x, y, 7), xf = x + .5, zf = y + .5, y0h = tileH(Wd.t(x, y), x, y);
+        if (o === Wd.O.TREE) {
+          const k = treeKind(x, y, Wd.t(x, y)); if (!lim(lists[k])) continue;
+          const s = .82 + h * .5;
+          lists[k].push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: s, sy: .85 + Wd.h(x, y, 9) * .55, sz: s });
+        } else if (o === Wd.O.BAMBOO) {
+          if (lim(lists.bamboo)) lists.bamboo.push({ x: xf, y: y0h, z: zf, r: h * 6.28 });
+        } else if (o === Wd.O.BOULDER) {
+          if (lim(lists.rock)) lists.rock.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .7, sy: .7 + Wd.h(x, y, 5) * .6, sz: .8 + h * .7 });
+        } else if (o === Wd.O.PILLAR) {
+          if (lim(lists.pillar)) lists.pillar.push({ x: xf, y: y0h, z: zf, r: h * 6.28 });
+        }
       }
     }
-    // Haeuser / Gebaeude: ein Kasten je Struktur (S3 ersetzt das durch Modelle).
+    for (const k in lists) for (const it of lists[k]) pushProp(k, k, it);
+    // Gebaeude: Modell je Typ, Grundflaeche w x h, Hoehe je Typ.
     if (Wd.S) for (let i = 0; i < Wd.S.length; i++) {
       const s = Wd.S[i];
       if (s.x + s.w < x0 || s.x > x1 || s.y + s.h < y0 || s.y > y1) continue;
-      ho.push({ x: s.x + s.w / 2, y: heightAt(s.x + s.w / 2, s.y + s.h / 2) + 1.15, z: s.y + s.h / 2, sx: Math.max(1.2, s.w * .9), sy: 2.3, sz: Math.max(1.2, s.h * .9) });
+      const kind = S_KIND[s.type] || 'house';
+      const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+      const sy = kind === 'hall' ? 3.4 : kind === 'shrine' ? 3.0 : kind === 'hut' ? 1.9 : kind === 'tent' ? 2.2 : kind === 'cave' ? 2.6 : 2.5;
+      const v = Math.floor((s.v || 0) * 3.99);
+      pushProp(kind, kind, { x: cx, y: heightAt(cx, cz) - .12, z: cz, sx: Math.max(1.1, s.w * .96), sy, sz: Math.max(1.1, s.h * .96), r: 0 }, v);
+      if (s.type === 'house' || s.type === 'hut' || s.type === 'hall') glowList.push({ x: cx, y: heightAt(cx, cz) + sy * .3, z: cz + s.h * .47 });
     }
-    placeInstanced(trees, tr); placeInstanced(bamboo, ba); placeInstanced(rocks, ro); placeInstanced(houses, ho);
-    // Staemme: dieselben Stellen wie die Kronen, nur unten und schlank.
-    placeInstanced(trees.userData.trunks, tr.map(t => ({ x: t.x, y: t.y + .45, z: t.z, sx: 1, sy: 1, sz: 1 })));
+    flushProps();
+    // Warme Fenster: nur nachts sichtbar.
+    let n = 0;
+    for (const g of glowList) {
+      if (n >= glow.instanceMatrix.count) break;
+      dummy.o.position.set(g.x, g.y, g.z); dummy.o.rotation.set(0, 0, 0); dummy.o.scale.set(1, 1, 1);
+      dummy.o.updateMatrix(); glow.setMatrixAt(n++, dummy.o.matrix);
+    }
+    glow.count = n; glow.instanceMatrix.needsUpdate = true;
   }
 
-  // ---- Figuren und Dinge (Platzhalter bis S4) --------------------------
-  // Jede Sorte hat einen kleinen Pool aus einfachen Koerpern; pro Frame werden nur
-  // Positionen gesetzt und unbenutzte Koerper versteckt. Keine Sprites, keine Logik.
-  const pool = {};
-  const mats = {};
-  function mat(hex, extra) { const k = hex + '|' + (extra || ''); return mats[k] || (mats[k] = new window.THREE.MeshLambertMaterial(Object.assign({ color: hex }, extra || {}))); }
-  function make(kind) {
-    const T = window.THREE;
-    if (kind === 'enemy') return new T.Mesh(new T.CapsuleGeometry(.42, .95, 4, 10), mat(0x8f3b2e));
-    if (kind === 'npc') {
-      const g = new T.Group();
-      const b = new T.Mesh(new T.CapsuleGeometry(.3, .7, 4, 8), mat(0x3f6b8a)); b.position.y = .65;
-      const h = new T.Mesh(new T.SphereGeometry(.2, 10, 8), mat(0xd8b48a)); h.position.y = 1.45;
-      g.add(b, h); return g;
-    }
-    if (kind === 'chest') {
-      const g = new T.Group();
-      const b = new T.Mesh(new T.BoxGeometry(.7, .42, .45), mat(0x6b4a2a)); b.position.y = .21;
-      const lid = new T.Mesh(new T.BoxGeometry(.74, .16, .49), mat(0xc9a03c)); lid.position.y = .5;
-      g.add(b, lid); return g;
-    }
-    if (kind === 'shrine') {
-      const g = new T.Group();
-      const b = new T.Mesh(new T.CylinderGeometry(.3, .38, 1.3, 8), mat(0x9a9488)); b.position.y = .65;
-      const r = new T.Mesh(new T.TorusGeometry(.3, .06, 6, 14), mat(0xf2c14e)); r.rotation.x = Math.PI / 2; r.position.y = 1.4;
-      g.add(b, r); return g;
-    }
-    if (kind === 'altar') return new T.Mesh(new T.BoxGeometry(1.2, .5, .8), mat(0x8a8578));
-    if (kind === 'portal') {
-      const m = new T.Mesh(new T.TorusGeometry(.75, .08, 6, 18), mat(0x7fd0ff));
-      m.position.y = 1.0; return m;
-    }
-    if (kind === 'inscription') return new T.Mesh(new T.BoxGeometry(.9, .8, .25), mat(0x8f8a7e));
-    if (kind === 'pickup') return new T.Mesh(new T.BoxGeometry(.26, .26, .26), mat(0xf2c14e));
-    if (kind === 'gate') return new T.Mesh(new T.BoxGeometry(1.6, 2.2, .5), mat(0x6a6055));
-    return new T.Mesh(new T.BoxGeometry(.5, .5, .5), mat(0x999999));
-  }
-  function put(kind, x, z, y, ry) {
-    let p = pool[kind] || (pool[kind] = { arr: [], n: 0 });
+  // ---- Figuren und Dinge (S4) ------------------------------------------
+  // Pool je Sorte: Koerper werden einmal gebaut, pro Frame nur gesetzt/versteckt.
+  const pool = {}, t0 = { v: 0 };
+  function put(key, factory, x, z, y, ry) {
+    let p = pool[key] || (pool[key] = { arr: [], n: 0, make: factory });
     let m = p.arr[p.n];
-    if (!m) { m = make(kind); p.arr.push(m); thingGrp.add(m); }
-    m.visible = true; m.position.set(x, y, z); if (ry) m.rotation.y = ry;
+    if (!m) { m = p.make(); p.arr.push(m); thingGrp.add(m); }
+    m.visible = true; m.position.set(x, y, z); m.rotation.y = ry || 0;
     p.n++;
+    return m;
   }
   function recycle() { for (const k in pool) { const p = pool[k]; for (let i = p.n; i < p.arr.length; i++) p.arr[i].visible = false; p.n = 0; } }
-  function enemyColor(type) {
-    const s = String(type || '');
-    if (/warden|boss/.test(s)) return 0x5a2a6e;
-    if (/monk/.test(s)) return 0x7a5a2e;
-    if (/oni/.test(s)) return 0x8a2a2a;
-    if (/wolf/.test(s)) return 0x555555;
-    return 0x8f3b2e;
+  const faceTo = (dx, dz) => Math.atan2(-dx, -dz);
+  function enemyKey(t) {
+    const s = String(t || '');
+    if (/wolf|beast|dog/i.test(s)) return 'enemy:wolf';
+    if (/warden|boss/i.test(s)) return 'enemy:warden';
+    if (/oni/i.test(s)) return 'enemy:oni';
+    if (/monk|templ/i.test(s)) return 'enemy:monk';
+    if (/shadow|ninja|assassin/i.test(s)) return 'enemy:shadow';
+    return 'enemy:bandit';
   }
-  function updateThings() {
+  function updateThings(t) {
     if (!SW.Player) return;
-    const p = SW.Player, R = 70, far = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
+    const p = SW.Player, R = THING_R, near = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
     const H = (x, y) => heightAt(x, y);
     const C = SW.Combat, I = SW.Inv, S = SW.Shop, Sh = SW.Shrines, Ga = SW.Gather, Se = SW.Seals, In = SW.Inscriptions;
     try {
       if (C && C.spots) for (const e of C.spots) {
-        if (!far(e.x, e.y) || (C.on && !C.on(e))) continue;
-        put('enemy', e.x, e.y, H(e.x, e.y) + .95, 0);
-        const m = pool.enemy.arr[pool.enemy.n - 1], want = mat(enemyColor(e.type));
-        if (m && m.material !== want) m.material = want;
+        if (!near(e.x, e.y) || (C.on && !C.on(e))) continue;
+        const key = enemyKey(e.type);
+        const m = put(key, () => SW.Models.figure(e.type === 'shadow' ? 'shadow' : e.type), e.x, e.y, H(e.x, e.y), faceTo(p.x - e.x, p.y - e.y));
+        if (m.userData.legs && m.userData.legs.length) { const s = Math.sin(t * 3 + e.x) * .18; m.userData.legs[0].rotation.x = s; m.userData.legs[1].rotation.x = -s; }
       }
-      if (I && I.chests) for (const e of I.chests) if (far(e.x, e.y)) put('chest', e.x, e.y, H(e.x, e.y), 0);
-      if (S && S.npcs) for (const e of S.npcs) if (far(e.x, e.y) && (!S.on || S.on(e))) put('npc', e.x, e.y, H(e.x, e.y), 0);
-      if (Sh && Sh.list) for (const e of Sh.list) if (far(e.x, e.y)) put('shrine', e.x, e.y, H(e.x, e.y), 0);
+      if (I && I.chests) for (const e of I.chests) {
+        if (!near(e.x, e.y)) continue;
+        put('chest', () => SW.Models.thing('chest'), e.x, e.y, H(e.x, e.y), (W().h(Math.floor(e.x), Math.floor(e.y), 4) || 0) * 6.28);
+      }
+      if (S && S.npcs) for (const e of S.npcs) {
+        if (!near(e.x, e.y) || (S.on && !S.on(e))) continue;
+        const v = Math.floor((W().h(Math.floor(e.x), Math.floor(e.y), 5) || 0) * 6);
+        put('npc' + v, () => SW.Models.figure('npc', { v }), e.x, e.y, H(e.x, e.y), (W().h(Math.floor(e.x), Math.floor(e.y), 6) || 0) * 6.28);
+      }
+      if (Sh && Sh.list) for (const e of Sh.list) if (near(e.x, e.y)) put('shrine', () => SW.Models.thing('shrine'), e.x, e.y, H(e.x, e.y), 0);
       if (Se) {
-        if (Se.altarVisible && Se.altarVisible() && !Se.isDeposited() && far(Se.altar.x, Se.altar.y)) put('altar', Se.altar.x, Se.altar.y, H(Se.altar.x, Se.altar.y) + .25, 0);
-        if (Se.isOpen && Se.isOpen() && far(Se.portal.x, Se.portal.y)) put('portal', Se.portal.x, Se.portal.y, H(Se.portal.x, Se.portal.y), 0);
+        if (Se.altarVisible && Se.altarVisible() && !Se.isDeposited() && near(Se.altar.x, Se.altar.y)) put('altar', () => SW.Models.thing('altar'), Se.altar.x, Se.altar.y, H(Se.altar.x, Se.altar.y), 0);
+        if (Se.isOpen && Se.isOpen() && near(Se.portal.x, Se.portal.y)) put('portal', () => SW.Models.thing('portal'), Se.portal.x, Se.portal.y, H(Se.portal.x, Se.portal.y), 0);
       }
       if (In) {
-        if (In.list) for (const e of In.list) if (!In.isFound(e.id) && far(e.x, e.y)) put('inscription', e.x, e.y, H(e.x, e.y) + .4, 0);
-        if (In.gateVisible && In.gateVisible() && far(In.gate.x, In.gate.y)) put('gate', In.gate.x, In.gate.y, H(In.gate.x, In.gate.y) + 1.1, 0);
+        if (In.list) for (const e of In.list) if (!In.isFound(e.id) && near(e.x, e.y)) put('inscription', () => SW.Models.thing('inscription'), e.x, e.y, H(e.x, e.y), 0);
+        if (In.gateVisible && In.gateVisible() && near(In.gate.x, In.gate.y)) put('gate', () => SW.Models.thing('gate'), In.gate.x, In.gate.y, H(In.gate.x, In.gate.y), 0);
       }
       if (Ga && Ga.pickups) {
         const list = Ga.pickups(p.x - R, p.x + R, p.y - R, p.y + R) || [];
-        for (const e of list) put('pickup', e.x, e.y, H(e.x, e.y) + .3, 0);
+        for (const e of list) {
+          const m = put('pickup', () => SW.Models.thing('pickup'), e.x, e.y, H(e.x, e.y) + Math.sin(t * 2 + e.y) * .06, t * 1.2);
+          if (m) m.rotation.y = t * 1.4;
+        }
       }
     } catch (err) { /* fehlende Modullisten duerfen das Bild nicht stoppen */ }
   }
 
+  // ---- Tag und Nacht (S5) ----------------------------------------------
+  const SKY = [
+    { h: 0, s: 0x0d1524, sun: 0x8ea8d8, si: .30, hi: .56, hs: 0x1c2740, hg: 0x0c110f },
+    { h: 5, s: 0x1c2740, sun: 0x9fb0d8, si: .34, hi: .62, hs: 0x28324a, hg: 0x10140f },
+    { h: 7, s: 0xc4a488, sun: 0xffd0a0, si: .80, hi: .85, hs: 0xd8c4b0, hg: 0x40412f },
+    { h: 12, s: 0x9fb4c8, sun: 0xfff0d8, si: 1.15, hi: 1.05, hs: 0xd8e6f2, hg: 0x40412f },
+    { h: 17, s: 0xd8a06a, sun: 0xffc890, si: 1.00, hi: .95, hs: 0xe0c8b0, hg: 0x3a3a2a },
+    { h: 19, s: 0x6a5060, sun: 0xd88a70, si: .55, hi: .82, hs: 0x80687a, hg: 0x24241c },
+    { h: 21, s: 0x1a2338, sun: 0x9aa8d0, si: .34, hi: .62, hs: 0x26324a, hg: 0x101410 },
+    { h: 24, s: 0x0d1524, sun: 0x8ea8d8, si: .30, hi: .56, hs: 0x1c2740, hg: 0x0c110f }
+  ];
+  const cA = { s: null, sun: null, hs: null, hg: null }, cB = { s: null, sun: null, hs: null, hg: null };
+  function applySky() {
+    if (!scene) return;
+    const T = window.THREE, h = (SW.Time && Number.isFinite(SW.Time.h) ? SW.Time.h : 12);
+    let i = 0; while (i < SKY.length - 1 && SKY[i + 1].h <= h) i++;
+    const a = SKY[i], b = SKY[Math.min(i + 1, SKY.length - 1)];
+    const f = b.h === a.h ? 0 : clamp((h - a.h) / (b.h - a.h), 0, 1);
+    for (const k in cA) { if (!cA[k]) cA[k] = new T.Color(); if (!cB[k]) cB[k] = new T.Color(); cA[k].setHex(a[k]); cB[k].setHex(b[k]); cA[k].lerp(cB[k], f); }
+    scene.background.copy(cA.s); scene.fog.color.copy(cA.s); rd.setClearColor(cA.s, 1);
+    hemi.color.copy(cA.hs); hemi.groundColor.copy(cA.hg); hemi.intensity = a.hi + (b.hi - a.hi) * f;
+    sun.color.copy(cA.sun); sun.intensity = a.si + (b.si - a.si) * f;
+    const ang = (h - 6) / 12 * Math.PI; // Sonne von Ost nach West
+    sun.position.set(Math.cos(ang) * 55, Math.max(8, Math.sin(ang) * 70), 24);
+    // Nacht: Fenster glaenzen, Wasser dunkler.
+    const night = clamp((Math.cos(ang) * -.5 + .55), 0, 1);
+    if (glow) { glow.visible = night > .35; glowMat.opacity = night * .9; }
+    if (waterMat) waterMat.opacity = .62 + (1 - night) * .12;
+  }
+
   // ---- Aufbau ----------------------------------------------------------
-  let matTerrain, matTrunk, matLeaf, matBamboo, matRock, matHouse, matPlayer;
+  let matTerrain;
   function setup() {
     const T = window.THREE;
     if (!T) { V.error = 'kein THREE'; return false; }
+    if (!SW.Models) { V.error = 'kein Models'; return false; }
     tier = mobile() ? 'low' : 'high';
+    dprCap = tier === 'high' ? 1.5 : 1.1;
     cv = document.createElement('canvas');
     cv.id = 'webglworld';
     cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none;touch-action:none';
     document.body.insertBefore(cv, document.body.firstChild); // unter #game (HUD bleibt oben)
     rd = new T.WebGLRenderer({ canvas: cv, antialias: tier === 'high', alpha: false, powerPreference: 'high-performance' });
-    rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === 'high' ? 1.5 : 1.1));
+    rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     rd.setClearColor(0x9fb4c8, 1);
 
     scene = new T.Scene();
     scene.background = new T.Color(0x9fb4c8);
-    scene.fog = new T.Fog(0x9fb4c8, 34, 78);
-    cam = new T.PerspectiveCamera(FOV, 1, .1, 200);
+    scene.fog = new T.Fog(0x9fb4c8, 34, 82);
+    cam = new T.PerspectiveCamera(FOV, 1, .1, 220);
 
-    scene.add(new T.HemisphereLight(0xd8e6f2, 0x40412f, 1.05));
+    hemi = new T.HemisphereLight(0xd8e6f2, 0x40412f, 1.05);
+    scene.add(hemi);
     sun = new T.DirectionalLight(0xfff0d8, 1.05);
     sun.position.set(30, 60, 20);
     scene.add(sun);
 
     matTerrain = new T.MeshLambertMaterial({ vertexColors: true });
-    matTrunk = new T.MeshLambertMaterial({ color: 0x4a3626 });
-    matLeaf = new T.MeshLambertMaterial({ color: 0x2f5a2c });
-    matBamboo = new T.MeshLambertMaterial({ color: 0x6f8f3c });
-    matRock = new T.MeshLambertMaterial({ color: 0x6c6a63 });
-    matHouse = new T.MeshLambertMaterial({ color: 0x6b5540 });
-    matPlayer = new T.MeshLambertMaterial({ color: 0xb5352b });
+    waterMat = new T.MeshLambertMaterial({ color: 0x2f6d8f, transparent: true, opacity: .7 });
+    glowMat = new T.MeshBasicMaterial({ color: 0xffc86a, transparent: true, opacity: .9 });
 
     chunkGrp = new T.Group(); scene.add(chunkGrp);
+    waterGrp = new T.Group(); scene.add(waterGrp);
     propGrp = new T.Group(); scene.add(propGrp);
     thingGrp = new T.Group(); scene.add(thingGrp);
 
-    // Platzhalter-Figuren: Baum = Stamm + Krone (2 Instanzen), Fels = Klumpen.
-    dummy = new T.Object3D();
-    trees = new T.InstancedMesh(new T.ConeGeometry(.55, 2.2, 6), matLeaf, 420);
-    const trunks = new T.InstancedMesh(new T.CylinderGeometry(.14, .18, 1, 5), matTrunk, 420);
-    trees.userData.trunks = trunks;
-    bamboo = new T.InstancedMesh(new T.BoxGeometry(.18, 2.4, .18), matBamboo, 420);
-    rocks = new T.InstancedMesh(new T.DodecahedronGeometry(.7, 0), matRock, 420);
-    houses = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), matHouse, 200);
-    [trees, trunks, bamboo, rocks, houses].forEach(m => { m.count = 0; m.frustumCulled = false; propGrp.add(m); });
+    dummy.o = new T.Object3D();
+    const glowGeo = new T.BoxGeometry(.42, .26, .08);
+    glow = new T.InstancedMesh(glowGeo, glowMat, HOUSE_LIM);
+    glow.count = 0; glow.frustumCulled = false; glow.visible = false;
+    scene.add(glow);
 
-    player = new T.Group();
-    const body = new T.Mesh(new T.CapsuleGeometry(.32, .8, 4, 10), matPlayer);
-    body.position.y = .85;
-    const nose = new T.Mesh(new T.ConeGeometry(.12, .3, 6), new T.MeshLambertMaterial({ color: 0xf0d9a0 }));
-    nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.15, -.42);
-    player.add(body, nose);
+    player = SW.Models.figure('player');
     scene.add(player);
 
-    V.ready = true;
+    applySky();
+    bindInput();
     window.addEventListener('resize', resize);
+    V.ready = true;
     return true;
   }
 
-  function disposeGroup(g) {
-    for (let i = g.children.length - 1; i >= 0; i--) {
-      const m = g.children[i];
-      if (m.geometry) m.geometry.dispose();
-      g.remove(m);
+  // Kamera-Drehen: Ziehen auf der rechten Bildhaelfte (links gehoert dem Joystick),
+  // Tasten Q/E am Rechner. Nach dem Loslassen dreht die Kamera langsam zurueck.
+  function bindInput() {
+    const el = document.getElementById('game');
+    if (el && !el.__w3bind) {
+      el.__w3bind = true;
+      el.addEventListener('pointerdown', e => {
+        if (!V.active() || SW.paused || e.clientX < window.innerWidth * .55) return;
+        dragId = e.pointerId; dragX = e.clientX;
+        try { el.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
+      });
+      el.addEventListener('pointermove', e => {
+        if (dragId !== e.pointerId) return;
+        camOff = clamp(camOff - (e.clientX - dragX) * .007, -2.2, 2.2);
+        dragX = e.clientX;
+      });
+      const end = e => { if (dragId === e.pointerId) dragId = -1; };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     }
-  }
-
-  function rebuild(cxp, cyp) {
-    disposeGroup(chunkGrp);
-    for (let j = -VIEW; j <= VIEW; j++) for (let i = -VIEW; i <= VIEW; i++) buildChunk(cxp + i, cyp + j);
-    const sp = CS * (VIEW + 1);
-    buildProps(cxp * CS - sp, cxp * CS + sp, cyp * CS - sp, cyp * CS + sp);
+    window.addEventListener('keydown', e => {
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      keys[k] = true;
+      if (V.active() && (k === 'q' || k === 'e')) camOff = clamp(camOff + (k === 'q' ? .12 : -.12), -2.2, 2.2);
+    });
+    window.addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
   }
 
   function resize() {
@@ -277,17 +382,32 @@ SW.World3D = (function () {
     const t = now / 1000, dt = last ? Math.min(.1, t - last) : 0; last = t;
     const p = SW.Player;
     if (!p) return;
+    lastPx = px; lastPy = py;
     px += (p.x - px) * Math.min(1, dt * 10); py += (p.y - py) * Math.min(1, dt * 10);
     face = p.face || 0;
+    moving = Math.min(1, Math.hypot(px - lastPx, py - lastPy) / Math.max(.0001, dt) / 4);
     const cxp = Math.floor(p.x / CS), cyp = Math.floor(p.y / CS);
-    if (cxp !== lastCx || cyp !== lastCy) { lastCx = cxp; lastCy = cyp; rebuild(cxp, cyp); }
-    player.position.set(px, heightAt(px, py), py);
-    player.rotation.y = -face + Math.PI; // Blickrichtung (Modell schaut nach -z)
-    // Kamera hinter dem Spieler, Blick nach -y (Norden ist oben wie im 2D-Bild).
-    cam.position.set(px, heightAt(px, py) + EYE, py + BACK);
-    cam.lookAt(px, heightAt(px, py) + .9, py - LOOK);
-    recycle(); updateThings();
+    if (cxp !== lastCx || cyp !== lastCy) { lastCx = cxp; lastCy = cyp; ensureChunks(cxp, cyp); const sp = CS * (VIEW + 1); buildProps(cxp * CS - sp, cxp * CS + sp, cyp * CS - sp, cyp * CS + sp); }
+    // Spieler
+    player.position.set(px, heightAt(px, py) + moving * Math.abs(Math.sin(t * 9)) * .05, py);
+    player.rotation.y = -face - Math.PI / 2; // Modell schaut nach -z; face 0 = Osten
+    const u = player.userData;
+    if (u && u.legs) { const s = Math.sin(t * 11) * .55 * moving; u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = -s * .6; u.arms[1].rotation.x = s * .6; }
+    // Kamera hinter dem Spieler; camOff dreht sie um den Spieler.
+    if (dragId < 0 && moving > .05) camOff *= Math.max(0, 1 - dt * 1.1);
+    const ox = Math.sin(camOff) * BACK, oz = Math.cos(camOff) * BACK;
+    const cxw = px + ox, czw = py + oz;
+    const gy = heightAt(px, py);
+    cam.position.set(cxw, Math.max(gy + EYE, heightAt(cxw, czw) + 2.0), czw);
+    cam.lookAt(px - Math.sin(camOff) * LOOK, gy + 1.15, py - Math.cos(camOff) * LOOK);
+    recycle(); updateThings(t);
+    skyT += dt;
+    if (skyT > .4) { skyT = 0; applySky(); }
+    waterGrp.position.y = Math.sin(t * .9) * .04;
     rd.render(scene, cam);
+    // Detailstufe: anhaltend langsam -> Aufloesung senken (einmal), nie wieder hoch.
+    if (dt > .045) slow++; else slow = Math.max(0, slow - 2);
+    if (slow > 60 && dprCap > .85) { dprCap = .85; rd.setPixelRatio(.85); slow = 0; }
     if (V.perf) V.perf.sample(dt, rd.info.render);
   }
 
@@ -312,5 +432,6 @@ SW.World3D = (function () {
     }
   };
   V.heightAt = heightAt;
+  V.cameraYaw = function () { return camOff; };
   return V;
 })();
