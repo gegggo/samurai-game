@@ -66,6 +66,7 @@ Versionen aus `index.html` (`?v=`), Stand `59464c3` (0.75.0).
 | `js/quests.js` | Quests, Erste-Schritte-Karte | v124 |
 | `css/main.css` | Menü-, Skilltree- und 3D-Styles | v132 |
 | `tests/regression.py` | acht Testteile inkl. 3D-Welt und 2D/2,5D-Rueckfall (Teil 8) | – |
+| `tests/chromium_deps.sh` | holt die Chromium-Systemlibs mit oder ohne root (Cache unter `~/.cache/samurai-chromium-libs`) | – |
 | `tests/run_regression_parts.sh` | laeuft Teil 1–8 nacheinander | – |
 | `tools/validate_data.py` | Daten-Validator, Navigation-Timeout auf 90 s | – |
 | `PROJECT_STATUS.md` | dieses Dokument, Format nach Kap. 33.7 | committet |
@@ -85,7 +86,7 @@ Versionen aus `index.html` (`?v=`), Stand `59464c3` (0.75.0).
 - Neu/aktualisiert in Teil 1: Wege liegen als Vektorlinien vollständig in der Welt (25 Linien, 22.752 Kacheln Länge, war 26 erwartet – Anzahl nach dem Weg-Umbau 0.71.25/0.71.29 angepasst); Regionen 20–25 angebunden; Kreuzungen gepflastert (4 Gras-Mulden, Toleranz 10); keine freistehenden Stein-Säulen.
 - Neu in Teil 8 (3D und Rueckfall): Stilwechsel laedt Three.js und legt `#webglworld` unter das HUD; Gebirgsbiome heben sich (hoechste Probe 38 Kacheln), Wasser liegt bei −0,35; Sichtweite 7×7 bis 17×17 und "Ganze Karte" schalten um und bleiben in `localStorage`; Kamera dreht per Q/E 4,8 rad (ueber 180°, kein Anschlag); Steilhang (dh 0,51) sperrt ohne Klettern, Klettern kostet 3,6 Ausdauer in 0,1 s und gewinnt Hoehe, Sprung kostet 10 Ausdauer und hebt 0,62; Berg-Wachen (`mtn_12/20/22`, 6 Stueck) stehen auf Fels ueber 25 Kacheln; Pixel-Stil schaltet 3D-Boden und Kletterknopf aus und zeichnet die Welt (556 Farben); Lite-Stil bleibt spielbar, Steilhaenge brauchen dort kein Klettern.
 - `node --check` ueber alle `js/*.js` und `3d/js/*.js` – bestanden. Alle Script-Tags aus `index.html` liegen im Repo, keine fehlenden Dateien.
-- Testumgebung: Playwright/Chromium fehlte in der VM; Systemlibs (libglib, libnss, libgbm …) lokal nach `/tmp/root` entpackt und per `LD_LIBRARY_PATH` genutzt, Chromium mit `--no-sandbox`. Die Suite selbst startet Chromium jetzt immer mit `--no-sandbox`, damit sie auch in Containern laeuft.
+- Testumgebung: Playwright/Chromium fehlte in der VM. `tests/chromium_deps.sh` holt die Systemlibs (libglib, libnss, libgbm …): mit root per `playwright install-deps`, ohne root als debs in `~/.cache/samurai-chromium-libs` entpackt und nur per `LD_LIBRARY_PATH` eingebunden. `tests/run_regression_parts.sh` ruft das Skript selbst auf; Chromium startet immer mit `--no-sandbox`, damit die Suite auch in Containern laeuft.
 
 **Fehlgeschlagen / nicht lauffähig**
 - `tests/props_regression.py` – bricht mit `FileNotFoundError: /home/claude/props.png` ab; der Test erwartet eine Datei vom Entwicklungsrechner, die nicht im Repo liegt. Nicht in der CI eingetragen. Aussagekraft daher null, nicht als Spiel-Fehler zu werten.
@@ -116,7 +117,7 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 - Einstieg: `js/main.js` → `js/world.js` (Welt), `js/render.js` (Zeichnen), `js/ui.js` (HUD/Karte), `js/menus.js` (Menüs).
 - Wege ändern: `ROAD_LINES` in `js/world.js` und die `roads`-Polylinien in `js/layout-*.js`; danach `?v=` für `world.js`, `ui.js` und `index.html` erhöhen.
 - Neue Datei immer mit `?v=`-Erhöhung in `index.html`; `*-data.js` bleiben JS, kein JSON.
-- Prüfskripte: `tests/regression.py` (Teile 1–7), `tools/validate_data.py` für Datenkonsistenz.
+- Prüfskripte: `tests/regression.py` (Teile 1–8), `tools/validate_data.py` für Datenkonsistenz; `tests/chromium_deps.sh` holt die Chromium-Systemlibs.
 - Keine Umstrukturierung der Ordner; Version in `js/config.js` bei jedem sichtbaren Change erhöhen.
 
 ---
@@ -128,6 +129,7 @@ Tests – Regressionssuite auf 0.75.0 gehoben, Teil 8 fuer 3D und 2D/2,5D (07.12
 - `tests/regression.py` Teil 1: Wegzahl auf den jetzigen Stand (25 Linien, 22.752 Kacheln) angepasst; Chromium startet jetzt mit `--no-sandbox`, damit die Suite auch in Containern ohne Sandbox-Flag laeuft.
 - `tests/run_regression_parts.sh` und `.github/workflows/regression.yml`: Teil 8 aufgenommen.
 - Gelaufen am 07.12.2026: 8 Teile, **175 Pruefungen, 0 fehlgeschlagen** (Chromium 159 headless, 852×393, SwiftShader).
+- `tests/chromium_deps.sh` (neu) holt die Chromium-Systemlibs auch ohne root: eigene apt-Listen und debs im Cache `~/.cache/samurai-chromium-libs`, entpackt und nur per `LD_LIBRARY_PATH` eingebunden (System unveraendert). `tests/run_regression_parts.sh` ruft das Skript selbst auf. Erstaufbau 16 s, zweiter Lauf 0,05 s; Teil 8 damit erneut 14/14 gruen.
 
 World 0.75.0 – grosse Berge zum Erklimmen, Springen und Berg-Gegner (07.12.2026)
 - `3d/js/world3d.js`: Berge aus zwei weichen Rausch-Ebenen, Amplitude je Biom (Drachenwall 86, Frostwall 68/64, Wolkensteppe 48, Karst 58, Flüsterklamm 40, Dorf/Wald 6–12) – Gipfel bis ~80 Kacheln hoch, breite Haenge statt Zinnen; Gras/Schnee/Asche tragen die Haenge mit, Fels bekommt extra Grat. Neue Kamera-Abtastung (`CAM_PROBE`) hebt sie an Haengen an, damit sie nicht unter die Oberflaeche rutscht. Sprunghoehe am Modell (`p.jumpY`).
