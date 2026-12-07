@@ -45,6 +45,9 @@ SW.View3D = (function () {
 
     cv = document.createElement('canvas');
     cv.id = 'view3d';
+    // Auch inline sperren: das Bild darf nie Taps/Joystick abfangen (nur ansehen).
+    cv.style.pointerEvents = 'none';
+    cv.style.touchAction = 'none';
     document.body.insertBefore(cv, document.body.firstChild.nextSibling); // direkt ueber #game, unter dem HUD
 
     // preserveDrawingBuffer nur mit ?dbg3d=1 (Screenshots in Tests), sonst schneller Standard

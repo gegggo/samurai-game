@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 06.12.2026, Version **0.72.0** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.72.1** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.72.1 – 3D-Ansicht war eingefroren: alter Prototyp im Loader (07.12.2026)
+- Ursache: `index.html` lud noch `3d/loader.js` (alter 3D-Prototyp). Bei gespeichertem Stil „3D“ hat dessen `3d/js/scene.js` die Funktionen von `SW.View3D` überschrieben und ein zweites WebGL-Bild gebaut: das Arena-Bild stand still (keine Bewegung, kein Kampf, keine Kamera), bzw. der Stil fiel still auf Pixel zurück.
+- `index.html`: Script-Tag `3d/loader.js` entfernt; `js/view3d.js` und `js/config.js` mit neuer `?v=`.
+- `js/view3d.js`: `#view3d` sperrt Zeiger/Touch auch inline (`pointer-events:none`, `touch-action:none`), damit das Bild nie Joystick oder Tasten abfängt.
+- Version 0.72.1; `?v=` config 175, view3d 12.
+- Geprüft (Cloud-Chromium): Neuladen mit gespeichertem Stil „3D“ bleibt 3D, nur ein Canvas `#view3d`, `lockDist` 4,2; Arena im 3D-Bild, Joystick-Drag bewegt den Spieler (`px` ändert sich), Tippen auf Angriff startet `normal`, Kamera-Drag dreht `yaw`; keine JS-Fehler. NICHT geprüft: echtes iPhone 14 Pro und fps (WebGL in der VM läuft ohne GPU-Beschleunigung, ~4 fps, daher keine Messung möglich).
 
 World 0.72.0 – P1: echte 3D-Boss-Arena mit Three.js (06.12.2026)
 - `lib/three.min.js` (Three.js r149, 608 KB) liegt im Repo und wird **erst** geladen, wenn der Stil „3D“ gewählt ist.
