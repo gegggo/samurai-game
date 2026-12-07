@@ -9,7 +9,7 @@ SW.World3D = (function () {
   const W = () => SW.World;
   const CS = 16, VIEW = 2;            // Chunk-Groesse in Kacheln, geladener Radius in Chunks (5x5)
   const EYE = 5.4, BACK = 8.5, LOOK = 3.2, FOV = 58;
-  let cv, rd, scene, cam, sun, player, chunkGrp, propGrp, raf = 0, last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
+  let cv, rd, scene, cam, sun, player, chunkGrp, propGrp, thingGrp, raf = 0, last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
   let trees = null, bamboo = null, rocks = null, houses = null;
   let px = 0, py = 0, cx = 0, cy = 0, face = 0;
 
@@ -106,6 +106,89 @@ SW.World3D = (function () {
     placeInstanced(trees.userData.trunks, tr.map(t => ({ x: t.x, y: t.y + .45, z: t.z, sx: 1, sy: 1, sz: 1 })));
   }
 
+  // ---- Figuren und Dinge (Platzhalter bis S4) --------------------------
+  // Jede Sorte hat einen kleinen Pool aus einfachen Koerpern; pro Frame werden nur
+  // Positionen gesetzt und unbenutzte Koerper versteckt. Keine Sprites, keine Logik.
+  const pool = {};
+  const mats = {};
+  function mat(hex, extra) { const k = hex + '|' + (extra || ''); return mats[k] || (mats[k] = new window.THREE.MeshLambertMaterial(Object.assign({ color: hex }, extra || {}))); }
+  function make(kind) {
+    const T = window.THREE;
+    if (kind === 'enemy') return new T.Mesh(new T.CapsuleGeometry(.42, .95, 4, 10), mat(0x8f3b2e));
+    if (kind === 'npc') {
+      const g = new T.Group();
+      const b = new T.Mesh(new T.CapsuleGeometry(.3, .7, 4, 8), mat(0x3f6b8a)); b.position.y = .65;
+      const h = new T.Mesh(new T.SphereGeometry(.2, 10, 8), mat(0xd8b48a)); h.position.y = 1.45;
+      g.add(b, h); return g;
+    }
+    if (kind === 'chest') {
+      const g = new T.Group();
+      const b = new T.Mesh(new T.BoxGeometry(.7, .42, .45), mat(0x6b4a2a)); b.position.y = .21;
+      const lid = new T.Mesh(new T.BoxGeometry(.74, .16, .49), mat(0xc9a03c)); lid.position.y = .5;
+      g.add(b, lid); return g;
+    }
+    if (kind === 'shrine') {
+      const g = new T.Group();
+      const b = new T.Mesh(new T.CylinderGeometry(.3, .38, 1.3, 8), mat(0x9a9488)); b.position.y = .65;
+      const r = new T.Mesh(new T.TorusGeometry(.3, .06, 6, 14), mat(0xf2c14e)); r.rotation.x = Math.PI / 2; r.position.y = 1.4;
+      g.add(b, r); return g;
+    }
+    if (kind === 'altar') return new T.Mesh(new T.BoxGeometry(1.2, .5, .8), mat(0x8a8578));
+    if (kind === 'portal') {
+      const m = new T.Mesh(new T.TorusGeometry(.75, .08, 6, 18), mat(0x7fd0ff));
+      m.position.y = 1.0; return m;
+    }
+    if (kind === 'inscription') return new T.Mesh(new T.BoxGeometry(.9, .8, .25), mat(0x8f8a7e));
+    if (kind === 'pickup') return new T.Mesh(new T.BoxGeometry(.26, .26, .26), mat(0xf2c14e));
+    if (kind === 'gate') return new T.Mesh(new T.BoxGeometry(1.6, 2.2, .5), mat(0x6a6055));
+    return new T.Mesh(new T.BoxGeometry(.5, .5, .5), mat(0x999999));
+  }
+  function put(kind, x, z, y, ry) {
+    let p = pool[kind] || (pool[kind] = { arr: [], n: 0 });
+    let m = p.arr[p.n];
+    if (!m) { m = make(kind); p.arr.push(m); thingGrp.add(m); }
+    m.visible = true; m.position.set(x, y, z); if (ry) m.rotation.y = ry;
+    p.n++;
+  }
+  function recycle() { for (const k in pool) { const p = pool[k]; for (let i = p.n; i < p.arr.length; i++) p.arr[i].visible = false; p.n = 0; } }
+  function enemyColor(type) {
+    const s = String(type || '');
+    if (/warden|boss/.test(s)) return 0x5a2a6e;
+    if (/monk/.test(s)) return 0x7a5a2e;
+    if (/oni/.test(s)) return 0x8a2a2a;
+    if (/wolf/.test(s)) return 0x555555;
+    return 0x8f3b2e;
+  }
+  function updateThings() {
+    if (!SW.Player) return;
+    const p = SW.Player, R = 70, far = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
+    const H = (x, y) => heightAt(x, y);
+    const C = SW.Combat, I = SW.Inv, S = SW.Shop, Sh = SW.Shrines, Ga = SW.Gather, Se = SW.Seals, In = SW.Inscriptions;
+    try {
+      if (C && C.spots) for (const e of C.spots) {
+        if (!far(e.x, e.y) || (C.on && !C.on(e))) continue;
+        put('enemy', e.x, e.y, H(e.x, e.y) + .95, 0);
+        const m = pool.enemy.arr[pool.enemy.n - 1], want = mat(enemyColor(e.type));
+        if (m && m.material !== want) m.material = want;
+      }
+      if (I && I.chests) for (const e of I.chests) if (far(e.x, e.y)) put('chest', e.x, e.y, H(e.x, e.y), 0);
+      if (S && S.npcs) for (const e of S.npcs) if (far(e.x, e.y) && (!S.on || S.on(e))) put('npc', e.x, e.y, H(e.x, e.y), 0);
+      if (Sh && Sh.list) for (const e of Sh.list) if (far(e.x, e.y)) put('shrine', e.x, e.y, H(e.x, e.y), 0);
+      if (Se) {
+        if (Se.altarVisible && Se.altarVisible() && !Se.isDeposited() && far(Se.altar.x, Se.altar.y)) put('altar', Se.altar.x, Se.altar.y, H(Se.altar.x, Se.altar.y) + .25, 0);
+        if (Se.isOpen && Se.isOpen() && far(Se.portal.x, Se.portal.y)) put('portal', Se.portal.x, Se.portal.y, H(Se.portal.x, Se.portal.y), 0);
+      }
+      if (In) {
+        if (In.list) for (const e of In.list) if (!In.isFound(e.id) && far(e.x, e.y)) put('inscription', e.x, e.y, H(e.x, e.y) + .4, 0);
+        if (In.gateVisible && In.gateVisible() && far(In.gate.x, In.gate.y)) put('gate', In.gate.x, In.gate.y, H(In.gate.x, In.gate.y) + 1.1, 0);
+      }
+      if (Ga && Ga.pickups) {
+        const list = Ga.pickups(p.x - R, p.x + R, p.y - R, p.y + R) || [];
+        for (const e of list) put('pickup', e.x, e.y, H(e.x, e.y) + .3, 0);
+      }
+    } catch (err) { /* fehlende Modullisten duerfen das Bild nicht stoppen */ }
+  }
+
   // ---- Aufbau ----------------------------------------------------------
   let matTerrain, matTrunk, matLeaf, matBamboo, matRock, matHouse, matPlayer;
   function setup() {
@@ -140,6 +223,7 @@ SW.World3D = (function () {
 
     chunkGrp = new T.Group(); scene.add(chunkGrp);
     propGrp = new T.Group(); scene.add(propGrp);
+    thingGrp = new T.Group(); scene.add(thingGrp);
 
     // Platzhalter-Figuren: Baum = Stamm + Krone (2 Instanzen), Fels = Klumpen.
     dummy = new T.Object3D();
@@ -202,6 +286,7 @@ SW.World3D = (function () {
     // Kamera hinter dem Spieler, Blick nach -y (Norden ist oben wie im 2D-Bild).
     cam.position.set(px, heightAt(px, py) + EYE, py + BACK);
     cam.lookAt(px, heightAt(px, py) + .9, py - LOOK);
+    recycle(); updateThings();
     rd.render(scene, cam);
     if (V.perf) V.perf.sample(dt, rd.info.render);
   }

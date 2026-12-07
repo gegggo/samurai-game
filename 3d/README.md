@@ -74,8 +74,12 @@ Regeln:
   braun, Wasser/Meer tiefer, Fels hoch. Bäume/Bambus/Felsen/Häuser als Platzhalter
   (Kegel, Klumpen, Kästen), Spieler als Kapsel. Kamera hinter dem Spieler, Norden oben.
   `js/render.js` lässt die 2D-Welt weg, solange diese Ansicht läuft; HUD/Menüs bleiben.
-- **S2 fehlt noch:** alle 2D-Figuren (NPCs, Truhen, Schreine, Gegner, Pickups)
-  als Billboards, Tag/Nacht-Tönung, Kamera-Drehen, Dorf-Details.
+- **Figuren/Dinge (Platzhalter):** NPCs (Kapsel + Kopf), Gegner (Kapsel, Farbe nach Typ),
+  Truhen, Schreine (Säule + Goldring), Altar, Portal, Inschriften, Tor und Pickups
+  stehen als einfache Körper an ihren echten Positionen. Pool wird pro Frame neu
+  gesetzt, nur im Umkreis von 70 Kacheln.
+- **S2 fehlt noch:** Tag/Nacht-Tönung, Kamera-Drehen, Dorf-Details, eigene Formen
+  je Gegnertyp (S4: Modelle).
 - Als Nächstes: S2 fertigstellen, dann Objekte (S3), dann Modelle (S4) – siehe 3D-Plan.
 - Testeinstieg Arena: `index.html?demo3d=1`. Welt: Einstellungen → Grafikstil → 3D.
 

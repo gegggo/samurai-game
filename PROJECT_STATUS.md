@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.73.0** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.73.1** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,11 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.73.1 – NPCs, Truhen, Schreine und Gegner im 3D-Boden (07.12.2026)
+- `3d/js/world3d.js`: Figuren und Dinge als Platzhalter-Körper an den echten Positionen – NPCs (Kapsel + Kopf), Gegner (Kapsel, Farbe nach Typ), Truhen (Kasten + Golddeckel), Schreine (Säule + Goldring), Altar, Portal (Torus), Inschriften, Tor, Pickups. Pool je Sorte, pro Frame gesetzt, nur im Umkreis von 70 Kacheln; fehlende Modullisten werden abgefangen.
+- Version 0.73.1; `?v=` loader 11.
+- Geprüft (Cloud-Chromium, Dorf-Start): NPCs (blau + Kopf), Gegner (rot), Schrein (Säule + Goldring), Pickup (gelb) und Häuser stehen im 3D-Boden; keine JS-Fehler, keine 404; Umschalten 3D↔Pixel weiter in Ordnung. NICHT geprüft: echtes iPhone, fps mit vielen Figuren, Truhen/Schreine außerhalb des Dorfes im Bild.
 
 World 0.73.0 – S2 Anfang: 3D-Weltboden in der offenen Welt (07.12.2026)
 - `3d/js/world3d.js` (neu): Terrain-Chunks 16×16 Kacheln, 5×5 geladen, Höhe automatisch aus dem Kacheltyp (Wasser tief, Weg flach, Fels hoch), Farbe aus `SW.World.PAL`; Bäume/Bambus/Felsen/Häuser als Platzhalter (InstancedMesh), Spieler als Kapsel; Kamera hinter dem Spieler, Norden oben; Nebel, eine Sonne, keine Schatten.
