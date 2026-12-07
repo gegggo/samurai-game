@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.74.3** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.74.4** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.74.4 – weitere 3D-Sicht, Bodenfunde nur auf geladenem Boden, Kampf-Posen in 3D (07.12.2026)
+- `3d/js/world3d.js`: Chunk-Feld 5×5 -> 7×7 (weiter sichtbar), Nebel 42–74 statt 34–82, damit die Geländekante nicht im Bild steht. Bodenfunde (Beeren, Münzen, Stein, Eisen) erscheinen nur, wenn ihr Chunk geladen ist – nichts mehr im Himmel.
+- Kampf in 3D: Schwertarm schwingt beim Hieb (Schulter-Achse in `3d/js/models.js`), Blocken hebt die Klinge, Ausweichen rollt das Modell, Bogenschuss zeigt einen fliegenden Pfeil. Schadenszahlen werden an die 3D-Position projiziert (`V.drawOverlay`).
+- `js/worldcombat.js`: 2D-Schlagbogen, Blockbogen, Parade-Funken und Ausweich-Ellipse bleiben im 3D-Stil aus (sie klebten sonst neben der Figur); Lebens-/Ki-Leiste und Meldungen bleiben.
+- Version 0.74.4; `?v=` loader 20, `js/worldcombat.js` 123.
+- Geprueft (Cloud-Chromium): 3D-Welt ohne Geländekante im Bild, keine schwebenden Bodenfunde, Hieb/Block/Ausweichen aktiv, Schadenszahlen „10“ an der Gegnerposition, keine JS-Fehler. Pfeil nur mit kuenstlicher Schuss-Pose geprueft (Spieler hat aktuell keinen Bogen im Inventar). NICHT geprueft: echtes iPhone, Schuss mit echtem Bogen, Trefferbild im Kampf.
 
 World 0.74.3 – Kamera naeher am Spieler (07.12.2026)
 - `3d/js/world3d.js`: Kamera-Abstand 8,5 → 6,3 und Hoehe 5,4 → 4,2 (Blickpunkt 3,2 → 2,8); der Spieler steht groesser im Bild, Blick von schraeg oben wie in BOTW.

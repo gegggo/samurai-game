@@ -163,7 +163,10 @@ SW.Models = (function () {
     const legL = limb(g, pants, .15, .46, .16, -.12, .24, 0), legR = limb(g, pants, .15, .46, .16, .12, .24, 0);
     limb(g, kim, .42, .5, .26, 0, .72, 0);
     limb(g, kim, .5, .16, .3, 0, .94, 0);                    // Schultern
-    const armL = limb(g, kim, .12, .42, .13, -.29, .72, 0), armR = limb(g, kim, .12, .42, .13, .29, .72, 0);
+    const armL = limb(g, kim, .12, .42, .13, -.29, .72, 0);
+    // Rechter Arm haengt an einer Schulter-Achse, damit Schwert und Arm zusammen schwingen.
+    const armPivot = new (G().Group)(); armPivot.position.set(.29, .95, 0); g.add(armPivot);
+    const armR = new (G().Mesh)(box(.12, .42, .13), mat(kim)); armR.position.set(0, -.23, 0); armR.castShadow = false; armPivot.add(armR);
     const head = new (G().Mesh)(sph(.17), mat(skin)); head.position.set(0, 1.14, 0); g.add(head);
     if (hat) {
       const h = new (G().Mesh)(cone(hat.r || .3, hat.h || .16, 10), mat(hat.c || 0xd8c48a));
@@ -175,12 +178,13 @@ SW.Models = (function () {
         h.position.set(s * .12, 1.3, -.02); h.rotation.z = -s * .4; g.add(h);
       }
     }
+    let weapon = null;
     if (o.weapon) {
-      const w = new (G().Mesh)(box(.05, o.weapon === 'club' ? .9 : .98, .05), mat(o.weapon === 'club' ? 0x5a4028 : 0xdfe4ea));
-      w.position.set(.34, .78, .02); w.rotation.z = .18; g.add(w);
+      weapon = new (G().Mesh)(box(.05, o.weapon === 'club' ? .9 : .98, .05), mat(o.weapon === 'club' ? 0x5a4028 : 0xdfe4ea));
+      weapon.position.set(.05, -.19, .02); weapon.rotation.z = .18; armPivot.add(weapon);
     }
     g.scale.setScalar(sc);
-    g.userData = { legs: [legL, legR], arms: [armL, armR], head };
+    g.userData = { legs: [legL, legR], arms: [armL, armR], head, armPivot, weapon };
     return g;
   }
   function wolf() {

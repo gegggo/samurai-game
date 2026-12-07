@@ -8,10 +8,10 @@
 SW.World3D = (function () {
   const V = { ready: false, error: null };
   const W = () => SW.World;
-  const CS = 16, VIEW = 2;                 // Chunk-Groesse in Kacheln, geladener Radius in Chunks (5x5)
+  const CS = 16, VIEW = 3;                 // Chunk-Groesse in Kacheln, geladener Radius in Chunks (7x7)
   const EYE = 4.2, BACK = 6.3, LOOK = 2.8, FOV = 58; // naeher am Spieler, BOTW-Blick
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
-  let cv, rd, scene, cam, hemi, sun, player, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
+  let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
   let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
   let px = 0, py = 0, face = 0, lastPx = 0, lastPy = 0, moving = 0;
   let camOff = 0, dragId = -1, dragX = 0, keys = {};
@@ -49,6 +49,8 @@ SW.World3D = (function () {
     out[0] = p[0] / 255 * v; out[1] = p[1] / 255 * v; out[2] = p[2] / 255 * v;
   }
   function heightAt(x, y) { return cornerH(Math.floor(x), Math.floor(y)); }
+  // Liegt die Kachel in einem geladenen Chunk? Nur dort darf etwas stehen (sonst schwebt es im Himmel).
+  const loaded = (x, y) => chunks.has(Math.floor(x / CS) + ',' + Math.floor(y / CS));
   const isWater = t => t === W().T.WATER || t === W().T.SEA || t === W().T.DEEP;
 
   // ---- Terrain-Chunks ---------------------------------------------------
@@ -254,6 +256,7 @@ SW.World3D = (function () {
       if (Ga && Ga.pickups) {
         const list = Ga.pickups(p.x - R, p.x + R, p.y - R, p.y + R) || [];
         for (const e of list) {
+          if (!loaded(e.x, e.y)) continue; // Boden noch nicht geladen: nichts anzeigen
           const m = put('pickup', () => SW.Models.thing('pickup'), e.x + .5, e.y + .5, H(e.x + .5, e.y + .5) + Math.sin(t * 2 + e.y) * .06, t * 1.2);
           if (m) m.rotation.y = t * 1.4;
         }
@@ -309,7 +312,7 @@ SW.World3D = (function () {
 
     scene = new T.Scene();
     scene.background = new T.Color(0x9fb4c8);
-    scene.fog = new T.Fog(0x9fb4c8, 34, 82);
+    scene.fog = new T.Fog(0x9fb4c8, 42, 74); // Nebel endet vor der Geländekante
     cam = new T.PerspectiveCamera(FOV, 1, .1, 220);
 
     hemi = new T.HemisphereLight(0xd8e6f2, 0x40412f, 1.05);
@@ -335,6 +338,8 @@ SW.World3D = (function () {
 
     player = SW.Models.figure('player');
     scene.add(player);
+    arrow = makeArrow(T);
+    scene.add(arrow);
 
     applySky();
     bindInput();
@@ -378,6 +383,53 @@ SW.World3D = (function () {
     cam.aspect = w / h; cam.updateProjectionMatrix();
   }
 
+  // Kampf am 3D-Modell: Schwertarm (Schlag, Block, Schuss), Rolle und Pfeil.
+  function makeArrow(T) {
+    const g = new T.Group();
+    const shaft = new T.Mesh(new T.BoxGeometry(.035, .035, .62), new T.MeshLambertMaterial({ color: 0xd9c9a6 }));
+    const tip = new T.Mesh(new T.ConeGeometry(.05, .16, 4), new T.MeshLambertMaterial({ color: 0xd6dde4 }));
+    tip.rotation.x = -Math.PI / 2; tip.position.z = -.37;
+    const feather = new T.Mesh(new T.BoxGeometry(.09, .015, .12), new T.MeshLambertMaterial({ color: 0xe8e0d0 }));
+    feather.position.z = .27;
+    g.add(shaft, tip, feather); g.visible = false;
+    return g;
+  }
+  function animateCombat(dt) {
+    const X = SW.WCombat, u = player && player.userData;
+    const P = (X && X.active && X.pose) ? X.pose() : null;
+    const piv = u && u.armPivot;
+    if (piv) {
+      let rx = .1, ry = 0, rz = .18; // Ruhe: Arm haengt, Schwert leicht schraeg
+      if (P) {
+        if (P.block) { rx = -1.15; rz = .42; }
+        if (P.pm) {
+          const m = P.pm.m || {}, q = clamp(P.pm.t / Math.max(.15, (m.wind || .1) + .18), 0, 1);
+          if (m.ranged) { rx = -1.38; ry = -.2; rz = .1; }
+          else { rx = -.45 - Math.sin(q * Math.PI) * .85; ry = -1.5 + q * 2.7; rz = .3; }
+        }
+        if (P.hurt > 0) { rx = .5; rz = -.2; }
+      }
+      const k = Math.min(1, dt * 22);
+      piv.rotation.x += (rx - piv.rotation.x) * k;
+      piv.rotation.y += (ry - piv.rotation.y) * k;
+      piv.rotation.z += (rz - piv.rotation.z) * k;
+    }
+    // Rolle nach vorn waehrend des Ausweichens, sonst wieder aufrecht.
+    const roll = P && P.dodgeT > 0 ? clamp(1 - P.dodgeT / .38, 0, 1) : -1;
+    player.rotation.x = roll >= 0 ? -roll * Math.PI * .55 : 0;
+    // Bogen: Pfeil fliegt kurz nach vorn, nur waehrend des Schusses sichtbar.
+    if (arrow) {
+      const shooting = !!(P && P.pm && P.pm.m && P.pm.m.ranged);
+      arrow.visible = shooting;
+      if (shooting) {
+        const a = P.fa, d = 1.1 + P.pm.t * 18;
+        arrow.position.set(px + Math.cos(a) * d, heightAt(px, py) + 1.05, py + Math.sin(a) * d);
+        arrow.rotation.y = -a - Math.PI / 2;
+        arrow.rotation.z = Math.sin(P.pm.t * 20) * .04;
+      }
+    }
+  }
+
   // ---- Bild ------------------------------------------------------------
   function frame(now) {
     if (!V.active()) { V.hide(); return; } // Kampf/Menue: 3D-Welt aus, Arena bzw. 2D uebernimmt
@@ -395,7 +447,8 @@ SW.World3D = (function () {
     player.position.set(px, heightAt(px, py) + moving * Math.abs(Math.sin(t * 9)) * .05, py);
     player.rotation.y = -face - Math.PI / 2; // Modell schaut nach -z; face 0 = Osten
     const u = player.userData;
-    if (u && u.legs) { const s = Math.sin(t * 11) * .55 * moving; u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = -s * .6; u.arms[1].rotation.x = s * .6; }
+    if (u && u.legs) { const s = Math.sin(t * 11) * .55 * moving; u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = -s * .6; }
+    animateCombat(dt);
     // Kamera hinter dem Spieler; camOff dreht sie um den Spieler und bleibt stehen.
     const ox = Math.sin(camOff) * BACK, oz = Math.cos(camOff) * BACK;
     const cxw = px + ox, czw = py + oz;
@@ -439,6 +492,21 @@ SW.World3D = (function () {
     if (j && j.active) {
       c.strokeStyle = 'rgba(232,224,208,.5)'; c.lineWidth = 3 * dpr; c.beginPath(); c.arc(j.bx * dpr, j.by * dpr, SW.Input.RAD * dpr, 0, 6.2832); c.stroke();
       c.fillStyle = 'rgba(232,224,208,.35)'; c.beginPath(); c.arc(j.cx * dpr, j.cy * dpr, 26 * dpr, 0, 6.2832); c.fill();
+    }
+    // Schadenszahlen des Weltkampfs an die 3D-Position haengen (2D zeichnet sie hier nicht).
+    const X = SW.WCombat;
+    if (X && X.active && X.floats && cam && window.THREE) {
+      const list = X.floats(), v = new window.THREE.Vector3();
+      c.save(); c.textAlign = 'center'; c.font = '700 ' + Math.round(15 * dpr) + 'px sans-serif';
+      c.lineWidth = 3 * dpr; c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineJoin = 'round';
+      for (const f of list) {
+        v.set(f.x, heightAt(f.x, f.y) + 1.6 + f.t * 1.1, f.y).project(cam);
+        if (v.z > 1) continue;
+        const sx = (v.x * .5 + .5) * cw, sy = (-v.y * .5 + .5) * ch;
+        c.globalAlpha = Math.max(0, 1 - f.t);
+        c.strokeText(f.txt, sx, sy); c.fillStyle = f.col; c.fillText(f.txt, sx, sy);
+      }
+      c.restore();
     }
   };
   V.heightAt = heightAt;

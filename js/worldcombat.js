@@ -315,8 +315,10 @@ SW.WCombat = (function () {
     if (K.active || (SW.Trials && SW.Trials.active)) return;
     const R = SW.Render, u = R.tile || 40, cam = SW.cam, p = SW.Player, ox = Math.round(cw / 2 - cam.x * u), oy = Math.round(ch / 2 - cam.y * u);
     const px = p.x * u + ox, py = (p.y + .3) * u + oy;
+    const three = !!(SW.World3D && SW.World3D.active && SW.World3D.active()); // 3D zeichnet Boegen/Posen selbst
     c.save();
     if (X.active && P.ps) {
+      if (!three) {
       if (P.swing > 0) { // Schlagbogen
         const q = 1 - P.swing / SWING, a0 = P.fa - 1.1 + q * 2.2, big = P.pm && P.pm.name === 'special';
         c.strokeStyle = big ? 'rgba(127,208,255,.9)' : 'rgba(255,255,255,.85)'; c.lineWidth = u * (big ? .14 : .09); c.lineCap = 'round';
@@ -335,6 +337,7 @@ SW.WCombat = (function () {
       if (P.dodgeT > 0) { c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(px, py - u * .45, u * .35, u * .6, 0, 0, TAU); c.fill(); }
       floats.forEach(f => { c.globalAlpha = 1 - f.t; c.fillStyle = f.col; c.font = '700 ' + Math.round(u * .42) + 'px sans-serif'; c.textAlign = 'center'; c.fillText(f.txt, f.x * u + ox, (f.y + .3) * u + oy - f.t * u * .9); });
       c.globalAlpha = 1;
+      }
       // Anzeigen: Leben und Ki oben Mitte
       const bw = Math.min(cw * .3, u * 7), bx = cw / 2 - bw / 2, by = Math.round(u * .3), bh = Math.max(6, Math.round(u * .2));
       bar(c, bx, by, bw, bh, P.php / P.pmax, '#c8453a'); bar(c, bx, by + bh + 4, bw, Math.round(bh * .7), P.ki / P.kmax, '#5aa8e0');
@@ -348,6 +351,7 @@ SW.WCombat = (function () {
     const h = Math.min(Math.round(P.pmax * frac), Math.ceil(P.pmax - P.php)); P.php += h; return h;
   };
   X.pose = function () { return P; }; // nur für Tests
+  X.floats = () => floats; // Schadenszahlen; die 3D-Ansicht projiziert sie selbst
   X.swingQ = () => X.active && P.swing > 0 ? { q: 1 - P.swing / SWING, a: P.fa } : null; // 0.12.0 Schnittstelle für die Schwertanimation (render.js)
   window.addEventListener('keydown', e => {
     if (!X.active || K.active || SW.paused) return; const k = e.key.toLowerCase();

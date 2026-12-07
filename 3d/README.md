@@ -68,7 +68,7 @@ Regeln:
 - **S3** Objekte: Bäume (Kiefer/Laub/Sakura/Dürr), Bambus, Fels, Säule, Häuser/Hütten/Halle/Schrein/Zelt/Höhle als Modelle, instanziert je Sorte; warme Fenster nachts.
 - **S4** Figuren: Spieler, NPCs, Gegner (Bandit, Wolf, Mönch, Schatten, Oni, Wächter) als Körper aus Primitiven, Lauf-Animation.
 - **S5** Atmosphäre: Tag/Nacht aus `SW.Time.h` (Himmel, Nebel, Sonne, Hemisphäre), Kamera-Drehen per Ziehen rechts / Q/E, volle 360° ohne Anschlag; die Blickrichtung bleibt stehen und Laufen folgt ihr.
-- **S6** Wasser, Chunk-Streaming (5×5, baut/entlädt einzeln), adaptive Auflösung bei Dauerruckeln.
+- **S6** Wasser, Chunk-Streaming (7×7 Chunks à 16 Kacheln, baut/entlädt einzeln; Nebel endet vor der Kante), Bodenfunde nur auf geladenem Boden, adaptive Auflösung bei Dauerruckeln.
 - **S7** Doku, Prüfung, Rückbau (dieses README, `PROJECT_STATUS.md`, Version, `?v=`).
 
 Neue Objekte: in `js/models.js` einen Zweig in `buildProp`/`buildHouse` ergänzen und in
@@ -89,6 +89,9 @@ Neue Objekte: in `js/models.js` einen Zweig in `buildProp`/`buildHouse` ergänze
   Positionen (Umkreis 70 Kacheln), Tag/Nacht aus `SW.Time`, Kamera-Drehen per Ziehen
   auf der rechten Bildhälfte (links gehört dem Joystick) oder Q/E; die Drehung bleibt
   stehen. FPS-Box (`js/perf-overlay.js`) läuft oben rechts, solange die Welt 3D ist.
+- **Kampf in 3D:** Schwerthiebe, Blocken, Ausweichrolle und Bogenschuss laufen als Posen am
+  Modell (`animateCombat` in `world3d.js`: Schwertarm, Rolle, Pfeil); Schadenszahlen werden
+  an die 3D-Position projiziert. Die 2D-Bögen aus `js/worldcombat.js` bleiben im 3D-Stil aus.
   `js/render.js` lässt die 2D-Welt weg, solange diese Ansicht läuft; HUD/Menüs bleiben.
   Chunks werden einzeln gebaut und entladen; bei Dauerruckeln senkt sich einmalig die
   Renderauflösung.
