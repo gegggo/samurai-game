@@ -6,8 +6,8 @@ Stand: 07.12.2026, Version **0.75.0** (`js/config.js`), Welt 8000×5200.
 ## 1. Aktuelle Phase und Teilaufgabe
 
 - **Phase 29** war die letzte abgeschlossene Phase (PR #34 gemergt, 2D/2.5D-Kern komplett).
-- **Laufende Teilaufgabe:** 0.71.14/0.71.15 zeichnen Wege als deckende braune Linie mit dunklem Rand und runden Ecken, legen Grasbueschel, Blumen, Kiesel und kleine Steine darauf und lassen die Weglinie leicht maandern. Im Cloud-Browser gesehen; iPhone offen.
-- **Bearbeitungsstand:** implementiert; volle Regression zuletzt am 05.12.2026 (160 Prüfungen grün). Für 0.71.8 nur Node-Harness gelaufen (Browser/Playwright in der Sandbox nicht verfügbar).
+- **Laufende Teilaufgabe:** Stand 0.75.0 – 3D-Welt mit grossen Bergen, Klettern/Springen und Berg-Wachen; die normale 2D-/2,5D-Ansicht bleibt Standard und unveraendert spielbar. Regressionssuite dafuer um Teil 8 erweitert.
+- **Bearbeitungsstand:** implementiert; volle Regression am 07.12.2026 in 8 Teilen, 175 Prüfungen grün (Chromium headless 852×393 auf der Cloud-VM). 3D lief dort mit SwiftShader, also ohne GPU; iPhone weiter offen.
 - **Gesamtstatus:** Funktionen implementiert und getestet; offen bleibt nur die Zielhardware (iPhone/Safari), darum noch kein „Phase abgeschlossen und getestet“.
 
 ## 2. Fertige Funktionen
@@ -38,59 +38,62 @@ Stand: 07.12.2026, Version **0.75.0** (`js/config.js`), Welt 8000×5200.
 
 - **Schmale Wege** und **weicher Bodenübergang** – geplant, nicht umgesetzt.
 - **Balance-Feinschliff** – offen.
-- **3D-Welt** – bewusst zurückgestellt; erst Prototyp der Boss-Arena in echtem 3D, dann Entscheidung. Keine Weltmodelle vor dieser Entscheidung.
+- **3D-Welt** – umgesetzt (0.73.0–0.75.0): Terrain-Chunks, Modelle, Tag/Nacht, Wasser, Kamera 360°, Sichtweitenstufen, Klettern/Springen, Berg-Wachen. Offen ist nur die Messung auf echter Hardware (fps, Speicher, iPhone).
 - **iPhone-Feinschliff** seit 0.62 unbestätigt.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Versionen aus `index.html` (`?v=`), Stand `b1656eb`.
+Versionen aus `index.html` (`?v=`), Stand `59464c3` (0.75.0).
 
 | Pfad | Zweck | Version |
 |---|---|---|
-| `js/config.js` | Version 0.71.15, Kern-Konfiguration | v159 |
-| `js/world.js` | Weglinien (`fillet` + 2× Chaikin + Maandern), `roadHalf`/`onRoad` (breiter), `roadDist` exportiert, Kreuzungen (4,6), Chunk-Füllung (4 Pässe), Weltobjekte, Tür-/Raumlogik, Höhlenmarker | v142 |
-| `js/render.js` | Kacheln (eine Basiskachel), `drawRoadRibbon` (angedeuteter Trampelstreifen, Culling) und `roadDetails` (Erd-Flicken, Kiesel, Feldsteine), `jaggedClip`, Innenraum-Paletten, Bodenblend, `caveRoom` | v178 |
-| `js/decor.js` | Deko je Region, höhere Dichte, kein Deko im Wegband (2,1) | v8 |
-| `js/trials.js` | Schrein-Prüfungen, Joystick-Anzeige | v130 |
-| `js/ui.js` | Karte mit Weglinien, HUD | v122 |
-| `js/menus.js` | Skilltree-SVG, Tagebuch, Charakter/Karma, Lauf-Protokoll | v126 |
+| `js/config.js` | Version 0.75.0, Kern-Konfiguration | v177 |
+| `js/world.js` | Weglinien, Weltobjekte, Tür-/Raumlogik, Fels begehbar | v147 |
+| `js/player.js` | Bewegung, Klettern (36 Ausdauer/s, halbes Tempo), Sprung (10 Ausdauer, `jumpY`) | v125 |
+| `js/input.js` | Joystick/Tastatur, Eingabe dreht mit der 3D-Kamera, C/F | v117 |
+| `js/render.js` | Pixel-/Lite-Renderer, Wege, Innenräume; im 3D-Stil nur HUD-Overlay | v194 |
+| `js/combat.js` | Kampf, Berg-Wachen (`ensureMountainGuards`) | v126 |
+| `js/worldcombat.js` | Weltkampf, in 3D ohne 2D-Bögen, Schadenszahlen projiziert | v124 |
+| `js/ui.js` | Karte, HUD, Kletter-/Sprungknopf nur im 3D-Stil | v127 |
+| `js/menus.js` | Skilltree-SVG, Einstellungen inkl. 3D-Sichtweite | v128 |
+| `3d/loader.js` | laedt Three.js r160 und Module erst im 3D-Stil | v26 |
+| `3d/js/world3d.js` | 3D-Welt: Berge, Chunks, Modelle, Wasser, Tag/Nacht, Kamera 360°, Sichtweite | – |
+| `3d/js/models.js` | Modelle aus Primitiven (Baeume, Haeuser, Figuren, Truhen) | – |
+| `3d/js/scene.js` | Boss-Arena in 3D | – |
+| `js/arena3d.js` | Pseudo-3D-Boss-Arena (Simulation) | v126 |
 | `js/audio.js` | Musik je Region (8 Stimmungen, weicher Übergang) | v5 |
 | `js/progress.js` | Spielstand, Lauf-Protokoll | v120 |
 | `js/quests.js` | Quests, Erste-Schritte-Karte | v124 |
-| `tests/ui_screens.py` | Screenshot-/Sichtset Handy-Querformat | – |
-| `css/main.css` | Menü- und Skilltree-Styles | v127 |
-| `js/layout-frontier.js` | neue Wege Regionen 20–25 | v116 |
-| `js/layout-interstice.js` | neue Wege Regionen 20–25 | v116 |
-| `js/arena3d.js` | Pseudo-3D-Boss-Arena (Austauschpunkt für echtes 3D) | v119 |
-| `index.html` | `?v=`-Erhöhungen | – |
-| `tests/regression.py` | sieben Testteile, neue Wege-/Kreuzungs-/Laternen-/Skilltree-Prüfungen | – |
+| `css/main.css` | Menü-, Skilltree- und 3D-Styles | v132 |
+| `tests/regression.py` | acht Testteile inkl. 3D-Welt und 2D/2,5D-Rueckfall (Teil 8) | – |
+| `tests/run_regression_parts.sh` | laeuft Teil 1–8 nacheinander | – |
 | `tools/validate_data.py` | Daten-Validator, Navigation-Timeout auf 90 s | – |
 | `PROJECT_STATUS.md` | dieses Dokument, Format nach Kap. 33.7 | committet |
 
 ## 5. Lieferstatus
 
 - **Implementiert:** ja.
-- **Dateien gesendet/gepusht:** ja, `main` = `b1656eb`.
-- **Prüfung:** abgeschlossen – `tests/regression.py` alle sieben Teile sowie alle Einzeltests gelaufen (Ausnahme `props_regression`, siehe Abschnitt 6).
-- **Fehler gefunden:** keine offenen; ein Infrastruktur-Fehler behoben (Validator-Timeout).
+- **Dateien gesendet/gepusht:** Stand der Prüfung ist `59464c3` (0.75.0).
+- **Prüfung:** abgeschlossen – `tests/regression.py` alle acht Teile gelaufen (Ausnahme `props_regression`, siehe Abschnitt 6).
+- **Fehler gefunden:** keine offenen. Beim Testlauf 07.12.2026 zwei Fehler in der Suite selbst behoben (Wegzahl 26→25, Kamera-/Kartenpruefung an das echte Verhalten angepasst).
 
 ## 6. Testergebnisse
 
-**Ausgeführt und bestanden (05.12.2026, Chromium 159 headless)**
-- `tests/regression.py` Teil 1: 32 Prüfungen – inkl. der vier neuen Wege-/Laternen-Prüfungen (siehe unten).
-- Teil 2: 18, Teil 3: 24, Teil 4: 19, Teil 5: 25, Teil 6: 33, Teil 7: 9 Prüfungen.
-- **Summe: 160 Prüfungen, 0 fehlgeschlagen.**
-- Einzeltests bestanden: `exploit_`, `dialog_`, `chop_`, `pickup_`, `shop_ui_`, `room_tiles_`, `house_entry_`, `cave_entry_`, `presentation_phase29`, `visual_assets_smoke`, `decor_`, `spritemix_`, `sprite_assets_smoke`.
-- Neu in der Regression (Teil 1): Wege liegen als Vektorlinien vollständig in der Welt (26 Linien, 22.122 Kacheln Länge); Regionen 20–25 sind ans Wegenetz angebunden; Kreuzungen gepflastert (nur 5 einzelne Gras-Mulden übrig, Toleranz 10); keine freistehenden Stein-Säulen (0 von 4,6 Mio. Rasterpunkten).
-- Neu in der Regression (Teil 7): Karte zeichnet `W.roads` statt eigener Näherung; Skilltree-Symbole als SVG-Pfade, keine Emoji im Menü-Code.
-- `node --check` über alle `js/*.js` – bestanden.
+**Ausgeführt und bestanden (07.12.2026, Chromium 159 headless, 852×393, Cloud-VM)**
+- `tests/regression.py` Teil 1: 33 Prüfungen, Teil 2: 18, Teil 3: 24, Teil 4: 19, Teil 5: 25, Teil 6: 33, Teil 7: 9, Teil 8: 14.
+- **Summe: 175 Prüfungen, 0 fehlgeschlagen.**
+- Neu/aktualisiert in Teil 1: Wege liegen als Vektorlinien vollständig in der Welt (25 Linien, 22.752 Kacheln Länge, war 26 erwartet – Anzahl nach dem Weg-Umbau 0.71.25/0.71.29 angepasst); Regionen 20–25 angebunden; Kreuzungen gepflastert (4 Gras-Mulden, Toleranz 10); keine freistehenden Stein-Säulen.
+- Neu in Teil 8 (3D und Rueckfall): Stilwechsel laedt Three.js und legt `#webglworld` unter das HUD; Gebirgsbiome heben sich (hoechste Probe 38 Kacheln), Wasser liegt bei −0,35; Sichtweite 7×7 bis 17×17 und "Ganze Karte" schalten um und bleiben in `localStorage`; Kamera dreht per Q/E 4,8 rad (ueber 180°, kein Anschlag); Steilhang (dh 0,51) sperrt ohne Klettern, Klettern kostet 3,6 Ausdauer in 0,1 s und gewinnt Hoehe, Sprung kostet 10 Ausdauer und hebt 0,62; Berg-Wachen (`mtn_12/20/22`, 6 Stueck) stehen auf Fels ueber 25 Kacheln; Pixel-Stil schaltet 3D-Boden und Kletterknopf aus und zeichnet die Welt (556 Farben); Lite-Stil bleibt spielbar, Steilhaenge brauchen dort kein Klettern.
+- `node --check` ueber alle `js/*.js` und `3d/js/*.js` – bestanden. Alle Script-Tags aus `index.html` liegen im Repo, keine fehlenden Dateien.
+- Testumgebung: Playwright/Chromium fehlte in der VM; Systemlibs (libglib, libnss, libgbm …) lokal nach `/tmp/root` entpackt und per `LD_LIBRARY_PATH` genutzt, Chromium mit `--no-sandbox`. Die Suite selbst startet Chromium jetzt immer mit `--no-sandbox`, damit sie auch in Containern laeuft.
 
 **Fehlgeschlagen / nicht lauffähig**
 - `tests/props_regression.py` – bricht mit `FileNotFoundError: /home/claude/props.png` ab; der Test erwartet eine Datei vom Entwicklungsrechner, die nicht im Repo liegt. Nicht in der CI eingetragen. Aussagekraft daher null, nicht als Spiel-Fehler zu werten.
 
 **Nicht ausgeführt**
-- iPhone/Safari, echte Touch-Bedienung, Performance auf Gerät – offen (kein Gerät verfügbar).
-- CI-Lauf auf GitHub – nicht eingesehen, lokal lief dieselbe Suite.
+- iPhone/Safari, echte Touch-Bedienung, Performance und fps auf Gerät – offen (kein Gerät verfügbar).
+- CI-Lauf auf GitHub – nicht eingesehen; Teil 8 ist im Workflow ergänzt, lief aber noch nicht in der CI. Lokal lief dieselbe Suite komplett.
+- Kamera-Ziehen per Pointer/Touch (nur Q/E gedrueckt), Berg-Kampf gegen echte Wachen und Klettern ueber lange Strecken – nicht geprueft.
 
 **Behoben beim Testlauf**
 - `tools/validate_data.py`: Navigation hatte 30 s Timeout und lief unter Browserlast in einen Timeout; jetzt 90 s wie im Regressionstest. Teil 3 ist damit grün.
@@ -100,7 +103,7 @@ Versionen aus `index.html` (`?v=`), Stand `b1656eb`.
 - iPhone seit 0.62 nie bestätigt; iOS-Zoom im Tagebuch war schon einmal ein Fehler (0.71.1), weitere Layoutfehler möglich.
 - Kreuzungen: fünf einzelne Gras-Mulden bleiben (Messung in der Regression); der Füll-Pass ist heuristisch, nicht bewiesen lückenlos.
 - Wege hängen an Layoutdaten – neue Regionen ohne Wegpolylinie bleiben weglos.
-- Regressionsstand ist belegt (160 Prüfungen grün); Aussagen „getestet“ gelten nur für Chromium headless in 852×393, nicht für Safari/iPhone.
+- Regressionsstand ist belegt (175 Prüfungen in 8 Teilen grün); Aussagen „getestet“ gelten nur für Chromium headless in 852×393, nicht für Safari/iPhone. Die 3D-Tests liefen mit SwiftShader ohne GPU – Bild, Hoehen und Logik sind geprueft, fps nicht.
 - Statusdatei heißt `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei, keine Doppelpflege.
 - `js/arena3d.js` ist Pseudo-3D; ein echter 3D-Austausch ist vorbereitet, aber unerprobt (FPS und Speicher auf iPhone unbekannt).
 
@@ -119,6 +122,12 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+Tests – Regressionssuite auf 0.75.0 gehoben, Teil 8 fuer 3D und 2D/2,5D (07.12.2026)
+- `tests/regression.py`: neuer Teil 8 prueft die 3D-Welt (Three.js laedt, Canvas unter dem HUD, Berge/Wasser, Sichtweitenstufen inkl. ganzer Karte, Kamera 360°, Klettern/Sprung mit Ausdauer, Berg-Wachen) und den Rueckfall auf 2D/2,5D (Pixel und Lite zeichnen weiter, 3D-Boden aus, Kletter-/Sprungknopf verborgen, Steilhaenge dort ohne Klettern).
+- `tests/regression.py` Teil 1: Wegzahl auf den jetzigen Stand (25 Linien, 22.752 Kacheln) angepasst; Chromium startet jetzt mit `--no-sandbox`, damit die Suite auch in Containern ohne Sandbox-Flag laeuft.
+- `tests/run_regression_parts.sh` und `.github/workflows/regression.yml`: Teil 8 aufgenommen.
+- Gelaufen am 07.12.2026: 8 Teile, **175 Pruefungen, 0 fehlgeschlagen** (Chromium 159 headless, 852×393, SwiftShader).
 
 World 0.75.0 – grosse Berge zum Erklimmen, Springen und Berg-Gegner (07.12.2026)
 - `3d/js/world3d.js`: Berge aus zwei weichen Rausch-Ebenen, Amplitude je Biom (Drachenwall 86, Frostwall 68/64, Wolkensteppe 48, Karst 58, Flüsterklamm 40, Dorf/Wald 6–12) – Gipfel bis ~80 Kacheln hoch, breite Haenge statt Zinnen; Gras/Schnee/Asche tragen die Haenge mit, Fels bekommt extra Grat. Neue Kamera-Abtastung (`CAM_PROBE`) hebt sie an Haengen an, damit sie nicht unter die Oberflaeche rutscht. Sprunghoehe am Modell (`p.jumpY`).

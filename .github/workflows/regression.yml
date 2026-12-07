@@ -122,6 +122,9 @@ jobs:
       - name: Regression Teil 7 - Questdaten-Referenzen
         run: python tests/regression.py 7
 
+      - name: Regression Teil 8 - 3D-Welt, Klettern/Springen, Berg-Wachen, 2D/2,5D-Rueckfall
+        run: python tests/regression.py 8
+
       - name: Run Phase 29 presentation regression
         run: python tests/presentation_phase29.py
 

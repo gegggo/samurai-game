@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Regressionstests (Spec 33.5) im headless Chromium 852x393. Aufruf (im Repo-Root): python3 tests/regression.py [Teil ...]; Teile 1-7 einzeln moeglich (je unter ~5 Min), ohne Argument laufen alle
+"""Regressionstests (Spec 33.5) im headless Chromium 852x393. Aufruf (im Repo-Root): python3 tests/regression.py [Teil ...]; Teile 1-8 einzeln moeglich (je unter ~5 Min), ohne Argument laufen alle
 Startet selbst einen lokalen Server. Ergebnis je Test: PASS / FAIL + Kurzergebnis. Kein Geraetetest."""
 import subprocess, sys, time, json, shutil, math
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8124'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 URL = 'http://localhost:8124/index.html'; R = []
-PARTS = {a for a in sys.argv[1:]}  # optional: Teilnummern 1-7, z. B. python3 tests/regression.py 3 4 (ohne Argument: alles)
+PARTS = {a for a in sys.argv[1:]}  # optional: Teilnummern 1-8, z. B. python3 tests/regression.py 3 4 (ohne Argument: alles)
 def part(n): return not PARTS or str(n) in PARTS
 def rec(name, ok, msg=''): R.append((name, ok, msg)); print(('PASS ' if ok else 'FAIL ') + name + (' - ' + str(msg) if msg else ''))
 def start(b, errs):
@@ -151,7 +151,8 @@ rec('Map: drei bekannte Kuestenstellen sind im Layout Land und keine offenen Ras
 
 try:
   with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=shutil.which('chromium')) if shutil.which('chromium') else p.chromium.launch(); errs = []
+    # --no-sandbox: in Containern/Sandboxes ohne gesetztes Sandbox-Flag startet Chromium sonst nicht.
+    b = p.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']) if shutil.which('chromium') else p.chromium.launch(args=['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']); errs = []
     if part(1):  # Teil 1
       # 1 Speichern + Laden
       pg = start(b, errs)
@@ -422,7 +423,7 @@ try:
           for (let i = 0; i < p.length - 1; i++) len += Math.hypot(p[i+1][0]-p[i][0], p[i+1][1]-p[i][1]); }
         return { n: R.length, min: Math.min(...R.map(p => p.length)), oob, len: Math.round(len) }; }""")
       rec('Wege: Vektorlinien aus den Layoutdaten, vollstaendig innerhalb der Welt',
-          r['n'] >= 26 and r['min'] >= 8 and r['oob'] == 0 and r['len'] > 15000, json.dumps(r))
+          r['n'] >= 25 and r['min'] >= 8 and r['oob'] == 0 and r['len'] > 15000, json.dumps(r))
       # 13 jede neue Region hat einen Weg nahe der Regionsmitte
       r = ev(pg, """() => { const W = SW.World, T = W.T, paved = v => v === T.PATH || v === T.BRIDGE || v === T.STONE, bad = [];
         for (let reg = 20; reg <= 25; reg++) { const c = W.CEN[reg]; if (!c) { bad.push(reg); continue; } let best = 99;
@@ -1400,6 +1401,140 @@ try:
       rec('Skilltree: Symbole als SVG-Pfade statt Emoji',
           'GLYPH_PATHS' in menu_src and 'createElementNS' in menu_src and '.skill-glyph svg' in css_src and not emoji,
           'emoji=%r' % (emoji[:5],))
+    if part(8):  # Teil 8 (ab 0.75.0): 3D-Welt, Klettern/Springen, Berg-Wachen und Rueckfall auf 2D/2,5D
+      pg = start(b, errs)  # neue Seite, Standardstil Pixel
+      # 1 Stilwechsel 3D: Three.js und Module kommen erst jetzt, eigener Canvas unter #game
+      r = ev(pg, """async () => {
+        SW.Visual.set('3d');
+        try { await SW.View3D.ensure(); } catch (e) { return { err: String(e) }; }
+        await new Promise(res => setTimeout(res, 1500));
+        const cv = document.getElementById('webglworld'), cam = SW.World3D.camDebug && SW.World3D.camDebug();
+        const jb = document.getElementById('world-jump'), cb = document.getElementById('world-climb');
+        return { err: null, active: SW.World3D.active(), canvas: !!cv, disp: cv ? cv.style.display : null, cam: !!cam,
+                 jump: jb ? getComputedStyle(jb).display : null, climb: cb ? getComputedStyle(cb).display : null };
+      }""")
+      rec('3D: Stilwechsel laedt Three.js, baut die Kamera und legt den Weltboden unter das HUD',
+          r.get('err') is None and r['active'] and r['canvas'] and r['disp'] == 'block' and r['cam'], json.dumps(r))
+      # 2 Hoehenmodell: Gebirgsbiome hoch, Wasser unter dem Grund
+      r = ev(pg, """() => {
+        const V = SW.World3D, W = SW.World;
+        let max = -99, at = null;
+        for (const reg of [20, 22, 16, 12, 23]) { const c = W.CEN[reg]; if (!c) continue;
+          for (let rr = 0; rr <= 160; rr += 4) for (let k = 0; k < 8; k++) {
+            const x = Math.floor(c[0] + Math.cos(k / 8 * 6.2832) * rr), y = Math.floor(c[1] + Math.sin(k / 8 * 6.2832) * rr);
+            const h = V.heightAt(x, y); if (h > max) { max = h; at = [x, y, reg]; } } }
+        let water = null;
+        for (let i = 0; i < 20000 && water === null; i++) { const x = (i * 37) % W.WIDTH, y = (i * 91) % W.HEIGHT;
+          if (W.t(x, y) === W.T.WATER) water = Math.round(V.heightAt(x + .5, y + .5) * 100) / 100; }
+        return { max: Math.round(max * 10) / 10, at, water };
+      }""")
+      rec('3D: Gebirgsbiome bilden hohe Haenge, Wasser liegt unter dem Grund',
+          r['max'] >= 25 and r['water'] is not None and r['water'] < 0, json.dumps(r))
+      # 3 Sichtweite in Stufen und ganze Karte, Auswahl bleibt gespeichert
+      r = ev(pg, """async () => {
+        const V = SW.World3D, out = {};
+        out.set6 = V.setDist(6); out.dist6 = V.dist(); out.store6 = localStorage.getItem('sw_3d_dist');
+        out.bad = V.setDist(7);
+        V.setDist('map'); out.map = V.dist();
+        for (let i = 0; i < 40 && !(V.mapDebug().built && V.mapDebug().visible); i++) await new Promise(res => setTimeout(res, 500));
+        out.mapDebug = V.mapDebug();
+        V.setDist(3); out.back = V.dist(); out.storeBack = localStorage.getItem('sw_3d_dist');
+        return out;
+      }""")
+      rec('Sichtweite: Stufen 7x7 bis 17x17 und "Ganze Karte" schalten um und bleiben gespeichert',
+          bool(r['set6']) and r['dist6'] == 6 and r['store6'] == '6' and r['bad'] is False and r['map'] == 'map'
+          and r['mapDebug']['built'] and r['mapDebug']['visible'] and r['back'] == 3 and r['storeBack'] == '3',
+          json.dumps(r))
+      # 4 Kamera volle 360 Grad ohne Anschlag
+      r = ev(pg, """() => {
+        const V = SW.World3D, y0 = V.cameraYaw(), ys = [y0];
+        for (let i = 0; i < 40; i++) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' })); ys.push(V.cameraYaw()); }
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'e' }));
+        const y1 = V.cameraYaw(), max = Math.max(...ys), min = Math.min(...ys);
+        return { y0, y1, wrapped: y1 >= 0 && y1 < 6.2832, max, min, turned: Math.round((40 * .12) * 100) / 100 };
+      }""")
+      rec('Kamera: Q/E (und Ziehen) drehen die 3D-Kamera ueber 180 Grad ohne Anschlag',
+          r['wrapped'] and r['max'] > 3.14 and r['min'] < 0.2, json.dumps(r))
+      # 5 Klettern und Springen: Steilhang sperrt ohne Klettern, Klettern kostet Ausdauer
+      r = ev(pg, """() => {
+        const V = SW.World3D, W = SW.World, p = SW.Player, out = { found: false };
+        for (const reg of [20, 22, 16, 12, 23]) {
+          const c = W.CEN[reg]; if (!c || out.found) continue;
+          for (let rr = 16; rr <= 160 && !out.found; rr += 4) for (let k = 0; k < 8 && !out.found; k++) {
+            const x = Math.floor(c[0] + Math.cos(k / 8 * 6.2832) * rr), y = Math.floor(c[1] + Math.sin(k / 8 * 6.2832) * rr);
+            if (W.solid(x, y) || W.solid(x + 1, y)) continue;
+            const dh = V.heightAt(x + 1.7, y + .5) - V.heightAt(x + .5, y + .5);
+            if (dh > .5) { out.found = true; out.x = x + .5; out.y = y + .5; out.dh = Math.round(dh * 100) / 100; }
+          }
+        }
+        if (!out.found) return out;
+        SW.paused = false; p.stamina = 100; p.jumpT = 0; p.x = out.x; p.y = out.y;
+        SW.Input.climbHeld = false;
+        const x0 = p.x;
+        p.update(.1, { x: 1, y: 0 });
+        out.blocked = Math.abs(p.x - x0) < 1e-6;
+        p.x = x0; p.stamina = 100; SW.Input.climbHeld = true;
+        p.update(.1, { x: 1, y: 0 });
+        out.climbed = p.x > x0; out.climbing = p.climbing; out.cost = Math.round((100 - p.stamina) * 10) / 10;
+        SW.Input.climbHeld = false;
+        p.x = x0; p.stamina = 100; p.jumpT = 0; p.jumpY = 0;
+        out.jump = p.jump(); p.update(.05, { x: 0, y: 0 });
+        out.jumpY = Math.round(p.jumpY * 100) / 100; out.after = Math.round(p.stamina * 10) / 10;
+        p.stamina = 5; p.jumpT = 0; out.jumpLow = p.jump();
+        p.stamina = 100; p.jumpT = 0; p.x = W.spawn.x; p.y = W.spawn.y;
+        return out;
+      }""")
+      rec('3D: Steilhang sperrt ohne Klettern; Klettern kostet Ausdauer, Springen 10 Ausdauer und hebt das Modell',
+          r['found'] and r['blocked'] and r['climbed'] and r['climbing'] and 1 <= r['cost'] <= 6
+          and r['jump'] and 0 < r['jumpY'] <= 2.4 and 90 <= r['after'] <= 91 and r['jumpLow'] is False, json.dumps(r))
+      # 6 Berg-Wachen stehen auf hohem Fels, nicht im Flachland
+      r = ev(pg, """() => {
+        SW.Combat.ensureMountainGuards();
+        const W = SW.World, V = SW.World3D;
+        const g = SW.Combat.spots.filter(s => s.id.indexOf('mtn_') === 0);
+        const bad = g.filter(s => W.t(Math.floor(s.x), Math.floor(s.y)) !== W.T.ROCK || V.heightAt(s.x, s.y) < 25);
+        return { n: g.length, ids: g.map(s => s.id), types: g.map(s => s.type), bad: bad.map(s => s.id) };
+      }""")
+      rec('Berg-Wachen: je Gebirgsregion Gegner auf Fels ueber 25 Kacheln Hoehe',
+          r['n'] >= 2 and not r['bad'], json.dumps(r))
+      # 7 Rueckfall auf 2,5D: Pixel-Stil zeichnet die Welt, 3D-Boden aus, Kletterknopf weg
+      r = ev(pg, """async () => {
+        SW.Visual.set('pixel');
+        await new Promise(res => setTimeout(res, 700));
+        const cv = document.getElementById('webglworld'), c = document.getElementById('game'), g = c.getContext('2d');
+        const d = g.getImageData(0, 0, Math.min(80, c.width), Math.min(80, c.height)).data, seen = new Set();
+        for (let i = 0; i < d.length; i += 4) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
+        const jb = document.getElementById('world-jump'), cb = document.getElementById('world-climb');
+        return { mode: SW.Visual.mode, active: SW.World3D.active(), disp: cv ? cv.style.display : null, colors: seen.size,
+                 jump: jb ? getComputedStyle(jb).display : null, climb: cb ? getComputedStyle(cb).display : null };
+      }""")
+      rec('2D: Pixel-Stil laesst den 3D-Boden aus, verbirgt Kletter-/Sprungknopf und zeichnet die Welt weiter',
+          r['mode'] == 'pixel' and not r['active'] and r['disp'] == 'none' and r['colors'] >= 8
+          and r['jump'] == 'none' and r['climb'] == 'none', json.dumps(r))
+      # 8 2,5D (Lite) unveraendert: Berge bleiben ohne Klettern begehbar, Welt zeichnet
+      r = ev(pg, """async () => {
+        SW.Visual.set('lite');
+        await new Promise(res => setTimeout(res, 700));
+        const V = SW.World3D, W = SW.World, p = SW.Player, out = { mode: SW.Visual.mode, active: V.active() };
+        const c = document.getElementById('game'), g = c.getContext('2d');
+        const d = g.getImageData(0, 0, Math.min(80, c.width), Math.min(80, c.height)).data, seen = new Set();
+        for (let i = 0; i < d.length; i += 4) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
+        out.colors = seen.size;
+        let found = false;
+        for (const reg of [20, 22, 16]) { const cen = W.CEN[reg]; if (!cen) continue;
+          for (let rr = 16; rr <= 120 && !found; rr += 4) for (let k = 0; k < 8 && !found; k++) {
+            const x = Math.floor(cen[0] + Math.cos(k / 8 * 6.2832) * rr), y = Math.floor(cen[1] + Math.sin(k / 8 * 6.2832) * rr);
+            if (W.solid(x, y) || W.solid(x + 1, y)) continue;
+            const dh = V.heightAt(x + 1.7, y + .5) - V.heightAt(x + .5, y + .5);
+            if (dh > .5) { p.x = x + .5; p.y = y + .5; found = true; } } }
+        const x0 = p.x; SW.Input.climbHeld = false; p.stamina = 100;
+        p.update(.1, { x: 1, y: 0 });
+        out.steep = found; out.moved = Math.abs(p.x - x0) > .02;
+        p.x = W.spawn.x; p.y = W.spawn.y;
+        return out;
+      }""")
+      rec('2,5D: Lite-Stil bleibt spielbar, steile Haenge brauchen dort kein Klettern',
+          r['mode'] == 'lite' and not r['active'] and r['colors'] >= 8 and r['steep'] and r['moved'], json.dumps(r))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:

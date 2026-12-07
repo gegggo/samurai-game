@@ -1,8 +1,8 @@
 #!/bin/sh
-# Alle 7 Teile von tests/regression.py nacheinander (im Repo-Root: sh tests/run_regression_parts.sh).
+# Alle 8 Teile von tests/regression.py nacheinander (im Repo-Root: sh tests/run_regression_parts.sh).
 # Zeigt je Teil PASS/FAIL und Dauer; der Exit-Code ist ungleich 0, sobald ein Teil fehlschlaegt.
 status=0
-for n in 1 2 3 4 5 6 7; do
+for n in 1 2 3 4 5 6 7 8; do
   s=$(date +%s)
   out=$(python3 tests/regression.py "$n" 2>&1)
   rc=$?
