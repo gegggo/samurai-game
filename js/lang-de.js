@@ -282,7 +282,10 @@ Object.assign(SW.TEXT.de, {
 Object.assign(SW.TEXT.de, {
   visual_title: 'Grafikstil', visual_pixel: '16-Bit-Pixel-Art', visual_lite: 'Lite – bisheriger Stil', visual_3d: '3D (Beta) – Boss-Arenen',
   visual_hint: 'Echte 16-Bit-Sprites, strukturierte Bodentexturen und detailreiche Weltobjekte. Lite behält den bisherigen Renderer. 3D lädt Three.js erst bei Auswahl; die offene Welt bleibt im Lite-Renderer.',
-  visual_3d_fail: '3D nicht verfügbar: WebGL fehlt oder Three.js lädt nicht. Der Stil bleibt Pixel.'
+  visual_3d_fail: '3D nicht verfügbar: WebGL fehlt oder Three.js lädt nicht. Der Stil bleibt Pixel.',
+  dist_title: 'Sichtweite (3D)',
+  dist_map: 'Ganze Karte',
+  dist_hint: 'Wie viele Chunks rund um den Spieler geladen werden. „Ganze Karte“ zeigt die Welt bis zum Rand als grobe Fläche (Berge und Täler), braucht mehr Grafikleistung.'
 });
 
 

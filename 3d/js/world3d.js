@@ -8,7 +8,14 @@
 SW.World3D = (function () {
   const V = { ready: false, error: null };
   const W = () => SW.World;
-  const CS = 16, VIEW = 3;                 // Chunk-Groesse in Kacheln, geladener Radius in Chunks (7x7)
+  const CS = 16;                           // Chunk-Groesse in Kacheln
+  const STEPS = [3, 4, 5, 6, 8];           // Sichtweite in Chunks (7x7 ... 17x17), dazu "map"
+  let VIEW = 3, mapMode = false;           // Standard 7x7; mapMode = eine grobe Flaeche der ganzen Welt
+  try {
+    const s = localStorage.getItem('sw_3d_dist');
+    if (s === 'map') mapMode = true;
+    else if (STEPS.indexOf(+s) >= 0) VIEW = +s;
+  } catch (e) { /* Einstellung optional */ }
   const EYE = 4.2, BACK = 6.3, LOOK = 2.8, FOV = 58; // naeher am Spieler, BOTW-Blick
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
@@ -29,7 +36,7 @@ SW.World3D = (function () {
     if (t === T.DEEP || t === T.SEA) return -1.1;
     if (t === T.LAVA) return -.15;
     if (t === T.PATH || t === T.BRIDGE || t === T.STONE || t === T.STAIR) return .03;
-    if (t === T.ROCK) return .8 + n * 2.2;
+    if (t === T.ROCK) return 2.0 + n * 5.0;   // Berge deutlich hoeher (Hoehen und Taeler aus dem Rauschen)
     if (t === T.WALL) return 1.3;
     if (t === T.CAVE) return .5 + n * .5;
     return .16 + n * .42;
@@ -112,6 +119,50 @@ SW.World3D = (function () {
       if (c.water) { waterGrp.remove(c.water); c.water.geometry.dispose(); }
       chunks.delete(key);
     }
+  }
+
+  // ---- Ganze Karte als grobe Flaeche (Sichtweite "Map") -----------------
+  // Ein Mesh fuer die ganze Welt, Abtastung alle MAP_STEP Kacheln: zeigt Berge und Taeler
+  // bis zum Rand, waehrend die nahen Chunks in voller Aufloesung darueber liegen.
+  const MAP_STEP = 64;                     // eine Karte-Probe alle 64 Kacheln (grobe Form, viele Berge/Taeler)
+  let mapMesh = null, mapJob = null;
+  function startMapBuild() {
+    if (mapMesh || mapJob || !scene) return;
+    const Wd = W().WIDTH, Ht = W().HEIGHT, nx = Math.ceil(Wd / MAP_STEP) + 1, ny = Math.ceil(Ht / MAP_STEP) + 1;
+    const idx = [];
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx.push(a, c, b, b, c, d); }
+    mapJob = { nx, ny, row: 0, pos: new Float32Array(nx * ny * 3), col: new Float32Array(nx * ny * 3), idx, rgb: [0, 0, 0] };
+  }
+  // Zeilenweise ueber mehrere Frames bauen: kein Standbild beim Wechsel auf "Ganze Karte".
+  function stepMapBuild() {
+    const j0 = mapJob; if (!j0) return;
+    const T = window.THREE, t0 = performance.now(), Wd = W().WIDTH, Ht = W().HEIGHT;
+    while (j0.row < j0.ny && performance.now() - t0 < 9) {
+      const j = j0.row++;
+      for (let i = 0; i < j0.nx; i++) {
+        const wx = Math.min(Wd - 1, i * MAP_STEP), wy = Math.min(Ht - 1, j * MAP_STEP), o = (j * j0.nx + i) * 3;
+        const ty = W().t(wx, wy);
+        j0.pos[o] = wx; j0.pos[o + 1] = tileH(ty, wx, wy) - .35; j0.pos[o + 2] = wy;
+        colorOf(ty, wx, wy, j0.rgb);
+        j0.col[o] = j0.rgb[0] * .92; j0.col[o + 1] = j0.rgb[1] * .92; j0.col[o + 2] = j0.rgb[2] * .92;
+      }
+    }
+    if (j0.row < j0.ny) return;
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(j0.pos, 3));
+    g.setAttribute('color', new T.BufferAttribute(j0.col, 3));
+    g.setIndex(j0.idx); g.computeVertexNormals();
+    mapMesh = new T.Mesh(g, matTerrain);
+    mapMesh.frustumCulled = false; mapMesh.visible = mapMode; mapMesh.matrixAutoUpdate = false;
+    scene.add(mapMesh);
+    mapJob = null;
+  }
+  function applyDist() {
+    if (!scene) return;
+    scene.fog.near = mapMode ? 90 : 42;
+    scene.fog.far = mapMode ? 5200 : 74;
+    if (cam) { cam.far = mapMode ? 9000 : 220; cam.updateProjectionMatrix(); }
+    if (mapMesh) mapMesh.visible = mapMode;
   }
 
   // ---- Objekte und Haeuser (S3), instanziert je Sorte --------------------
@@ -313,7 +364,7 @@ SW.World3D = (function () {
     scene = new T.Scene();
     scene.background = new T.Color(0x9fb4c8);
     scene.fog = new T.Fog(0x9fb4c8, 42, 74); // Nebel endet vor der Geländekante
-    cam = new T.PerspectiveCamera(FOV, 1, .1, 220);
+    cam = new T.PerspectiveCamera(FOV, 1, .1, mapMode ? 9000 : 220);
 
     hemi = new T.HemisphereLight(0xd8e6f2, 0x40412f, 1.05);
     scene.add(hemi);
@@ -342,6 +393,7 @@ SW.World3D = (function () {
     scene.add(arrow);
 
     applySky();
+    applyDist();
     bindInput();
     window.addEventListener('resize', resize);
     V.ready = true;
@@ -443,6 +495,7 @@ SW.World3D = (function () {
     moving = Math.min(1, Math.hypot(px - lastPx, py - lastPy) / Math.max(.0001, dt) / 4);
     const cxp = Math.floor(p.x / CS), cyp = Math.floor(p.y / CS);
     if (cxp !== lastCx || cyp !== lastCy) { lastCx = cxp; lastCy = cyp; ensureChunks(cxp, cyp); const sp = CS * (VIEW + 1); buildProps(cxp * CS - sp, cxp * CS + sp, cyp * CS - sp, cyp * CS + sp); }
+    if (mapMode) stepMapBuild();
     // Spieler
     player.position.set(px, heightAt(px, py) + moving * Math.abs(Math.sin(t * 9)) * .05, py);
     player.rotation.y = -face - Math.PI / 2; // Modell schaut nach -z; face 0 = Osten
@@ -473,6 +526,8 @@ SW.World3D = (function () {
   };
   V.show = function () {
     if (!V.ready && !setup()) return false;
+    if (mapMode) startMapBuild();
+    applyDist();
     if (cv.style.display !== 'block') { cv.style.display = 'block'; resize(); }
     const perf = SW.View3D && SW.View3D.perf;
     if (perf && !perf.visible()) perf.show(); // FPS-Box oben rechts
@@ -511,5 +566,17 @@ SW.World3D = (function () {
   };
   V.heightAt = heightAt;
   V.cameraYaw = function () { return camOff; };
+  // Sichtweite: Chunk-Radius 3–8 (7x7 ... 17x17) oder 'map' (ganze Welt als grobe Flaeche).
+  V.STEPS = STEPS;
+  V.dist = function () { return mapMode ? 'map' : VIEW; };
+  V.mapDebug = function () { return { job: !!mapJob, row: mapJob ? mapJob.row : -1, rows: mapJob ? mapJob.ny : -1, built: !!mapMesh, visible: !!(mapMesh && mapMesh.visible), step: MAP_STEP }; };
+  V.setDist = function (v) {
+    if (v === 'map') mapMode = true;
+    else if (STEPS.indexOf(+v) >= 0) { VIEW = +v; mapMode = false; }
+    else return false;
+    try { localStorage.setItem('sw_3d_dist', String(V.dist())); } catch (e) { /* egal */ }
+    if (V.ready) { if (mapMode) startMapBuild(); applyDist(); lastCx = lastCy = 1e9; }
+    return true;
+  };
   return V;
 })();
