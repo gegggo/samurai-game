@@ -9,7 +9,7 @@ SW.World3D = (function () {
   const V = { ready: false, error: null };
   const W = () => SW.World;
   const CS = 16, VIEW = 2;                 // Chunk-Groesse in Kacheln, geladener Radius in Chunks (5x5)
-  const EYE = 5.4, BACK = 8.5, LOOK = 3.2, FOV = 58;
+  const EYE = 4.2, BACK = 6.3, LOOK = 2.8, FOV = 58; // naeher am Spieler, BOTW-Blick
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
   let cv, rd, scene, cam, hemi, sun, player, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
   let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';

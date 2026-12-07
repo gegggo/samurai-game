@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.74.2** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.74.3** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,11 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.74.3 – Kamera naeher am Spieler (07.12.2026)
+- `3d/js/world3d.js`: Kamera-Abstand 8,5 → 6,3 und Hoehe 5,4 → 4,2 (Blickpunkt 3,2 → 2,8); der Spieler steht groesser im Bild, Blick von schraeg oben wie in BOTW.
+- Version 0.74.3; `?v=` loader 19.
+- Geprueft (Cloud-Chromium, Dorf): Spieler deutlich groesser im unteren Bilddrittel, Haeuser/NPCs frei sichtbar, keine JS-Fehler. NICHT geprueft: echtes iPhone, Blick auf engen Wegen zwischen Baeumen.
 
 World 0.74.2 – Kamera 360°, Laufen folgt der Kamera, Pickups leichter aufheben (07.12.2026)
 - `3d/js/world3d.js`: Kamera-Drehen ohne Anschlag, volle 360 Grad (Ziehen rechts, Q/E); der Winkel wird umgerechnet statt begrenzt.
