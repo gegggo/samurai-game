@@ -22,6 +22,15 @@ SW.Input = (function () {
     if (kx || ky) { const m = Math.hypot(kx, ky); I.vec.x = kx / m; I.vec.y = ky / m; }
     else if (I.joy.active) { const v = vecFromJoy(); I.vec.x = v.x; I.vec.y = v.y; }
     else { I.vec.x = 0; I.vec.y = 0; }
+    // 3D-Welt: Laufen richtet sich nach der Blickrichtung der Kamera (oben = wohin man schaut).
+    if (I.vec.x || I.vec.y) {
+      const yaw = (SW.World3D && SW.World3D.active && SW.World3D.active()) ? SW.World3D.cameraYaw() : 0;
+      if (yaw) {
+        const c = Math.cos(yaw), s = Math.sin(yaw), vx = I.vec.x, vy = I.vec.y;
+        I.vec.x = vx * c + vy * s;
+        I.vec.y = -vx * s + vy * c;
+      }
+    }
   };
   I.init = function (el) {
     el.addEventListener('pointerdown', e => {

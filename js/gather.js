@@ -108,7 +108,7 @@ SW.Gather = (function () {
     const cx = Math.floor(pl.x / CH), cy = Math.floor(pl.y / CH);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const p = chunk(cx + dx, cy + dy);
-      if (!p || gone(p) || Math.hypot(p.x + .5 - pl.x, p.y + .5 - pl.y) > .9) continue;
+      if (!p || gone(p) || Math.hypot(p.x + .5 - pl.x, p.y + .5 - pl.y) > 1.35) continue;
       let reward;
       if (p.kind === 'coin') reward = { coins: SW.Inv.addCoins(8 + Math.floor(W.h(p.x, p.y, 95) * 25)) };
       else {

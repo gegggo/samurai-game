@@ -18,7 +18,9 @@ SW.World3D = (function () {
   let skyT = 0, dprCap = 1, slow = 0, fast = 0;
 
   const mobile = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || Math.min(screen.width, screen.height) < 500;
+  const TAU = 6.283185307;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const wrap = a => { a = a % TAU; return a < 0 ? a + TAU : a; }; // volle 360 Grad, kein Anschlag
 
   // ---- Hoehen aus dem Kacheltyp (automatisch, ohne Handarbeit) -----------
   function tileH(t, x, y) {
@@ -252,7 +254,7 @@ SW.World3D = (function () {
       if (Ga && Ga.pickups) {
         const list = Ga.pickups(p.x - R, p.x + R, p.y - R, p.y + R) || [];
         for (const e of list) {
-          const m = put('pickup', () => SW.Models.thing('pickup'), e.x, e.y, H(e.x, e.y) + Math.sin(t * 2 + e.y) * .06, t * 1.2);
+          const m = put('pickup', () => SW.Models.thing('pickup'), e.x + .5, e.y + .5, H(e.x + .5, e.y + .5) + Math.sin(t * 2 + e.y) * .06, t * 1.2);
           if (m) m.rotation.y = t * 1.4;
         }
       }
@@ -342,7 +344,8 @@ SW.World3D = (function () {
   }
 
   // Kamera-Drehen: Ziehen auf der rechten Bildhaelfte (links gehoert dem Joystick),
-  // Tasten Q/E am Rechner. Die Blickrichtung bleibt nach dem Loslassen stehen.
+  // Tasten Q/E am Rechner. Volle 360 Grad ohne Anschlag; die Blickrichtung bleibt stehen.
+  // Laufen richtet sich nach der Kamera (js/input.js dreht den Eingabevektor mit).
   function bindInput() {
     const el = document.getElementById('game');
     if (el && !el.__w3bind) {
@@ -354,7 +357,7 @@ SW.World3D = (function () {
       });
       el.addEventListener('pointermove', e => {
         if (dragId !== e.pointerId) return;
-        camOff = clamp(camOff - (e.clientX - dragX) * .007, -2.2, 2.2);
+        camOff = wrap(camOff - (e.clientX - dragX) * .007);
         dragX = e.clientX;
       });
       const end = e => { if (dragId === e.pointerId) dragId = -1; };
@@ -363,7 +366,7 @@ SW.World3D = (function () {
     window.addEventListener('keydown', e => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       keys[k] = true;
-      if (V.active() && (k === 'q' || k === 'e')) camOff = clamp(camOff + (k === 'q' ? .12 : -.12), -2.2, 2.2);
+      if (V.active() && (k === 'q' || k === 'e')) camOff = wrap(camOff + (k === 'q' ? .12 : -.12));
     });
     window.addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
   }

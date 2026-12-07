@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.74.1** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.74.2** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,13 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.74.2 – Kamera 360°, Laufen folgt der Kamera, Pickups leichter aufheben (07.12.2026)
+- `3d/js/world3d.js`: Kamera-Drehen ohne Anschlag, volle 360 Grad (Ziehen rechts, Q/E); der Winkel wird umgerechnet statt begrenzt.
+- `js/input.js`: In der 3D-Welt dreht sich der Eingabevektor mit der Kamera – oben laeuft immer dorthin, wo man hinschaut (Joystick und WASD).
+- `js/gather.js`: Bodenfunde (Stein, Eisen, Muenze, Beeren) werden im Umkreis von 1,35 statt 0,9 Kacheln aufgehoben; `3d/js/world3d.js` setzt das Pickup-Modell auf die Kachelmitte (+0,5).
+- Version 0.74.2; `?v=` loader 18, `js/input.js` 116, `js/gather.js` 6.
+- Geprueft (Cloud-Chromium): Kamera dreht ueber 2,2 rad hinaus bis 360 Grad; bei Kamera 90 Grad laeuft „rechts“ nach Norden; Beere neben dem Spieler wird automatisch aufgehoben. NICHT geprueft: echtes iPhone, Gefuehl der Steuerung auf Touch.
 
 World 0.74.1 – FPS-Box in der 3D-Welt, Kamera bleibt gedreht (07.12.2026)
 - `3d/js/world3d.js`: FPS-/Frame-Box (`3d/js/perf-overlay.js`) erscheint wieder oben rechts (unter dem Menue-Knopf), solange die 3D-Welt laeuft, und verschwindet im Pixel-Stil; waehrend Arena/Kampf bleibt sie der Arena ueberlassen.
