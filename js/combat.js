@@ -41,6 +41,43 @@ SW.Combat = (function () {
     });
   })();
 
+  // Berg-Wachen: je Gebirgsregion zwei Gegner auf Felshaengen/Gipfeln. Wird nachgeladen,
+  // sobald die 3D-Hoehen bekannt sind (SW.World3D.heightAt), damit nur HOHE Stellen zaehlen.
+  K.ensureMountainGuards = function () {
+    const H = SW.World3D && SW.World3D.heightAt;
+    if (!H || K._mgDone) return;
+    K._mgDone = true;
+    const regs = [[12, 'samurai'], [13, 'shadow'], [16, 'ronin'], [19, 'ronin'], [20, 'samurai'], [22, 'samurai'], [23, 'bandit']];
+    regs.forEach(r => {
+      const c = W.CEN && W.CEN[r[0]];
+      if (!c) return;
+      const type = (D.enemies && D.enemies[r[1]]) ? r[1] : 'bandit';
+      const cand = [];
+      for (let rr = 10; rr <= 200; rr += 8) for (let k = 0; k < 8; k++) {
+        const a = k / 8 * TAU + rr * .07;
+        const x = Math.floor(c[0] + Math.cos(a) * rr), y = Math.floor(c[1] + Math.sin(a) * rr);
+        if (x < 1 || y < 1 || x >= W.WIDTH - 1 || y >= W.HEIGHT - 1) continue;
+        if (W.t(x, y) !== W.T.ROCK || W.solid(x, y) || W.solid(x + 1, y) || W.solid(x, y + 1)) continue;
+        const h = H(x, y); if (h < 25) continue;
+        cand.push({ x: x + .5, y: y + .5, h });
+      }
+      cand.sort((a, b) => b.h - a.h);
+      const picked = [];
+      for (const q of cand) {
+        if (picked.length >= 2) break;
+        if (picked.some(p => Math.hypot(p.x - q.x, p.y - q.y) < 10)) continue;
+        picked.push(q);
+      }
+      picked.forEach((p, n) => {
+        const id = 'mtn_' + r[0] + '_' + n;
+        if (K.spots.some(e => e.id === id)) return;
+        K.spots.push({ id, type, x: p.x, y: p.y, dead: false, night: false, respawn: false, kv: undefined, tier: undefined });
+      });
+    });
+  };
+
+  // Nachtraeglich erzeugte Schreine erhalten dieselbe Waechter-Grundausstattung.
+
   // Nachtraeglich erzeugte Schreine erhalten dieselbe Waechter-Grundausstattung.
   K.ensureShrineGuards = function (shrines) {
     const light = ['bandit', 'ronin', 'spearman'], mid = ['ronin', 'swift', 'spearman', 'samurai'], hard = ['samurai', 'armored', 'swift', 'spearman'];

@@ -2,7 +2,15 @@
 // Spielfigur: Position, Bewegung, Kollision.
 SW.Player = (function () {
   const W = SW.World, RAD = .28;
-  const p = { x: W.spawn.x, y: W.spawn.y, face: Math.PI / 2, dir: 1, anim: 0, moving: false, mul: 1, stamina: 100, maxStamina: 100, sprinting: false, sprintLocked: false, stepT: 0 }; // mul = Tempofaktor (Weltkampf)
+  const p = { x: W.spawn.x, y: W.spawn.y, face: Math.PI / 2, dir: 1, anim: 0, moving: false, mul: 1, stamina: 100, maxStamina: 100, sprinting: false, sprintLocked: false, stepT: 0, jumpT: 0, jumpY: 0, climbing: false }; // mul = Tempofaktor (Weltkampf)
+  const JUMP = .6, JUMP_COST = 10, CLIMB_COST = 36, CLIMB_SLOW = .5;
+  // Springen (3D): kurzer Bogen, kostet Ausdauer. Doppel-/Dreifachsprung kommen mit den Skills.
+  p.jump = function () {
+    if (SW.paused || p.jumpT > 0 || p.stamina < JUMP_COST) return false;
+    p.stamina -= JUMP_COST; p.jumpT = JUMP;
+    if (SW.Audio) SW.Audio.play('step');
+    return true;
+  };
   // A rounded footprint avoids catching the samurai on square AABB corners of buildings.
   const BODY_POINTS = [[0,0],[1,0],[-1,0],[0,1],[0,-1],
     [.70710678,.70710678],[-.70710678,.70710678],
@@ -31,6 +39,8 @@ SW.Player = (function () {
   p.update = function (dt, v) {
     const m = Math.hypot(v.x, v.y);
     p.moving = m > .01;
+    p.jumpT = Math.max(0, p.jumpT - dt);
+    p.jumpY = p.jumpT > 0 ? Math.sin(Math.PI * (1 - p.jumpT / JUMP)) * 2.4 : 0;
     const sprintHeld = !!SW.Input.sprint;
     // Exhaustion lock: releasing the key/button and restoring at least 20% is required.
     if (!sprintHeld && p.sprintLocked && p.stamina >= p.maxStamina * .2) p.sprintLocked = false;
@@ -45,7 +55,20 @@ SW.Player = (function () {
     const sprintButton = document.getElementById('world-sprint');
     if (sprintButton) sprintButton.classList.toggle('exhausted', p.sprintLocked);
     if (!p.moving) { p.anim = 0; p.stepT = 0; return; }
-    const sp = SW.CFG.SPEED * (sprint ? 1.65 : 1) * Math.min(1, m) * p.mul, dx = v.x / m * sp * dt, dy = v.y / m * sp * dt;
+    let sp = SW.CFG.SPEED * (sprint ? 1.65 : 1) * Math.min(1, m) * p.mul;
+    // Berge (3D): steile Haenge brauchen Klettern (Taste/Knopf) und Ausdauer.
+    p.climbing = false;
+    const V3 = (SW.World3D && SW.World3D.active && SW.World3D.active()) ? SW.World3D : null;
+    if (V3 && V3.heightAt) {
+      const ux = v.x / m, uy = v.y / m, dh = V3.heightAt(p.x + ux * .7, p.y + uy * .7) - V3.heightAt(p.x, p.y);
+      if (dh > .5) {
+        const can = (SW.Input.climbHeld || p.jumpT > 0) && (p.stamina > 0 || p.jumpT > 0);
+        if (!can) { p.anim = 0; p.stepT = 0; return; } // Wand ohne Klettern: kein Schritt
+        p.climbing = true; sp *= CLIMB_SLOW;
+        if (p.jumpT <= 0) p.stamina = Math.max(0, p.stamina - CLIMB_COST * dt);
+      }
+    }
+    const dx = v.x / m * sp * dt, dy = v.y / m * sp * dt;
     p.face = Math.atan2(dy, dx);
     if (Math.abs(dx) > .001) p.dir = dx > 0 ? 1 : -1;
     p.anim += dt * sp * 2.2;

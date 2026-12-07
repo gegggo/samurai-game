@@ -256,6 +256,7 @@ SW.WCombat = (function () {
 
   // ---------- Update ----------
   X.update = function (dt) {
+    if (K.ensureMountainGuards) K.ensureMountainGuards(); // Berg-Wachen, sobald 3D-Hoehen da sind
     if (K.active || (SW.Trials && SW.Trials.active)) { held.block = held.breath = false; X.active = false; return; }
     const p = SW.Player;
     if (!P.ps) refreshPs();

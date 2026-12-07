@@ -37,6 +37,15 @@ SW.UI = (function () {
     const sprintUp = e => { e.preventDefault(); SW.Input.sprintHeld = false; sprint.classList.remove('on'); };
     sprint.addEventListener('pointerdown', sprintDown); sprint.addEventListener('pointerup', sprintUp); sprint.addEventListener('pointercancel', sprintUp); sprint.addEventListener('pointerleave', sprintUp);
     sprint.addEventListener('contextmenu', e => e.preventDefault()); document.body.appendChild(sprint);
+    // 3D: Springen und Klettern (nur sichtbar, wenn die 3D-Welt laeuft)
+    const jump = document.createElement('button'); jump.id = 'world-jump'; jump.className = 'world-aux world-jump'; jump.textContent = SW.t('jump');
+    jump.addEventListener('pointerdown', e => { e.preventDefault(); if (SW.Player && SW.Player.jump) SW.Player.jump(); });
+    jump.addEventListener('contextmenu', e => e.preventDefault()); jump.style.display = 'none'; document.body.appendChild(jump);
+    const climb = document.createElement('button'); climb.id = 'world-climb'; climb.className = 'world-aux world-climb'; climb.textContent = SW.t('climb');
+    const cDown = e => { e.preventDefault(); SW.Input.climbHeld = true; climb.classList.add('on'); };
+    const cUp = e => { e.preventDefault(); SW.Input.climbHeld = false; climb.classList.remove('on'); };
+    climb.addEventListener('pointerdown', cDown); climb.addEventListener('pointerup', cUp); climb.addEventListener('pointercancel', cUp); climb.addEventListener('pointerleave', cUp);
+    climb.addEventListener('contextmenu', e => e.preventDefault()); climb.style.display = 'none'; document.body.appendChild(climb);
     resizeMini();
     window.addEventListener('resize', resizeMini);
     window.addEventListener('resize', () => { if (open && tab === 'map' && mapC) { sizeMap(); drawMap(); } });
@@ -61,6 +70,7 @@ SW.UI = (function () {
   // Sprachwechsel: Tab-Beschriftungen neu setzen
   U.relabel = function () {
     const sb = $('world-sprint'); if (sb) sb.textContent = SW.t('sprint'); const sl = $('world-stamina-label'); if (sl) sl.textContent = SW.t('hud_ki');
+    const jb = $('world-jump'); if (jb) jb.textContent = SW.t('jump'); const cb = $('world-climb'); if (cb) cb.textContent = SW.t('climb');
     rebuildTabs();
   };
   // Nach Tabwechsel/Screenshot: iOS kann Offscreen-Canvas leeren -> Übersichtsbild neu aufbauen
@@ -373,6 +383,13 @@ SW.UI = (function () {
 
   U.update = function (dt) {
     const p = SW.Player;
+    const three = !!(SW.World3D && SW.World3D.active && SW.World3D.active());
+    if (U._three !== three) {
+      U._three = three;
+      const jb = $('world-jump'), cb = $('world-climb');
+      if (jb) jb.style.display = three ? '' : 'none';
+      if (cb) cb.style.display = three ? '' : 'none';
+    }
     stepOverview();
     const r = W.regionAt(Math.floor(p.x), Math.floor(p.y));
     if (r !== reg) {

@@ -17,6 +17,7 @@ SW.World3D = (function () {
     else if (STEPS.indexOf(+s) >= 0) VIEW = +s;
   } catch (e) { /* Einstellung optional */ }
   const EYE = 4.2, BACK = 6.3, LOOK = 2.8, FOV = 58; // naeher am Spieler, BOTW-Blick
+  const CAM_PROBE = [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4], [2.8, 0], [0, 2.8]];
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
   let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
@@ -29,17 +30,44 @@ SW.World3D = (function () {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const wrap = a => { a = a % TAU; return a < 0 ? a + TAU : a; }; // volle 360 Grad, kein Anschlag
 
-  // ---- Hoehen aus dem Kacheltyp (automatisch, ohne Handarbeit) -----------
+  // ---- Berge: grosse, weiche Hoehen, je Biom anders -----------------------
+  // Zwei weiche Rausch-Ebenen (bilinear interpoliert) ergeben breite Haenge statt
+  // Zinnen pro Kachel; die Amplitude kommt aus der Region (Drachenwall hoch, Dorf flach).
+  const AMP = { 0: 7, 1: 6, 2: 8, 3: 11, 6: 8, 9: 9, 12: 64, 13: 42, 14: 10, 16: 58, 17: 12, 18: 26, 19: 40, 20: 86, 21: 32, 22: 68, 23: 48, 24: 44, 25: 52 };
+  const ampCache = new Map(), ampOf = reg => AMP[reg] !== undefined ? AMP[reg] : 14;
+  function ampAt(x, y) {
+    const k = Math.floor(x / 8) + ',' + Math.floor(y / 8);
+    let v = ampCache.get(k);
+    if (v !== undefined) return v;
+    const Rg = W().terrainRegionAt || W().regionAt;
+    v = (ampOf(Rg(x, y)) * 2 + ampOf(Rg(x - 10, y)) + ampOf(Rg(x + 10, y)) + ampOf(Rg(x, y - 10)) + ampOf(Rg(x, y + 10))) / 6;
+    if (ampCache.size > 30000) ampCache.clear();
+    ampCache.set(k, v);
+    return v;
+  }
+  function sn(x, y, s, salt) { // weiches Rauschen: Gitter + bilineare Glaettung
+    const gx = x / s, gy = y / s, x0 = Math.floor(gx), y0 = Math.floor(gy);
+    const fx = gx - x0, fy = gy - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = W().h(x0, y0, salt), b = W().h(x0 + 1, y0, salt), c = W().h(x0, y0 + 1, salt), d = W().h(x0 + 1, y0 + 1, salt);
+    const ab = a + (b - a) * sx, cd = c + (d - c) * sx;
+    return ab + (cd - ab) * sy;
+  }
+  function mountain(x, y) {
+    const m = .62 * sn(x, y, 54, 701) + .38 * sn(x, y, 21, 702);
+    const k = clamp((m - .38) / .62, 0, 1);
+    return k * k; // 0 Ebene, 1 hoechster Gipfel
+  }
   function tileH(t, x, y) {
     const T = W().T, n = W().h(x, y, 91);
     if (t === T.WATER) return -.35;
     if (t === T.DEEP || t === T.SEA) return -1.1;
     if (t === T.LAVA) return -.15;
-    if (t === T.PATH || t === T.BRIDGE || t === T.STONE || t === T.STAIR) return .03;
-    if (t === T.ROCK) return 2.0 + n * 5.0;   // Berge deutlich hoeher (Hoehen und Taeler aus dem Rauschen)
+    const mnt = ampAt(x, y) * mountain(x, y);
+    if (t === T.PATH || t === T.BRIDGE || t === T.STONE || t === T.STAIR) return .03 + mnt;
+    if (t === T.ROCK) return .6 + n * .6 + mnt * 1.15;
     if (t === T.WALL) return 1.3;
     if (t === T.CAVE) return .5 + n * .5;
-    return .16 + n * .42;
+    return .16 + n * .42 + mnt; // Gras/Schnee/Asche tragen die Haenge mit
   }
   // Eckenhoehe: Mittel der bis zu vier angrenzenden Kacheln (glatte Kanten).
   function cornerH(x, y) {
@@ -497,7 +525,7 @@ SW.World3D = (function () {
     if (cxp !== lastCx || cyp !== lastCy) { lastCx = cxp; lastCy = cyp; ensureChunks(cxp, cyp); const sp = CS * (VIEW + 1); buildProps(cxp * CS - sp, cxp * CS + sp, cyp * CS - sp, cyp * CS + sp); }
     if (mapMode) stepMapBuild();
     // Spieler
-    player.position.set(px, heightAt(px, py) + moving * Math.abs(Math.sin(t * 9)) * .05, py);
+    player.position.set(px, heightAt(px, py) + (p.jumpY || 0) + moving * Math.abs(Math.sin(t * 9)) * .05, py);
     player.rotation.y = -face - Math.PI / 2; // Modell schaut nach -z; face 0 = Osten
     const u = player.userData;
     if (u && u.legs) { const s = Math.sin(t * 11) * .55 * moving; u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = -s * .6; }
@@ -506,7 +534,10 @@ SW.World3D = (function () {
     const ox = Math.sin(camOff) * BACK, oz = Math.cos(camOff) * BACK;
     const cxw = px + ox, czw = py + oz;
     const gy = heightAt(px, py);
-    cam.position.set(cxw, Math.max(gy + EYE, heightAt(cxw, czw) + 2.0), czw);
+    // Kamera darf an steilen Haengen nicht unter die Oberflaeche rutschen: Umgebung abtasten.
+    let camH = heightAt(cxw, czw);
+    for (const q of CAM_PROBE) camH = Math.max(camH, heightAt(cxw + q[0], czw + q[1]));
+    cam.position.set(cxw, Math.max(gy + EYE, camH + 2.4), czw);
     cam.lookAt(px - Math.sin(camOff) * LOOK, gy + 1.15, py - Math.cos(camOff) * LOOK);
     recycle(); updateThings(t);
     skyT += dt;
@@ -565,6 +596,7 @@ SW.World3D = (function () {
     }
   };
   V.heightAt = heightAt;
+  V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py) } : null; };
   V.cameraYaw = function () { return camOff; };
   // Sichtweite: Chunk-Radius 3–8 (7x7 ... 17x17) oder 'map' (ganze Welt als grobe Flaeche).
   V.STEPS = STEPS;

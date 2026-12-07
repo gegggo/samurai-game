@@ -68,6 +68,9 @@ Regeln:
 - **S3** Objekte: Bäume (Kiefer/Laub/Sakura/Dürr), Bambus, Fels, Säule, Häuser/Hütten/Halle/Schrein/Zelt/Höhle als Modelle, instanziert je Sorte; warme Fenster nachts.
 - **S4** Figuren: Spieler, NPCs, Gegner (Bandit, Wolf, Mönch, Schatten, Oni, Wächter) als Körper aus Primitiven, Lauf-Animation.
 - **S5** Atmosphäre: Tag/Nacht aus `SW.Time.h` (Himmel, Nebel, Sonne, Hemisphäre), Kamera-Drehen per Ziehen rechts / Q/E, volle 360° ohne Anschlag; die Blickrichtung bleibt stehen und Laufen folgt ihr.
+- **Berge (0.75.0):** Höhen aus zwei weichen Rausch-Ebenen, Amplitude je Biom (bis ~80 Kacheln).
+  Fels ist begehbar; steile Hänge brauchen Klettern (Knopf/Taste C, kostet Ausdauer), Springen
+  (Knopf/Taste F) hilft kurz über Steilstücke. Berg-Wachen stehen auf Fels über 25 Kacheln.
 - **S6** Wasser, Chunk-Streaming (baut/entlädt einzeln, Nebel endet vor der Kante), Bodenfunde nur auf geladenem Boden, adaptive Auflösung bei Dauerruckeln.
   Sichtweite in Stufen (7×7, 9×9, 11×11, 13×13, 17×17 Chunks à 16 Kacheln) bis „Ganze Karte“:
   dann kommt eine grobe Fläche der ganzen Welt (Abtastung alle 64 Kacheln, zeilenweise über Frames

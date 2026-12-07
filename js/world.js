@@ -694,7 +694,8 @@ SW.World = (function () {
     const tt = t(x, y);
     // Terrain collision only. Structure footprints are handled separately:
     // solidAt() must use precise sub-tile wall geometry, never the coarse tile AABB.
-    return tt === T.ROCK || tt === T.WALL || tt === T.LAVA || tt === T.WATER || tt === T.DEEP || tt === T.SEA ||
+    // Fels (T.ROCK) ist begehbar: Berge werden im 3D-Stil erklommen (js/player.js, Klettern).
+    return tt === T.WALL || tt === T.LAVA || tt === T.WATER || tt === T.DEEP || tt === T.SEA ||
       (o(x, y) !== 0 && o(x, y) !== O.BAMBOO) ||
       !!(SW.Inscriptions && SW.Inscriptions.blocks(x, y)) || !!(SW.Seals && SW.Seals.blocks(x, y));
   }

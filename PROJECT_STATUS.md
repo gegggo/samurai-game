@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.74.5** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.75.0** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,14 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.75.0 – grosse Berge zum Erklimmen, Springen und Berg-Gegner (07.12.2026)
+- `3d/js/world3d.js`: Berge aus zwei weichen Rausch-Ebenen, Amplitude je Biom (Drachenwall 86, Frostwall 68/64, Wolkensteppe 48, Karst 58, Flüsterklamm 40, Dorf/Wald 6–12) – Gipfel bis ~80 Kacheln hoch, breite Haenge statt Zinnen; Gras/Schnee/Asche tragen die Haenge mit, Fels bekommt extra Grat. Neue Kamera-Abtastung (`CAM_PROBE`) hebt sie an Haengen an, damit sie nicht unter die Oberflaeche rutscht. Sprunghoehe am Modell (`p.jumpY`).
+- `js/world.js`: Fels (T.ROCK) ist begehbar – Berge sind keine Wand mehr. `js/player.js`: steile Haenge (Hoehendifferenz > 0,5 auf 0,7 Kacheln) brauchen Klettern; Klettern halbiert das Tempo und kostet 36 Ausdauer/s, ohne Ausdauer kein Schritt. `p.jump()` kostet 10 Ausdauer und erlaubt kurz Steigungen.
+- `js/ui.js` + `css/main.css` + `js/input.js`: Knoepfe „Klettern“ (halten) und „Springen“ erscheinen nur im 3D-Stil; Tasten C (klettern) und F (springen).
+- `js/combat.js`: Berg-Wachen – je Gebirgsregion bis zu zwei Gegner auf Fels ueber 25 Kacheln Hoehe (Samurai/Schatten/Ronin/Bandit je Biom), nachgeladen sobald die 3D-Hoehen bekannt sind.
+- Version 0.75.0; `?v=` loader 26, `js/world.js` 147, `js/player.js` 125, `js/input.js` 117, `js/combat.js` 125, `js/worldcombat.js` 124, `js/ui.js` 127, `js/lang-de.js` 136, `js/config.js` 177, `css/main.css` 132.
+- Geprueft (Cloud-Chromium): hoechste Stelle 73,6 Kacheln; ohne Klettern kein Schritt am Steilhang, mit Klettern Hoehe 12,3 → 32,7 bei Ausdauer 100 → 83; Sprung 1,7 hoch und 10 Ausdauer; Kletter-/Sprungknopf nur in 3D; keine JS-Fehler. NICHT geprueft: echtes iPhone, Kampf gegen Berg-Wachen, Klettern ueber lange Strecken.
 
 World 0.74.5 – Sichtweite in Stufen bis zur ganzen Karte, hoehere Berge (07.12.2026)
 - `js/menus.js` + `3d/js/world3d.js`: Einstellungen → Sichtweite (3D) mit Stufen 7×7, 9×9, 11×11, 13×13, 17×17 Chunks (Chunk = 16 Kacheln) und „Ganze Karte“; Auswahl bleibt in `localStorage` (`sw_3d_dist`). `V.STEPS`, `V.dist()`, `V.setDist()`.
