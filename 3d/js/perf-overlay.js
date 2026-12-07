@@ -10,8 +10,9 @@
   function make() {
     box = document.createElement('div');
     box.id = 'perf3d';
-    // oben rechts: unten links liegt der Bewegungs-Joystick, oben links die HP-Leiste
-    box.style.cssText = 'position:fixed;right:8px;top:8px;z-index:6;pointer-events:none;' +
+    // oben rechts unter dem Menue-Knopf: unten links liegt der Bewegungs-Joystick,
+    // oben links die Karte.
+    box.style.cssText = 'position:fixed;right:8px;top:78px;z-index:6;pointer-events:none;' +
       'font:10px/1.3 ui-monospace,Menlo,monospace;color:#e8f4ff;background:rgba(8,10,14,.72);' +
       'border:1px solid rgba(160,200,255,.25);border-radius:4px;padding:4px 6px;white-space:pre;text-shadow:0 1px 2px #000';
     box.style.display = 'none';

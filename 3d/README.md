@@ -67,7 +67,7 @@ Regeln:
 - **S2** Weltboden: Terrain-Chunks, Höhen aus Kacheltyp, Wege/Wasser, HUD bleibt 2D.
 - **S3** Objekte: Bäume (Kiefer/Laub/Sakura/Dürr), Bambus, Fels, Säule, Häuser/Hütten/Halle/Schrein/Zelt/Höhle als Modelle, instanziert je Sorte; warme Fenster nachts.
 - **S4** Figuren: Spieler, NPCs, Gegner (Bandit, Wolf, Mönch, Schatten, Oni, Wächter) als Körper aus Primitiven, Lauf-Animation.
-- **S5** Atmosphäre: Tag/Nacht aus `SW.Time.h` (Himmel, Nebel, Sonne, Hemisphäre), Kamera-Drehen per Ziehen rechts / Q/E.
+- **S5** Atmosphäre: Tag/Nacht aus `SW.Time.h` (Himmel, Nebel, Sonne, Hemisphäre), Kamera-Drehen per Ziehen rechts / Q/E; die Blickrichtung bleibt danach stehen.
 - **S6** Wasser, Chunk-Streaming (5×5, baut/entlädt einzeln), adaptive Auflösung bei Dauerruckeln.
 - **S7** Doku, Prüfung, Rückbau (dieses README, `PROJECT_STATUS.md`, Version, `?v=`).
 
@@ -87,7 +87,8 @@ Neue Objekte: in `js/models.js` einen Zweig in `buildProp`/`buildHouse` ergänze
   (Höhe automatisch aus dem Kacheltyp, Farbe aus `SW.World.PAL`), Wasser als bewegte
   Fläche, Objekte und Häuser als instanzierte Modelle, Figuren an ihren echten
   Positionen (Umkreis 70 Kacheln), Tag/Nacht aus `SW.Time`, Kamera-Drehen per Ziehen
-  auf der rechten Bildhälfte (links gehört dem Joystick) oder Q/E.
+  auf der rechten Bildhälfte (links gehört dem Joystick) oder Q/E; die Drehung bleibt
+  stehen. FPS-Box (`js/perf-overlay.js`) läuft oben rechts, solange die Welt 3D ist.
   `js/render.js` lässt die 2D-Welt weg, solange diese Ansicht läuft; HUD/Menüs bleiben.
   Chunks werden einzeln gebaut und entladen; bei Dauerruckeln senkt sich einmalig die
   Renderauflösung.

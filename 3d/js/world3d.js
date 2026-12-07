@@ -342,7 +342,7 @@ SW.World3D = (function () {
   }
 
   // Kamera-Drehen: Ziehen auf der rechten Bildhaelfte (links gehoert dem Joystick),
-  // Tasten Q/E am Rechner. Nach dem Loslassen dreht die Kamera langsam zurueck.
+  // Tasten Q/E am Rechner. Die Blickrichtung bleibt nach dem Loslassen stehen.
   function bindInput() {
     const el = document.getElementById('game');
     if (el && !el.__w3bind) {
@@ -393,8 +393,7 @@ SW.World3D = (function () {
     player.rotation.y = -face - Math.PI / 2; // Modell schaut nach -z; face 0 = Osten
     const u = player.userData;
     if (u && u.legs) { const s = Math.sin(t * 11) * .55 * moving; u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = -s * .6; u.arms[1].rotation.x = s * .6; }
-    // Kamera hinter dem Spieler; camOff dreht sie um den Spieler.
-    if (dragId < 0 && moving > .05) camOff *= Math.max(0, 1 - dt * 1.1);
+    // Kamera hinter dem Spieler; camOff dreht sie um den Spieler und bleibt stehen.
     const ox = Math.sin(camOff) * BACK, oz = Math.cos(camOff) * BACK;
     const cxw = px + ox, czw = py + oz;
     const gy = heightAt(px, py);
@@ -408,7 +407,8 @@ SW.World3D = (function () {
     // Detailstufe: anhaltend langsam -> Aufloesung senken (einmal), nie wieder hoch.
     if (dt > .045) slow++; else slow = Math.max(0, slow - 2);
     if (slow > 60 && dprCap > .85) { dprCap = .85; rd.setPixelRatio(.85); slow = 0; }
-    if (V.perf) V.perf.sample(dt, rd.info.render);
+    const perf = SW.View3D && SW.View3D.perf;
+    if (perf) perf.sample(dt, rd.info.render);
   }
 
   // ---- Oeffentlich ------------------------------------------------------
@@ -418,10 +418,17 @@ SW.World3D = (function () {
   V.show = function () {
     if (!V.ready && !setup()) return false;
     if (cv.style.display !== 'block') { cv.style.display = 'block'; resize(); }
+    const perf = SW.View3D && SW.View3D.perf;
+    if (perf && !perf.visible()) perf.show(); // FPS-Box oben rechts
     if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
     return true;
   };
-  V.hide = function () { if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) cv.style.display = 'none'; };
+  V.hide = function () {
+    if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) cv.style.display = 'none';
+    // Die Arena blendet die FPS-Box selbst ein; nicht wegnehmen, waehrend sie laeuft.
+    const perf = SW.View3D && SW.View3D.perf;
+    if (perf && !(SW.Combat && SW.Combat.active) && !(SW.Trials && SW.Trials.active)) perf.hide();
+  };
   // HUD/Joystick auf #game, waehrend der 3D-Boden darunter liegt.
   V.drawOverlay = function (c, cw, ch) {
     c.clearRect(0, 0, cw, ch);

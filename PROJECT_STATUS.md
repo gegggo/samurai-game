@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.74.0** (`js/config.js`), Welt 8000×5200.
+Stand: 07.12.2026, Version **0.74.1** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -119,6 +119,12 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.74.1 – FPS-Box in der 3D-Welt, Kamera bleibt gedreht (07.12.2026)
+- `3d/js/world3d.js`: FPS-/Frame-Box (`3d/js/perf-overlay.js`) erscheint wieder oben rechts (unter dem Menue-Knopf), solange die 3D-Welt laeuft, und verschwindet im Pixel-Stil; waehrend Arena/Kampf bleibt sie der Arena ueberlassen.
+- Kamera-Drehen bleibt stehen: das langsame Zurueckdrehen beim Laufen ist entfernt; gezogene Blickrichtung bleibt, bis man erneut zieht oder Q/E drueckt.
+- Version 0.74.1; `?v=` loader 17.
+- Geprueft (Cloud-Chromium): FPS-Box oben rechts sichtbar, Kamera-Drehung bleibt nach dem Loslassen und beim Laufen erhalten, Umschalten 3D↔Pixel blendet die Box wieder aus, keine JS-Fehler/404. NICHT geprueft: echtes iPhone.
 
 World 0.74.0 – 3D-Welt S2–S7: Modelle, Figuren, Tag/Nacht, Wasser, Kamera (07.12.2026)
 - `3d/js/models.js` neu: Modelle aus Primitiven, als EIN Geometriestück mit Backfarben zusammengekopiert (eigener Merge, keine Addons). Objekte: Kiefer, Laubbaum, Sakura, dürrer Baum, Bambus, Fels, Steinsäule, Häuser/Hütte/Halle/Schrein/Zelt/Höhle. Figuren: Spieler (mit Katana), NPC (Kimono + Kasa), Bandit, Wolf, Mönch, Schatten, Oni, Wächter. Dinge: Truhe, Schrein, Altar, Portal, Inschrift, Tor, Pickup.
