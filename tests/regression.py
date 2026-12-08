@@ -1825,14 +1825,16 @@ try:
         const V = SW.World3D, M = SW.Models, W = SW.World;
         const H = k => Math.round((M.propHeight ? M.propHeight(k, 0) : 0) * 100) / 100;
         let fields = 0;
-        for (let y = 8; y < W.HEIGHT - 12; y += 4) for (let x = 8; x < W.WIDTH - 12; x += 4) if (V.paddyAt(x, y)) fields++;
+        for (let y = 6; y < W.HEIGHT - 12; y += 6) for (let x = 6; x < W.WIDTH - 12; x += 6) if (V.paddyAt(x, y)) fields++;
         return { fields, paddy: H('paddy'), canal: H('canal'), sekisho: H('sekisho'), teahouse: H('teahouse'),
                  komainu: H('komainu'), jizo: H('jizo'), chozuya: H('chozuya'),
-                 counts: ['komainu', 'chozuya', 'jizo'].map(k => V.propCount(k)) };
+                 matsuri: H('matsuri'), onsen: H('onsen'), palisade: H('palisade'),
+                 counts: ['komainu', 'chozuya', 'jizo', 'matsuri', 'onsen', 'palisade'].map(k => V.propCount(k)) };
       }""")
-      rec('Zeitalter-Deko (0.91): Reisfelder ueber die Karte, Sekisho/Teehaus/Komainu/Jizo/Chozuya gebaut',
+      rec('Zeitalter-Deko (0.91/0.92): Reisfelder (6x6) ueber die Karte, Schreine/Wege/Dorf mit Deko gebaut',
           r['fields'] >= 8 and .1 < r['paddy'] < .6 and r['canal'] < .5 and r['sekisho'] > 3 and r['teahouse'] > 2
-          and r['komainu'] > 1.4 and .7 < r['jizo'] < 1.4 and r['chozuya'] > 1.4, json.dumps(r))
+          and r['komainu'] > 1.4 and .7 < r['jizo'] < 1.4 and r['chozuya'] > 1.4
+          and r['matsuri'] > 3 and r['onsen'] > .3 and r['palisade'] > 1.5, json.dumps(r))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:

@@ -818,6 +818,17 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.92.0 – Matsuri-Bühne, Onsen, Palisade, größere Reisfelder (08.12.2026)
+
+- **Reisfelder 6×6** statt 4×4 (325 Plots, Kappe 60 je Ring), Zulauf mitgewachsen.
+- **Matsuri-Bühne:** Podest, rote Pfosten, Vorhang, Trommel, Lampions — vor ~55 % der
+  Schreine/Tempel.
+- **Onsen:** Steinrand, dampfendes Wasser, Bambuszaun, Eimer, Handtuch — selten auf
+  flacher Wiese zwischen 18 und 95 Höhe.
+- **Palisade:** angespitzte Bambusstangen mit Querriemen an der Seite mancher Häuser/Hütten.
+- **Tests:** Teil 9 prüft alle zehn Modelle und die Feldverteilung; 22/22,
+  `scene_smoke.py` 20/20, draw 77, tri 279k.
+
 ## World 0.91.0 – Reisfelder, Sekisho/Teehaus, Schrein-Deko (08.12.2026)
 
 - **Reisfelder:** 4×4-Plots auf flacher Wiese in Wassernähe (`paddyAt`, 659 Felder über

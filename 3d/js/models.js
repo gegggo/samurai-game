@@ -342,6 +342,66 @@ SW.Models = (function () {
     return merge(L);
   }
 
+  // 0.92: Matsuri-Buehne (Fest): Podest, rote Pfosten, Vorhang, Trommel, Lampions.
+  function propMatsuri(v) {
+    const L = [], wood = 0x5a4028, wood2 = 0x6f5334, red = 0xb53a32, cream = 0xe0d6bc, gold = 0xc8a24a, paper = 0xe8c88a;
+    L.push(part(box(4.4, .4, 3.4), wood2, 0, .2, 0));                                     // Buehne
+    L.push(part(box(4.6, .12, 3.6), 0x7a5a34, 0, .44, 0));                                 // Bodenbrett
+    for (const a of [-1, 1]) for (const b of [-1, 1]) L.push(part(cyl(.1, .12, 3.4, 6), red, a * 2.0, 1.9, b * 1.5));
+    L.push(part(box(4.4, .16, .18), red, 0, 3.5, -1.5));                                   // Querbalken
+    L.push(part(box(4.4, .16, .18), red, 0, 3.5, 1.5));
+    for (let i = 0; i < 6; i++) L.push(part(box(.72, 1.1, .06), i % 2 ? cream : red, -1.8 + i * .72, 2.85, -1.5)); // Vorhang
+    L.push(part(box(4.5, .08, .08), gold, 0, 3.42, -1.42));
+    L.push(part(cyl(.46, .46, .62, 10), 0xd8c49a, .9, .75, 0));                            // Trommel
+    L.push(part(cyl(.47, .47, .05, 10), 0x6a4a28, .9, 1.06, 0));
+    L.push(part(cyl(.47, .47, .05, 10), 0x6a4a28, .9, .44, 0));
+    for (const s of [-1, 1]) L.push(part(box(.1, 1.4, .1), wood, .9 + s * .6, .7, 0));
+    for (const s of [-1, 1]) {
+      L.push(part(cyl(.03, .03, .5, 4), 0x3a3020, s * 1.8, 3.1, 1.1));                     // Lampions
+      L.push(part(ico(.22), paper, s * 1.8, 2.8, 1.1, 0, 0, 0, 1, 1.2, 1));
+      L.push(part(cyl(.05, .05, .12, 6), 0x2a2318, s * 1.8, 2.62, 1.1));
+    }
+    L.push(part(box(.9, .5, .05), 0x9a3a34, -2.1, 2.6, 1.3, 0, .4, 0));                    // Wimpel
+    L.push(part(cyl(.02, .02, .6, 4), 0x8a7a5a, 1.9, 1.0, -1.9, 0, 0, 0));                 // Stab
+    return merge(L);
+  }
+  // 0.92: Onsen (heisse Quelle): Steinrand, dampfendes Wasser, Holzzaun, Eimer.
+  function propOnsen(v) {
+    const L = [], stone = 0x7e7b70, stone2 = 0x8e8b80, water = 0x76a8a0, wood = 0x5a4028, steam = 0xdfe8e6;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * 6.2832, r = 2.0 + (i % 2) * .12;
+      L.push(part(ico(.34), i % 3 ? stone : stone2, Math.cos(a) * r, .22, Math.sin(a) * r, 0, a, 0, 1.1, .8, 1.1)); // Fassung
+    }
+    L.push(part(cyl(1.9, 1.9, .12, 14), water, 0, .2, 0));
+    L.push(part(cyl(1.55, 1.55, .04, 12), 0x8cc0b6, 0, .27, 0));                           // hellere Mitte
+    for (const s of [-1, 1]) L.push(part(ico(.16), 0xd8e4e0, s * .7, .34, s * .5));        // Dampfblasen (hell)
+    L.push(part(ico(.12), steam, -.4, .4, .9));
+    L.push(part(ico(.1), steam, .9, .36, -.6));
+    for (const s of [-1, 1]) {                                                             // Bambuszaun hinten
+      L.push(part(cyl(.06, .07, 1.6, 5), 0x8a8a4a, s * 1.4, .8, -2.2));
+      L.push(part(cyl(.06, .07, 1.6, 5), 0x8a8a4a, s * 2.3, .8, -2.0));
+    }
+    L.push(part(box(3.0, .08, .08), 0x8a8a4a, 0, 1.2, -2.1));
+    L.push(part(box(3.0, .08, .08), 0x8a8a4a, 0, .7, -2.1));
+    L.push(part(cyl(.22, .2, .3, 8), wood, 2.2, .15, .9));                                 // Eimer
+    L.push(part(box(.5, .06, .35), 0xe8e4d8, 1.5, .3, 1.4));                               // Handtuch
+    L.push(part(box(.16, .5, .16), 0x7a7568, -1.6, .25, 1.6));                             // Steinlaterne
+    return merge(L);
+  }
+  // 0.92: Bambus-Palisade (Dorfrand): angespitzte Stangen, zwei Querriemen.
+  function propPalisade(v) {
+    const L = [], bam = 0x8a8a4a, bam2 = 0x9a9a58, rope = 0x6a5a3a;
+    for (let i = 0; i < 7; i++) {
+      const x = -1.5 + i * .5, h = 1.8 + (i % 3) * .18;
+      L.push(part(cyl(.085, .095, h, 5), i % 2 ? bam : bam2, x, h / 2, 0));
+      L.push(part(cone(.09, .18, 5), bam2, x, h + .08, 0));                                 // Spitze
+    }
+    L.push(part(box(3.1, .1, .07), rope, 0, 1.2, .09));
+    L.push(part(box(3.1, .1, .07), rope, 0, .6, .09));
+    for (const s of [-1.5, 0, 1.5]) L.push(part(box(.14, .14, .3), 0x6f5334, s, .07, 0));   // Fusslatten
+    return merge(L);
+  }
+
   // 0.76: Bodendekor (Gras, Blueten) und zwei neue Baumarten (Birke, Ahorn).
   function propGrass(v) {
     const L = [], c = [0x5a7a3a, 0x6a8a42, 0x4e6a34][v % 3];
@@ -433,6 +493,9 @@ SW.Models = (function () {
     if (kind === 'komainu') return propKomainu(v);
     if (kind === 'jizo') return propJizo(v);
     if (kind === 'chozuya') return propChozuya(v);
+    if (kind === 'matsuri') return propMatsuri(v);
+    if (kind === 'onsen') return propOnsen(v);
+    if (kind === 'palisade') return propPalisade(v);
     return buildHouse(kind, v);
   }
 
