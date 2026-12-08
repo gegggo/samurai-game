@@ -818,6 +818,11 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.92.1 – Matsuri an jedem Schrein (08.12.2026)
+
+- Bühne steht jetzt an **jedem** Schrein und Tempel (vorher ~55 % Zufall), Kappe 60.
+- `regression.py 9` 22/22, draw 77, tri 279k.
+
 ## World 0.92.0 – Matsuri-Bühne, Onsen, Palisade, größere Reisfelder (08.12.2026)
 
 - **Reisfelder 6×6** statt 4×4 (325 Plots, Kappe 60 je Ring), Zulauf mitgewachsen.
