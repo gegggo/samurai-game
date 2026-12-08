@@ -433,6 +433,11 @@ SW.World3D = (function () {
     let wm = null;
     try { wm = SW.Weather && SW.Weather.mod ? SW.Weather.mod() : null; } catch (e) { wm = null; }
     const fogMul = wm && wm.fogMul > 0 ? wm.fogMul : 1, lightMul = wm && wm.lightMul > 0 ? wm.lightMul : 1;
+    // Jahreszeit faerbt das Terrain-Material (Gras/Wald); Wasser und Stein nehmen es mit.
+    if (matTerrain) {
+      const st = (SW.Seasons && SW.Seasons.tint) ? SW.Seasons.tint() : [1, 1, 1], k2 = .55;
+      matTerrain.color.setRGB(1 + (st[0] - 1) * k2, 1 + (st[1] - 1) * k2, 1 + (st[2] - 1) * k2);
+    }
     hemi.intensity = (a.hi + (b.hi - a.hi) * f) * lightMul;
     sun.intensity = (a.si + (b.si - a.si) * f) * lightMul;
     if (scene.fog) {

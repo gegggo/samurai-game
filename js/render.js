@@ -4,7 +4,7 @@ SW.Render = (function () {
   const W = SW.World, T = W.T, O = W.O, TAU = 6.2832;
   const R = { tile: 40, pixelTileDivisor: 7.5 };
   const TREE_SPRITE_SCALE = 1.7;
-  let shades = null, vign = null, vw = 0, vh = 0;
+  let shades = null, shadesSeason = null, vign = null, vw = 0, vh = 0;
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
   // erstellten Samurai-Wanderer-Asset-Sheet.
@@ -253,8 +253,19 @@ SW.Render = (function () {
       tileVariants: 3, renderedTileVariants: 12, regionTileFilters: Object.keys(REGION_TILE_FILTERS).length };
   };
 
+  // Jahreszeit faerbt nur Gras, Wald und Bambus (PAL 0-2); Stein, Wasser und Schnee bleiben.
+  function seasonMul(i) {
+    const t = (SW.Seasons && SW.Seasons.tint) ? SW.Seasons.tint() : null;
+    if (!t || i > 2) return [1, 1, 1];
+    return [1 + (t[0] - 1) * .8, 1 + (t[1] - 1) * .8, 1 + (t[2] - 1) * .8];
+  }
   function mkShades() {
-    shades = W.PAL.map(c => { const a = []; for (let i = 0; i < 8; i++) { const k = .9 + i * .026; a.push('rgb(' + (c[0] * k | 0) + ',' + (c[1] * k | 0) + ',' + (c[2] * k | 0) + ')'); } return a; });
+    shades = W.PAL.map((c, idx) => {
+      const m = seasonMul(idx), a = [];
+      for (let i = 0; i < 8; i++) { const k = .9 + i * .026; a.push('rgb(' + Math.min(255, c[0] * k * m[0] | 0) + ',' + Math.min(255, c[1] * k * m[1] | 0) + ',' + Math.min(255, c[2] * k * m[2] | 0) + ')'); }
+      return a;
+    });
+    shadesSeason = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : null;
   }
   function shadow(c, x, y, rx, ry) { c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
   function poly(c, pts, bx, by, u) { c.beginPath(); c.moveTo(bx + pts[0][0] * u, by + pts[0][1] * u); for (let i = 1; i < pts.length; i++) c.lineTo(bx + pts[i][0] * u, by + pts[i][1] * u); c.closePath(); c.fill(); }
@@ -1230,7 +1241,8 @@ SW.Render = (function () {
     // hier bleibt nur Overlay (Joystick). HUD/Menues zeichnen weiter wie immer.
     if (SW.World3D && SW.World3D.active() && SW.World3D.show()) { SW.World3D.drawOverlay(c, cw, ch); return; }
     if (SW.World3D) SW.World3D.hide();
-    if (!shades) mkShades();
+    const sk = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : null;
+    if (!shades || sk !== shadesSeason) mkShades();
     const tileDivisor = SW.Visual && SW.Visual.isPixel() ? R.pixelTileDivisor : 9.5;
     const u = R.tile = Math.max(12, Math.round(ch / tileDivisor * (SW.zoom || 1))), cam = SW.cam, p = SW.Player;
     const ox = Math.round(cw / 2 - cam.x * u), oy = Math.round(ch / 2 - cam.y * u);

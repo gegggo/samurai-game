@@ -480,6 +480,8 @@ SW.World = (function () {
       const vx = 5940, vy = 2540;
       [[-11, -7], [0, -7], [11, -7], [-11, 2], [0, 2], [11, 2]].forEach(o => add('house', vx + o[0], vy + o[1], 6, 5).grp = 'sunsetvillage');
       add('hall', vx + 4, vy - 16, 10, 6).grp = 'sunsetvillage';
+      add('hut', vx - 24, vy + 12, 4, 4).grp = 'sunsetvillage'; // Netzhaus am Strand
+      add('hut', vx + 26, vy + 6, 4, 4).grp = 'sunsetvillage';
       POI.push({ id: 'sunsetvillage', x: vx + 3, y: vy + 2 });
     }
     if (CEN[27]) { // 0.77.0: Weiler auf den Bernstein-Huegeln, an der Strasse zum Tal der Geister

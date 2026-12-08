@@ -1711,6 +1711,23 @@ try:
       }""")
       rec('Menue: dunkler Schriftrollen-Stil (Farbverlauf, Goldkante, Serifenschrift)',
           'gradient' in r['tabs'] and 'gradient' in r['panel'] and 'Georgia' in r['serif'], json.dumps(r))
+      # 7 Jahreszeiten: vier Jahreszeiten im Wechsel, eigene Wetterneigung und Farbtint
+      r = ev(pg, """() => {
+        const S = SW.Seasons, T = SW.Time, d0 = T.day, keys = [], tints = [];
+        for (let i = 0; i < 4; i++) {
+          T.day = d0 + i * S.DAYS; S.update();
+          keys.push(S.key()); tints.push(S.tint().map(v => Math.round(v * 100) / 100));
+        }
+        T.day = d0; S.update();
+        const wi = S.odds('winter'), su = S.odds('summer'), au = S.odds('autumn'), sp = S.odds('spring');
+        const k = SW.Weather.KINDS;
+        return { keys, tints, name: S.name(), snow: [wi[k.indexOf('snow')], su[k.indexOf('snow')]],
+                 rain: [au[k.indexOf('rain')], su[k.indexOf('rain')]], petals: [sp[k.indexOf('petals')], su[k.indexOf('petals')]] };
+      }""")
+      rec('Jahreszeiten: Fruehling/Sommer/Herbst/Winter im Wechsel, Winter bringt Schnee, Fruehling Blueten, Farbtint gueltig',
+          r['keys'] == ['spring', 'summer', 'autumn', 'winter'] and r['snow'][0] > r['snow'][1] and r['rain'][0] > r['rain'][1]
+          and r['petals'][0] > r['petals'][1] and isinstance(r['name'], str)
+          and all(len(t) == 3 and all(0.6 <= v <= 1.4 for v in t) for t in r['tints']), json.dumps(r))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:

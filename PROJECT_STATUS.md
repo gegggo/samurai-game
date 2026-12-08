@@ -818,6 +818,21 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.79.0 – Jahreszeiten, Dorfbewohner (08.12.2026)
+
+- **Jahreszeiten (`js/seasons.js`):** Frühling, Sommer, Herbst, Winter, je 9 Spieltage,
+  abgeleitet aus `SW.Time.day` (also im Spielstand enthalten). Banner und Autosave beim Wechsel.
+- **Wirkung:** Gras, Wald und Bambus werden eingefärbt (2D-Palette in `render.js`,
+  Terrain-Material in `3d/world3d.js`); die Wetterverteilung mischt die Jahreszeit mit
+  (Winter → Schnee, Herbst → Regen, Frühling → Blüten) über `SW.Seasons.weatherOdds()`.
+- **Dorfbewohner:** je zwei Bewohner in Fischerdorf Abendrot und Weiler Bernstein-Hügel
+  (`data/world.json`, Rolle `villager`, `amb`), dazu zwei Netzhäuser am Strand.
+- **Bestehendes geprüft:** Wetter existierte seit 0.76 (acht Arten je Tag und Biom),
+  Häuser seit Phase 1 (Haus, Hütte, Halle, Ruinenhaus); neu sind nur Jahreszeiten und Bewohner.
+- **Test:** Teil 9 prüft den Jahreszeitenwechsel, die Wetterneigung (Schnee/Regen/Blüten)
+  und den Farbtint. Alle 9 Teile am 08.12.2026 erneut einzeln gelaufen: **193 Prüfungen grün,
+  0 Fehler** (34 / 19 / 24 / 19 / 25 / 33 / 9 / 16 / 14).
+
 ## World 0.78.0 – Dörfer in den Aussenregionen, Wege bis zur Hauptkarte (08.12.2026)
 
 - **Zwei Dörfer:** Fischerdorf Abendrot in Region 26 (5940,2540) und Weiler Bernstein-Hügel

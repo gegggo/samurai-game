@@ -47,7 +47,9 @@ SW.Weather = (function () {
     dry: [.50, .22, .08, .04, .06, 0, .05, .05]
   };
   function pick(biome, day, reg) {
-    const odds = ODDS[biome] || ODDS.temperate, r = hash(day, reg + 7, 913);
+    const base = ODDS[biome] || ODDS.temperate;
+    // Jahreszeit mischt mit: Winter bringt Schnee, Herbst Regen, Fruehling Blueten.
+    const odds = (SW.Seasons && SW.Seasons.weatherOdds) ? SW.Seasons.weatherOdds(base) : base, r = hash(day, reg + 7, 913);
     let a = 0;
     for (let i = 0; i < KINDS.length; i++) { a += odds[i]; if (r < a) return { kind: KINDS[i], i }; }
     return { kind: 'clear', i: 0 };

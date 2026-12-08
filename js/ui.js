@@ -402,6 +402,7 @@ SW.UI = (function () {
 
   U.update = function (dt) {
     const p = SW.Player;
+    if (SW.Seasons && SW.Seasons.update) SW.Seasons.update(); // Jahreszeit: Banner + Autosave beim Wechsel
     const three = !!(SW.World3D && SW.World3D.active && SW.World3D.active());
     if (U._three !== three) {
       U._three = three;
