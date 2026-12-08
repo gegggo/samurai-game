@@ -3,9 +3,11 @@
 (function () {
   const de = (SW.TEXT.de = SW.TEXT.de || {});
   Object.assign(SW.TEXT.en, {
-    reg_27: 'Amber Downs'
+    reg_27: 'Amber Downs',
+    poi_ambervillage: 'Amber Downs Hamlet'
   });
   Object.assign(de, {
-    reg_27: 'Bernstein-Hügel'
+    reg_27: 'Bernstein-Hügel',
+    poi_ambervillage: 'Weiler Bernstein-Hügel'
   });
 })();

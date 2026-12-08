@@ -12,9 +12,12 @@ def start(b, errs):
     ctx = b.new_context(viewport={'width': 852, 'height': 393}); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     try: pg.goto(URL, timeout=90000)
     except Exception: pg.goto(URL, timeout=90000)  # CI: gelegentlicher Timeout direkt nach dem Offline-Test, ein Wiederholversuch
+    pg.set_default_timeout(90000)  # grosse Welt: Aufbau im Software-Rendering braucht in der VM bis ~20 s
     pg.wait_for_timeout(1000); pg.get_by_text('New game').click(); pg.wait_for_timeout(500); pg.evaluate('SW.Dialog.has = () => false'); return pg  # Story-Szenen aus: eigener Test tests/dialog_regression.py
 def cont(pg):
-    pg.reload(); pg.wait_for_timeout(1000); pg.get_by_text('Continue').click(); pg.wait_for_timeout(500); pg.evaluate('SW.Dialog.has = () => false')
+    try: pg.reload(timeout=90000)
+    except Exception: pg.reload(timeout=90000)  # zweiter Versuch, wie in start()
+    pg.wait_for_timeout(1000); pg.get_by_text('Continue').click(); pg.wait_for_timeout(500); pg.evaluate('SW.Dialog.has = () => false')
 def ev(pg, js): return pg.evaluate(js)
 # Statische Kartenpruefung: alle Landregionen muessen eine zusammenhaengende Landmasse bilden.
 def check_connected_mainland():
@@ -627,6 +630,37 @@ try:
         return {generated:gen.length, missing:missing.map(s=>s.id)};
       }""")
       rec('Phase 0.34: auch generierte Schreine besitzen mindestens zwei nahe Waechter', not r['missing'], json.dumps(r))
+      # 0.77.0: zwei Doerfer in den Aussenregionen 26/27, auf Land und an die Hauptkarte angebunden.
+      r = ev(pg, """() => {
+        const W=SW.World, T=W.T, groups=['sunsetvillage','ambervillage'], out={};
+        const bad=t=>t===T.WATER||t===T.DEEP||t===T.SEA||t===T.LAVA||t===T.WALL;
+        out.villages = groups.map(g => {
+          const st=W.S.filter(s=>s.grp===g), houses=st.filter(s=>s.type==='house'), halls=st.filter(s=>s.type==='hall');
+          const poi=W.POI.find(o=>o.id===g);
+          const offLand=st.filter(s=>bad(W.terrain(s.x+1,s.y+1))||bad(W.terrain(s.x+s.w-1,s.y+s.h-1))||bad(W.terrain(s.x+s.w/2,s.y+s.h/2)));
+          return { id:g, n:st.length, houses:houses.length, halls:halls.length, offLand:offLand.length,
+                   poi:!!poi, en:!!SW.TEXT.en['poi_'+g], de:!!(SW.TEXT.de&&SW.TEXT.de['poi_'+g]), at:poi?[poi.x,poi.y]:null };
+        });
+        // Wegenetz als Graph: Punkte einer Linie haengen zusammen, Enden zweier Linien bis 26 Kacheln Abstand auch.
+        const pts=[]; (W.roads||[]).forEach(line => line.forEach(p => pts.push(p)));
+        const nb = pts.map(()=>[]);
+        const link=(a,b)=>{ if(a!==b){ nb[a].push(b); nb[b].push(a); } };
+        (W.roads||[]).forEach(line => { const ids=[]; line.forEach(p => ids.push(pts.findIndex(q=>q[0]===p[0]&&q[1]===p[1])));
+          for(let i=1;i<ids.length;i++) link(ids[i],ids[i-1]); });
+        for (let i=0;i<pts.length;i++) for (let j=i+1;j<pts.length;j++)
+          if (Math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1])<=26) link(i,j);
+        const near=(x,y)=>{ let best=0, bd=1e9; pts.forEach((p,i)=>{ const d=Math.hypot(p[0]-x,p[1]-y); if(d<bd){bd=d;best=i;} }); return best; };
+        const start=near(W.CEN[0][0], W.CEN[0][1]);
+        const reach=(x,y)=>{ const s=near(x,y), seen=new Set([s]), q=[s];
+          for(let i=0;i<q.length;i++) for(const n of nb[q[i]]) if(!seen.has(n)){ seen.add(n); q.push(n); }
+          return seen.has(start) ? 1 : 0; };
+        out.roads = out.villages.map(v => v.at ? reach(v.at[0], v.at[1]) : 0);
+        out.lines = (W.roads||[]).length;
+        return out;
+      }""")
+      rec('0.77.0: Fischerdorf und Weiler stehen auf Land, sind Orte mit Text und ueber Wege mit Hinode verbunden',
+          len(r['villages'])==2 and all(v['n']>=7 and v['houses']>=6 and v['halls']>=1 and v['offLand']==0 and v['poi'] and v['en'] and v['de'] for v in r['villages'])
+          and all(r['roads']) and r['lines']>=28, json.dumps(r))
     if part(3):  # Teil 3
       # 12 Phase 19: Speicher-Schnittstelle SW.Store
       pg = start(b, errs)

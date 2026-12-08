@@ -818,6 +818,21 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.78.0 – Dörfer in den Aussenregionen, Wege bis zur Hauptkarte (08.12.2026)
+
+- **Zwei Dörfer:** Fischerdorf Abendrot in Region 26 (5940,2540) und Weiler Bernstein-Hügel
+  in Region 27 (5100,4440). Je sechs Häuser und eine Halle, Gruppe `sunsetvillage` /
+  `ambervillage`, eigener Ort (`POI`) mit Text in DE und EN.
+- **Wege angebunden:** die vier Aussenregionen hatten nur kurze Stichwege. Sie laufen jetzt
+  durchgehend bis an vorhandene Straßen: Abendrot-Küste → Flüsterklamm (5600,2100),
+  Bernstein-Hügel → Tal der Geister (4300,4200), Blütenfall-Terrasse → Sakura-Hain (4350,1490),
+  Gezeitenbucht → Frostwall (1600,3550). Alle Strecken liegen auf Land (kein Weg über See).
+- **Test:** Teil 2 prüft beide Dörfer (Häuser, Halle, Ort, Text DE/EN, kein Wasser unter den
+  Gebäuden) und die Wegverbindung als Graphen bis zur Startregion Hinode.
+- **Regression:** alle 9 Teile einzeln gelaufen, **192 Prüfungen grün, 0 Fehler** (08.12.2026,
+  Chromium headless 852×393, Software-Rendering). Wartezeiten in den Testhelfern auf 90 s
+  angehoben, weil der Weltaufbau in der VM 16–20 s braucht (auch ohne die neuen Regionen).
+
 ## World 0.77.0 – Türme auf der Karte, vier Aussenregionen, runde Welt (08.12.2026)
 
 - **Wachtürme auf beiden Karten:** `drawMini()` zeichnet je Turm eine goldene Turmspitze

@@ -476,6 +476,18 @@ SW.World = (function () {
       add('toriipost', tx + 12, ty + 14, 1, 1, false);
       add('lintel', tx + 5, ty + 14, 8, 1, false);
     }
+    if (CEN[26]) { // 0.77.0: Fischerdorf an der Abendrot-Kueste, direkt an der Strasse zur Fluesterklamm
+      const vx = 5940, vy = 2540;
+      [[-11, -7], [0, -7], [11, -7], [-11, 2], [0, 2], [11, 2]].forEach(o => add('house', vx + o[0], vy + o[1], 6, 5).grp = 'sunsetvillage');
+      add('hall', vx + 4, vy - 16, 10, 6).grp = 'sunsetvillage';
+      POI.push({ id: 'sunsetvillage', x: vx + 3, y: vy + 2 });
+    }
+    if (CEN[27]) { // 0.77.0: Weiler auf den Bernstein-Huegeln, an der Strasse zum Tal der Geister
+      const vx = 5100, vy = 4440;
+      [[-11, -7], [0, -7], [11, -7], [-11, 2], [0, 2], [11, 2]].forEach(o => add('house', vx + o[0], vy + o[1], 6, 5).grp = 'ambervillage');
+      add('hall', vx - 4, vy + 11, 10, 6).grp = 'ambervillage';
+      POI.push({ id: 'ambervillage', x: vx + 3, y: vy + 2 });
+    }
     { const [gx, gy] = CEN[10]; add('hall', gx - 9, gy - 19, 14, 8); [[-6, -1], [-2, -1], [6, -1]].forEach(o => add('dummy', gx + o[0], gy + o[1], 1, 1)); } // 0.14.0 Meistertempel + Trainingsplatz (Steingarten)
     // Index
     S.forEach(indexStructure);
