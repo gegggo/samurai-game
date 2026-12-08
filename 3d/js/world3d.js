@@ -27,7 +27,7 @@ SW.World3D = (function () {
   const capFor = k => CAP[k] || PROP_LIM;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
   // Himmel, Türme (js/towers.js), Wetter (js/weather.js) und Sprung-Effekte.
-  let skyDome, skyMat, stars, towerGrp = null, towerLights = [], fxPool = [], fxN = 0, towerT = 0;
+  let skyDome, skyMat, stars, clouds = null, cloudMat = null, towerGrp = null, towerLights = [], fxPool = [], fxN = 0, towerT = 0;
   let slash = null, slashMat = null, slashWeapon = '';
   let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
   let px = 0, py = 0, face = 0, lastPx = 0, lastPy = 0, moving = 0, walkPhase = 0;
@@ -204,19 +204,36 @@ SW.World3D = (function () {
     m.position.set(cx * CS + CS / 2, 0, cy * CS + CS / 2);
     m.matrixAutoUpdate = false; m.updateMatrix();
     chunkGrp.add(m);
-    // Wasserflaeche ueber den Wasser-/See-Kacheln (eigenes Mesh, leicht bewegt).
-    const wp = [], wi = [];
+    // Wasserflaeche ueber den Wasser-/See-Kacheln. Vier Ecken je Kachel mit Wellenhoehe:
+    // dadurch echte Normalen (Sonnenglitzer = einfacher Fresnel-Ersatz). Farbe je Ecke
+    // nach Tiefe (tief = dunkelblau) und Uferschaum (flach = hell).
+    const wp = [], wi = [], wc = [], rgbW = [0, 0, 0];
+    const waver = (wx, wy, t) => {
+      const base = (t === T.SEA || t === T.DEEP) ? -1.1 : -.35;
+      return base + waveAt(wx, wy) * (base < -1 ? 1 : .6) + .16;
+    };
     for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) {
       const wx = cx * CS + i, wy = cy * CS + j, t = W().t(clamp(wx, 0, W().WIDTH - 1), clamp(wy, 0, W().HEIGHT - 1));
       if (!isWater(t)) continue;
-      const h = tileH(t, wx, wy) + .16, o = wp.length / 3;
-      wp.push(i - CS / 2, h, j - CS / 2, i - CS / 2 + 1, h, j - CS / 2, i - CS / 2, h, j - CS / 2 + 1, i - CS / 2 + 1, h, j - CS / 2 + 1);
-      wi.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
+      const o = wp.length / 3;
+      for (const q of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const x2 = wx + q[0], y2 = wy + q[1], h = waver(x2, y2, t);
+        wp.push(i + q[0] - CS / 2, h, j + q[1] - CS / 2);
+        // Tiefe unter der Wasserflaeche: 0 = Ufer, >3 = offenes Meer.
+        const d = clamp(h - heightAt(x2, y2), 0, 3.5) / 3.5;
+        const foam = clamp(1 - d * 6, 0, 1);
+        rgbW[0] = .16 + .62 * foam + .12 * (1 - d);
+        rgbW[1] = .34 + .52 * foam + .16 * (1 - d);
+        rgbW[2] = .42 + .46 * foam + .18 * (1 - d);
+        wc.push(rgbW[0], rgbW[1], rgbW[2]);
+      }
+      wi.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
     }
     let wm = null;
     if (wp.length) {
       const wg = new T.BufferGeometry();
       wg.setAttribute('position', new T.BufferAttribute(new Float32Array(wp), 3));
+      wg.setAttribute('color', new T.BufferAttribute(new Float32Array(wc), 3));
       wg.setIndex(wi); wg.computeVertexNormals();
       wm = new T.Mesh(wg, waterMat);
       wm.position.set(cx * CS + CS / 2, 0, cy * CS + CS / 2);
@@ -443,8 +460,8 @@ SW.World3D = (function () {
           // Nur im Hochgebirge riesig, sonst kleine Felsnadel.
           const big = ampAt(x, y) > 120;
           lists.pillar.push({ x: xf, y: y0h - .2, z: zf, r: h * 6.28, d: near2(x, y),
-            sx: big ? 1.6 + h * 2.2 : .8 + h * .5, sz: big ? 1.6 + Wd.h(x, y, 43) * 2.2 : .8 + h * .5,
-            sy: big ? 90 + Wd.h(x, y, 47) * 160 : 25 + h * 45 });
+            sx: (big ? 1.6 + h * 2.2 : .8 + h * .5) * 1.05, sz: (big ? 1.6 + Wd.h(x, y, 43) * 2.2 : .8 + h * .5) * 1.05,
+            sy: big ? 150 + Wd.h(x, y, 47) * 230 : 30 + h * 55 });
         }
       }
     }
@@ -596,6 +613,7 @@ SW.World3D = (function () {
       skyMat.uniforms.sunAmt.value = clamp(sun.intensity * .9, 0, 1) * (wm && wm.clouds > .6 ? .25 : 1);
     }
     if (stars) stars.material.opacity = Math.max(0, night - .52) * 1.6 * (wm && wm.clouds > .5 ? .25 : 1);
+    if (cloudMat) cloudMat.opacity = .22 + (1 - night) * .3; // nachts fast unsichtbar
     if (glow) { glow.visible = night > .35; glowMat.opacity = night * .9; }
     if (waterMat) waterMat.opacity = .62 + (1 - night) * .12;
     if (hemi.intensity < 0) hemi.intensity = 0;
@@ -620,6 +638,21 @@ SW.World3D = (function () {
     return tx;
   }
   let matTerrain, matSkirt;
+  // Weiche Wolkenscheibe: ein paar verwaschene Kreise auf transparentem Grund.
+  function cloudTexture(T) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 128, 128);
+    for (let i = 0; i < 12; i++) {
+      const x = 20 + Math.random() * 88, y = 34 + Math.random() * 60, r = 16 + Math.random() * 26;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+    }
+    const tx = new T.CanvasTexture(c);
+    tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
+    return tx;
+  }
   function setup() {
     const T = window.THREE;
     if (!T) { V.error = 'kein THREE'; return false; }
@@ -671,10 +704,27 @@ SW.World3D = (function () {
     stars = new T.Points(sg, new T.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
     stars.frustumCulled = false; scene.add(stars);
 
+    // Wolken: ein InstancedMesh aus weichen Scheiben hoch ueber der Welt (1 Draw-Call).
+    // Der Ring haengt an der Kamera und dreht langsam, damit sich der Himmel bewegt.
+    cloudMat = new T.MeshBasicMaterial({ map: cloudTexture(T), transparent: true, opacity: .5, depthWrite: false, fog: false });
+    clouds = new T.InstancedMesh(new T.PlaneGeometry(1, 1), cloudMat, 26);
+    const cd = new T.Object3D();
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * TAU + Math.random() * .4, r = 260 + Math.random() * 520;
+      cd.position.set(Math.cos(a) * r, 170 + Math.random() * 90, Math.sin(a) * r);
+      cd.rotation.set(-Math.PI / 2, 0, Math.random() * TAU);
+      cd.scale.set(150 + Math.random() * 260, 90 + Math.random() * 160, 1);
+      cd.updateMatrix(); clouds.setMatrixAt(i, cd.matrix);
+    }
+    clouds.instanceMatrix.needsUpdate = true;
+    clouds.frustumCulled = false; scene.add(clouds);
+
     // DoubleSide: von unten/aus einer Bodensenke sieht man nie durch die Flaeche.
     matTerrain = new T.MeshLambertMaterial({ vertexColors: true, map: groundTexture(T), side: T.DoubleSide });
     matSkirt = new T.MeshLambertMaterial({ color: 0x5f584a, side: T.DoubleSide });
-    waterMat = new T.MeshLambertMaterial({ color: 0x2f6d8f, transparent: true, opacity: .7 });
+    // Phong statt Lambert: die Sonne spiegelt auf den Wellen (billiger Fresnel-Ersatz),
+    // Vertexfarben tragen Tiefe und Uferschaum.
+    waterMat = new T.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: .78, shininess: 90, specular: 0x9fc4d8, side: T.DoubleSide });
     glowMat = new T.MeshBasicMaterial({ color: 0xffc86a, transparent: true, opacity: .9 });
 
     chunkGrp = new T.Group(); scene.add(chunkGrp);
@@ -988,6 +1038,7 @@ SW.World3D = (function () {
     }
     if (skyDome) skyDome.position.copy(cam.position);
     if (stars) stars.position.copy(cam.position);
+    if (clouds) { clouds.position.set(cam.position.x, 0, cam.position.z); clouds.rotation.y = t * .006; }
     skyT += dt;
     if (skyT > .4) { skyT = 0; applySky(); if (SW.Seasons && SW.Seasons.key() !== propSeason) applyPropSeason(); }
     waterGrp.position.y = Math.sin(t * .9) * .04;
@@ -1053,6 +1104,7 @@ SW.World3D = (function () {
     for (const [key, m] of insts) inst.push(key + ':' + m.count);
     return { towers: !!towerGrp, towerMeshes: meshes, lanterns: towerLights.length, fx: fxPool.length,
              props: propGrp ? propGrp.children.length : 0, instances: inst, sky: !!skyDome, stars: !!stars,
+             clouds: !!clouds, cloudsN: clouds ? clouds.count : 0, water: !!waterMat,
              fog: scene ? [Math.round(scene.fog.near), Math.round(scene.fog.far)] : null };
   };
   V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py), pitch: camPitch } : null; };

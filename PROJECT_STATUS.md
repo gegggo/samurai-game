@@ -818,6 +818,20 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.90.0 – Wasser-Schaum, Wolken, höhere Karst-Säulen, Tests angepasst (08.12.2026)
+
+- **Wasser:** MeshPhong statt Lambert (Sonnenglitzer = billiger Fresnel-Ersatz), vier Ecken je
+  Kachel mit Wellenhöhe → echte Normalen; Vertexfarben nach Tiefe (tief dunkelblau) und
+  Uferschaum (flach hell).
+- **Wolken:** ein InstancedMesh mit 26 weichen Scheiben in 170–260 Höhe, Ring hängt an der
+  Kamera, dreht langsam, nachts fast unsichtbar. 1 Draw-Call.
+- **Karst:** Säulen höher (150–380 statt 90–250) und 1,05× dicker.
+- **Tests:** Teil 8 erwartete im Pixel-Modus noch „kein Sprungknopf“ – auf 2D-Sprung angepasst.
+  Teil 9 hat fünf neue Prüfungen: Pagode begehbar (Rampe→Plattform, Tür offen, Wand fest),
+  Bäume > Spieler, Gipfel >180 + Fuß nie unter Fläche + keine Chunknaht, HUD mittig,
+  Wasser/Wolken + Draw-Budget.
+- **Ergebnis:** `tests/regression.py 8` 16/16, `9` 21/21 grün; draw 75, tri 279k.
+
 ## World 0.89.0 – Hohe Berge, exakter Boden, Pagoden, größere Bäume (08.12.2026)
 
 Nur 3D-Welt (`3d/js/world3d.js`), Spiellogik nur wo nötig (`js/player.js`, `js/main.js`).

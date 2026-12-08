@@ -1601,9 +1601,10 @@ try:
         return { mode: SW.Visual.mode, active: SW.World3D.active(), disp: cv ? cv.style.display : null, colors: seen.size,
                  jump: jb ? getComputedStyle(jb).display : null, climb: cb ? getComputedStyle(cb).display : null };
       }""")
-      rec('2D: Pixel-Stil laesst den 3D-Boden aus, verbirgt Kletter-/Sprungknopf und zeichnet die Welt weiter',
+      # 0.88: Springen gibt es auch in 2D (genau ein Sprung), Klettern bleibt 3D-only.
+      rec('2D: Pixel-Stil laesst den 3D-Boden aus, zeigt den Sprungknopf (Klettern weg) und zeichnet die Welt weiter',
           r['mode'] == 'pixel' and not r['active'] and r['disp'] == 'none' and r['colors'] >= 8
-          and r['jump'] == 'none' and r['climb'] == 'none', json.dumps(r))
+          and r['jump'] != 'none' and r['climb'] == 'none', json.dumps(r))
       # 8 2,5D (Lite) unveraendert: Berge bleiben ohne Klettern begehbar, Welt zeichnet
       r = ev(pg, """async () => {
         SW.Visual.set('lite');
@@ -1761,6 +1762,64 @@ try:
           and (r['c3'][0] is None or (r['c3'][0] != r['c4'][0] and r['c3'][1] != r['c4'][1])), json.dumps(r))
       rec('Jahreszeit-Deko: Blueten an den Baeumen nur im Fruehling, Schneehauben auf Daechern nur im Winter',
           (r['sp'][0] is None or r['sp'][0] < 0) or (r['sp'][0] > 0 and r['sp'][1] == 0 and r['sp'][2] > 0 and r['sp'][3] == 0 and r['wi'][0] == 0 and r['wi'][2] == 0 and r['wi'][3] > 0 and (r['near'] == 0 or r['wi'][1] > 0)), json.dumps({'sp': r['sp'], 'wi': r['wi'], 'near': r['near']}))
+      # 9 Pagode (0.89): innen begehbar - Rampe bis zur Plattform, Tuer offen, Wand fest
+      r = ev(pg, """() => {
+        const T = SW.Towers, V = SW.World3D, t = T.list[0];
+        if (!t) return { err: 'kein Turm' };
+        const s = (t.h || 28) / 22.3, R = 4 * s, rin = R - .6 * s;
+        const S = Math.sin(t.yaw || 0), C = Math.cos(t.yaw || 0);
+        const W2 = (lx, lz) => ({ x: t.x + lx * C + lz * S, z: t.y - lx * S + lz * C });
+        const p = SW.Player, start = W2(0, rin * .95);
+        p.x = start.x; p.y = start.z; p.z = V.heightAt(p.x, p.y);
+        let maxZ = -99;
+        for (let k = 0; k < 5; k++) { const dir = k % 2 === 0 ? -1 : 1;
+          for (let i = 0; i <= 16; i++) { const u = i / 16, zz = dir > 0 ? -rin + 2 * rin * u : rin - 2 * rin * u;
+            const q = W2(0, zz); p.x = q.x; p.y = q.z; p.snapGround(); if (p.z > maxZ) maxZ = p.z; } }
+        const wall = W2(4 * s, 0);
+        p.x = SW.World.spawn.x; p.y = SW.World.spawn.y; p.z = V.heightAt(p.x, p.y);
+        return { style: t.style, stories: t.stories, base: t.base, plat: t.base + (.9 + (t.stories || 5) * 3.6) * s,
+                 maxZ, wall: T.wallHit(wall.x, wall.z, t.base + 1.4),
+                 door: !T.wallHit(start.x, start.z, t.base + 1.4), ground: T.groundAt(t.x, t.y) };
+      }""")
+      rec('Pagode (0.89): Rampe fuehrt bis zur Plattform, Tuer offen, Aussenwand fest, mehrere Etagen',
+          not r.get('err') and r['maxZ'] > r['base'] + 8 and abs(r['maxZ'] - r['plat']) < 1.5
+          and r['wall'] and r['door'] and r['stories'] >= 3 and r['ground'] is not None, json.dumps(r))
+      # 10 Baeume gross, Spieler klein (0.89)
+      r = ev(pg, """() => {
+        const M = SW.Models, b = new (window.THREE.Box3)().setFromObject(M.figure('player'));
+        const ph = b.max.y - b.min.y;
+        const trees = ['pine', 'broad', 'sakura', 'birch', 'maple', 'bamboo'].map(k => [k, M.propHeight ? M.propHeight(k, 0) : 0]);
+        return { player: Math.round(ph * 100) / 100, trees, min: Math.min(...trees.map(t => t[1])) };
+      }""")
+      rec('Baeume (0.89): alle Baumarten deutlich groesser als der Spieler (~1,07)',
+          .9 < r['player'] < 1.3 and r['min'] >= 8, json.dumps(r))
+      # 11 Hohe Berge, exakter Boden, Karst-Saeulen (0.89)
+      r = ev(pg, """() => {
+        const V = SW.World3D, W = SW.World, p = SW.Player;
+        let peak = -99;
+        for (let y = 20; y < W.HEIGHT - 20; y += 24) for (let x = 20; x < W.WIDTH - 20; x += 24) peak = Math.max(peak, V.heightAt(x, y));
+        const k = V.heightAt(W.spawn.x, W.spawn.y);
+        p.z = k - 3; p.snapGround();
+        const a = V.heightAt(31.9999, 40), b2 = V.heightAt(32.0001, 40);
+        return { peak, snap: Math.round(p.z * 100) / 100, k: Math.round(k * 100) / 100, seam: Math.abs(a - b2), pillar: V.propCount('pillar') };
+      }""")
+      rec('Berge/Boden (0.89): Gipfel ueber 180, Fuesse nie unter der Flaeche, keine Naht an der Chunkkante',
+          r['peak'] > 180 and abs(r['snap'] - r['k']) < .01 and r['seam'] < .05, json.dumps(r))
+      # 12 HUD mittig unter der Minimap (0.89)
+      r = ev(pg, """() => {
+        const g = id => { const e = document.getElementById(id); if (!e) return null; const s = getComputedStyle(e), b = e.getBoundingClientRect();
+          return { width: Math.round(b.width), cx: Math.round(b.left + b.width / 2), text: s.textAlign, pos: s.position }; };
+        return { pos: g('pos'), season: g('season'), compass: g('compass'), mini: g('mini') };
+      }""")
+      rec('HUD (0.89): Kompass, Koordinaten und Jahreszeit mittig in einer Spalte unter der Minimap',
+          bool(r['pos'] and r['season'] and r['compass'] and r['mini']) and r['pos']['text'] == 'center'
+          and r['pos']['pos'] == 'fixed' and abs(r['pos']['cx'] - r['mini']['cx']) <= 3
+          and abs(r['season']['cx'] - r['mini']['cx']) <= 3 and abs(r['compass']['cx'] - r['mini']['cx']) <= 3, json.dumps(r))
+      # 13 Wasser/Schaum/Wolken und Draw-Budget (0.89)
+      r = ev(pg, """() => { const V = SW.World3D, d = V.sceneDebug(), ri = V.renderInfo ? V.renderInfo() : null;
+        return { water: d.water, clouds: d.clouds, cloudsN: d.cloudsN, draw: ri ? ri.draw : -1, tri: ri ? ri.tri : -1 }; }""")
+      rec('Optik (0.89): Wasser mit Wellen/Schaum, Wolken-Instanz, Draw-Calls unter 160 und Dreiecke unter 600k',
+          r['water'] and r['clouds'] and r['cloudsN'] >= 10 and 0 < r['draw'] <= 160 and 0 < r['tri'] <= 600000, json.dumps(r))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:
