@@ -833,7 +833,7 @@ P5: Geraetemessung und Bewertung.
 - **`tools/test-touch.mjs`** (neu): Joystick-/Touch-Test über CDP mit synthetischen
   Pointer-Events (Obscura kann kein `Input.dispatchTouchEvent`).
 - `artifacts/test/` ist in `.gitignore`.
-- **`tools/OBSCURA.md`** (neu): wie man die zwei Tests fährt, welche Änderungen dafür
+- **`tools/obscura.md`** (neu): wie man die zwei Tests fährt, welche Änderungen dafür
   drin sind, und die Grenzen (Binary nicht im Repo, kein echter Lauf in der VM).
 - **Test:** Teil 3 prüft, dass beide Proben Boolean sind und in Chromium malen
   (Teil 3: 26 grün, Teil 1: 34 grün; gesamt **197 Prüfungen**).
