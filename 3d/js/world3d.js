@@ -22,7 +22,7 @@ SW.World3D = (function () {
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
   // Platz je Sorte. Gezeichnet wird nach Naehe zum Spieler, damit keine Kollisionsflaeche
   // ohne sichtbares Modell in der Naehe steht (sonst unsichtbare Waende im Wald).
-  const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200, birch: 260, maple: 260, grass: 900, flower: 420 };
+  const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200, birch: 260, maple: 260, grass: 900, flower: 420, snowcap: 160, blossom: 320 };
   const capFor = k => CAP[k] || PROP_LIM;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
   // Himmel, Türme (js/towers.js), Wetter (js/weather.js) und Sprung-Effekte.
@@ -250,6 +250,8 @@ SW.World3D = (function () {
   };
   function applyPropSeason() {
     const key = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : 'summer';
+    // Schnee/Blueten haengen an der Jahreszeit: Ring neu aufbauen, wenn sie wechselt.
+    if (propSeason && propSeason !== key) lastCx = lastCy = 1e9;
     const pal = SEASON_PROP[key] || {};
     for (const [k, m] of insts) {
       if (!m.material || !m.material.color) continue;
@@ -301,7 +303,9 @@ SW.World3D = (function () {
 
   function buildProps(x0, x1, y0, y1) {
     const Wd = W(), T = Wd.T, glowList = [];
-    const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [], birch: [], maple: [], grass: [], flower: [] };
+    const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [], birch: [], maple: [], grass: [], flower: [], snowcap: [], blossom: [] };
+    const sk = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : '';
+    const winter = sk === 'winter', spring = sk === 'spring';
     const near2 = (x, y) => (x + .5 - px) * (x + .5 - px) + (y + .5 - py) * (y + .5 - py);
     for (let y = Math.max(0, y0); y <= Math.min(Wd.HEIGHT - 1, y1); y++) {
       for (let x = Math.max(0, x0); x <= Math.min(Wd.WIDTH - 1, x1); x++) {
@@ -318,8 +322,10 @@ SW.World3D = (function () {
           continue;
         }
         if (o === Wd.O.TREE) {
-          const k = treeKind(x, y, Wd.t(x, y)), s = .82 + h * .5;
-          lists[k].push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: s, sy: .85 + Wd.h(x, y, 9) * .55, sz: s, d: near2(x, y) });
+          const k = treeKind(x, y, Wd.t(x, y)), s = .82 + h * .5, syv = .85 + Wd.h(x, y, 9) * .55;
+          lists[k].push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: s, sy: syv, sz: s, d: near2(x, y) });
+          // Fruehling: feste rosa Blueten am Baumkopf (nicht nur Wetterpartikel).
+          if (spring && h > .42) lists.blossom.push({ x: xf, y: y0h + 1.2 * syv, z: zf, r: h * 6.28, sx: s * .8, sy: s * .6, sz: s * .8, d: near2(x, y) });
         } else if (o === Wd.O.BAMBOO) {
           lists.bamboo.push({ x: xf, y: y0h, z: zf, r: h * 6.28, d: near2(x, y) });
         } else if (o === Wd.O.BOULDER) {
@@ -344,7 +350,10 @@ SW.World3D = (function () {
       const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
       const sy = kind === 'hall' ? 3.4 : kind === 'shrine' ? 3.0 : kind === 'hut' ? 1.9 : kind === 'tent' ? 2.2 : kind === 'cave' ? 2.6 : 2.5;
       const v = Math.floor((s.v || 0) * 3.99);
-      pushProp(kind, kind, { x: cx, y: heightAt(cx, cz) - .12, z: cz, sx: Math.max(1.1, s.w * .96), sy, sz: Math.max(1.1, s.h * .96), r: 0 }, v);
+      const by = heightAt(cx, cz) - .12;
+      pushProp(kind, kind, { x: cx, y: by, z: cz, sx: Math.max(1.1, s.w * .96), sy, sz: Math.max(1.1, s.h * .96), r: 0 }, v);
+      // Winter: weisse Schneehaube auf dem Dach.
+      if (winter && kind !== 'cave') pushProp('snowcap', 'snowcap', { x: cx, y: by + sy * .68, z: cz, sx: Math.max(1.1, s.w) * 1.04, sy: sy * .5, sz: Math.max(1.1, s.h) * 1.04, r: 0 });
       if (s.type === 'house' || s.type === 'hut' || s.type === 'hall') glowList.push({ x: cx, y: heightAt(cx, cz) + sy * .3, z: cz + s.h * .47 });
     }
     flushProps();
@@ -584,6 +593,7 @@ SW.World3D = (function () {
     bindInput();
     window.addEventListener('resize', resize);
     V.propColor = k => { const m = insts.get(k); return m && m.material ? m.material.color.getHex() : null; }; // Jahreszeitfarbe je Baumart (Tests, Debug)
+    V.propCount = k => { const m = insts.get(k); return m ? m.count : 0; }; // gesetzte Instanzen je Sorte (Tests, Debug)
     V.ready = true;
     return true;
   }

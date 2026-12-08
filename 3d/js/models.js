@@ -215,7 +215,25 @@ SW.Models = (function () {
     return merge(L);
   }
 
+  // Schneehaube fuer Daecher (nur Winter): flache Pyramide, Grundflaeche knapp 1x1.
+  function propSnowcap() {
+    const L = [], snow = 0xeef4ff;
+    L.push(part(cone(.72, .34, 4), snow, 0, .16, 0, 0, Math.PI / 4, 0));
+    L.push(part(cone(.7, .16, 4), 0xdde7f6, 0, .02, 0, 0, Math.PI / 4, 0));
+    return merge(L);
+  }
+  // Blueten im Fruehling: rosa Cluster am Baumkopf.
+  function propBlossom() {
+    const L = [], p = 0xf3bfcf, p2 = 0xf8d6e1;
+    L.push(part(ico(.4), p, 0, 0, 0));
+    L.push(part(ico(.26), p2, .3, .14, .12));
+    L.push(part(ico(.22), p2, -.27, .08, -.15));
+    return merge(L);
+  }
+
   function buildProp(kind, v) {
+    if (kind === 'snowcap') return propSnowcap(v);
+    if (kind === 'blossom') return propBlossom(v);
     if (kind === 'grass') return propGrass(v);
     if (kind === 'flower') return propFlower(v);
     if (kind === 'birch') return propBirch(v);

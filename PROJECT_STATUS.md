@@ -818,6 +818,19 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.82.0 – Schneehauben und Blüten als feste Deko (08.12.2026)
+
+- **Winter:** jedes Haus, jede Hütte, Halle, Schrein und Zelt bekommt eine weiße
+  Schneehaube (`propSnowcap` in `3d/js/models.js`), die auf dem Dachfirst sitzt.
+- **Frühling:** Bäume tragen feste rosa Blütencluster (`propBlossom`) am Baumkopf —
+  unabhängig vom Wetter, also auch bei klarem Himmel.
+- Beides wird beim Ring-Aufbau der 3D-Welt erzeugt (eigene Instanz-Listen `snowcap`,
+  `blossom`); ein Jahreszeitenwechsel baut den Ring einmal neu, damit die Deko
+  verschwindet bzw. auftaucht.
+- **Test:** Teil 9 prüft: Frühling = Blüten > 0 und keine Schneehauben, Winter
+  = keine Blüten und (bei Häusern in Sicht) Schneehauben > 0 (`SW.World3D.propCount`).
+  Alle 9 Teile grün: **196 Prüfungen** (34 / 19 / 25 / 19 / 25 / 33 / 9 / 16 / 16).
+
 ## World 0.81.0 – Datenbuendel statt zehn Einzeldateien (weniger RAM) (08.12.2026)
 
 - **`data/bundle.js`:** alle `data/*.json` in einer Datei (kompakt, 147 KB statt 188 KB
