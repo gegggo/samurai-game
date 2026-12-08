@@ -10,9 +10,11 @@ SW.Player = (function () {
   // (Doppel-/Dreifachsprung); jeder weitere kostet mehr und ist etwas kuerzer.
   p.jump = function () {
     if (SW.paused) return false;
+    // 2D: genau ein Sprung. 3D: bis zu drei (Doppel-/Dreifachsprung).
+    const max = V3() ? p.maxJumps : 1;
     const grounded = p.hopY <= 0.01 && p.vz === 0;
     if (grounded) p.jumps = 0;
-    if (p.jumps >= p.maxJumps) return false;
+    if (p.jumps >= max) return false;
     const cost = JUMP_COST + p.jumps * 5;
     if (p.stamina < cost) return false;
     p.stamina -= cost;
@@ -53,8 +55,15 @@ SW.Player = (function () {
   // abwaerts gerechnet. Vorher sprang die Hoehe pro Kachel eine Stufe nach unten, was wie
   // kleines Stocken aussah; jetzt ist es eine durchgehende Bewegung mit Aufprall.
   function vertical(dt, V) {
-    if (!V) {                       // 2D/2,5D: keine Welthoehe, kein Sprungbogen
-      p.z = null; p.vz = 0; p.hopY = 0; p.hopV = 0; p.jumpY = 0; p.jumps = 0; p.jumpT = 0;
+    if (!V) {                       // 2D/2,5D: keine Welthoehe, aber ein einfacher Sprungbogen
+      p.z = null; p.vz = 0;
+      if (p.hopY > 0 || p.hopV > 0) {
+        p.hopY += p.hopV * dt; p.hopV -= GRAV * dt;
+        if (p.hopY <= 0) { p.hopY = 0; p.hopV = 0; p.landFx = Math.max(p.landFx, .35); }
+      }
+      p.jumpY = p.hopY;
+      if (p.hopY <= .01) p.jumps = 0;
+      if (p.jumpT > 0) p.jumpT = Math.max(0, p.jumpT - dt);
       return;
     }
     const gh = V.heightAt(p.x, p.y);

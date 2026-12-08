@@ -310,7 +310,7 @@ SW.World = (function () {
     }
     const baseReg = (c & 127) - 1, rd = lineDist(RI, wx, wy), road = onRoad(wx, wy, rd) && !nearSolid(x, y, 1); // Weg endet vor Gebäuden
     if (c > 127) return road ? T.BRIDGE : code(wx + 7, wy) > 127 && code(wx - 7, wy) > 127 && code(wx, wy + 7) > 127 && code(wx, wy - 7) > 127 ? T.DEEP : T.WATER; // See
-    if (lineDist(VI, wx, wy) < 2.5) return road ? T.BRIDGE : T.WATER; // Fluss, Brücke wo ein Weg kreuzt
+    if (lineDist(VI, wx, wy) < 3.4) return road ? T.BRIDGE : T.WATER; // Fluss (breiter), Brücke wo ein Weg kreuzt
     const reg = blendRegion(baseReg, wx, wy, x, y);
     if (road && !(reg === 16 && mtn(x, y))) return T.PATH; // Karst-Berge gehen vor Wegen
     let g = ground(reg, x, y, rd);

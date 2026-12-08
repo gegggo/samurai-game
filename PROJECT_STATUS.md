@@ -818,6 +818,17 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.88.0 – Breitere Flüsse, Sprung im 2D-Modus (08.12.2026)
+
+- **Flüsse breiter:** Schwelle in `terrain()` von 2,5 auf 3,4 Kacheln (`js/world.js?v=151`).
+  Brücken an Wegen unverändert.
+- **Sprung in 2D:** `js/player.js?v=128` lässt den Sprungbogen jetzt auch ohne 3D-Welt laufen
+  (`hopY`/`jumpY`, `render.js` hebt die Figur bereits damit an). In 2D genau **ein** Sprung,
+  in 3D weiter bis zu drei.
+- **Knopf:** `world-jump` bleibt in beiden Modi sichtbar; `world-climb` nur in 3D
+  (`js/ui.js?v=133`). Browserprobe 2D: Knopf sichtbar, erster `jump()` true, zweiter false,
+  keine JS-Fehler.
+
 ## World 0.87.0 – Kein Meer im Wald, zwei Bergbäche (08.12.2026)
 
 - **Meer nur außen:** `terrain()` ließ jede Lücke zwischen zwei Landsegmenten als Meer stehen –

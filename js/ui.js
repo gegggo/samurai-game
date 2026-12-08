@@ -408,8 +408,8 @@ SW.UI = (function () {
     if (U._three !== three) {
       U._three = three;
       const jb = $('world-jump'), cb = $('world-climb');
-      if (jb) jb.style.display = three ? '' : 'none';
-      if (cb) cb.style.display = three ? '' : 'none';
+      if (jb) jb.style.display = '';              // Sprung gibt es in 2D (einmal) und 3D (dreimal)
+      if (cb) cb.style.display = three ? '' : 'none'; // Klettern nur in der 3D-Welt
     }
     stepOverview();
     const r = W.regionAt(Math.floor(p.x), Math.floor(p.y));
