@@ -818,6 +818,21 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.81.0 – Datenbuendel statt zehn Einzeldateien (weniger RAM) (08.12.2026)
+
+- **`data/bundle.js`:** alle `data/*.json` in einer Datei (kompakt, 147 KB statt 188 KB
+  Quelltext). Erzeugt von `tools/build_data_bundle.py` (neu): `python3 tools/build_data_bundle.py`.
+- **`js/dataload.js`:** liest das Buendel, ein Request statt elf; die Hülle `SW.BUNDLE`
+  wird danach freigegeben (`SW.bundleOk`), die Daten leben nur noch in `SW.Data`.
+  Kein `localStorage`-Spiegel der Rohdaten mehr (spart Speicherplatz und Quota-Ärger);
+  ohne Buendel greift weiter der alte Weg Datei für Datei mit Cache-Fallback.
+- **Service Worker:** `data/bundle.js` wird mit vorgeladen, Offline-Start bleibt getestet.
+- **Messung (Chromium, Heap nach GC, je 3 Läufe, Median):** JS-Heap 8,8 → 8,0 MB,
+  JSON-Requests 11 → 2, `localStorage`-Rohdaten 193.000 → 0 Zeichen.
+- **Test:** Teil 3 prüft Buendel geladen, Hülle freigegeben, `SW.Data.items` als Array,
+  keine `sw_data_cache_v1`-Einträge. Alle 9 Teile grün: **195 Prüfungen**
+  (34 / 19 / 25 / 19 / 25 / 33 / 9 / 16 / 15).
+
 ## World 0.80.0 – Jahreszeit im HUD, Bäume wechseln die Farbe (08.12.2026)
 
 - **HUD:** eigene Zeile `#season` unter den Koordinaten („Herbst · Abend“), zusammen mit

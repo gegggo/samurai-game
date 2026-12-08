@@ -701,6 +701,11 @@ try:
       pg.context.set_offline(False)
       pg.reload(); pg.wait_for_timeout(1500)  # Folgepruefung laeuft wieder online
       rec('Phase 19: Offline-Start aus Zwischenspeicher (Seite + Skripte laden ohne Netz)', isinstance(off, str) and off[:2] == '0.' and not off.startswith('fehler'), str(off))
+      # 15b RAM: ein Datenbuendel statt zehn JSON + localStorage-Kopien
+      r = ev(pg, """() => { let n = 0, ch = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/^sw_data_cache_v1/.test(k)) continue; n++; ch += k.length + (localStorage.getItem(k) || '').length; }
+        return { bundle: !!SW.bundleOk, freed: SW.BUNDLE === null, dataOk: !!SW.dataOk, cacheKeys: n, cacheChars: ch, world: !!SW.World, items: Array.isArray(SW.Data.items), quests: Array.isArray(SW.Data.quests) } }""")
+      rec('Daten: ein Buendel geladen (kein JSON-Einzelabruf, keine localStorage-Rohkopien) - weniger RAM',
+          r['bundle'] and r['freed'] and r['dataOk'] and r['world'] and r['items'] and r['quests'] and r['cacheKeys'] == 0, json.dumps(r))
       # 16 Phase 19: Speicherschutz-Abfrage + Hinweis in der Oberflaeche
       r = ev(pg, """async () => { const S=SW.Store; const a=await S.refresh(); const b=await S.ask(); const box=SW.Menus.h.backupBox(); const txt=box.textContent; return {a, b, ui: /Storage protected|Storage not protected|Storage protection unknown/.test(txt)}; }""")
       rec('Phase 19: persist()-Abfrage liefert yes/no/unknown, Einstellungen zeigen Speicherschutz-Hinweis', r['a'] in ('yes', 'no', 'unknown') and r['b'] in ('yes', 'no', 'unknown') and r['ui'], json.dumps(r))
