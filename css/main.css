@@ -111,10 +111,10 @@ body.combat #act-btn { display: none !important; }
 .cb.lk { border-color: #7fd0ff; background: rgba(60,120,170,.55); }
 body.combat #cb-lock { display: none; }
 #cb-s0, #cb-s1 { font-size: 9px; overflow-wrap: anywhere; hyphens: auto; }
-#pos { position: fixed; left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(142px + env(safe-area-inset-top, 0px)); width: 104px; text-align: center; color: #f4ecd8; font: 600 11px Georgia, serif; letter-spacing: .02em; text-shadow: 0 1px 4px #000; pointer-events: none; }
+#pos { position: fixed; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(140px + env(safe-area-inset-top, 0px)); width: 170px; text-align: center; color: #f4ecd8; font: 600 11px/14px Georgia, serif; letter-spacing: .02em; text-shadow: 0 1px 4px #000; pointer-events: none; white-space: nowrap; }
 body.combat #pos { display: none; }
 #menu.open ~ #pos { display: none; }
-#season { position: fixed; left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(156px + env(safe-area-inset-top, 0px)); width: 104px; text-align: center; color: #cfd8c6; font: 600 10px Georgia, serif; letter-spacing: .02em; text-shadow: 0 1px 4px #000; pointer-events: none; }
+#season { position: fixed; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(157px + env(safe-area-inset-top, 0px)); width: 170px; text-align: center; color: #cfd8c6; font: 600 10px/13px Georgia, serif; letter-spacing: .02em; text-shadow: 0 1px 4px #000; pointer-events: none; white-space: nowrap; }
 body.combat #season, body.trial #season { display: none; }
 #menu.open ~ #season { display: none; }
 
