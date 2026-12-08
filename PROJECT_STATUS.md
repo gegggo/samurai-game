@@ -818,6 +818,35 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.89.0 – Hohe Berge, exakter Boden, Pagoden, größere Bäume (08.12.2026)
+
+Nur 3D-Welt (`3d/js/world3d.js`), Spiellogik nur wo nötig (`js/player.js`, `js/main.js`).
+
+- **Berge 200–300:** AMP 240/230/260/250/215…, `mountain()` mit `k^1.5`, Klippen-Rauschen
+  und 6 Terrassen. Messung: Gipfel 221–232, 59 % der Hochflächen steiler als 45°,
+  22 % flache Absätze (Rasten). Nebel 62–150, Kamera-Far 340.
+- **Boden exakt:** `heightAt()` interpoliert jetzt dasselbe Dreieck wie das Chunk-Mesh
+  (vorher nur Eckhöhe). Chunk-Ränder mit 6 Einheiten tiefer Schürze + `DoubleSide`,
+  Chunks gestaffelt (1 pro Frame), `snapGround()` in `Player.update`.
+- **Kamera:** Sprunghöhe weich nachgezogen (exp-Lerp dt×8), Sonde bleibt auf Fußhöhe;
+  Kamera weicht Turmwänden aus. Spieler 0,75 → Kamera näher (BACK 5,0 / CH 0,95).
+- **Deko auf Hängen:** Schnee/Blüten/Gras/Blumen per Boden-Normale gekippt und auf
+  `heightAt + 0.03` gesetzt; Bäume stehen auf der echten Fläche.
+- **Türme:** Pagode (Japan 5 Etagen Holz, China 4 Etagen rot/grün) mit Treppenrampe,
+  Plattform, Geländer, Laternen; `Towers.groundAt/wallHit` in Boden, Spieler und Kamera.
+  Test: Rampe 14,1 → 26,7 = Plattform, Tür offen, Wand fest.
+- **Bäume ×2,5:** Kiefer 14, Laub 13, Sakura 11,5 Einheiten, 5 % Riesen ×3–4;
+  Spieler 1,07. Karst-Säulen bis ~250 hoch, nur im Hochgebirge.
+- **HUD:** Kompass/Koordinaten/Jahreszeit mittig in einer Spalte unter der Minimap.
+- **Animation:** Kamera-Lerps, Sprung-/Landeposen, fester Zeitschritt (`dt ≤ 1/30`,
+  4×1/120 in `main.js`).
+- **Optik:** ACES-Tonemapping, hellere Nächte, Höhen-/Steilheitsfarbe (Fels ab 105,
+  Schnee ab 200), weicherer Nebel.
+- **Budget (Headless, 7×7 Chunks):** draw 104, tri 289k, 49 Chunks – unter 120/600k.
+- **Modelle:** Stufe A umgesetzt (Gesicht, Rüstung, Scheide, Hut), Plan A→B→C in `3d/README.md`.
+
+Noch offen: Windwiegen, Wasser-Fresnel/Schaum, Wolken, Höhennebel, LOD, GLB (Stufe B).
+
 ## World 0.88.0 – Breitere Flüsse, Sprung im 2D-Modus (08.12.2026)
 
 - **Flüsse breiter:** Schwelle in `terrain()` von 2,5 auf 3,4 Kacheln (`js/world.js?v=151`).

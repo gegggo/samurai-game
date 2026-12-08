@@ -81,6 +81,32 @@ Regeln:
 Neue Objekte: in `js/models.js` einen Zweig in `buildProp`/`buildHouse` ergänzen und in
 `world3d.js` (`buildProps` bzw. `updateThings`) eintragen. Figuren: `M.figure(kind)`.
 
+## Modell-Plan A → B → C
+
+Ausgangslage: alle Körper entstehen in `3d/js/models.js` aus Primitiven (Box, Zylinder, Kegel,
+Kugel), per Backfarbe (`paint`) zu **einem** Geometriestück verschmolzen, flach schattiert,
+instanziert gezeichnet. Das ist klein, offline- und PWA-tauglich und bleibt die Rückfallebene.
+
+**Stufe A – Primitive ausbauen (sofort, kein neues Tooling).** Mehr Teile je Modell:
+Rüstungsplatten, Hut, Schwertscheide, Haare, Gesicht, Gürtel und Bänder; pro Instanz leichte
+Farbvarianz (Vertex- oder Instanzfarbe); Kanten-AO als dunklere Vertex-Farbe unten/innen.
+Budget: weiterhin < 1.500 Tris je Baum/Figur, keine Texturen, keine neuen Abhängigkeiten.
+
+**Stufe B – glTF/GLB für Figuren.** `GLTFLoader` lokal unter `3d/vendor/` (kein CDN),
+Modelle unter `3d/assets/models/` als `.glb`, je Modell < 2k Tris und **ein** Atlas-Material,
+Skelett-Animationen für Idle, Walk, Run, Jump, Climb, Chop, Attack. `M.figure()` lädt und
+ersetzt das Primitiv-Modell; schlägt das Laden fehl (Datei kaputt, WebGL-Slot knapp), bleibt
+das primitive Modell stehen. Assets werden über `sw.js` vorab zwischengespeichert.
+
+**Stufe C – Props als GLB und LOD.** Bäume, Fels, Säulen, Häuser, Türme als GLB mit Atlas;
+Zeichnen weiter über `InstancedMesh` je Sorte. Zwei Stufen: nah (voller Satz) und fern
+(≤ 300 Tris, ohne Kleinteile) mit Umschalten nach Kameradistanz.
+
+**Budgets (iPhone, 60 FPS):** Assets gesamt < 5 MB (komprimiert, ohne Three.js);
+Szene tri < 600k und draw < 120 (heute ~550k tri, ~92 draw – Ziel: nicht mehr, besser weniger);
+Frame ≤ 16,7 ms, Spitzen beim Chunk-Laden ≤ 27 ms. Jede Stufe einzeln messen
+(FPS-Box oben rechts: fps, frame, draw, tri), erst dann die nächste beginnen.
+
 ## Stand
 
 - **Arena fertig:** runde Arena (Radius aus der Simulation), Wand, Pfosten,

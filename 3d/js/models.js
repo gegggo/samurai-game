@@ -46,6 +46,29 @@ SW.Models = (function () {
     out.computeBoundingSphere();
     return out;
   }
+  // Gleichmaessig auf eine Zielhoehe bringen: Baumgrundformen sind in kleinen Einheiten
+  // gebaut; die Welt skaliert sie danach noch mit .82-1.32 (bzw. 3-4 fuer Riesenbaeume).
+  function fitHeight(g, target) {
+    g.computeBoundingBox();
+    const bb = g.boundingBox, h = Math.max(.001, bb.max.y - Math.min(0, bb.min.y));
+    const k = target / h, a = g.attributes.position.array;
+    for (let i = 0; i < a.length; i += 3) { a[i] *= k; a[i + 1] *= k; a[i + 2] *= k; }
+    g.attributes.position.needsUpdate = true;
+    g.computeBoundingBox();
+    return g;
+  }
+  // Stufe A: AO-Andeutung per Vertexfarbe - unten dunkler, oben unveraendert.
+  // Keine zusaetzlichen Draw-Calls, nur eine Farbkorrektur auf vorhandenen Eckpunkten.
+  function shadeLow(g, yTop, k) {
+    const p = g.attributes.position, c = g.attributes.color;
+    if (!p || !c) return g;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), t = Math.max(0, Math.min(1, (yTop - y) / yTop)), f = 1 - k * t * t;
+      c.setX(i, c.getX(i) * f); c.setY(i, c.getY(i) * f); c.setZ(i, c.getZ(i) * f);
+    }
+    c.needsUpdate = true;
+    return g;
+  }
   const G = () => T();
   function box(w, h, d) { return new (G().BoxGeometry)(w, h, d); }
   function cyl(a, b, h, s) { return new (G().CylinderGeometry)(a, b, h, s || 8); }
@@ -135,16 +158,35 @@ SW.Models = (function () {
     return merge(L);
   }
 
+  // 12b: Karst-Saeule (Guilin/Avatar). Grundform: Fuss bei y=0, Spitze bei y=1, Radius 1
+  // (Fuss 1.18). Die Welt setzt scale.set(radiusKacheln, hoeheEinheiten, radiusKacheln),
+  // daraus werden 80-250 Einheiten hohe, duenne Felstuerme (Verhaeltnis > 10:1).
   function propPillar(v) {
-    const L = [];
-    L.push(part(box(.62, .12, .62), 0x7d7a70, 0, .06, 0));
-    L.push(part(box(.5, .16, .5), 0x8a8578, 0, .2, 0));
-    L.push(part(box(.44, 1.3, .44), 0x8a8578, .02, .93, 0, 0, v * 6.28, 0));
-    L.push(part(box(.5, .1, .5), 0x9a9488, .02, 1.62, 0, 0, v * 6.28, 0, 1, 1, 1));
-    L.push(part(box(.34, .16, .34), 0x6a6055, .04, 1.76, 0, .18, .3, .12));                 // gebrochene Krone
-    L.push(part(box(.46, .05, .46), 0x6f6b62, .02, 1.12, 0, 0, v * 6.28, 0));               // Sims
-    L.push(part(box(.1, .5, .46), 0x767168, .2, .85, 0, 0, 0, 0));                          // Schattenkante
-    L.push(part(ico(.09), 0x62704a, -.16, 1.66, .14, 0, 0, 0, 1.4, .5, 1.2));               // Moos
+    const L = [], bands = [0x7b7770, 0x8a8578, 0x6c675e, 0x827c70, 0x7a6f62];
+    const R0 = [1.18, 1.0, .9, .8, .68], R1 = [1.0, .9, .8, .68, .55];
+    let y = 0;
+    for (let i = 0; i < 5; i++) {                        // Fuellung in Schichten
+      const h = i ? .21 : .16, g = new (G().CylinderGeometry)(R1[i], R0[i], h, 9, 2);
+      const p = g.attributes.position;
+      for (let k = 0; k < p.count; k++) {                // Felskanten: Radius je Winkel leicht rau
+        const x = p.getX(k), z = p.getZ(k), rad = Math.hypot(x, z);
+        if (rad < .04) continue;
+        const a = Math.atan2(z, x);
+        const n = 1 + Math.sin(a * 3 + i * 1.7 + v * 9) * .07 + Math.sin(a * 7 - i * 2.3 + v * 4) * .045;
+        p.setX(k, x * n); p.setZ(k, z * n);
+      }
+      p.needsUpdate = true; g.computeVertexNormals();
+      const lean = (v - .5) * .5 * (y + h);              // leichte Biegung/Neigung nach oben
+      L.push(part(g, bands[i % bands.length], lean, y + h / 2, lean * .5, 0, v * 6.28 + i * .4, 0));
+      y += h;
+    }
+    const bx = (v - .5) * .5;
+    L.push(part(ico(.52), 0x8d877a, bx, y - .02, 0, 0, v * 3, 0, 1, .3, 1));                  // abgerundete Kuppe
+    L.push(part(ico(.3), 0x62704a, bx + .12, y + .02, -.1, 0, v * 5, 0, 1.3, .4, 1.2));      // Moos/Gras oben
+    L.push(part(ico(.11), 0x4e6a34, bx - .18, y + .05, .12, 0, 0, 0, 1.5, .6, 1.5));
+    L.push(part(cone(.16, .2, 5), 0x3f6b2e, bx + .02, y + .02, 0, 0, v * 4, .1));            // kleiner Busch
+    L.push(part(ico(.14), 0x5c6650, bx + .46, .58, .3, 0, v * 2, 0, 1.4, .5, 1.2));           // Absatz-Bewuchs
+    L.push(part(ico(.1), 0x62704a, bx - .4, .3, -.36, 0, 0, 0, 1.3, .5, 1.3));
     return merge(L);
   }
 
@@ -349,12 +391,28 @@ SW.Models = (function () {
   }
   function part_torus_ring() { const r = new (G().TorusGeometry)(.19, .035, 5, 14); r.rotateX(Math.PI / 2); return r; }
 
+  // Zielhoehen der Baeume in Welteinheiten (Spieler ~1,1 hoch). Die Welt skaliert je Instanz
+  // noch mit .82-1.32 (sy .85-1.4) und fuer Riesenbaeume mit 3-4, daraus werden 10-25 (bzw.
+  // bis ~55) Einheiten. Stamm und Krone wachsen dabei proportional mit.
+  const TREE_H = { pine: 14, broad: 13, sakura: 11.5, dead: 10, bamboo: 11, birch: 13.5, maple: 11 };
   M.prop = function (kind, opt) {
     const v = opt && opt.v != null ? opt.v : 0;
     const key = kind + '|' + v;
-    if (!cache[key]) cache[key] = buildProp(kind, v);
+    if (!cache[key]) {
+      let g = buildProp(kind, v);
+      if (TREE_H[kind]) g = fitHeight(g, TREE_H[kind]);
+      cache[key] = g;
+    }
     return cache[key];
   };
+  // Hoehe eines Objekts in Welteinheiten (vor Instanzskalierung): z. B. fuer Blueten am
+  // Baumkopf oder Kollisionsradius. Ohne Angabe die hoeachste Variante.
+  M.propHeight = function (kind, v) {
+    const g = M.prop(kind, { v: v == null ? 0 : v });
+    g.computeBoundingBox();
+    return g.boundingBox ? g.boundingBox.max.y : 1;
+  };
+  M.treeHeight = kind => TREE_H[kind] || 0;
 
   // ---- Figuren (S4) -----------------------------------------------------
   // Jedes bewegliche Teil ist EIN verschmolzenes Geometriestueck (Vertex-Farben).
@@ -403,6 +461,9 @@ SW.Models = (function () {
       B.push(part(box(.43, .04, .3), 0x3a3a42, 0, .77, 0));
       B.push(part(box(.43, .04, .3), 0x3a3a42, 0, 1.03, 0));
       for (const s of [-1, 1]) B.push(part(box(.17, .11, .22), o.armor, s * .3, 1.03, 0, 0, 0, s * .18)); // Schulterplatten
+      for (const s of [-1, 1]) B.push(part(box(.15, .04, .23), 0x3a3a42, s * .31, 1.08, 0, 0, 0, s * .18)); // zweite Lage
+      for (let i = 0; i < 4; i++) B.push(part(box(.115, .13, .035), o.armor, (i - 1.5) * .105, .585, .16, .22, 0, 0)); // Bauchlamellen
+      for (const s of [-1, 1]) B.push(part(box(.1, .1, .035), o.armor, s * .18, .585, -.16, -.18, 0, 0));
       if (o.spikes) for (const s of [-1, 1]) B.push(part(cone(.06, .2, 5), 0xc9c4b4, s * .34, 1.14, 0, 0, 0, s * .5));
     } else {
       B.push(part(box(.46, .14, .3), kim, 0, 1.02, 0));                                     // Schultertuch
@@ -415,15 +476,23 @@ SW.Models = (function () {
       for (const s of [-1, 1]) B.push(part(box(.05, .025, .02), 0x14161a, s * .055, 1.18, .17));
     } else {
       for (const s of [-1, 1]) B.push(part(box(.03, .022, .02), 0x1c1a18, s * .055, 1.2, .15));
+      for (const s of [-1, 1]) B.push(part(box(.055, .014, .022), 0x241c18, s * .055, 1.235, .145)); // Brauen
+      B.push(part(box(.032, .05, .045), skin, 0, 1.185, .152));                             // Nase
+      B.push(part(box(.06, .012, .018), 0x6a3a30, 0, 1.145, .148));                         // Mund
     }
     if (o.hair !== false) {
       B.push(part(box(.24, .08, .24), o.hairColor || 0x2a2320, 0, 1.3, 0));                 // Haare
+      for (const s of [-1, 1]) B.push(part(box(.05, .16, .06), o.hairColor || 0x2a2320, s * .15, 1.24, .01)); // Seitenstraehnen
       if (o.topknot !== false) B.push(part(cyl(.045, .055, .12, 5), o.hairColor || 0x2a2320, 0, 1.38, -.02, .3, 0, 0));
     }
     if (o.headband) B.push(part(box(.3, .05, .28), o.headband, 0, 1.29, 0));                // Stirnband
     if (o.horns) for (const s of [-1, 1]) B.push(part(cone(.05, .22, 5), 0xe8e0cc, s * .12, 1.36, -.02, 0, 0, -s * .4));
     if (o.tusks) for (const s of [-1, 1]) B.push(part(cone(.022, .08, 4), 0xe8e0cc, s * .06, 1.09, .16, 1.1, 0, 0));
-    if (o.hat) B.push(part(cone(o.hat.r || .3, o.hat.h || .16, 10), o.hat.c || 0xd8c48a, 0, 1.34, 0));
+    if (o.hat) {
+      B.push(part(cyl((o.hat.r || .3) * 1.5, (o.hat.r || .3) * 1.5, .028, 10), o.hat.c || 0xd8c48a, 0, 1.285, 0)); // Krempe
+      B.push(part(cone(o.hat.r || .3, o.hat.h || .16, 10), o.hat.c || 0xd8c48a, 0, 1.34, 0));
+      B.push(part(box(.05, .05, .05), 0x8a7a3a, 0, 1.42, 0));                               // Knopf
+    }
     if (o.hood) B.push(part(cone(.2, .3, 6), o.hood, 0, 1.31, -.02, 0, 0, 0, 1.2, 1, 1.2));
     if (o.helmet) {
       B.push(part(box(.3, .16, .3), o.helmet, 0, 1.31, 0));
@@ -432,9 +501,16 @@ SW.Models = (function () {
       B.push(part(box(.34, .04, .2), o.helmet, 0, 1.24, .1));                               // Nackenschutz
     }
     if (o.sash) B.push(part(box(.3, .1, .04), o.sash, 0, .6, .16));
-    if (o.scabbard) B.push(part(box(.05, .05, .6), 0x2a2a30, -.2, .66, -.16, 0, .5, .25));
+    if (o.scabbard) {
+      B.push(part(box(.05, .05, .6), 0x2a2a30, -.2, .66, -.16, 0, .5, .25));                // Scheide
+      B.push(part(box(.06, .06, .04), 0x8a7a3a, -.255, .53, -.36, 0, .5, .25));            // Scheidenmund
+      B.push(part(box(.035, .035, .05), 0xc9a03c, -.15, .78, .02, 0, .5, .25));             // Kojiri
+      B.push(part(box(.02, .3, .02), 0x8f3b2e, -.26, .7, -.12, 0, .5, .25));                // Sageo-Band
+    }
     if (o.pack) B.push(part(box(.24, .26, .18), 0x8a7a5a, 0, .9, -.22));                    // Tragekorb
-    body.add(figureMesh(B));
+    const bodyMesh = figureMesh(B);
+    shadeLow(bodyMesh.geometry, 1.05, .2);                                                   // AO: unten dunkler
+    body.add(bodyMesh);
 
     // Arme: linker Arm am Koerper, rechter Arm als Achse (Kampf).
     const armGeo = () => [part(box(.12, .4, .13), kim, 0, -.2, 0), part(sph(.055), skin, 0, -.41, 0)];
@@ -484,6 +560,7 @@ SW.Models = (function () {
       m.position.set(sx, .32, sz); g.add(m); legs.push(m);
     }
     const phase = Math.random() * 6.28;
+    g.scale.setScalar(.85);                              // passt zum kleineren Spieler
     g.userData = {
       legs, arms: [], head: headM, armPivot: null, weapon: null, body: torso, kind: 'wolf',
       idle: function (t, moving) {
@@ -500,21 +577,23 @@ SW.Models = (function () {
   M.figure = function (kind, opt) {
     const k = String(kind || ''), o = Object.assign({}, opt || {});
     o.phase = o.v != null ? (o.v % 7) / 7 : Math.random();
-    if (k === 'player') return humanoid({ kimono: 0xb5352b, pants: 0x26262e, armor: 0x6d6f78, accent: 0x2a2a30, mask: 0x3b3b44, hat: { r: .32, h: .15, c: 0xc9b183 }, weapon: 'katana', scabbard: true, topknot: true, kind: 'player', phase: o.phase });
+    // Spieler und Menschen 0.75: Gesamthoehe ~1,1 Einheiten, Baeume wirken dadurch gross.
+    if (k === 'player') return humanoid({ kimono: 0xb5352b, pants: 0x26262e, armor: 0x6d6f78, accent: 0x2a2a30, mask: 0x3b3b44, hat: { r: .32, h: .15, c: 0xc9b183 }, weapon: 'katana', scabbard: true, topknot: true, scale: .75, kind: 'player', phase: o.phase });
     if (k === 'npc') {
       const pal = [0x3f6b8a, 0x6a4a7a, 0x3f7a5a, 0x8a5a3a, 0x5a5a8a, 0x7a3a4a];
       const kim = pal[(o.v || 0) % pal.length];
-      return humanoid({ kimono: kim, pants: 0x2e2a30, accent: kim, hat: { r: .34, h: .17, c: 0xcdb98e }, pack: (o.v || 0) % 3 === 0, kind: 'npc', phase: o.phase });
+      return humanoid({ kimono: kim, pants: 0x2e2a30, accent: kim, hat: { r: .34, h: .17, c: 0xcdb98e }, pack: (o.v || 0) % 3 === 0, scale: .75, kind: 'npc', phase: o.phase });
     }
     if (k === 'wolf') return wolf();
-    if (k === 'monk') return humanoid({ kimono: 0x8a6a3a, pants: 0x6a5228, accent: 0xb08a4a, hat: { r: .24, h: .11, c: 0xc9b183 }, staff: true, hair: false, kind: 'monk', phase: o.phase });
-    if (k === 'shadow') return humanoid({ kimono: 0x2a2a38, pants: 0x1c1c26, accent: 0x16161e, mask: 0x12121a, hood: 0x22222e, weapon: 'katana', sash: 0x8a2a3a, kind: 'shadow', phase: o.phase });
-    if (/warden|boss/i.test(k)) return humanoid({ kimono: 0x4a2a5e, pants: 0x2a1c34, armor: 0x5a3a6e, accent: 0x2a1c34, mask: 0x2a1c34, horns: true, spikes: true, crest: true, weapon: 'club', bodyColor: 0x3a2448, scale: 1.35, kind: 'warden', phase: o.phase });
-    if (/oni/i.test(k)) return humanoid({ kimono: 0x7a2a26, pants: 0x3a1c1a, skin: 0xa0442f, accent: 0x3a1c1a, mask: 0x8a3a2a, horns: true, tusks: true, weapon: 'club', scale: 1.25, hair: false, kind: 'oni', phase: o.phase });
+    if (k === 'monk') return humanoid({ kimono: 0x8a6a3a, pants: 0x6a5228, accent: 0xb08a4a, hat: { r: .24, h: .11, c: 0xc9b183 }, staff: true, hair: false, scale: .75, kind: 'monk', phase: o.phase });
+    if (k === 'shadow') return humanoid({ kimono: 0x2a2a38, pants: 0x1c1c26, accent: 0x16161e, mask: 0x12121a, hood: 0x22222e, weapon: 'katana', sash: 0x8a2a3a, scale: .75, kind: 'shadow', phase: o.phase });
+    // Bosse bleiben deutlich groesser als der kleinere Spieler (1,15 bzw. 1,05 gegen 0,75).
+    if (/warden|boss/i.test(k)) return humanoid({ kimono: 0x4a2a5e, pants: 0x2a1c34, armor: 0x5a3a6e, accent: 0x2a1c34, mask: 0x2a1c34, horns: true, spikes: true, crest: true, weapon: 'club', bodyColor: 0x3a2448, scale: 1.15, kind: 'warden', phase: o.phase });
+    if (/oni/i.test(k)) return humanoid({ kimono: 0x7a2a26, pants: 0x3a1c1a, skin: 0xa0442f, accent: 0x3a1c1a, mask: 0x8a3a2a, horns: true, tusks: true, weapon: 'club', scale: 1.05, hair: false, kind: 'oni', phase: o.phase });
     if (/monk|templ/i.test(k)) return M.figure('monk', opt);
     if (/wolf|dog|beast/i.test(k)) return wolf();
     if (/shadow|ninja|assassin/i.test(k)) return M.figure('shadow', opt);
-    return humanoid({ kimono: 0x7a5a3a, pants: 0x3a2e26, accent: 0x4a3a26, headband: 0x8a2a2a, weapon: 'katana', kind: 'bandit', phase: o.phase });
+    return humanoid({ kimono: 0x7a5a3a, pants: 0x3a2e26, accent: 0x4a3a26, headband: 0x8a2a2a, weapon: 'katana', scale: .75, kind: 'bandit', phase: o.phase });
   };
 
   // Kleine Dinge (S2-Rest): Truhe, Schrein, Altar, Portal, Inschrift, Tor, Pickup.

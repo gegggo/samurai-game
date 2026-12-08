@@ -1,14 +1,18 @@
 'use strict';
-// Wachtuerme (0.76): ein grosser Aussichtsturm je Region, rein aesthetisch (BOTW-Anmutung).
-// Aufbau: Steinplateau, schlanker Holzschaft mit Streben, zwei Plattformen mit Geländer,
-// geschwungenes Dach mit Laterne und Banner. Platzierung laeuft haeppchenweise ueber
-// step(), damit die erste Suche keinen Frame blockiert.
-// Zeichnen: SW.Towers.build(THREE, heightAt) -> THREE.Group; die Laternen hängen in
-// userData.lanterns, damit sie nachts leuchten koennen.
+// Wachtuerme (0.76) -> Pagoden (0.89): ein Aussichtsturm je Region, begehbar.
+// Aufbau: Steinsockel mit Stufe, 4-5 Etagen (jede kleiner als die darunter), rote
+// Holzsaeulen, helle Waende, dunkle Ziegeldaecher mit geschwungenen, hochgezogenen
+// Traufen und goldener Spitze. Innen: Tuer zur Regionsmitte, Wendelrampe (keine
+// Kletterei) bis zur offenen Aussichtsplattform mit Geländer und Pavillondach.
+// Zeichnen: SW.Towers.build(THREE, heightAt) -> THREE.Group; alles gemerged und je
+// Bauteil instanziert (wenige Draw-Calls). Laternen haengen in userData.lanterns.
+//
+// Hoehen fuer Spieler/Kamera:
+//   SW.Towers.groundAt(x, z) -> Zahl | null   (Etagenboden, Rampe, Plattform)
+//   SW.Towers.wallHit(x, z, y) -> boolean     (Waende, Decken, Mast, Geländer)
 SW.Towers = (function () {
   const V = { list: [], ready: false, height: null };
   const REGIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
-  const NATIVE = 28;                       // Bauhoehe der Vorlage; je Turm gleichmaessig skaliert
   const NAMES = ['Hinode Watch', 'Bamboo Lookout', 'Shrine Watch', 'Western Watch', 'Lakeside Watch', 'Iron Watch',
     'Ruin Watch', 'Bandit Watch', 'Cave Watch', 'Grove Watch', 'Garden Watch', 'Marsh Watch', 'Frost Watch',
     'Ember Watch', 'Dune Watch', 'Coast Watch', 'Spire Watch', 'Sakura Watch', 'Fortress Watch', 'Vale Watch',
@@ -23,6 +27,21 @@ SW.Towers = (function () {
   const HEIGHT = [26, 24, 30, 25, 23, 27, 26, 22, 25, 24, 23, 22, 32, 28, 27, 26, 34, 24, 30, 28, 34, 30, 33, 31, 29, 28,
     30, 26, 29, 27];
 
+  // ---- Bauform ----------------------------------------------------------
+  // Alle Masse in Baueinheiten; der Turm wird gleichmaessig auf HEIGHT skaliert.
+  const FL0 = .9;          // Boden der Erdgeschoss-Etage ueber dem Sockel
+  const SH = 3.6;          // Etagenhoehe (Rampe bleibt unter der Kletterschwelle)
+  const R0 = 4.0;          // Aussenradius Erdgeschoss
+  const SHRINK = .22;      // jede Etage kleiner
+  const RAMP_W = .7;       // halbe Breite des Treppenhauses (Mitte des Turms)
+  const DOOR = .46;        // Tuerbreite im Bogenmass
+  const STYLE = {
+    // Japan: Holz, helle Daecher, 5 Etagen. China: rot/gold, gruene Glasurziegel, 4 Etagen.
+    japan: { stories: 5, wall: 0xe9e2ce, pillar: 0xb5443a, beam: 0x5a4028, roof: 0x3b3f48, roof2: 0x2c3038, eave: 0x4a4f58, base: 0x8a8578, gold: 0xc9a03c, rail: 0x8f3b2e },
+    china: { stories: 4, wall: 0xf2e9d6, pillar: 0xa8322a, beam: 0x6a3a24, roof: 0x2f6a52, roof2: 0x23513f, eave: 0x3a7a5e, base: 0x7d7a70, gold: 0xd8b24a, rail: 0xa8322a }
+  };
+  const NATIVE = FL0 + STYLE.japan.stories * SH + 3.4; // Bauhoehe der Vorlage
+
   let qi = 0, found = {}, scanning = false, prev = null;
 
   const W = () => SW.World;
@@ -33,6 +52,9 @@ SW.Towers = (function () {
     n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16;
     return (n >>> 0) / 4294967296;
   };
+  const TAU = Math.PI * 2;
+  const norm = a => { a = a % TAU; return a < 0 ? a + TAU : a; };
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
   // ---- Texte ------------------------------------------------------------
   (function () {
@@ -64,12 +86,12 @@ SW.Towers = (function () {
   }
   function free(x, y) {
     const w = W();
-    for (const t of V.list) if (Math.abs(t.x - x) < 4 && Math.abs(t.y - y) < 4) return false;
+    for (const t of V.list) if (Math.abs(t.x - x) < 7 && Math.abs(t.y - y) < 7) return false;
     if (w.S) for (const s of w.S) {
       const cx = s.x + (s.w || 1) / 2, cy = s.y + (s.h || 1) / 2;
-      if (Math.abs(cx - x) < 7 && Math.abs(cy - y) < 7) return false;
+      if (Math.abs(cx - x) < 8 && Math.abs(cy - y) < 8) return false;
     }
-    if (w.POI) for (const p of w.POI) if (Math.abs(p.x - x) < 6 && Math.abs(p.y - y) < 6) return false;
+    if (w.POI) for (const p of w.POI) if (Math.abs(p.x - x) < 7 && Math.abs(p.y - y) < 7) return false;
     return true;
   }
   // Suchmuster: Ringe um die Regionsmitte, je Region deterministisch verdreht.
@@ -95,7 +117,11 @@ SW.Towers = (function () {
       if (!walkable(p[0], p[1])) continue;
       if (!flat(p[0], p[1])) continue;
       if (!free(p[0], p[1])) continue;
-      return { id: idx(i), region: i, x: p[0] + .5, y: p[1] + .5, h: HEIGHT[i] || NATIVE, name: nameOf(i), yaw: hash(i, 11, 3) * 6.283185307 };
+      // Stil je Region fest (China in den westlichen/fremden Regionen, sonst Japan).
+      const style = hash(i, 3, 9) > .62 ? 'china' : 'japan';
+      // Tuer zeigt zur Regionsmitte: local +z wird per yaw zur Mitte gedreht.
+      const yaw = Math.atan2(w.CEN[i][0] - p[0] - .5, w.CEN[i][1] - p[1] - .5);
+      return { id: idx(i), region: i, x: p[0] + .5, y: p[1] + .5, h: HEIGHT[i] || 28, name: nameOf(i), yaw, style, stories: STYLE[style].stories };
     }
     return null;
   }
@@ -122,7 +148,10 @@ SW.Towers = (function () {
     scanning = false; V.ready = true; V.list.sort((a, b) => a.region - b.region);
     return V.list;
   };
-  V.setHeight = fn => { if (typeof fn === 'function') V.height = fn; };
+  V.setHeight = fn => {
+    if (typeof fn !== 'function') return;
+    V.height = fn; V.list.forEach(t => { t.base = null; t.rad = 0; });
+  };
   V.near = function (x, y, r) {
     let best = null, bd = r === undefined ? 1e9 : r;
     for (const t of V.list) {
@@ -144,104 +173,262 @@ SW.Towers = (function () {
   V.dump = () => ({ found: Object.keys(found) });
   V.load = function (d) { found = {}; if (d && Array.isArray(d.found)) for (const k of d.found) found[k] = 1; };
 
+  // ---- Masse eines Turms (skaliert) ------------------------------------
+  function scaleOf(t) { return (t.h || 28) / NATIVE; }
+  function baseOf(t) {
+    if (t.base != null) return t.base;
+    t.base = V.height ? V.height(t.x, t.y) : 0;
+    t.rad = (R0 + 1.1) * scaleOf(t);
+    t.floorY = t.base + FL0 * scaleOf(t);
+    return t.base;
+  }
+  // Turm unter (x,z) suchen (grob ueber die Platzierungsliste).
+  function towerAt(x, z) {
+    for (let i = 0; i < V.list.length; i++) {
+      const t = V.list[i];
+      baseOf(t);
+      const dx = x - t.x, dz = z - t.y;
+      if (dx * dx + dz * dz > (t.rad + 2.2) * (t.rad + 2.2)) continue;
+      return t;
+    }
+    return null;
+  }
+  V.towerAt = towerAt;
+  // Lokale Koordinaten: +z zeigt aus der Tuer heraus zur Regionsmitte.
+  function local(t, x, z) {
+    const dx = x - t.x, dz = z - t.y, c = Math.cos(t.yaw), s = Math.sin(t.yaw);
+    return { x: dx * c - dz * s, z: dx * s + dz * c };
+  }
+  function storyGeom(t) {
+    const s = scaleOf(t), st = STYLE[t.style] || STYLE.japan, n = st.stories;
+    return { s, n, sh: SH * s, r0: R0 * s, shrink: SHRINK * s, rampW: RAMP_W * s, fl0: baseOf(t) + FL0 * s, plat: baseOf(t) + (FL0 + n * SH) * s };
+  }
+  // Boden im Turm: Etagenscheibe, Wendelrampe oder Aussichtsplattform.
+  // Mehrere Etagen liegen uebereinander; gewaehlt wird die Hoehe, die der Spieler-
+  // hoehe am naechsten liegt (sonst die unterste). So bleibt die Funktion eindeutig.
+  V.groundAt = function (x, z) {
+    const t = towerAt(x, z);
+    if (!t) return null;
+    const g = storyGeom(t), l = local(t, x, z), r = Math.hypot(l.x, l.z);
+    if (r > g.r0 + .8 * g.s) return null;
+    // Treppenhaus: gerader Lauf in der Mitte, Richtung je Etage wechselnd (Kabinentreppe).
+    // Dadurch gibt es keine Naht wie bei einer Wendel: die Hoehe laeuft stetig von
+    // Etage zu Etage, eine Steigung deutlich unter der Kletterschwelle.
+    const strip = Math.abs(l.x) <= g.rampW + .06 * g.s;
+    const cands = [];
+    for (let k = 0; k < g.n; k++) {
+      const Rk = g.r0 - k * g.shrink, rin = Rk - .6 * g.s, fw = Rk - .12 * g.s;
+      const dir = k % 2 === 0 ? -1 : 1;                        // Erdgeschoss beginnt an der Tuer (+z)
+      const u = clamp01((l.z * dir + rin) / (2 * rin));
+      const onStair = strip && Math.abs(l.z) <= rin + .1 * g.s;
+      if (onStair) cands.push(g.fl0 + k * g.sh + u * g.sh);
+      else if (r < fw) cands.push(g.fl0 + k * g.sh);
+    }
+    // Plattform ueber der letzten Etage.
+    const fwTop = g.r0 - (g.n - 1) * g.shrink - .12 * g.s;
+    if (r <= fwTop) cands.push(g.plat);
+    if (!cands.length) return null;
+    const pz = SW.Player && SW.Player.z != null ? SW.Player.z : null;
+    let best = cands[0];
+    if (pz == null) { for (const c of cands) if (c < best) best = c; }
+    else for (const c of cands) if (Math.abs(c - pz) < Math.abs(best - pz)) best = c;
+    return best;
+  };
+  // Fest? Waende, Decken, Mast, Geländer, Pavillon. Die Tuer im Erdgeschoss ist offen.
+  V.wallHit = function (x, z, y) {
+    const t = towerAt(x, z);
+    if (!t) return false;
+    const g = storyGeom(t), l = local(t, x, z), r = Math.hypot(l.x, l.z);
+    const a = norm(Math.atan2(l.z, l.x) - Math.PI / 2);
+    if (y >= g.plat - .15 * g.s && y <= g.plat + 1.15 * g.s && r >= g.r0 - (g.n - 1) * g.shrink - .5 * g.s && r <= g.r0 - (g.n - 1) * g.shrink + .2 * g.s) return true; // Geländer
+    for (let k = 0; k < g.n; k++) {
+      const Rk = g.r0 - k * g.shrink, fw = Rk - .12 * g.s;
+      const fl = g.fl0 + k * g.sh, top = fl + g.sh * .82;
+      // Aussenwand (Tuer nur im Erdgeschoss offen).
+      if (y >= fl && y <= top && r >= Rk - .3 * g.s && r <= Rk + .3 * g.s) {
+        if (k === 0 && (a < DOOR / 2 || a > TAU - DOOR / 2)) continue;
+        return true;
+      }
+      // Etagendecke/-boden als Kamerasperre; begehbar bleibt sie ueber groundAt.
+      if (k > 0 && Math.abs(y - fl) < .16 * g.s && r < fw + .05 * g.s &&
+        !(Math.abs(l.x) <= g.rampW && Math.abs(l.z) <= Rk - .6 * g.s)) return true;
+    }
+    return false;
+  };
+
   // ---- Zeichnen ---------------------------------------------------------
-  const WOOD = 0x5b4636, WOOD_D = 0x3a2c22, PLANK = 0x4a382b, RED = 0x8f3b2e,
-    STONE = 0x6b6660, ROOF = 0x2c2a30, GOLD = 0xb8923a, IRON = 0x3f3a36;
-  // Teile der Vorlage: Geometrie, Farbe, Lage (x,y,z), Neigung, Grundflaeche
-  function parts() {
-    const P = [];
-    const add = (g, c, x, y, z, rx, ry, rz) => P.push({ g, c, x, y, z, rx: rx || 0, ry: ry || 0, rz: rz || 0 });
-    add({ k: 'cyl', r0: 4.9, r1: 5.4, h: 1, n: 8 }, STONE, 0, .5, 0);              // Plateau
-    add({ k: 'cyl', r0: 4.2, r1: 4.6, h: .5, n: 8 }, STONE, 0, 1.2, 0);           // Stufe
-    add({ k: 'cyl', r0: 1.05, r1: 1.65, h: 19.5, n: 6 }, WOOD, 0, 11.0, 0);        // Schaft
-    for (const y of [5.4, 11.2, 17.0]) add({ k: 'cyl', r0: 1.62, r1: 1.62, h: .38, n: 6 }, WOOD_D, 0, y, 0); // Eisenbaender
-    for (let k = 0; k < 4; k++) {
-      const a = k * Math.PI / 2 + Math.PI / 4;
-      add({ k: 'box', w: .34, h: 19.5, d: .34 }, WOOD_D, Math.cos(a) * 1.42, 11.0, Math.sin(a) * 1.42);      // Eckpfeiler
+  // Bauteile werden je Farbe zu EINEM Geometriestueck verschmolzen; jedes Stueck ist
+  // ein InstancedMesh ueber alle Tuerme. Dadurch wenige Draw-Calls fuer alle Tuerme.
+  const COL = {
+    stone: 0x000, // wird je Stil gesetzt
+  };
+  function prim(T, p) {
+    const o = p.open ? 1 : 0;
+    if (p.k === 'box') return new T.BoxGeometry(p.w, p.h, p.d);
+    if (p.k === 'cone') return new T.ConeGeometry(p.r, p.h, p.n || 8);
+    return new T.CylinderGeometry(p.r0, p.r1, p.h, p.n || 8, 1, o, p.ts || 0, p.tl === undefined ? TAU : p.tl);
+  }
+  function mergeGroup(T, list) {
+    const geos = [];
+    for (const p of list) {
+      const g = prim(T, p), ng = g.index ? g.toNonIndexed() : g;
+      ng.applyMatrix4(new T.Matrix4().compose(
+        new T.Vector3(p.x || 0, p.y || 0, p.z || 0),
+        new T.Quaternion().setFromEuler(new T.Euler(p.rx || 0, p.ry || 0, p.rz || 0)),
+        new T.Vector3(p.sx == null ? 1 : p.sx, p.sy == null ? 1 : p.sy, p.sz == null ? 1 : p.sz)));
+      geos.push(ng);
     }
-    for (const [y, a] of [[7.2, .8], [15.4, -.8]]) {                              // Andreaskreuz
-      add({ k: 'box', w: .16, h: 8.6, d: .16 }, WOOD, 0, y, 1.5, 0, 0, a);
-      add({ k: 'box', w: .16, h: 8.6, d: .16 }, WOOD, 0, y, -1.5, 0, 0, -a);
+    let n = 0;
+    for (const g of geos) n += g.attributes.position.count;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+    let o = 0;
+    for (const g of geos) {
+      pos.set(g.attributes.position.array, o);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      nor.set(g.attributes.normal.array, o);
+      o += g.attributes.position.count * 3;
+      g.dispose();
     }
-    add({ k: 'cyl', r0: 3.5, r1: 3.3, h: .4, n: 8 }, PLANK, 0, 20.9, 0);          // untere Plattform
-    for (let k = 0; k < 8; k++) {
-      const a = k * Math.PI / 4;
-      add({ k: 'box', w: .16, h: 1.2, d: .16 }, RED, Math.cos(a) * 3.2, 21.7, Math.sin(a) * 3.2);
+    const out = new T.BufferGeometry();
+    out.setAttribute('position', new T.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new T.BufferAttribute(nor, 3));
+    out.computeBoundingSphere();
+    return out;
+  }
+  // Teile einer Pagode als Farbgruppen.
+  function pagodaParts(st) {
+    const B = new Map(), add = (c, p) => { let a = B.get(c); if (!a) B.set(c, a = []); a.push(p); };
+    const cyl = (c, r0, r1, h, x, y, z, n, open, tl, ts, ry) => add(c, { k: 'cyl', r0, r1, h, x, y, z, n: n || 8, open: open ? 1 : 0, tl, ts, ry });
+    const box = (c, w, h, d, x, y, z, rx, ry, rz) => add(c, { k: 'box', w, h, d, x, y, z, rx, ry, rz });
+    const cone = (c, r, h, x, y, z, n, ry, rx, rz) => add(c, { k: 'cone', r, h, x, y, z, n: n || 8, ry, rx, rz });
+    const N = st.stories;
+
+    // Steinsockel mit Stufe zur Tuer (+z).
+    cyl(st.base, 5.2, 5.7, .6, 0, .3, 0, 10);
+    cyl(st.base, 4.6, 4.9, .34, 0, .77, 0, 10);
+    box(st.base, 2.4, .18, .8, 0, .1, 4.95);
+    box(st.base, 2.2, .18, .7, 0, .28, 4.55);
+    box(st.base, 2.0, .18, .6, 0, .46, 4.2);
+
+    for (let k = 0; k < N; k++) {
+      const y0 = FL0 + k * SH, Rk = R0 - k * SHRINK, WH = SH * .82;
+      const rin = Rk - .6;
+      // Wand: offener Zylinder mit Tuerluecke (Luecke mittig bei +z).
+      cyl(st.wall, Rk - .12, Rk - .12, WH, 0, y0 + WH / 2, 0, 10, 1, TAU - DOOR, DOOR / 2);
+      // Rote Saeulen an der Aussenwand.
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * TAU + Math.PI / 8;
+        if (k === 0 && Math.abs(norm(a - Math.PI / 2)) < .3) continue;   // Tuer frei
+        cyl(st.pillar, .17, .19, WH, Math.cos(a) * Rk, y0 + WH / 2, Math.sin(a) * Rk, 6);
+      }
+      // Querbalken oben/unten, Fensterrahmen.
+      cyl(st.beam, Rk + .05, Rk + .05, .22, 0, y0 + WH - .11, 0, 10, 1);
+      cyl(st.beam, Rk + .02, Rk + .02, .18, 0, y0 + .09, 0, 10, 1);
+      for (let i = 0; i < 4; i++) {
+        const a = i / 4 * TAU + Math.PI / 4;
+        box(st.beam, .07, WH * .55, .07, Math.cos(a) * (Rk - .16), y0 + WH * .5, Math.sin(a) * (Rk - .16), 0, -a, 0);
+      }
+      // Etagenboden: Planken bis fast an die Wand, in der Mitte das offene Treppenhaus.
+      const fw = Rk - .12, pw = fw - RAMP_W;
+      if (pw > .1) for (const sd of [-1, 1])
+        box(st.beam, pw, .18, 2 * fw, sd * (RAMP_W + pw / 2), y0 - .09, 0);
+      for (const sz of [-1, 1])
+        box(st.beam, 2 * RAMP_W, .18, fw - rin, 0, y0 - .09, sz * (rin + (fw - rin) / 2));
+      // Treppenlauf: gerade Stufen, Richtung je Etage wechselnd (steigt zur naechsten Etage).
+      const dir = k % 2 === 0 ? -1 : 1, step = 2 * rin / 16;
+      for (let i = 0; i < 16; i++) {
+        const u = (i + .5) / 16, z = (u * 2 * rin - rin) / dir;
+        box(st.roof2, 2 * RAMP_W, .16, step * 1.02, 0, y0 + u * SH, z);
+      }
+      // Dach mit geschwungenen Traufen: mehrere Lagen, dann hochgezogene Ecken.
+      if (k < N - 1) {
+        const ry = y0 + WH;
+        cyl(st.roof2, Rk + 1.75, Rk + 1.4, .26, 0, ry + .13, 0, 8);
+        cone(st.roof, Rk + 1.5, .95, 0, ry + .62, 0, 8);
+        cone(st.roof, Rk + .95, .8, 0, ry + 1.12, 0, 8);
+        cone(st.roof2, Rk + .45, .6, 0, ry + 1.5, 0, 8);
+        for (let i = 0; i < 4; i++) {
+          const a = i / 4 * TAU + Math.PI / 4, x = Math.cos(a) * (Rk + 1.45), z = Math.sin(a) * (Rk + 1.45);
+          cone(st.eave, .22, 1.0, x, ry + .55, z, 4, 0, -Math.sin(a) * .95, Math.cos(a) * .95);
+        }
+      }
     }
-    add({ k: 'cyl', r0: 3.25, r1: 3.25, h: .14, n: 8, open: 1 }, RED, 0, 22.25, 0); // Geländer
-    add({ k: 'cyl', r0: .85, r1: 1.25, h: 6, n: 6 }, WOOD, 0, 24.0, 0);            // oberer Schaft
-    add({ k: 'cyl', r0: 4.1, r1: 3.7, h: .42, n: 8 }, PLANK, 0, 27.0, 0);          // obere Plattform
-    for (let k = 0; k < 8; k++) {
-      const a = k * Math.PI / 4 + .39;
-      add({ k: 'box', w: .16, h: 1.3, d: .16 }, RED, Math.cos(a) * 3.5, 27.9, Math.sin(a) * 3.5);
+    // Aussichtsplattform ueber der letzten Etage, mit Geländer.
+    const PL = FL0 + N * SH, RL = R0 - (N - 1) * SHRINK - .35;
+    cyl(st.beam, RL, RL + .15, .22, 0, PL - .11, 0, 10);
+    // Austritt der Treppe: schmale Planke von der Plattform zum oberen Treppenende.
+    box(st.beam, 2 * RAMP_W, .18, R0 - (N - 1) * SHRINK - RL, 0, PL - .09, (RL + R0 - (N - 1) * SHRINK) / 2);
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * TAU;
+      box(st.rail, .09, 1.05, .09, Math.cos(a) * (RL - .12), PL + .52, Math.sin(a) * (RL - .12), 0, -a, 0);
     }
-    add({ k: 'cyl', r0: 3.55, r1: 3.55, h: .14, n: 8, open: 1 }, RED, 0, 28.5, 0);
-    add({ k: 'cone', r: 4.8, h: 3.2, n: 8 }, ROOF, 0, 29.9, 0);                    // geschwungenes Dach
-    add({ k: 'cyl', r0: 4.0, r1: 4.4, h: .2, n: 8 }, IRON, 0, 28.4, 0);            // Dachtraufe
-    add({ k: 'cone', r: .34, h: .9, n: 6 }, GOLD, 0, 31.7, 0);                     // Spitze
-    add({ k: 'cyl', r0: .12, r1: .12, h: 7.4, n: 5 }, WOOD_D, 3.2, 24.6, 0);       // Bannermast
-    add({ k: 'box', w: 1.9, h: 1.15, d: .07 }, RED, 3.2, 27.6, .98);               // Banner
-    add({ k: 'cone', r: .26, h: .46, n: 6 }, GOLD, 0, 27.3, 3.25);                 // Glocke
-    return P;
+    cyl(st.rail, RL - .12, RL - .12, .1, 0, PL + 1.02, 0, 12, 1);
+    // Pavillon auf der Plattform (4 Saeulen, Dach, goldene Spitze).
+    for (let i = 0; i < 4; i++) {
+      const a = i / 4 * TAU + Math.PI / 4;
+      cyl(st.pillar, .14, .16, 2.7, Math.cos(a) * 1.55, PL + 1.35, Math.sin(a) * 1.55, 6);
+    }
+    cyl(st.beam, 2.1, 2.0, .16, 0, PL + 2.7, 0, 8);
+    cone(st.roof2, 2.8, .5, 0, PL + 3.0, 0, 8);
+    cone(st.roof, 2.4, .75, 0, PL + 3.4, 0, 8);
+    cone(st.roof2, 1.5, .55, 0, PL + 3.8, 0, 8);
+    cyl(st.gold, .13, .16, .5, 0, PL + 4.2, 0, 6);
+    add(st.gold, { k: 'cone', r: .3, h: .55, x: 0, y: PL + 4.7, z: 0, n: 6 });
+    cyl(st.gold, .07, .07, .22, 0, PL + 5.05, 0, 5);
+    return B;
   }
   let lanternMat = null;
   function material(T, color) {
     const M = T.MeshLambertMaterial || T.MeshStandardMaterial;
     return new M({ color });
   }
-  function geometry(T, d) {
-    // Die Bauteile liegen als Deskriptor in d.g (add(geo, farbe, ...)); beides erlauben.
-    const g = d.g || d;
-    if (g.k === 'box') return new T.BoxGeometry(g.w, g.h, g.d);
-    if (g.k === 'cone') return new T.ConeGeometry(g.r, g.h, g.n);
-    return new T.CylinderGeometry(g.r0, g.r1, g.h, g.n, 1, !!g.open);
-  }
   V.build = function (T, heightAt) {
     if (!T) return null;
     V.dispose();
-    const hf = typeof heightAt === 'function' ? heightAt : (V.height || (() => 0));
+    if (typeof heightAt === 'function') V.setHeight(heightAt);
     if (!V.list.length && W()) V.ensure();
     const list = V.list.slice();
     if (!list.length) return null;
     const group = new T.Group(), lanterns = [];
-    const P = parts();
+    const hf = V.height || (() => 0);
+    for (const t of list) { t.base = null; baseOf(t); }
     const inst = !!(T.InstancedMesh && T.Object3D);
     const dummy = inst ? new T.Object3D() : null;
-    const mats = P.map(d => material(T, d.c));
-    const geos = P.map(d => geometry(T, d));
     if (!lanternMat) lanternMat = new (T.MeshBasicMaterial || T.MeshLambertMaterial)({ color: 0xffc86a });
-    for (let pi = 0; pi < P.length; pi++) {
-      const d = P[pi];
-      if (inst) {
-        const m = new T.InstancedMesh(geos[pi], mats[pi], list.length);
-        m.frustumCulled = false;
-        for (let ti = 0; ti < list.length; ti++) {
-          const t = list[ti], s = (t.h || NATIVE) / NATIVE, co = Math.cos(t.yaw), si = Math.sin(t.yaw);
-          dummy.position.set(t.x + d.x * co + d.z * si, hf(t.x, t.y) - .25 + d.y * s, t.y - d.x * si + d.z * co);
-          dummy.rotation.set(d.rx, t.yaw + d.ry, d.rz);
-          dummy.scale.setScalar(s);
-          dummy.updateMatrix();
-          m.setMatrixAt(ti, dummy.matrix);
-        }
-        m.instanceMatrix.needsUpdate = true;
-        group.add(m);
-      } else {
-        for (const t of list) {
-          const s = (t.h || NATIVE) / NATIVE, co = Math.cos(t.yaw), si = Math.sin(t.yaw);
-          const m = new T.Mesh(geos[pi], mats[pi]);
-          m.position.set(t.x + d.x * co + d.z * si, hf(t.x, t.y) - .25 + d.y * s, t.y - d.x * si + d.z * co);
-          m.rotation.set(d.rx, t.yaw + d.ry, d.rz);
-          m.scale.setScalar(s);
+    for (const key in STYLE) {
+      const towers = list.filter(t => (t.style || 'japan') === key);
+      if (!towers.length) continue;
+      const st = STYLE[key], groups = pagodaParts(st);
+      for (const [color, parts] of groups) {
+        const geo = mergeGroup(T, parts), mat = material(T, color);
+        if (inst) {
+          const m = new T.InstancedMesh(geo, mat, towers.length);
+          m.frustumCulled = false;
+          for (let i = 0; i < towers.length; i++) {
+            const t = towers[i], s = scaleOf(t), co = Math.cos(t.yaw), si = Math.sin(t.yaw);
+            dummy.position.set(t.x, baseOf(t), t.y);
+            dummy.rotation.set(0, t.yaw, 0);
+            dummy.scale.setScalar(s);
+            dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix);
+          }
+          m.instanceMatrix.needsUpdate = true;
           group.add(m);
+        } else {
+          for (const t of towers) {
+            const s = scaleOf(t);
+            const m = new T.Mesh(geo, mat);
+            m.position.set(t.x, baseOf(t), t.y); m.rotation.y = t.yaw; m.scale.setScalar(s);
+            group.add(m);
+          }
         }
       }
     }
-    // Laterne je Turm: kleines Mesh, das ich nachts pulsieren lassen kann.
+    // Laterne je Turm an der vorderen Dachecke (nachts sichtbar; Farbe/Glow wie bisher).
     const LG = new T.SphereGeometry(.3, 8, 6);
     for (const t of list) {
-      const s = (t.h || NATIVE) / NATIVE, co = Math.cos(t.yaw), si = Math.sin(t.yaw), ox = 0, oz = 2.1;
+      const s = scaleOf(t), co = Math.cos(t.yaw), si = Math.sin(t.yaw), oz = R0 - .2, oy = FL0 + (t.stories || 5) * SH - .5;
       const m = new T.Mesh(LG, lanternMat);
-      m.position.set(t.x + ox * co + oz * si, hf(t.x, t.y) - .25 + 26.2 * s, t.y - ox * si + oz * co);
+      m.position.set(t.x + oz * si * s, baseOf(t) + oy * s, t.y + oz * co * s);
       group.add(m); lanterns.push(m);
     }
     group.userData.lanterns = lanterns;
@@ -257,5 +444,7 @@ SW.Towers = (function () {
     if (prev.parent && prev.parent.remove) prev.parent.remove(prev);
     prev = null;
   };
+  V.NATIVE = NATIVE;
+  V.STYLE = STYLE;
   return V;
 })();

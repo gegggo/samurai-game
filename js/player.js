@@ -36,6 +36,12 @@ SW.Player = (function () {
       const point = BODY_POINTS[i];
       if (solid(x + point[0] * RAD, y + point[1] * RAD)) return true;
     }
+    // Turmwaende (js/towers.js): nur in der 3D-Welt, auf Kniehoehe geprueft.
+    const TW = SW.Towers;
+    if (TW && TW.wallHit && SW.World3D && SW.World3D.active && SW.World3D.active()) {
+      const yh = (p.z === null ? 0 : p.z) + .8;
+      if (TW.wallHit(x, y, yh)) return true;
+    }
     return false;
   }
   // Sicherheitsnetz: steht die Figur in einem Hindernis (Laden, Teleport, Wechsel Innen/Aussen),
@@ -85,6 +91,14 @@ SW.Player = (function () {
     if (p.jumpT > 0) p.jumpT = Math.max(0, p.jumpT - dt);
     if (p.hopY <= .01 && p.vz === 0) p.jumps = 0;
   }
+  // Sicherheitsnetz Boden: die Fuesse liegen nie unter der gerenderten Flaeche
+  // (Chunk noch nicht gebaut, steiler Hang, Teleport). Kein Durchfallen.
+  p.snapGround = function () {
+    const V = V3();
+    if (!V) return;
+    const gh = V.heightAt(p.x, p.y);
+    if (p.z === null || p.z < gh - .05) { p.z = Math.max(p.z === null ? gh : p.z, gh); p.vz = 0; }
+  };
   p.update = function (dt, v) {
     const m = Math.hypot(v.x, v.y);
     p.moving = m > .01;
@@ -142,6 +156,7 @@ SW.Player = (function () {
       stuckT += dt;
       if (stuckT > .3 && p.rescue()) stuckT = 0;
     } else stuckT = 0;
+    p.snapGround();
   };
   // Verschiebung mit Kollision (Ausweichrolle, Rückstoß)
   p.push = function (dx, dy) { if (!blocked(p.x + dx, p.y)) p.x += dx; if (!blocked(p.x, p.y + dy)) p.y += dy; };

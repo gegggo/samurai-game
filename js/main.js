@@ -150,7 +150,9 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
   function step(now) {
     lastFrameAt = performance.now();
     try {
-      const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; time += dt;
+      // Fester Zeitschritt: dt nie ueber 1/30 klemmen, die Bewegung darunter in
+      // Teilschritten von hoechstens 1/120 rechnen (stabil bei Frameeinbruechen).
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now; time += dt;
       if (Math.abs(canvas.clientWidth * SW.dpr - canvas.width) > 2 || Math.abs(canvas.clientHeight * SW.dpr - canvas.height) > 2) resize();
       if (SW.Trials && SW.Trials.active) {
         SW.Input.update(); SW.Trials.update(dt, SW.Input.vec); SW.Render.pixelPass(ctx, canvas.width, canvas.height, (target, w, h) => SW.Trials.draw(target, w, h, time));
@@ -159,7 +161,8 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
       } else {
         if (!SW.paused) {
           SW.Input.update();
-          SW.Player.update(dt, SW.Input.vec);
+          const steps = Math.max(1, Math.min(4, Math.ceil(dt / (1 / 120))));
+          for (let i = 0; i < steps; i++) SW.Player.update(dt / steps, SW.Input.vec);
           SW.WCombat.update(dt);
           const k = 1 - Math.exp(-dt * 8);
           SW.cam.x += (SW.Player.x - SW.cam.x) * k; SW.cam.y += (SW.Player.y - SW.cam.y) * k;

@@ -16,7 +16,8 @@ SW.World3D = (function () {
     if (s === 'map') mapMode = true;
     else if (STEPS.indexOf(+s) >= 0) VIEW = +s;
   } catch (e) { /* Einstellung optional */ }
-  const EYE = 4.2, BACK = 6.3, LOOK = 2.8, FOV = 58; // naeher am Spieler, BOTW-Blick
+  // Spieler ist jetzt 0,75-mal so gross (models.js): Kamera rueckt mit, sonst wirkt er winzig.
+  const EYE = 4.2, BACK = 5.0, LOOK = 2.3, CH = .95, FOV = 58; // CH = Kamerahoehe ueber den Fuessen
   const PITCH = [.5, -.22, 1.3];           // Kamera-Neigung: Standard, flachster und steilster Blick
   const CAM_PROBE = [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4], [2.8, 0], [0, 2.8]];
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
@@ -31,7 +32,7 @@ SW.World3D = (function () {
   let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
   let px = 0, py = 0, face = 0, lastPx = 0, lastPy = 0, moving = 0, walkPhase = 0;
   let camOff = 0, camPitch = PITCH[0], dragId = -1, dragX = 0, dragY = 0, keys = {};
-  let skyT = 0, dprCap = 1, slow = 0, fast = 0, lastDt = .016;
+  let skyT = 0, dprCap = 1, slow = 0, fast = 0, lastDt = .016, camJumpY = 0;
 
   const mobile = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || Math.min(screen.width, screen.height) < 500;
   const TAU = 6.283185307;
@@ -41,9 +42,10 @@ SW.World3D = (function () {
   // ---- Berge: grosse, weiche Hoehen, je Biom anders -----------------------
   // Zwei weiche Rausch-Ebenen (bilinear interpoliert) ergeben breite Haenge statt
   // Zinnen pro Kachel; die Amplitude kommt aus der Region (Drachenwall hoch, Dorf flach).
-  // Hochgebirge: Gipfel bis ~145 Kacheln, damit Laufen allein nicht mehr reicht.
-  const AMP = { 0: 7, 1: 6, 2: 10, 3: 14, 6: 8, 9: 10, 12: 150, 13: 92, 14: 12, 16: 130, 17: 12, 18: 58, 19: 80, 20: 185, 21: 64, 22: 160, 23: 112, 24: 100, 25: 120 };
-  const FOG_NEAR = 56, FOG_FAR = 118, MAP_FAR = 5200; // Grundnebel; Wetter (js/weather.js) skaliert ihn
+  // Hochgebirge: Gipfel 200-300 Kacheln. Laufen reicht nicht mehr, Klettern ist Pflicht.
+  const AMP = { 0: 7, 1: 6, 2: 10, 3: 14, 6: 8, 9: 10, 12: 240, 13: 150, 14: 12, 16: 230, 17: 12, 18: 58, 19: 120, 20: 260, 21: 100, 22: 250, 23: 205, 24: 210, 25: 215 };
+  // Nebel weiter hinten: die hohen Gipfel muessen von Weitem stehen bleiben (Kamera-Far 320).
+  const FOG_NEAR = 62, FOG_FAR = 150, MAP_FAR = 5200; // Grundnebel; Wetter (js/weather.js) skaliert ihn
   const ampCache = new Map(), ampOf = reg => AMP[reg] !== undefined ? AMP[reg] : 14;
   function ampAt(x, y) {
     const k = Math.floor(x / 8) + ',' + Math.floor(y / 8);
@@ -67,7 +69,16 @@ SW.World3D = (function () {
     // Schwelle tiefer als frueher: sonst kippte die Haelfte der Karte auf genau 0 und lag
     // als gruene Platte auf einer Hoehe. Jetzt traegt fast jede Kachel eine kleine Neigung.
     const k = clamp((m - .30) / .70, 0, 1);
-    return k * k; // 0 Ebene, 1 hoechster Gipfel
+    let h = Math.pow(k, 1.5); // steiler als k*k: Haenge kommen ueber 45 Grad
+    // Klippen-Rauschen: kleinflaechige Rippen schneiden echte Wandstufen in die Haenge.
+    const cliff = clamp((sn(x, y, 8, 703) - .46) / .54, 0, 1);
+    h += cliff * cliff * .16 * (1 - h * .5);
+    // Terrassen: 6 flache Absaetze je Berg, dazwischen steile Waende. Auf den Absaetzen
+    // kann man verschnaufen (Klettern kostet Ausdauer), ohne geht 250 nicht hoch.
+    // Wichtig: erst das Rauschen, dann die Terrassen – sonst kippt das Rauschen die
+    // flachen Absaetze wieder schief.
+    const n = 6, s = clamp(h, 0, 1) * n, fr = s - Math.floor(s);
+    return clamp((Math.floor(s) + Math.pow(fr, 6)) / n, 0, 1); // 0 Ebene, 1 hoechster Gipfel
   }
   // Ohne diese Wellen waren Ebenen komplett flach (mountain() klemmt niedriges Rauschen auf 0).
   // Drei Groessen geben Taelern, Mulden und Huegeln Form; die Steigung bleibt klar unter der
@@ -102,27 +113,63 @@ SW.World3D = (function () {
   }
   // Bodenfarbe: zwei Rausch-Ebenen (grobe Flecken + feine Sprenkel) und eine leichte
   // Aufhellung mit der Hoehe. Das nimmt der Flaeche den einfarbigen "Platten"-Look.
-  function colorOf(t, x, y, out, h) {
+  function colorOf(t, x, y, out, h, slope) {
     const p = W().PAL[t] || W().PAL[0];
     const v = .74 + W().h(x, y, 55) * .28 + (W().h(Math.floor(x / 5), Math.floor(y / 5), 57) - .5) * .2;
     const water = t === W().T.WATER || t === W().T.SEA || t === W().T.DEEP;
     const lift = water ? (h === undefined ? 0 : clamp((h + 1.35) * .07, 0, .1)) // Wellenkämme heller
-      : h === undefined ? 0 : clamp(h / 90, 0, 1) * .12;
-    out[0] = clamp(p[0] / 255 * v + lift * .5, 0, 1);
-    out[1] = clamp(p[1] / 255 * v + lift * .55, 0, 1);
-    out[2] = clamp(p[2] / 255 * v + lift * .4, 0, 1);
+      : h === undefined ? 0 : clamp(h / 300, 0, 1) * .14;
+    let r = p[0] / 255 * v, g = p[1] / 255 * v, b = p[2] / 255 * v;
+    // Hoch = Fels, ganz oben Schnee: sonst blieben 250 Kacheln hohe Gipfel gruen.
+    if (!water && h !== undefined) {
+      // Fels auch an steilen Haengen (nicht nur in der Hoehe): Kletterwaende lesen sich so.
+      const rock = clamp(Math.max((h - 105) / 85, (slope || 0) * .62 - .1), 0, 1), snow = clamp((h - 200) / 55, 0, 1) * .85;
+      r = r * (1 - rock) + .50 * v * rock; g = g * (1 - rock) + .48 * v * rock; b = b * (1 - rock) + .46 * v * rock;
+      r = r * (1 - snow) + .88 * snow; g = g * (1 - snow) + .91 * snow; b = b * (1 - snow) + .96 * snow;
+    }
+    out[0] = clamp(r + lift * .5, 0, 1);
+    out[1] = clamp(g + lift * .55, 0, 1);
+    out[2] = clamp(b + lift * .4, 0, 1);
   }
-  // Hoehe je Kachel: das Gelände ist statisch, also wird jedes Ergebnis gemerkt. Ohne Cache
-  // kostete die Kamera-Sonde pro Frame bis zu 50 Neuberechnungen (Ruckler beim Fallen).
+  // Hoehe je Kachel: das Gelaende ist statisch, also werden die vier Eckhoehen gemerkt.
+  // heightAt liefert die EXAKTE Dreiecksflaeche des Chunk-Meshs (nicht nur die Eckhoehe),
+  // sonst laufen Fuesse, Kamera und Props auf Haengen neben der sichtbaren Flaeche.
   const hCache = new Map();
+  let inTowerH = false;
+  function corners(ix, iy) {
+    const k = ix + ',' + iy;
+    let c = hCache.get(k);
+    if (c) return c;
+    c = [cornerH(ix, iy), cornerH(ix + 1, iy), cornerH(ix, iy + 1), cornerH(ix + 1, iy + 1)];
+    if (hCache.size > 60000) hCache.clear();
+    hCache.set(k, c);
+    return c;
+  }
   function heightAt(x, y) {
-    const ix = Math.floor(x), iy = Math.floor(y), k = ix + ',' + iy;
-    let v = hCache.get(k);
-    if (v !== undefined) return v;
-    v = cornerH(ix, iy);
-    if (hCache.size > 140000) hCache.clear();
-    hCache.set(k, v);
-    return v;
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    const c = corners(ix, iy), h00 = c[0], h10 = c[1], h01 = c[2], h11 = c[3];
+    // Gleiche Diagonale wie buildChunk (a,c,b / b,c,d): kein Versatz zur Anzeige.
+    let h = fx + fy <= 1
+      ? h00 + fx * (h10 - h00) + fy * (h01 - h00)
+      : h11 + (1 - fx) * (h01 - h11) + (1 - fy) * (h10 - h11);
+    // Turm-Inneres (js/towers.js): Etagenboden, Treppenstufe, Plattform liegen ueber dem Land.
+    // Die Sperre verhindert Selbstaufruf: der Turm fragt fuer seinen Sockel selbst heightAt.
+    const TW = SW.Towers;
+    if (!inTowerH && TW && TW.groundAt) {
+      inTowerH = true;
+      try {
+        const g = TW.groundAt(x, y);
+        if (g !== null && g !== undefined && g > h) h = g;
+      } finally { inTowerH = false; }
+    }
+    return h;
+  }
+  // Boden-Normale fuer flache Dekore (Schnee, Blueten, Gras): auf Haengen bündig statt schwebend.
+  function surf(x, y) {
+    const e = .5, h = heightAt(x, y);
+    const hx = heightAt(x + e, y) - heightAt(x - e, y), hz = heightAt(x, y + e) - heightAt(x, y - e);
+    const l = Math.hypot(hx, 2 * e, hz) || 1;
+    return { h, nx: -hx / l, ny: 2 * e / l, nz: -hz / l };
   }
   // Liegt die Kachel in einem geladenen Chunk? Nur dort darf etwas stehen (sonst schwebt es im Himmel).
   const loaded = (x, y) => chunks.has(Math.floor(x / CS) + ',' + Math.floor(y / CS));
@@ -139,7 +186,8 @@ SW.World3D = (function () {
       pos[o] = i - CS / 2; pos[o + 1] = cornerH(wx, wy); pos[o + 2] = j - CS / 2;
       // UV in Weltkoordinaten, damit die Korn-Textur ueber Chunkgrenzen durchlaeuft.
       uv[(j * n + i) * 2] = wx / 6; uv[(j * n + i) * 2 + 1] = wy / 6;
-      colorOf(W().t(clamp(wx, 0, W().WIDTH - 1), clamp(wy, 0, W().HEIGHT - 1)), wx, wy, rgb, pos[o + 1]);
+      const sl = (Math.abs(cornerH(wx + 1, wy) - cornerH(wx - 1, wy)) + Math.abs(cornerH(wx, wy + 1) - cornerH(wx, wy - 1))) * .5;
+      colorOf(W().t(clamp(wx, 0, W().WIDTH - 1), clamp(wy, 0, W().HEIGHT - 1)), wx, wy, rgb, pos[o + 1], sl);
       col[o] = rgb[0]; col[o + 1] = rgb[1]; col[o + 2] = rgb[2];
     }
     for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) {
@@ -175,19 +223,53 @@ SW.World3D = (function () {
       wm.matrixAutoUpdate = false; wm.updateMatrix();
       waterGrp.add(wm);
     }
-    chunks.set(cx + ',' + cy, { terrain: m, water: wm });
+    const skirt = buildSkirt(cx, cy);
+    chunks.set(cx + ',' + cy, { terrain: m, water: wm, skirt });
   }
+  // Rand-Schuerze: ein dunkler Streifen 6 Einheiten tief an jeder Chunkkante. Damit scheint
+  // durch Versaetze und Haenge nie Himmel, auch wenn zwei Chunks unterschiedlich hoch enden.
+  function buildSkirt(cx, cy) {
+    const T = window.THREE, per = [];
+    for (let i = 0; i < CS; i++) per.push([i, 0]);
+    for (let j = 0; j < CS; j++) per.push([CS, j]);
+    for (let i = CS; i > 0; i--) per.push([i, CS]);
+    for (let j = CS; j > 0; j--) per.push([0, j]);
+    const pos = [], idx = [], top = (i, j) => cornerH(cx * CS + i, cy * CS + j);
+    for (let k = 0; k < per.length; k++) {
+      const a = per[k], b = per[(k + 1) % per.length], o = pos.length / 3;
+      const ay = top(a[0], a[1]), by = top(b[0], b[1]);
+      pos.push(a[0] - CS / 2, ay, a[1] - CS / 2, b[0] - CS / 2, by, b[1] - CS / 2,
+        a[0] - CS / 2, ay - 6, a[1] - CS / 2, b[0] - CS / 2, by - 6, b[1] - CS / 2);
+      idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    const m = new T.Mesh(g, matSkirt);
+    m.position.set(cx * CS + CS / 2, 0, cy * CS + CS / 2);
+    m.matrixAutoUpdate = false; m.updateMatrix();
+    chunkGrp.add(m);
+    return m;
+  }
+  // Chunks gestaffelt bauen: hoechstens EIN neuer Chunk je Frame (keine 30-ms-Spitze),
+  // beim ersten Aufbau die naechsten neun sofort, damit unter dem Spieler Boden liegt.
+  let chunkLeft = 0;
   function ensureChunks(cxp, cyp) {
-    const want = new Set();
+    const want = new Set(), need = [];
     for (let j = -VIEW; j <= VIEW; j++) for (let i = -VIEW; i <= VIEW; i++) {
       const key = (cxp + i) + ',' + (cyp + j);
       want.add(key);
-      if (!chunks.has(key)) buildChunk(cxp + i, cyp + j);
+      if (!chunks.has(key)) need.push([cxp + i, cyp + j, Math.max(Math.abs(i), Math.abs(j))]);
     }
+    need.sort((a, b) => a[2] - b[2]);
+    const limit = lastCx === 1e9 ? Math.min(9, need.length) : Math.min(1, need.length);
+    for (let k = 0; k < limit; k++) buildChunk(need[k][0], need[k][1]);
+    chunkLeft = Math.max(0, need.length - limit);
     for (const [key, c] of chunks) {
       if (want.has(key)) continue;
       chunkGrp.remove(c.terrain); c.terrain.geometry.dispose();
       if (c.water) { waterGrp.remove(c.water); c.water.geometry.dispose(); }
+      if (c.skirt) { chunkGrp.remove(c.skirt); c.skirt.geometry.dispose(); }
       chunks.delete(key);
     }
   }
@@ -239,7 +321,7 @@ SW.World3D = (function () {
   }
 
   // ---- Objekte und Haeuser (S3), instanziert je Sorte --------------------
-  const insts = new Map(), buckets = new Map(), dummy = { o: null };
+  const insts = new Map(), buckets = new Map(), dummy = { o: null }, upV = { v: null }, qV = { v: null }, nV = { v: null };
   function bucket(key) {
     let b = buckets.get(key);
     if (!b) { b = []; buckets.set(key, b); }
@@ -284,8 +366,16 @@ SW.World3D = (function () {
       for (let i = 0; i < n; i++) {
         const it = list[i];
         dummy.o.position.set(it.x, it.y, it.z);
-        dummy.o.rotation.set(0, it.r || 0, 0);
         dummy.o.scale.set(it.sx || 1, it.sy || 1, it.sz || 1);
+        if (it.n) {
+          // Flache Scheiben (Schnee, Blueten, Gras) auf die Hangflaeche legen.
+          const T = window.THREE;
+          if (!upV.v) { upV.v = new T.Vector3(0, 1, 0); qV.v = new T.Quaternion(); nV.v = new T.Vector3(); }
+          nV.v.set(it.n[0], it.n[1], it.n[2]);
+          dummy.o.quaternion.setFromUnitVectors(upV.v, nV.v);
+          qV.v.setFromAxisAngle(upV.v, it.r || 0);
+          dummy.o.quaternion.multiply(qV.v);
+        } else dummy.o.rotation.set(0, it.r || 0, 0);
         dummy.o.updateMatrix();
         m.setMatrixAt(i, dummy.o.matrix);
       }
@@ -315,37 +405,46 @@ SW.World3D = (function () {
     for (let y = Math.max(0, y0); y <= Math.min(Wd.HEIGHT - 1, y1); y++) {
       for (let x = Math.max(0, x0); x <= Math.min(Wd.WIDTH - 1, x1); x++) {
         const o = Wd.o(x, y);
-        const h = Wd.h(x, y, 7), xf = x + .5, zf = y + .5, y0h = tileH(Wd.t(x, y), x, y);
+        const h = Wd.h(x, y, 7), xf = x + .5, zf = y + .5;
+        const sf = surf(xf, zf), y0h = sf.h;
         if (!o) {
           // Bodendekor: Gras und Blueten fuellen die leeren Wiesen- und Waldflaechen.
           const tt = Wd.t(x, y);
           if (tt === Wd.T.GRASS || tt === Wd.T.FOREST) {
             const q = Wd.h(x, y, 21);
             if (q < .3) {
-              lists.grass.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .6, sy: .7 + Wd.h(x, y, 23) * .8, sz: .8 + h * .6, d: near2(x, y) });
+              lists.grass.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .6, sy: .7 + Wd.h(x, y, 23) * .8, sz: .8 + h * .6, d: near2(x, y), n: [sf.nx, sf.ny, sf.nz] });
               // Winter: Schneeflecken zwischen dem Gras.
-              if (winter && Wd.h(x, y, 41) > .45) lists.snowpatch.push({ x: xf, y: y0h + .02, z: zf, r: h * 6.28, sx: 1 + h * 1.1, sy: 1, sz: 1 + h * 1.1, d: near2(x, y) + .2 });
+              if (winter && Wd.h(x, y, 41) > .45) lists.snowpatch.push({ x: xf, y: y0h + .03, z: zf, r: h * 6.28, sx: 1 + h * 1.1, sy: 1, sz: 1 + h * 1.1, d: near2(x, y) + .2, n: [sf.nx, sf.ny, sf.nz] });
             }
-            else if (q > .945) lists.flower.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .5, sy: .8 + h * .5, sz: .8 + h * .5, d: near2(x, y) });
+            else if (q > .945) lists.flower.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .5, sy: .8 + h * .5, sz: .8 + h * .5, d: near2(x, y), n: [sf.nx, sf.ny, sf.nz] });
           }
           continue;
         }
         if (o === Wd.O.TREE) {
           const k = treeKind(x, y, Wd.t(x, y)), s = .82 + h * .5, syv = .85 + Wd.h(x, y, 9) * .55;
-          lists[k].push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: s, sy: syv, sz: s, d: near2(x, y) });
+          // 5 % Riesenbaeume (3-4x): im Wald wirkt der Spieler dann wirklich klein.
+          const giant = Wd.h(x, y, 61) < .05 ? 3 + Wd.h(x, y, 63) : 1;
+          lists[k].push({ x: xf, y: y0h - .05, z: zf, r: h * 6.28, sx: s * giant, sy: syv * giant, sz: s * giant, d: near2(x, y) });
           // Fruehling: feste rosa Blueten am Baumkopf (nicht nur Wetterpartikel).
-          if (spring && h > .42) lists.blossom.push({ x: xf, y: y0h + 1.2 * syv, z: zf, r: h * 6.28, sx: s * .8, sy: s * .6, sz: s * .8, d: near2(x, y) });
+          const th = (SW.Models.propHeight ? SW.Models.propHeight(k, Math.floor(h * 6.99)) : 2.4) * syv * giant;
+          if (spring && h > .42) lists.blossom.push({ x: xf, y: y0h + th * .52, z: zf, r: h * 6.28, sx: s * giant * .8, sy: s * giant * .6, sz: s * giant * .8, d: near2(x, y) });
           // Fruehling: Bluetenteppich auf dem Boden unterm Baum.
-          if (spring && h > .35) lists.petal.push({ x: xf + (Wd.h(x, y, 31) - .5) * 1.2, y: heightAt(xf, zf) + .03, z: zf + (Wd.h(x, y, 37) - .5) * 1.2, r: h * 6.28, sx: 1 + h * .9, sy: 1, sz: 1 + h * .9, d: near2(x, y) + .3 });
+          if (spring && h > .35) lists.petal.push({ x: xf + (Wd.h(x, y, 31) - .5) * 1.2, y: heightAt(xf, zf) + .03, z: zf + (Wd.h(x, y, 37) - .5) * 1.2, r: h * 6.28, sx: 1 + h * .9, sy: 1, sz: 1 + h * .9, d: near2(x, y) + .3, n: [sf.nx, sf.ny, sf.nz] });
         } else if (o === Wd.O.BAMBOO) {
-          lists.bamboo.push({ x: xf, y: y0h, z: zf, r: h * 6.28, d: near2(x, y) });
+          lists.bamboo.push({ x: xf, y: y0h - .05, z: zf, r: h * 6.28, d: near2(x, y) });
         } else if (o === Wd.O.BOULDER) {
           const rsy = .7 + Wd.h(x, y, 5) * .6;
-          lists.rock.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .7, sy: rsy, sz: .8 + h * .7, d: near2(x, y) });
+          lists.rock.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .7, sy: rsy, sz: .8 + h * .7, d: near2(x, y), n: [sf.nx * .6, sf.ny, sf.nz * .6] });
           // Winter: weisse Kappe auf dem Findling.
           if (winter) lists.snowpatch.push({ x: xf, y: y0h + rsy * .74, z: zf, r: h * 6.28, sx: .7 + h * .55, sy: 1, sz: .7 + h * .55, d: near2(x, y) + .1 });
         } else if (o === Wd.O.PILLAR) {
-          lists.pillar.push({ x: xf, y: y0h, z: zf, r: h * 6.28, d: near2(x, y) });
+          // Karst-Saeulen (models.js propPillar: Radius 1, Hoehe 1): sy = Hoehe in Einheiten.
+          // Nur im Hochgebirge riesig, sonst kleine Felsnadel.
+          const big = ampAt(x, y) > 120;
+          lists.pillar.push({ x: xf, y: y0h - .2, z: zf, r: h * 6.28, d: near2(x, y),
+            sx: big ? 1.6 + h * 2.2 : .8 + h * .5, sz: big ? 1.6 + Wd.h(x, y, 43) * 2.2 : .8 + h * .5,
+            sy: big ? 90 + Wd.h(x, y, 47) * 160 : 25 + h * 45 });
         }
       }
     }
@@ -450,14 +549,14 @@ SW.World3D = (function () {
   // z = Zenitfarbe der Himmelskuppel (oben), s = Horizont/Nebel. Ohne eigene Zenitfarbe
   // wurde der Himmel grau, weil die Hemisphaerenfarbe fast weiss ist.
   const SKY = [
-    { h: 0, s: 0x22304c, z: 0x080e1c, sun: 0xa6bce4, si: .62, hi: 1.0, hs: 0x35425e, hg: 0x1a2118 },
-    { h: 5, s: 0x3c4a66, z: 0x0f1a2e, sun: 0xb2c2e4, si: .66, hi: 1.02, hs: 0x3b4864, hg: 0x1c2318 },
+    { h: 0, s: 0x33456a, z: 0x101a33, sun: 0xb9c8e8, si: .78, hi: 1.12, hs: 0x46567a, hg: 0x232a20 },
+    { h: 5, s: 0x45567a, z: 0x162240, sun: 0xc2d0ea, si: .8, hi: 1.12, hs: 0x4a5c80, hg: 0x252c22 },
     { h: 7, s: 0xd8a888, z: 0x3d5a8c, sun: 0xffd0a0, si: .80, hi: .85, hs: 0xd8c4b0, hg: 0x40412f },
     { h: 12, s: 0xbcd0e2, z: 0x2f6ab0, sun: 0xfff0d8, si: 1.15, hi: 1.05, hs: 0xd8e6f2, hg: 0x40412f },
     { h: 17, s: 0xe0ab74, z: 0x2f4d80, sun: 0xffc890, si: 1.00, hi: .95, hs: 0xe0c8b0, hg: 0x3a3a2a },
     { h: 19, s: 0x7a5a6c, z: 0x2b2548, sun: 0xd88a70, si: .55, hi: .82, hs: 0x80687a, hg: 0x24241c },
-    { h: 21, s: 0x34405c, z: 0x0c1424, sun: 0xaec0e4, si: .62, hi: 1.0, hs: 0x3b4864, hg: 0x1a2118 },
-    { h: 24, s: 0x22304c, z: 0x080e1c, sun: 0xa6bce4, si: .62, hi: 1.0, hs: 0x35425e, hg: 0x1a2118 }
+    { h: 21, s: 0x3d4c6c, z: 0x121c34, sun: 0xbfcdec, si: .78, hi: 1.1, hs: 0x485a7e, hg: 0x222a20 },
+    { h: 24, s: 0x33456a, z: 0x101a33, sun: 0xb9c8e8, si: .78, hi: 1.12, hs: 0x46567a, hg: 0x232a20 }
   ];
   const cA = { s: null, z: null, sun: null, hs: null, hg: null }, cB = { s: null, z: null, sun: null, hs: null, hg: null };
   function applySky() {
@@ -520,7 +619,7 @@ SW.World3D = (function () {
     tx.magFilter = T.LinearFilter;
     return tx;
   }
-  let matTerrain;
+  let matTerrain, matSkirt;
   function setup() {
     const T = window.THREE;
     if (!T) { V.error = 'kein THREE'; return false; }
@@ -534,11 +633,14 @@ SW.World3D = (function () {
     rd = new T.WebGLRenderer({ canvas: cv, antialias: tier === 'high', alpha: false, powerPreference: 'high-performance' });
     rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     rd.setClearColor(0x9fb4c8, 1);
+    // Weiches Tonemapping: Sonne/Himmel brennen nicht aus, Farben bleiben satt.
+    if (T.ACESFilmicToneMapping) { rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.06; }
+    if ('outputColorSpace' in rd && T.SRGBColorSpace) rd.outputColorSpace = T.SRGBColorSpace;
 
     scene = new T.Scene();
     scene.background = new T.Color(0x9fb4c8);
     scene.fog = new T.Fog(0x9fb4c8, 42, 74); // Nebel endet vor der Geländekante
-    cam = new T.PerspectiveCamera(FOV, 1, .1, mapMode ? 9000 : 220);
+    cam = new T.PerspectiveCamera(FOV, 1, .1, mapMode ? 9000 : 320);
 
     hemi = new T.HemisphereLight(0xd8e6f2, 0x40412f, 1.05);
     scene.add(hemi);
@@ -569,7 +671,9 @@ SW.World3D = (function () {
     stars = new T.Points(sg, new T.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
     stars.frustumCulled = false; scene.add(stars);
 
-    matTerrain = new T.MeshLambertMaterial({ vertexColors: true, map: groundTexture(T) });
+    // DoubleSide: von unten/aus einer Bodensenke sieht man nie durch die Flaeche.
+    matTerrain = new T.MeshLambertMaterial({ vertexColors: true, map: groundTexture(T), side: T.DoubleSide });
+    matSkirt = new T.MeshLambertMaterial({ color: 0x5f584a, side: T.DoubleSide });
     waterMat = new T.MeshLambertMaterial({ color: 0x2f6d8f, transparent: true, opacity: .7 });
     glowMat = new T.MeshBasicMaterial({ color: 0xffc86a, transparent: true, opacity: .9 });
 
@@ -831,7 +935,13 @@ SW.World3D = (function () {
     walkPhase += dt * (3.4 + spd * 1.9); // Schrittphase laeuft mit dem Tempo, springt nicht zurueck
     const cxp = Math.floor(p.x / CS), cyp = Math.floor(p.y / CS);
     // Gleicher Ring wie die Chunks: keine Bäume eine Ebene ausserhalb des Sichtfelds zeichnen.
-    if (cxp !== lastCx || cyp !== lastCy) { lastCx = cxp; lastCy = cyp; ensureChunks(cxp, cyp); const sp = CS * VIEW; buildProps(cxp * CS - sp, cxp * CS + sp + CS - 1, cyp * CS - sp, cyp * CS + sp + CS - 1); }
+    // Chunks gestaffelt: ein neuer Chunk je Frame statt 49 auf einmal (keine 25-ms-Spitze).
+    if (cxp !== lastCx || cyp !== lastCy) {
+      lastCx = cxp; lastCy = cyp;
+      ensureChunks(cxp, cyp);
+      const sp = CS * VIEW;
+      buildProps(cxp * CS - sp, cxp * CS + sp + CS - 1, cyp * CS - sp, cyp * CS + sp + CS - 1);
+    } else if (chunkLeft > 0) ensureChunks(cxp, cyp);
     if (mapMode) stepMapBuild();
     // Spieler: Fuesse auf der gefallenen Hoehe (p.z), Sprungbogen darueber.
     const feet = p.z === null ? heightAt(px, py) : p.z;
@@ -848,22 +958,28 @@ SW.World3D = (function () {
     // Steht ein Hang im Ruecken, rueckt der Boom naeher heran, statt die Kamera nach oben zu
     // schieben: sonst wird aus jedem flachen Blick im Tal ein Blick von oben.
     const cp = Math.cos(camPitch), spp = Math.sin(camPitch);
-    const gy = feet;                    // Kamera folgt dem Fall, nicht der Kachelstufe
-    const camYp = gy + 1.15 + spp * BACK;
-    let dist = BACK, cxw = px, czw = py, camH = gy;
+    // Sprunghoehe weich nachziehen (exp-Lerp, dt*8): kein Ruck beim Abspringen oder Landen.
+    // Der Kamera-Sonde bleibt die Fusshoehe - sie prueft Boden, nicht den Sprungbogen.
+    camJumpY += ((p.jumpY || 0) - camJumpY) * (1 - Math.exp(-dt * 8));
+    const gy = feet + camJumpY;
+    const TW = SW.Towers;
+    const camYp = gy + CH + spp * BACK;
+    let dist = BACK, cxw = px, czw = py, camH = feet;
     for (let i = 0; i < 7; i++) {
       cxw = px + Math.sin(camOff) * cp * dist;
       czw = py + Math.cos(camOff) * cp * dist;
       camH = heightAt(cxw, czw);
+      // Turmwand im Ruecken: Boom verkuerzen wie bei einem Hang (nicht durch die Wand).
+      if (TW && TW.wallHit && TW.wallHit(cxw, czw, camYp)) { dist *= .78; continue; }
       const k = dist / BACK;
       for (const q of CAM_PROBE) camH = Math.max(camH, heightAt(cxw + q[0] * k, czw + q[1] * k));
       if (camYp >= camH + 1 || dist < 1.8) break;
       dist *= .78;
     }
-    cam.position.set(cxw, Math.max(camYp, camH + 1, gy + .8), czw);
+    cam.position.set(cxw, Math.max(camYp, camH + 1, feet + .7), czw);
     // Blickpunkt wandert mit der Neigung: flach = weit voraus, steil = naeher am Spieler.
     const look = LOOK * (.5 + cp * .5);
-    cam.lookAt(px - Math.sin(camOff) * look, gy + 1.15, py - Math.cos(camOff) * look);
+    cam.lookAt(px - Math.sin(camOff) * look, gy + CH, py - Math.cos(camOff) * look);
     recycle(); updateThings(t);
     updateTowers(dt, t); updateFx(dt);
     if (SW.Weather) {
@@ -940,6 +1056,9 @@ SW.World3D = (function () {
              fog: scene ? [Math.round(scene.fog.near), Math.round(scene.fog.far)] : null };
   };
   V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py), pitch: camPitch } : null; };
+  // Draw-Calls/Dreiecke des letzten Bildes (Budget-Check, Tests).
+  V.renderInfo = function () { return rd ? { draw: rd.info.render.calls, tri: rd.info.render.triangles, heap: (performance.memory && performance.memory.usedJSHeapSize) || 0 } : null; };
+  V.chunkDebug = function () { return { loaded: chunks.size, left: chunkLeft, view: VIEW, map: mapMode }; };
   V.cameraYaw = function () { return camOff; };
   V.cameraPitch = function () { return camPitch; };
   // Sichtweite: Chunk-Radius 3–8 (7x7 ... 17x17) oder 'map' (ganze Welt als grobe Flaeche).
