@@ -2,12 +2,25 @@
 // Spielfigur: Position, Bewegung, Kollision.
 SW.Player = (function () {
   const W = SW.World, RAD = .28;
-  const p = { x: W.spawn.x, y: W.spawn.y, face: Math.PI / 2, dir: 1, anim: 0, moving: false, mul: 1, stamina: 100, maxStamina: 100, sprinting: false, sprintLocked: false, stepT: 0, jumpT: 0, jumpY: 0, climbing: false }; // mul = Tempofaktor (Weltkampf)
-  const JUMP = .6, JUMP_COST = 10, CLIMB_COST = 36, CLIMB_SLOW = .5;
-  // Springen (3D): kurzer Bogen, kostet Ausdauer. Doppel-/Dreifachsprung kommen mit den Skills.
+  // z = Fuesse auf dem Boden (Welthoehe), hopY = Sprunghoehe darueber, vz = Fallgeschwindigkeit.
+  const p = { x: W.spawn.x, y: W.spawn.y, z: null, vz: 0, hopY: 0, hopV: 0, jumps: 0, maxJumps: 3, landFx: 0, jumpFx: 0, face: Math.PI / 2, dir: 1, anim: 0, moving: false, mul: 1, stamina: 100, maxStamina: 100, sprinting: false, sprintLocked: false, stepT: 0, jumpT: 0, jumpY: 0, climbing: false }; // mul = Tempofaktor (Weltkampf)
+  const JUMP = .62, JUMP_COST = 10, CLIMB_COST = 28, CLIMB_SLOW = .6, GRAV = 22, FALL_GRAV = 30;
+  const V3 = () => (SW.World3D && SW.World3D.heightAt && SW.World3D.active && SW.World3D.active()) ? SW.World3D : null;
+  // Springen (3D): Bogen kostet Ausdauer. In der Luft sind bis zu drei Spruenge moeglich
+  // (Doppel-/Dreifachsprung); jeder weitere kostet mehr und ist etwas kuerzer.
   p.jump = function () {
-    if (SW.paused || p.jumpT > 0 || p.stamina < JUMP_COST) return false;
-    p.stamina -= JUMP_COST; p.jumpT = JUMP;
+    if (SW.paused) return false;
+    const grounded = p.hopY <= 0.01 && p.vz === 0;
+    if (grounded) p.jumps = 0;
+    if (p.jumps >= p.maxJumps) return false;
+    const cost = JUMP_COST + p.jumps * 5;
+    if (p.stamina < cost) return false;
+    p.stamina -= cost;
+    p.hopV = p.jumps ? 9.0 : 10.2;             // erster Sprung hoeher als die Luftspruenge
+    p.hopY = Math.max(p.hopY, .04);
+    p.jumpT = .95;
+    p.jumps++;
+    p.jumpFx = p.jumps;                        // world3d zeichnet Ring/Staub, 0 = nichts
     if (SW.Audio) SW.Audio.play('step');
     return true;
   };
@@ -36,11 +49,39 @@ SW.Player = (function () {
       }
     return false;
   };
+  // Senkrechte Bewegung: der Boden wird weich verfolgt, Abgruende werden als echter Fall
+  // abwaerts gerechnet. Vorher sprang die Hoehe pro Kachel eine Stufe nach unten, was wie
+  // kleines Stocken aussah; jetzt ist es eine durchgehende Bewegung mit Aufprall.
+  function vertical(dt, V) {
+    if (!V) {                       // 2D/2,5D: keine Welthoehe, kein Sprungbogen
+      p.z = null; p.vz = 0; p.hopY = 0; p.hopV = 0; p.jumpY = 0; p.jumps = 0; p.jumpT = 0;
+      return;
+    }
+    const gh = V.heightAt(p.x, p.y);
+    if (p.z === null) { p.z = gh; p.vz = 0; return; }
+    const d = gh - p.z;
+    if (d > .02) {                          // Boden steigt (Stufe, Kletterhang): hochziehen
+      p.z += d * Math.min(1, dt * 14); p.vz = 0;
+    } else if (d < -.02) {                  // Abgrund: fallen
+      p.vz -= FALL_GRAV * dt;
+      p.z += p.vz * dt;
+      if (p.z <= gh) { p.landFx = Math.max(p.landFx, Math.min(1, -p.vz / 16)); p.z = gh; p.vz = 0; }
+    } else if (p.vz < 0) { p.z = gh; p.vz = 0; }
+    // Sprungbogen (relativ zum Boden unter den Fuessen)
+    if (p.hopY > 0 || p.hopV > 0) {
+      p.hopY += p.hopV * dt; p.hopV -= GRAV * dt;
+      if (p.hopY <= 0) { p.hopY = 0; p.hopV = 0; p.landFx = Math.max(p.landFx, .35); }
+    }
+    p.jumpY = p.hopY;
+    if (p.jumpT > 0) p.jumpT = Math.max(0, p.jumpT - dt);
+    if (p.hopY <= .01 && p.vz === 0) p.jumps = 0;
+  }
   p.update = function (dt, v) {
     const m = Math.hypot(v.x, v.y);
     p.moving = m > .01;
-    p.jumpT = Math.max(0, p.jumpT - dt);
-    p.jumpY = p.jumpT > 0 ? Math.sin(Math.PI * (1 - p.jumpT / JUMP)) * 2.4 : 0;
+    const V = V3();
+    vertical(dt, V);
+    p.climbing = false;
     const sprintHeld = !!SW.Input.sprint;
     // Exhaustion lock: releasing the key/button and restoring at least 20% is required.
     if (!sprintHeld && p.sprintLocked && p.stamina >= p.maxStamina * .2) p.sprintLocked = false;
@@ -56,13 +97,17 @@ SW.Player = (function () {
     if (sprintButton) sprintButton.classList.toggle('exhausted', p.sprintLocked);
     if (!p.moving) { p.anim = 0; p.stepT = 0; return; }
     let sp = SW.CFG.SPEED * (sprint ? 1.65 : 1) * Math.min(1, m) * p.mul;
+    // Schrein-Segen (js/shrines.js): "Swift Wind" macht schneller.
+    try {
+      const b = SW.Shrines && SW.Shrines.blessing && SW.Shrines.blessing();
+      if (b && b.move > 0) sp *= b.move;
+    } catch (e) { /* Segen ist optional */ }
     // Berge (3D): steile Haenge brauchen Klettern (Taste/Knopf) und Ausdauer.
-    p.climbing = false;
-    const V3 = (SW.World3D && SW.World3D.active && SW.World3D.active()) ? SW.World3D : null;
-    if (V3 && V3.heightAt) {
-      const ux = v.x / m, uy = v.y / m, dh = V3.heightAt(p.x + ux * .7, p.y + uy * .7) - V3.heightAt(p.x, p.y);
+    if (V) {
+      const ux = v.x / m, uy = v.y / m, dh = V.heightAt(p.x + ux * .7, p.y + uy * .7) - V.heightAt(p.x, p.y);
       if (dh > .5) {
-        const can = (SW.Input.climbHeld || p.jumpT > 0) && (p.stamina > 0 || p.jumpT > 0);
+        // Springen ersetzt kein Klettern: nur die Klettertaste bringt den Hang hoch.
+        const can = SW.Input.climbHeld && p.stamina > 0;
         if (!can) { p.anim = 0; p.stepT = 0; return; } // Wand ohne Klettern: kein Schritt
         p.climbing = true; sp *= CLIMB_SLOW;
         if (p.jumpT <= 0) p.stamina = Math.max(0, p.stamina - CLIMB_COST * dt);

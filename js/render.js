@@ -1123,8 +1123,11 @@ SW.Render = (function () {
   }
   function drawPlayer(c, sx, sy, u, p) {
     const sq = SW.WCombat && SW.WCombat.swingQ && SW.WCombat.swingQ();
+    // Sprung: die Figur hebt sich vom Boden, der Schatten bleibt unten und wird kleiner.
+    const jy = (p.jumpY || 0) * u, lift = Math.min(1, (p.jumpY || 0) / 2.4);
+    shadow(c, sx, sy, u * .3 * (1 - lift * .4), u * .1 * (1 - lift * .3));
+    c.save(); c.translate(0, -jy);
     if (SW.Visual && SW.Visual.isPixel()) {
-      shadow(c, sx, sy, u * .3, u * .1);
       const frame = p.moving ? Math.floor((p.anim || 0) * 2.4) % 4 : 0;
       if (!drawActorSprite(c, sx, sy, u, 'samurai', frame, p.dir, 1)) drawPixelSamurai(c, sx, sy, u, p);
       if (sq) {
@@ -1132,10 +1135,10 @@ SW.Render = (function () {
         c.fillStyle = '#edf1e8'; c.fillRect(Math.round(sx + dx * u * (.38 + q * .34)), Math.round(sy - u * .78), Math.max(2, Math.round(u * .06)), Math.max(3, Math.round(u * .52)));
         c.fillStyle = '#c9a45f'; c.fillRect(Math.round(sx + dx * u * .34), Math.round(sy - u * .48), Math.max(2, Math.round(u * .1)), Math.max(2, Math.round(u * .1)));
       }
+      c.restore();
       return;
     }
     const d = p.dir, a = p.anim, bob = p.moving ? Math.abs(Math.sin(a)) * u * .05 : 0, sw = p.moving ? Math.sin(a) * u * .14 : 0;
-    shadow(c, sx, sy, u * .3, u * .1);
     c.lineCap = 'round';
     c.strokeStyle = '#1e2433'; c.lineWidth = u * .16;
     c.beginPath(); c.moveTo(sx - u * .08, sy - u * .45); c.lineTo(sx - u * .08 + sw, sy - u * .03); c.moveTo(sx + u * .08, sy - u * .45); c.lineTo(sx + u * .08 - sw, sy - u * .03); c.stroke();
@@ -1151,6 +1154,7 @@ SW.Render = (function () {
     c.fillStyle = '#e3bf9a'; c.beginPath(); c.arc(sx, by - u * 1.08, u * .13, 0, TAU); c.fill();
     c.fillStyle = '#17141a'; c.beginPath(); c.arc(sx, by - u * 1.12, u * .135, Math.PI, 0); c.fill();
     c.beginPath(); c.arc(sx - d * u * .1, by - u * 1.28, u * .07, 0, TAU); c.fill();
+    c.restore();
   }
 
   // ---------- Atmosphaere: Sakura, Schnee und weltgebundene Gluehwuermchen ----------

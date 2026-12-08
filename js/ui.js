@@ -204,7 +204,7 @@ SW.UI = (function () {
 
   // Flächenfarbe je Region (Index = W.regionAt)
   const SEACOL = [18, 57, 79]; // Meer/unkartiert auf der Karte statt Schwarz
-  const RCOL = [[143, 160, 95], [74, 122, 58], [138, 130, 112], [58, 100, 56], [64, 112, 96], [126, 118, 108], [118, 106, 92], [140, 100, 60], [88, 78, 98], [44, 84, 56], [128, 126, 120], [88, 112, 70], [225, 232, 238], [118, 62, 42], [214, 176, 98], [205, 190, 140], [140, 124, 108], [214, 150, 176], [132, 112, 104], [76, 104, 116], [105, 112, 126], [73, 105, 84], [175, 196, 211], [175, 154, 112], [82, 132, 94]];
+  const RCOL = [[143, 160, 95], [74, 122, 58], [138, 130, 112], [58, 100, 56], [64, 112, 96], [126, 118, 108], [118, 106, 92], [140, 100, 60], [88, 78, 98], [44, 84, 56], [128, 126, 120], [88, 112, 70], [225, 232, 238], [118, 62, 42], [214, 176, 98], [205, 190, 140], [140, 124, 108], [214, 150, 176], [132, 112, 104], [76, 104, 116], [105, 112, 126], [73, 105, 84], [175, 196, 211], [175, 154, 112], [82, 132, 94], [204, 182, 126], [176, 140, 86], [214, 170, 186], [150, 168, 182]];
   // Übersichtsbild der Welt, schrittweise erzeugt (blockiert den Start nicht)
   function stepOverview() {
     if (ovRow >= OSH) return;
@@ -244,6 +244,11 @@ SW.UI = (function () {
       if (!SW.Shrines.isFound(o.id)) return;
       const x = (o.x / OV - sx) * k, y = (o.y / OV - sy) * k, r = w * .03;
       mc.fillStyle = SW.Shrines.isOn(o.id) ? '#e0452f' : '#8a8f9c'; mc.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+    if (SW.Towers && SW.Towers.list.length) SW.Towers.list.forEach(t => { // Wachtuerme: goldene Turmspitze, entdeckte kraeftiger
+      const x = (t.x / OV - sx) * k, y = (t.y / OV - sy) * k, r = w * .034;
+      mc.fillStyle = SW.Towers.isFound(t.id) ? '#d8ae35' : 'rgba(216,174,53,.55)'; mc.strokeStyle = '#20160a'; mc.lineWidth = 1;
+      mc.beginPath(); mc.moveTo(x, y - r * 1.7); mc.lineTo(x + r, y - r * .3); mc.lineTo(x + r * .5, y + r * 1.3); mc.lineTo(x - r * .5, y + r * 1.3); mc.lineTo(x - r, y - r * .3); mc.closePath(); mc.fill(); mc.stroke();
     });
     if(SW.Inscriptions&&SW.Inscriptions.gateVisible()){const g=SW.Inscriptions.gate,x=(g.x/OV-sx)*k,y=(g.y/OV-sy)*k,r=w*.045;mc.strokeStyle='#d9bd79';mc.lineWidth=Math.max(1,w*.018);mc.strokeRect(x-r,y-r,r*2,r*2);mc.fillStyle='#d9bd79';mc.fillRect(x-r*.55,y-r*.8,r*.22,r*1.6);mc.fillRect(x+r*.33,y-r*.8,r*.22,r*1.6);mc.fillRect(x-r*.65,y-r*.9,r*1.3,r*.2);}
     if (SW.Quests) SW.Quests.targets().forEach(o => {
@@ -363,6 +368,12 @@ SW.UI = (function () {
     if (SW.Quests) SW.Quests.targets().forEach(o => {
       c.fillStyle = '#6fd36f'; c.strokeStyle = '#000'; c.lineWidth = 1.5 * d; c.beginPath(); c.arc(X(o.x), Y(o.y), 6 * d, 0, 6.2832); c.fill(); c.stroke();
     });
+    if (SW.Towers && SW.Towers.list.length) SW.Towers.list.forEach(t => { // Wachtuerme als goldene Turmspitzen
+      const x = X(t.x), y = Y(t.y), r = 4.5 * d, got = SW.Towers.isFound(t.id);
+      c.fillStyle = got ? '#d8ae35' : 'rgba(216,174,53,.6)'; c.strokeStyle = '#221806'; c.lineWidth = 1.6 * d;
+      c.beginPath(); c.moveTo(x, y - r * 1.7); c.lineTo(x + r, y - r * .3); c.lineTo(x + r * .5, y + r * 1.3); c.lineTo(x - r * .5, y + r * 1.3); c.lineTo(x - r, y - r * .3); c.closePath(); c.fill(); c.stroke();
+      if (v.z >= 2.2) lab(t.name, x, y + 17 * d, got ? 1 : .8, 0, false, 10);
+    });
     U.pins.forEach((q, i) => { // Markierung: gelber Tropfen mit Nummer
       const x = X(q.x), y = Y(q.y), r = 8 * d; c.fillStyle = '#f2c14e'; c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.5 * d;
       c.beginPath(); c.arc(x, y - r * 1.5, r, 0, 6.2832); c.moveTo(x - r * .7, y - r * .9); c.lineTo(x, y); c.lineTo(x + r * .7, y - r * .9); c.fill(); c.stroke();
@@ -378,7 +389,15 @@ SW.UI = (function () {
     [['v', 'leg_village'], ['t', 'leg_temple'], ['c', 'leg_camp'], ['n', 'leg_place']].forEach(e => {
       const t = SW.t(e[1]), w = c.measureText(t).width; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(lx - 4 * d, ly - 11 * d, 28 * d + w, 22 * d);
       poiIcon(c, e[0], lx + 7 * d, ly, 7 * d, true, d); c.fillStyle = '#fff'; c.fillText(t, lx + 20 * d, ly + 4 * d); lx += 36 * d + w;
-    }); c.textAlign = 'center';
+    });
+    { // Legende: Wachturm
+      const t = SW.t('leg_tower'), w = c.measureText(t).width, x = lx + 7 * d, y = ly, r = 5 * d;
+      c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(lx - 4 * d, ly - 11 * d, 28 * d + w, 22 * d);
+      c.fillStyle = '#d8ae35'; c.strokeStyle = '#221806'; c.lineWidth = 1.4 * d;
+      c.beginPath(); c.moveTo(x, y - r * 1.7); c.lineTo(x + r, y - r * .3); c.lineTo(x + r * .5, y + r * 1.3); c.lineTo(x - r * .5, y + r * 1.3); c.lineTo(x - r, y - r * .3); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#fff'; c.fillText(t, lx + 20 * d, ly + 4 * d);
+    }
+    c.textAlign = 'center';
   }
 
   U.update = function (dt) {
@@ -402,7 +421,8 @@ SW.UI = (function () {
     if (bt > 0) { bt -= dt; if (bt <= 0) banner.style.opacity = 0; }
     const hd = Math.round((((p.face * 180 / Math.PI + 90) % 360) + 360) % 360 / 45) % 8;
     if (hd !== cmpK) { cmpK = hd; cmp.textContent = SW.t('dir_' + hd); }
-    const pk = 'X ' + Math.floor(p.x) + ' · Y ' + Math.floor(p.y);
+    const zh = three && SW.World3D && SW.World3D.heightAt ? Math.round(SW.World3D.heightAt(p.x, p.y)) : 0; // Hoehe (Z) zwischen X und Y
+    const pk = 'X ' + Math.floor(p.x) + ' · Z ' + zh + ' · Y ' + Math.floor(p.y);
     if (pk !== posK) { posK = pk; posEl.textContent = pk; }
     mt -= dt; if (mt <= 0) { mt = .1; drawMini(p); }
     if (open) { mapT -= dt; if (mapT <= 0) { mapT = .3; drawMap(); } }

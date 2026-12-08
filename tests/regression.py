@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regressionstests (Spec 33.5) im headless Chromium 852x393. Aufruf (im Repo-Root): python3 tests/regression.py [Teil ...]; Teile 1-8 einzeln moeglich (je unter ~5 Min), ohne Argument laufen alle
+"""Regressionstests (Spec 33.5) im headless Chromium 852x393. Aufruf (im Repo-Root): python3 tests/regression.py [Teil ...]; Teile 1-9 einzeln moeglich (je unter ~5 Min), ohne Argument laufen alle
 Startet selbst einen lokalen Server. Ergebnis je Test: PASS / FAIL + Kurzergebnis. Kein Geraetetest."""
 import subprocess, sys, time, json, shutil, math
 from playwright.sync_api import sync_playwright
@@ -158,6 +158,21 @@ try:
       pg = start(b, errs)
       region25_ok = ev(pg, "!!SW.World.CEN[25] && SW.World.regionAt(3260,3050) === 25 && SW.World.terrain(3260,3050) !== SW.World.T.SEA && SW.TEXT.en.reg_25 === 'Verdant Basin' && SW.TEXT.de.reg_25 === 'Grünes Becken'")
       rec('Map: Region 25 center, terrain and EN/DE names', region25_ok)
+      # 0.77: vier Aussenlappen (26-29) runden die Landmasse ab: Zentrum auf Land, Namen in EN/DE
+      r = ev(pg, """() => {
+        const W = SW.World, out = [];
+        [[26, 'Sunset Reach', 'Abendrot-Küste'], [27, 'Amber Downs', 'Bernstein-Hügel'],
+         [28, 'Petalfall Terrace', 'Blütenfall-Terrasse'], [29, 'Tidefall Cove', 'Gezeitenbucht']].forEach(function (e) {
+          const c = W.CEN[e[0]];
+          if (!c) { out.push({ reg: e[0], missing: 'center' }); return; }
+          const t = W.terrain(c[0], c[1]);
+          out.push({ reg: e[0], region: W.regionAt(c[0], c[1]), sea: t === W.T.SEA, solid: W.solid(c[0], c[1]),
+            en: SW.TEXT.en['reg_' + e[0]], de: SW.TEXT.de['reg_' + e[0]], want: e[1], wantDe: e[2] });
+        });
+        return out;
+      }""")
+      rec('Karte: vier Aussenlappen 26-29 mit Zentrum auf begehbarem Land und EN/DE-Namen',
+          all(x.get('region') == x['reg'] and not x['sea'] and not x['solid'] and x['en'] == x['want'] and x['de'] == x['wantDe'] for x in r), json.dumps(r))
       frontier_check = ev(pg, """() => {
         const D=SW.Data,W=SW.World, regs=[20,21,22,23,24,25];
         const prefixes=['dragon','spirit','frostwall','cloudsteppe','jade','basin'];
@@ -463,8 +478,8 @@ try:
       pg = start(b, errs)  # eigener Teil: frische Seite
       # 11b Phase 0.34: fuenf Schreine je Region, grosse Miniwelt-Pruefungen
       r = ev(pg, """() => {
-        const D=SW.Data, W=SW.World, T=SW.Trials, counts=Array(26).fill(0);
-        D.shrines.forEach(s => { const reg=W.regionAt(s.x,s.y); if (reg>=0 && reg<26) counts[reg]++; });
+        const D=SW.Data, W=SW.World, T=SW.Trials, counts=Array(30).fill(0);
+        D.shrines.forEach(s => { const reg=W.regionAt(s.x,s.y); if (reg>=0 && reg<30) counts[reg]++; });
         const generated=D.shrines.filter(s=>s.generated), info=D.shrines.map(s=>T.info(s.id));
         let min=Infinity;
         for(let i=0;i<generated.length;i++) for(let j=0;j<i;j++)
@@ -474,7 +489,7 @@ try:
           can:D.shrines.every(x=>T.can(x.id))};
       }""")
       rec('Phase 0.34: jede Region hat fuenf Schreine; alle Schreine besitzen eine 25x17-Miniwelt-Pruefung',
-          sum(1 for n in r['counts'] if n == 5) == 23 and sum(1 for n in r['counts'] if 3 <= n < 5) == 3 and all(3 <= n <= 5 for n in r['counts']) and r['total'] == sum(r['counts']) and r['generated'] == r['total'] - 37 and r['min'] >= 220 and r['rooms'] and r['can'], json.dumps(r))
+          sum(1 for n in r['counts'] if n == 5) == 27 and sum(1 for n in r['counts'] if 3 <= n < 5) == 3 and all(3 <= n <= 5 for n in r['counts']) and r['total'] == sum(r['counts']) and r['generated'] == r['total'] - 37 and r['min'] >= 220 and r['rooms'] and r['can'], json.dumps(r))
       rec('Phase 0.35: Schreinräume besitzen mindestens 16 unterschiedliche Grundrisse', r['layouts'] >= 16, 'unique layouts=%s' % r['layouts'])
       # Phase 0.36: Bodenschalter muessen durch Betreten aktiviert werden und die Altartuer oeffnen.
       r = ev(pg, """() => { const D=SW.Data,T=SW.Trials,id=D.shrines.find(s=>T.info(s.id).kind==='switches')?.id;
@@ -1436,7 +1451,8 @@ try:
         out.set6 = V.setDist(6); out.dist6 = V.dist(); out.store6 = localStorage.getItem('sw_3d_dist');
         out.bad = V.setDist(7);
         V.setDist('map'); out.map = V.dist();
-        for (let i = 0; i < 40 && !(V.mapDebug().built && V.mapDebug().visible); i++) await new Promise(res => setTimeout(res, 500));
+        // Software-Rendering im Container braucht fuer 83 Rasterzeilen deutlich laenger als 20 s.
+        for (let i = 0; i < 150 && !(V.mapDebug().built && V.mapDebug().visible); i++) await new Promise(res => setTimeout(res, 500));
         out.mapDebug = V.mapDebug();
         V.setDist(3); out.back = V.dist(); out.storeBack = localStorage.getItem('sw_3d_dist');
         return out;
@@ -1567,6 +1583,100 @@ try:
       }""")
       rec('2,5D: Lite-Stil bleibt spielbar, steile Haenge brauchen dort kein Klettern',
           r['mode'] == 'lite' and not r['active'] and r['colors'] >= 8 and r['steep'] and r['moved'], json.dumps(r))
+    if part(9):  # Teil 9 (ab 0.76.0): Wetter, Tuerme, Doppel-/Dreifachsprung, Fall ohne Stufen, Hoehe Z
+      pg = start(b, errs)
+      r = ev(pg, """async () => {
+        SW.Visual.set('3d');
+        try { await SW.View3D.ensure(); } catch (e) { return { err: String(e) }; }
+        await new Promise(res => setTimeout(res, 1200));
+        return { err: null };
+      }""")
+      rec('3D (0.76): Welt startet fuer die neuen Systeme', r.get('err') is None, json.dumps(r))
+      # 1 Wetter: gueltige Art, Werte in Grenzen, Modifikatoren fuer Nebel/Licht
+      r = ev(pg, """() => {
+        const W = SW.Weather, kinds = W.KINDS || [], seen = [];
+        let bad = 0;
+        const T = SW.Time, h0 = T.h, d0 = T.day;
+        for (let i = 0; i < 60; i++) {
+          T.day = d0 + i; T.h = 12;
+          W.update(.5);
+          const k = W.kind(), it = W.intensity(), m = W.mod();
+          if (kinds.indexOf(k) < 0 || !(it >= 0 && it <= 1)) bad++;
+          if (!isFinite(m.fogMul) || !isFinite(m.lightMul) || m.fogMul <= 0 || m.lightMul <= 0) bad++;
+          if (seen.indexOf(k) < 0) seen.push(k);
+        }
+        T.h = h0; T.day = d0;
+        return { bad, seen, n: kinds.length, name: W.name() };
+      }""")
+      rec('Wetter: acht Arten, Tageswechsel wuerfelt, Nebel/Licht bleiben sinnvolle Faktoren',
+          r['bad'] == 0 and r['n'] >= 8 and len(r['seen']) >= 3 and isinstance(r['name'], str), json.dumps(r))
+      # 2 Tuerme: einer je Region, stehen auf Land, Namen vorhanden
+      r = ev(pg, """async () => {
+        const T = SW.Towers, W = SW.World;
+        for (let i = 0; i < 200 && !T.ready; i++) { T.step(50); await new Promise(res => setTimeout(res, 20)); }
+        const l = T.list || [];
+        const bad = l.filter(t => t.x < 0 || t.y < 0 || t.x >= W.WIDTH || t.y >= W.HEIGHT || !t.name || W.t(Math.floor(t.x), Math.floor(t.y)) === W.T.WATER);
+        let close = 0;
+        for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y) < 4) close++;
+        return { ready: T.ready, n: l.length, bad: bad.length, close, names: l.slice(0, 3).map(t => t.name), pins: T.mapPins().length };
+      }""")
+      rec('Tuerme: je Region ein Wachturm auf Land, keine Ueberlappung, mit Namen und Kartenmarken',
+          r['ready'] and r['n'] >= 20 and r['bad'] == 0 and r['close'] == 0 and r['pins'] == r['n'] and all(r['names']), json.dumps(r))
+      # 3 Doppel-/Dreifachsprung: drei Spruenge, der vierte nicht, steigende Kosten, Effekt gesetzt
+      r = ev(pg, """() => {
+        const p = SW.Player; SW.paused = false;
+        p.stamina = 100; p.jumps = 0; p.hopY = 0; p.hopV = 0; p.jumpT = 0; p.vz = 0;
+        const out = { ok: [], cost: [], fx: [] };
+        for (let i = 0; i < 4; i++) {
+          const s = p.stamina, r = p.jump();
+          out.ok.push(!!r); out.cost.push(Math.round((s - p.stamina) * 10) / 10); out.fx.push(p.jumpFx || 0);
+          p.jumpT = .4;               // in der Luft bleiben, damit die Spruenge zaehlen
+        }
+        out.maxJumps = p.maxJumps;
+        out.y1 = Math.round(p.hopY * 100) / 100;
+        p.hopY = 0; p.hopV = 0; p.jumps = 0; p.jumpT = 0; p.stamina = 100;
+        return out;
+      }""")
+      rec('Spruenge: Doppel- und Dreifachsprung erlaubt, vierter nicht, Kosten steigen, Effekt je Sprung',
+          r['ok'] == [True, True, True, False] and r['maxJumps'] == 3 and r['cost'][0] == 10
+          and r['cost'][1] > r['cost'][0] and r['cost'][2] > r['cost'][1] and min(r['cost'][:3]) > 0 and r['fx'][1] > 0, json.dumps(r))
+      # 4 Fall: Hoehe sinkt stetig mit Schwerkraft statt in Kachelstufen zu springen
+      r = ev(pg, """() => {
+        const V = SW.World3D, W = SW.World, p = SW.Player, c = W.CEN[20] || W.CEN[12];
+        let spot = null;
+        for (let rr = 8; rr <= 120 && !spot; rr += 3) for (let k = 0; k < 12 && !spot; k++) {
+          const x = Math.floor(c[0] + Math.cos(k / 12 * 6.2832) * rr), y = Math.floor(c[1] + Math.sin(k / 12 * 6.2832) * rr);
+          if (!W.solid(x, y) && V.heightAt(x, y) > 30) spot = [x + .5, y + .5];
+        }
+        if (!spot) return { found: false };
+        p.x = spot[0]; p.y = spot[1]; p.stamina = 100;
+        const g = V.heightAt(p.x, p.y);
+        p.z = g + 8; p.vz = 0;
+        const zs = [];
+        for (let i = 0; i < 6; i++) { p.update(.05, { x: 0, y: 0 }); zs.push(Math.round(p.z * 100) / 100); }
+        const falling = p.vz < 0 || p.z < g + 8;
+        const monotone = zs.every((z, i) => i === 0 || z <= zs[i - 1]);
+        for (let i = 0; i < 80 && p.z > g + .01; i++) p.update(.05, { x: 0, y: 0 });
+        const landed = Math.abs(p.z - g) < .05 && p.vz === 0;
+        return { found: true, g: Math.round(g * 100) / 100, zs, falling, monotone, landed, step: Math.round((zs[0] - zs[1]) * 100) / 100 };
+      }""")
+      rec('Fall: Hoehe sinkt stetig mit Schwerkraft (keine Kachelstufen) und landet auf dem Boden',
+          r['found'] and r['falling'] and r['monotone'] and r['landed'] and r['zs'][0] < r['g'] + 8, json.dumps(r))
+      # 5 Hoehe Z in der Anzeige zwischen X und Y
+      r = ev(pg, """async () => {
+        SW.UI.update(.05); await new Promise(res => setTimeout(res, 120));
+        const el = document.getElementById('pos'), t = el ? el.textContent : '';
+        return { text: t, m: /^X -?\\d+ · Z -?\\d+ · Y -?\\d+$/.test(t) };
+      }""")
+      rec('HUD: Hoehenkoordinate Z steht zwischen X und Y', bool(r['m']), json.dumps(r))
+      # 6 Menue im dunklen Schriftrollen-Stil
+      r = ev(pg, """() => {
+        const tabs = document.getElementById('menu-tabs'), panel = document.getElementById('menu-panel');
+        const a = getComputedStyle(tabs), b = getComputedStyle(panel);
+        return { tabs: a.backgroundImage, panel: b.backgroundImage, serif: a.fontFamily };
+      }""")
+      rec('Menue: dunkler Schriftrollen-Stil (Farbverlauf, Goldkante, Serifenschrift)',
+          'gradient' in r['tabs'] and 'gradient' in r['panel'] and 'Georgia' in r['serif'], json.dumps(r))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:

@@ -276,7 +276,9 @@ SW.WCombat = (function () {
     else { P.idle += dt; if (X.active && P.idle > GRACE) { X.active = false; held.block = held.breath = false; P.pm = null; P.buf = null; } }
     if (!X.active) { // außerhalb des Kampfs: Leben und Ki füllen sich wieder
       P.refT += dt; if (P.refT > 1) { P.refT = 0; refreshPs(); }
-      P.php = Math.min(P.pmax, P.php + P.pmax * .25 * dt); P.ki = Math.min(P.kmax, P.ki + P.kmax * .5 * dt);
+      // Natürliche Heilung ist absichtlich sehr langsam (0,5 %/s, ~3 Minuten bis voll):
+      // Beeren sind der eigentliche Weg, wieder auf die Beine zu kommen.
+      P.php = Math.min(P.pmax, P.php + P.pmax * .005 * dt); P.ki = Math.min(P.kmax, P.ki + P.kmax * .5 * dt);
       p.mul = 1; return;
     }
     const ps = P.ps;

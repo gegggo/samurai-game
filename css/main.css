@@ -340,3 +340,71 @@ body.combat #cb-lock { display: block; }
 #dhint { position: absolute; right: 14px; bottom: 8px; color: #e0b25a; animation: dblink 1s infinite; }
 #dskip { position: absolute; right: 10px; top: 6px; width: 32px; height: 28px; border: 0; background: transparent; color: rgba(232,224,208,.6); font-size: 18px; }
 @keyframes dblink { 50% { opacity: .2; } }
+
+/* Phase 0.76: Menü im dunklen Schriftrollen-Stil (Washi + Tusche + Goldkante).
+   Nur Farben, Kanten und Schriften - keine Größen, damit alle Panels weiter passen. */
+#menu {
+  background:
+    radial-gradient(120% 85% at 50% -10%, rgba(38,34,30,.72) 0%, rgba(12,12,16,.965) 55%, #050508 100%),
+    repeating-linear-gradient(90deg, rgba(255,240,205,.018) 0 1px, transparent 1px 4px);
+}
+#menu-tabs {
+  font-family: Georgia, 'Times New Roman', serif;
+  background: linear-gradient(180deg, rgba(34,30,26,.86), rgba(12,11,14,.92));
+  border-right: 1px solid rgba(196,152,74,.26);
+  box-shadow: inset -14px 0 22px -18px rgba(0,0,0,.9);
+}
+#menu-tabs button {
+  border: 1px solid rgba(196,152,74,.22);
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(52,45,37,.55), rgba(19,18,21,.62));
+  color: #dcd1b8;
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: .03em;
+  box-shadow: inset 0 1px 0 rgba(255,240,205,.07);
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+#menu-tabs button.on {
+  background: linear-gradient(180deg, rgba(124,44,34,.78), rgba(52,20,17,.92));
+  border-color: rgba(230,186,102,.78);
+  color: #f6ead0;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.45), inset 0 0 20px rgba(255,168,76,.16);
+}
+#menu-panel {
+  color: #dcd1b8;
+  background: linear-gradient(180deg, rgba(30,27,24,.55), rgba(11,11,14,.66));
+  border: 1px solid rgba(160,126,64,.2);
+  border-radius: 6px;
+  margin: 8px 10px 8px 0;
+  box-shadow: inset 0 0 60px rgba(0,0,0,.55);
+}
+#menu-panel h2, #menu-panel h3, #menu-panel h4 {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #e8c884;
+  letter-spacing: .045em;
+  border-bottom: 1px solid rgba(200,160,90,.24);
+  padding-bottom: 4px;
+}
+#menu-panel button, #menu-panel .btn {
+  border-color: rgba(196,152,74,.34);
+  background: linear-gradient(180deg, rgba(58,49,38,.62), rgba(22,20,21,.72));
+  color: #e6dcc4;
+  border-radius: 5px;
+}
+#menu-panel button:not(:disabled):hover, #menu-panel .btn:not(:disabled):hover {
+  border-color: rgba(230,186,102,.7);
+  background: linear-gradient(180deg, rgba(96,71,40,.7), rgba(34,26,20,.8));
+}
+#menu-panel input, #menu-panel select, #menu-panel textarea {
+  background: rgba(10,10,13,.72);
+  border: 1px solid rgba(196,152,74,.28);
+  color: #e6dcc4;
+  border-radius: 4px;
+}
+#menu-close {
+  border-color: rgba(200,160,90,.5);
+  color: #e8c884;
+  background: rgba(16,13,12,.8);
+  border-radius: 6px;
+}
+#menu.maptab #menu-panel { margin: 0; border-radius: 0; border-color: transparent; }

@@ -264,6 +264,10 @@ SW.World = (function () {
     if (reg === 23) return d < 16 ? T.STONE : f > .69 ? T.ROCK : f < .30 ? T.FOREST : T.GRASS; // Wolkensteppe: offene Hochlandebenen
     if (reg === 24) return d < 16 ? T.STONE : f > .52 ? T.FOREST : f > .35 ? T.BAMBOO : T.GRASS; // Jadehochland: dichter Jade-Wald
     if (reg === 25) return d < 16 ? T.STONE : f > .62 ? T.BAMBOO : f > .43 ? T.FOREST : T.GRASS; // Verdant Basin: bewaldetes, gruenes Hochland
+    if (reg === 26) return d < 16 ? T.STONE : f > .66 ? T.BAMBOO : f > .50 ? T.GRASS : T.SAND; // Sunset Reach: Sandbucht mit Bambus hinter dem Strand
+    if (reg === 27) return d < 16 ? T.STONE : d > 300 && f > .72 ? T.ROCK : f > .58 ? T.FOREST : f > .42 ? T.DIRT : T.GRASS; // Amber Downs: goldene Huegel mit Feldern und Waldstuecken
+    if (reg === 28) return d < 16 ? T.STONE : d > 320 && f > .78 ? T.ROCK : f > .68 ? T.FOREST : f > .48 ? T.GRASS : T.DIRT; // Petalfall Terrace: Bluetenwiese ueber dem Sakura-Wald
+    if (reg === 29) return d < 16 ? T.STONE : d > 280 && f > .66 ? T.SNOW : f > .60 ? T.ROCK : f > .46 ? T.FOREST : T.GRASS; // Tidefall Cove: kalte Bucht unter dem Frostwall
     return T.GRASS; // 16 Karst
   }
   // Gelände einer Landkachel je Region (procedural)

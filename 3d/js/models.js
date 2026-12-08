@@ -183,7 +183,43 @@ SW.Models = (function () {
     return merge(L);
   }
 
+  // 0.76: Bodendekor (Gras, Blueten) und zwei neue Baumarten (Birke, Ahorn).
+  function propGrass(v) {
+    const L = [], c = [0x5a7a3a, 0x6a8a42, 0x4e6a34][v % 3];
+    for (let i = 0; i < 3; i++) {
+      const a = i / 3 * 6.2832;
+      L.push(part(box(.06, .52, .025), c, Math.cos(a) * .07, .26, Math.sin(a) * .07, 0, a, .16));
+    }
+    return merge(L);
+  }
+  function propFlower(v) {
+    const L = [], petal = [0xe8a0b8, 0xf0d060, 0xd8d8f0, 0xe87060][v % 4];
+    L.push(part(box(.022, .22, .022), 0x4e6a34, 0, .11, 0));
+    L.push(part(box(.13, .05, .13), petal, 0, .23, 0, 0, .6, .3));
+    L.push(part(box(.05, .03, .05), 0xffe9a8, 0, .26, 0));
+    return merge(L);
+  }
+  function propBirch(v) {
+    const L = [], wood = 0xd8d4c4, leaf = 0x9ab85a;
+    L.push(part(cyl(.055, .075, 1.5, 5), wood, 0, .75, 0));
+    for (let i = 0; i < 3; i++) L.push(part(ico(.30 + i * .05), leaf, (i % 2 ? .17 : -.15), 1.35 + i * .17, (i % 2 ? -.12 : .14)));
+    L.push(part(box(.02, .1, .02), 0x3a3a34, .05, .7, .05));
+    return merge(L);
+  }
+  function propMaple(v) {
+    const L = [], wood = 0x5a4030, leaf = [0xb8482e, 0xc8622e][v % 2];
+    L.push(part(cyl(.06, .1, 1.1, 5), wood, 0, .55, 0));
+    L.push(part(ico(.44), leaf, 0, 1.12, 0));
+    L.push(part(ico(.30), leaf, .26, 1.42, .12));
+    L.push(part(ico(.28), leaf, -.23, 1.3, -.1));
+    return merge(L);
+  }
+
   function buildProp(kind, v) {
+    if (kind === 'grass') return propGrass(v);
+    if (kind === 'flower') return propFlower(v);
+    if (kind === 'birch') return propBirch(v);
+    if (kind === 'maple') return propMaple(v);
     if (kind === 'pine') return propPine(v);
     if (kind === 'broad') return propBroad(v);
     if (kind === 'sakura') return propSakura(v);

@@ -337,7 +337,7 @@ SW.Menus = (function () {
     const dcur = (SW.World3D && SW.World3D.dist) ? SW.World3D.dist() : (() => { try { const s = localStorage.getItem('sw_3d_dist'); return s === 'map' ? 'map' : (+s || 3); } catch (e) { return 3; } })();
     add(root, el('b', '', T('dist_title')));
     const drow = el('div', 'row');
-    [[3, '7×7'], [4, '9×9'], [5, '11×11'], [6, '13×13'], [8, '17×17'], ['map', T('dist_map')]].forEach(p => add(drow, btn(p[1], dcur === p[0] ? 'on' : '', () => {
+    [[3, '7×7'], [4, '9×9'], [5, '11×11'], [6, '13×13'], [8, '17×17'], [10, '21×21'], [12, '25×25'], ['map', T('dist_map')]].forEach(p => add(drow, btn(p[1], dcur === p[0] ? 'on' : '', () => {
       if (SW.World3D && SW.World3D.setDist) SW.World3D.setDist(p[0]);
       else { try { localStorage.setItem('sw_3d_dist', String(p[0])); } catch (e) { /* egal */ } }
       refresh();

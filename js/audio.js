@@ -54,21 +54,39 @@ SW.Audio = (function () {
     ruins: { scale: [110, 130.81, 146.83, 164.81, 196, 220, 261.63], seq: [0,3,2,4,3,1,0,4,5,3,2,1,0], ms: 760, wave: 'triangle', vol: .18, bass: [55,65.41,49,73.42], bvol: .14 },
     cave: { scale: [98, 110, 130.81, 146.83, 164.81, 196, 220], seq: [0,2,1,3,2,4,0,3], ms: 1250, wave: 'triangle', vol: .16, bass: [49,55,43.65,65.41], bvol: .15 }
   };
+  // 0.76: eigene Stimmungen fuer die neuen Biome und fuer Wetter (Schnee, Sturm).
+  Object.assign(MOODS, {
+    sakura: { scale: [329.63, 392, 440, 493.88, 587.33, 659.25, 783.99], seq: [0,2,4,3,5,4,2,1,0,2,3,4,6,4,2,0], ms: 720, wave: 'sine', vol: .17, bass: [164.81,196,146.83,220], bvol: .08 },
+    desert: { scale: [174.61, 196, 233.08, 261.63, 311.13, 349.23, 392], seq: [0,3,1,4,3,2,5,3,1,0,2,4,3,1,0], ms: 980, wave: 'triangle', vol: .14, bass: [87.31,98,77.78,116.54], bvol: .1 },
+    ash: { scale: [123.47, 138.59, 164.81, 185, 207.65, 246.94, 277.18], seq: [0,1,3,2,4,3,5,4,2,1,0,2], ms: 1080, wave: 'sawtooth', vol: .1, bass: [61.74,69.3,55,82.41], bvol: .12 },
+    dragon: { scale: [130.81, 155.56, 174.61, 196, 233.08, 261.63, 311.13], seq: [0,2,4,5,4,2,3,1,0,3,5,6,4,2,0], ms: 900, wave: 'triangle', vol: .19, bass: [65.41,77.78,58.27,98], bvol: .16 },
+    jungle: { scale: [196, 233.08, 261.63, 311.13, 349.23, 415.3, 466.16], seq: [0,4,2,5,3,1,4,2,0,3,5,4,2,0], ms: 780, wave: 'sine', vol: .16, bass: [98,116.54,87.31,130.81], bvol: .09 },
+    storm: { scale: [110, 123.47, 146.83, 164.81, 185, 220, 246.94], seq: [0,1,2,1,3,2,1,0,2,1,0], ms: 640, wave: 'sawtooth', vol: .09, bass: [55,61.74,49,73.42], bvol: .14 },
+    snow: { scale: [261.63, 293.66, 329.63, 392, 440, 493.88, 587.33], seq: [0,4,2,5,4,3,2,4,0,3,2,0], ms: 1250, wave: 'sine', vol: .12, bass: [130.81,146.83,116.54,174.61], bvol: .09 }
+  });
   // Region -> Stimmung. Rest (Wildnis, Lager, Festung) = ruins.
   const MOOD_OF = {
     0: 'village',
     1: 'bamboo',
     2: 'shrine',
-    3: 'forest', 9: 'forest', 10: 'forest', 17: 'forest', 24: 'forest',
-    4: 'water', 11: 'water', 15: 'water', 23: 'water', 25: 'water',
+    3: 'forest', 9: 'sakura', 10: 'forest', 17: 'sakura', 24: 'jungle', 25: 'jungle',
+    4: 'water', 11: 'water', 15: 'water', 23: 'water',
     5: 'peaks', 12: 'peaks', 16: 'peaks', 22: 'peaks',
-    8: 'cave'
+    8: 'cave', 13: 'ash', 14: 'desert', 20: 'dragon', 21: 'dragon', 19: 'ruins',
+    26: 'water', 27: 'desert', 28: 'sakura', 29: 'snow'
   };
   let mood = '', fadeT = 0;
   function currentMood() {
     try {
       const W = SW.World, P = SW.Player;
-      if (W && P) return MOOD_OF[W.regionAt(Math.floor(P.x), Math.floor(P.y))] || 'ruins';
+      if (W && P) {
+        const base = MOOD_OF[W.regionAt(Math.floor(P.x), Math.floor(P.y))] || 'ruins';
+        // Wetter ueberlagert die Region: Sturm und Schneefall haben eigene Stuecke.
+        const wk = SW.Weather && SW.Weather.kind ? SW.Weather.kind() : '';
+        if (wk === 'storm' && base !== 'cave') return 'storm';
+        if (wk === 'snow' && base !== 'cave') return 'snow';
+        return base;
+      }
     } catch (e) { /* Region unbekannt */ }
     return 'village'; // Titelbild/Ladebildschirm
   }

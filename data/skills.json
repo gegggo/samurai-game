@@ -1653,7 +1653,7 @@
       "line": 6,
       "rank": 1,
       "name": "Lebensfluss I",
-      "desc": "Regeneriert im Kampf nach 5 Sekunden ohne Treffer 0,2% Leben pro Sekunde.",
+      "desc": "Regeneriert im Kampf nach 5 Sekunden ohne Treffer 0,2% Leben pro Sekunde. Beeren heilen 5% mehr.",
       "lvl": 1,
       "tier": 1,
       "req": [],
@@ -1662,7 +1662,8 @@
         "ess": 1
       },
       "fx": {
-        "hpRegen": 0.002
+        "hpRegen": 0.002,
+        "berryHeal": 0.05
       },
       "ed": "lite"
     },
@@ -1673,7 +1674,7 @@
       "line": 6,
       "rank": 2,
       "name": "Lebensfluss II",
-      "desc": "Regeneriert im Kampf nach 5 Sekunden ohne Treffer 0,3% Leben pro Sekunde.",
+      "desc": "Regeneriert im Kampf nach 5 Sekunden ohne Treffer 0,3% Leben pro Sekunde. Beeren heilen 10% mehr.",
       "lvl": 10,
       "tier": 2,
       "req": [
@@ -1684,7 +1685,8 @@
         "ess": 2
       },
       "fx": {
-        "hpRegen": 0.003
+        "hpRegen": 0.003,
+        "berryHeal": 0.1
       },
       "ed": "lite"
     },
@@ -1695,7 +1697,7 @@
       "line": 6,
       "rank": 3,
       "name": "Lebensfluss III",
-      "desc": "Regeneriert im Kampf nach 5 Sekunden ohne Treffer 0,4% Leben pro Sekunde.",
+      "desc": "Regeneriert im Kampf nach 5 Sekunden ohne Treffer 0,4% Leben pro Sekunde. Beeren heilen 15% mehr.",
       "lvl": 20,
       "tier": 3,
       "req": [
@@ -1706,7 +1708,8 @@
         "ess": 3
       },
       "fx": {
-        "hpRegen": 0.004
+        "hpRegen": 0.004,
+        "berryHeal": 0.15
       },
       "ed": "lite"
     }

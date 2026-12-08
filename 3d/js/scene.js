@@ -9,6 +9,7 @@
   let renderer = null, scene = null, camera = null, canvas = null, bossMesh = null, weapon = null;
   let bossClub = null, telegraph = null, groundMesh = null, wallMesh = null, bossMats = [], weaponMats = [], palette = '';
   let raf = 0, last = 0, lost = false, ready = false, pitch = .08, baseFov = 56, roll = 0, winFade = 0;
+  let torchFlames = [], emberPts = null, emberData = null, fireLight = null;
   const view = { x: -6, y: 0, yaw: 0, boss: { x: 3, y: 0 }, sky: null, gnd: null };
   const onFrame = [];
 
@@ -27,11 +28,33 @@
 
     const postMat = new THREE.MeshStandardMaterial({ color: 0x241f1a, roughness: .9 });
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xd8cfae, transparent: true, opacity: .16, depthWrite: false });
+    torchFlames = [];
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2, post = new THREE.Mesh(new THREE.BoxGeometry(.34, WALL * 1.05, .34), postMat);
       post.position.set(Math.cos(a) * (RA - .2), WALL * .52, Math.sin(a) * (RA - .2));
       post.castShadow = true; root.add(post);
+      // Fackel am Pfosten: dunkler Halter, gluehende Flamme (Basis-Material, kein Licht je Fackel).
+      const holder = new THREE.Mesh(new THREE.CylinderGeometry(.05, .08, .5, 6), new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: .9 }));
+      holder.position.set(Math.cos(a) * (RA - .42), WALL * .78, Math.sin(a) * (RA - .42)); root.add(holder);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(.1, .3, 5), new THREE.MeshBasicMaterial({ color: 0xffb257 }));
+      flame.position.set(holder.position.x, WALL * .78 + .34, holder.position.z);
+      flame.rotation.x = Math.PI; root.add(flame);
+      torchFlames.push(flame);
     }
+    // Warmes Feuerlicht in der Mitte + aufsteigende Glut (nur ein Punktlicht, bleibt guenstig).
+    fireLight = new THREE.PointLight(0xff9a4a, .9, RA * 3.2, 2);
+    fireLight.position.set(0, 2.2, 0); scene.add(fireLight);
+    const en = 110, ep = new Float32Array(en * 3);
+    emberData = new Float32Array(en * 3);
+    for (let i = 0; i < en; i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * RA * .92;
+      ep[i * 3] = Math.cos(a) * r; ep[i * 3 + 1] = Math.random() * WALL; ep[i * 3 + 2] = Math.sin(a) * r;
+      emberData[i * 3] = .12 + Math.random() * .3; emberData[i * 3 + 1] = .4 + Math.random() * .8; emberData[i * 3 + 2] = Math.random() * 6.28;
+    }
+    const eg = new THREE.BufferGeometry();
+    eg.setAttribute('position', new THREE.BufferAttribute(ep, 3));
+    emberPts = new THREE.Points(eg, new THREE.PointsMaterial({ color: 0xffb060, size: .07, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending }));
+    emberPts.frustumCulled = false; scene.add(emberPts);
     [3, 6, RA - .2].forEach(R => {
       const ring = new THREE.Mesh(new THREE.RingGeometry(R - .04, R + .04, 72), ringMat);
       ring.rotation.x = -Math.PI / 2; ring.position.y = .02; root.add(ring);
@@ -93,6 +116,7 @@
   function build() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b0b0e);
+    scene.fog = new THREE.Fog(0x0b0b0e, RA * 1.6, RA * 4.6); // Tiefe: Wand und Boden verschwinden weich
     camera = new THREE.PerspectiveCamera(56, 1, .08, 80);
     arena();
     applyPalette(true);
@@ -259,6 +283,23 @@
     const fov = baseFov + dodge * 5 - bl * 1.5;
     if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     applyPalette(false);
+    // Fackelflackern und Glut: kleine, billige Bewegung, die die Arena lebendig macht.
+    if (fireLight) fireLight.intensity = .78 + Math.sin(t * 9.3) * .1 + Math.sin(t * 23.7) * .06;
+    for (let i = 0; i < torchFlames.length; i++) {
+      const f = torchFlames[i];
+      f.scale.set(1 + Math.sin(t * 7 + i) * .12, 1 + Math.sin(t * 11 + i * 2) * .2, 1 + Math.cos(t * 8 + i) * .12);
+    }
+    if (emberPts && emberData) {
+      const arr = emberPts.geometry.attributes.position.array;
+      for (let i = 0; i < arr.length / 3; i++) {
+        const o = i * 3;
+        arr[o + 1] += emberData[o + 1] * (dtArg || .016) * .5;
+        arr[o] += Math.sin(t * .7 + emberData[o + 2]) * .004;
+        if (arr[o + 1] > WALL * 1.1) { arr[o + 1] = 0; }
+        emberPts.material.opacity = .55 + Math.sin(t * 3) * .2;
+      }
+      emberPts.geometry.attributes.position.needsUpdate = true;
+    }
     if (bossMesh) animateBoss(t, dtArg);
     if (weapon) { weapon.visible = view.state !== 'win' && view.state !== 'lose'; animateWeapon(t); }
   }

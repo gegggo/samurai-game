@@ -57,9 +57,24 @@ SW.Inv = (function () {
     const a = I.dur[id]; if (a) for (let k = 0; k < n; k++) a.splice(i !== undefined ? i : a.indexOf(Math.min(...a)), 1); if (a && !a.length) delete I.dur[id];
     touch(); return true;
   };
-  I.use = function (id) {
-    const d = it(id), h = d && d.heal && (I.bag[id] || 0) > 0 && SW.WCombat ? SW.WCombat.heal(d.heal) : 0;
-    if (h) { I.remove(id, 1); if (SW.UI) SW.UI.banner('+' + h + ' ' + T('hud_hp')); }
+  // Heilung (Beeren, Tränke): Beeren sind der Hauptweg zum Aufheilen, deshalb dürfen
+  // bis zu `healMax` Stück auf einmal gegessen werden (Standard 1, alte Aufrufe unverändert).
+  // Es wird nie mehr verbraucht als für volle Leben nötig; Rückgabe = geheilte HP, 0 = nichts.
+  I.use = function (id, n) {
+    const d = it(id), have = d ? (I.bag[id] || 0) : 0;
+    if (!d || !d.heal || !(have > 0) || !SW.WCombat) return 0;
+    const P = SW.WCombat.pose && SW.WCombat.pose();
+    if (!P || P.php >= P.pmax) return 0; // volles Leben: nichts verbrauchen
+    let bonus = 0;
+    try { const c = SW.Char && SW.Char.combat && SW.Char.combat(); bonus = c ? (c.berryHeal || 0) : 0; } catch (e) { bonus = 0; }
+    const per = d.heal * (1 + bonus), max = Math.max(1, Math.min(d.healMax || 1, have));
+    let k = Math.max(1, Math.min(Math.floor(n === undefined ? 1 : n) || 1, max));
+    k = Math.min(k, Math.max(1, Math.ceil((P.pmax - P.php) / (P.pmax * per))));
+    const h = SW.WCombat.heal(per * k);
+    if (!h) return 0;
+    I.remove(id, k);
+    if (SW.Audio) SW.Audio.play('harvest'); // Beeren kauen: vorhandener Sammel-Ton
+    if (SW.UI) SW.UI.banner('+' + h + ' ' + T('hud_hp'));
     return h;
   };
   I.spend = function (n) { if (!(n >= 0) || I.coins < n) return false; I.coins -= n; touch(); return true; };
@@ -275,7 +290,11 @@ SW.Inv = (function () {
       else if (cur.v === 0) add(det, el('div', 'no', T('repair_required')));
       else add(det, btn(T('equip'), 'pri', () => { I.equip(cur.id, cur.i); refresh(); }));
     }
-    if (d.heal) add(det, btn(T('use'), 'pri', () => { if (!I.use(cur.id)) { if (SW.UI) SW.UI.banner(T('hp_full')); } refresh(); }));
+    if (d.heal) {
+      const n = Math.min(d.healMax || 1, I.bag[cur.id] || 1);
+      add(det, btn(n > 1 ? T('eat_n', n) : T('use'), 'pri', () => { if (!I.use(cur.id, n)) { if (SW.UI) SW.UI.banner(T('hp_full')); } refresh(); }));
+      add(det, el('div', 'ok', T('heal_hp', Math.round(d.heal * 100))));
+    }
     add(split, grid, det); add(root, split);
   };
 

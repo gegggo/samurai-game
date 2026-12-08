@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 07.12.2026, Version **0.75.0** (`js/config.js`), Welt 8000×5200.
+Stand: 08.12.2026, Version **0.77.0** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -49,7 +49,7 @@ Versionen aus `index.html` (`?v=`), Stand `59464c3` (0.75.0).
 |---|---|---|
 | `js/config.js` | Version 0.75.0, Kern-Konfiguration | v177 |
 | `js/world.js` | Weglinien, Weltobjekte, Tür-/Raumlogik, Fels begehbar | v147 |
-| `js/player.js` | Bewegung, Klettern (36 Ausdauer/s, halbes Tempo), Sprung (10 Ausdauer, `jumpY`) | v125 |
+| `js/player.js` | Bewegung, Klettern (14 Ausdauer/s, 60 % Tempo, nur mit Klettertaste), Sprung (10 Ausdauer, `jumpY`) | v125 |
 | `js/input.js` | Joystick/Tastatur, Eingabe dreht mit der 3D-Kamera, C/F | v117 |
 | `js/render.js` | Pixel-/Lite-Renderer, Wege, Innenräume; im 3D-Stil nur HUD-Overlay | v194 |
 | `js/combat.js` | Kampf, Berg-Wachen (`ensureMountainGuards`) | v126 |
@@ -148,8 +148,8 @@ Tests – Regressionssuite auf 0.75.0 gehoben, Teil 8 fuer 3D und 2D/2,5D (07.12
 - `tests/chromium_deps.sh` (neu) holt die Chromium-Systemlibs auch ohne root: eigene apt-Listen und debs im Cache `~/.cache/samurai-chromium-libs`, entpackt und nur per `LD_LIBRARY_PATH` eingebunden (System unveraendert). `tests/run_regression_parts.sh` ruft das Skript selbst auf. Erstaufbau 16 s, zweiter Lauf 0,05 s; Teil 8 damit erneut 14/14 gruen.
 
 World 0.75.0 – grosse Berge zum Erklimmen, Springen und Berg-Gegner (07.12.2026)
-- `3d/js/world3d.js`: Berge aus zwei weichen Rausch-Ebenen, Amplitude je Biom (Drachenwall 86, Frostwall 68/64, Wolkensteppe 48, Karst 58, Flüsterklamm 40, Dorf/Wald 6–12) – Gipfel bis ~80 Kacheln hoch, breite Haenge statt Zinnen; Gras/Schnee/Asche tragen die Haenge mit, Fels bekommt extra Grat. Neue Kamera-Abtastung (`CAM_PROBE`) hebt sie an Haengen an, damit sie nicht unter die Oberflaeche rutscht. Sprunghoehe am Modell (`p.jumpY`).
-- `js/world.js`: Fels (T.ROCK) ist begehbar – Berge sind keine Wand mehr. `js/player.js`: steile Haenge (Hoehendifferenz > 0,5 auf 0,7 Kacheln) brauchen Klettern; Klettern halbiert das Tempo und kostet 36 Ausdauer/s, ohne Ausdauer kein Schritt. `p.jump()` kostet 10 Ausdauer und erlaubt kurz Steigungen.
+- `3d/js/world3d.js`: Berge aus zwei weichen Rausch-Ebenen, Amplitude je Biom (Drachenwall 185, Frostwall 160/150, Karst 130, Wolkensteppe 112, Flüsterklamm 80, Dorf/Wald 7–14) – Gipfel bis ~145 Kacheln hoch, ca. 15–20 % der Bergflaeche braucht Klettern, breite Haenge statt Zinnen; Gras/Schnee/Asche tragen die Haenge mit, Fels bekommt extra Grat. Neue Kamera-Abtastung (`CAM_PROBE`) hebt sie an Haengen an, damit sie nicht unter die Oberflaeche rutscht. Sprunghoehe am Modell (`p.jumpY`), Koerperanimation (`animateBody`): Sprungpose, Klettern, Landung.
+- `js/world.js`: Fels (T.ROCK) ist begehbar – Berge sind keine Wand mehr. `js/player.js`: steile Haenge (Hoehendifferenz > 0,5 auf 0,7 Kacheln) brauchen Klettern; nur die Klettertaste bringt den Hang hoch (Springen zaehlt nicht mehr), Klettern laeuft mit 60 % Tempo und kostet 14 Ausdauer/s, ohne Ausdauer kein Schritt. `p.jump()` kostet 10 Ausdauer.
 - `js/ui.js` + `css/main.css` + `js/input.js`: Knoepfe „Klettern“ (halten) und „Springen“ erscheinen nur im 3D-Stil; Tasten C (klettern) und F (springen).
 - `js/combat.js`: Berg-Wachen – je Gebirgsregion bis zu zwei Gegner auf Fels ueber 25 Kacheln Hoehe (Samurai/Schatten/Ronin/Bandit je Biom), nachgeladen sobald die 3D-Hoehen bekannt sind.
 - Version 0.75.0; `?v=` loader 26, `js/world.js` 147, `js/player.js` 125, `js/input.js` 117, `js/combat.js` 125, `js/worldcombat.js` 124, `js/ui.js` 127, `js/lang-de.js` 136, `js/config.js` 177, `css/main.css` 132.
@@ -817,3 +817,55 @@ P5: Geraetemessung und Bewertung.
 - Offen: Akku/Waerme ueber laengere Kaempfe, Test auf aelteren Geraeten, Abgleich der optischen Distanz mit der echten Trefferreichweite (2,7).
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
+
+## World 0.77.0 – Türme auf der Karte, vier Aussenregionen, runde Welt (08.12.2026)
+
+- **Wachtürme auf beiden Karten:** `drawMini()` zeichnet je Turm eine goldene Turmspitze
+  (entdeckte kräftig, unbekannte gedämpft), `drawMap()` dasselbe Symbol mit Namen ab Zoom 2,2
+  und einem Eintrag „Turm“ in der Legende. 30 Türme, 30 Kartenmarken.
+- **Vier neue Aussenregionen:** 26 Abendrot-Küste (5956,2660), 27 Bernstein-Hügel (5250,4520),
+  28 Blütenfall-Terrasse (4700,810), 29 Gezeitenbucht (828,4284). Je ein breiter Lappen an
+  bestehendes Land angebaut (54–125 Kontaktzellen), Landzellen 267k → 314k; die Landmasse ist
+  jetzt oval statt diagonal. Eigene Biome in `ground()`/`biome()`, Farbe in `RCOL`, fünf Schreine,
+  je ein Wachturm, eigene Musikstimmung, Texte in `js/region-*.js`.
+- **Baseplate:** es gibt keine Bodenplatte als Mesh; der Boden ist ein Chunk-Netz plus grobes
+  Karten-Mesh. Die flache Fläche in älteren Screenshots war offenes Meer (Kachelhöhe −1,1) bzw.
+  der Stand vor 0.76. Seit 0.76 liegen Wellen und Mulden in `tileH`, sichtbar in der 3D-Ansicht.
+- **Tests:** Teil 8 Wartezeit für den Kartenaufbau an das Software-Rendering der VM angepasst
+  (weiterhin Abbruch, wenn `built`/`visible` ausbleibt); Teil 1, 2, 8, 9: 62 grün, danach
+  8+9 erneut grün.
+
+## World 0.76.0 – Wetter, Wachtürme, Sprünge, Grafik (07.12.2026)
+
+- **Boden:** `mountain()` klemmt erst ab 0,30 (vorher 0,38) und `valleyAt()` hat eine dritte Welle
+  (Maßstab 17, ±0,15). Damit liegt keine große Fläche mehr auf einer Höhe („grüne Ebene“).
+  Zusätzlich multipliziert eine prozedurale 64×64-Korn-Textur (`groundTexture`) die Kachelfarben;
+  `colorOf()` variiert stärker pro Kachel und hellt mit der Höhe auf.
+- **Neue Modelle:** Birke und Ahorn (`treeKind`), Grasbüschel und Blüten als Bodendekor in
+  `buildProps` (CAP: grass 900, flower 420, birch/maple je 260).
+- **Himmel:** Himmelskuppel als Shader-Mesh mit Zenitfarbe je Tageszeit (`SKY[].z`), Sonnenscheibe
+  und Hof, Sterne bei Nacht; Kuppel folgt der Kamera. Nebel 56–118 (map 5200), Kamera-Far 340.
+- **Wetter (`js/weather.js`):** acht Arten (clear, cloudy, rain, storm, fog, snow, ash, petals),
+  deterministisch je Tag + Region, Biomzuordnung (Schnee, Asche, Sakura, Küste), `mod()` liefert
+  Nebel-/Lichtfaktor für `applySky()`. 3D-Partikel (`attach`/`frame3D`) plus leichte 2D-Schicht
+  (`draw2D`, auch über der 3D-Welt im HUD-Canvas).
+- **Türme (`js/towers.js`):** 26 Wachtürme (einer je Region, „… Watch“), deterministisch auf
+  begehbarem Land, Mindestabstand 4, instanziert gezeichnet, Laterne nachts; Entdeckung als Banner.
+- **Bewegung:** echter senkrechter Fall (`p.z`, `p.vz`, 30 u/s²) statt Kachelstufen, Höhen-Cache
+  für `heightAt` (Kamera-Sonde kostete vorher bis zu 50 Neuberechnungen je Frame). Doppel- und
+  Dreifachsprung (Kosten 10/15/20, `p.maxJumps = 3`) mit Luftring; Landestaub; Kletterkosten 28/s,
+  damit Klettern trotz 16/s Regeneration wirklich Ausdauer zieht.
+- **HUD:** Höhe als `Z` zwischen `X` und `Y` (`X 884 · Z 1 · Y 1175`).
+- **Menü:** dunkler Schriftrollen-Stil (Washi/Tusche, Goldkanten, Serifenschrift) nur über Farben,
+  Kanten und Schriften – keine Größenänderung.
+- **Musik:** eigene Stimmungen für Sakura, Wüste, Asche, Drachenwall, Dschungel; Sturm und Schnee
+  überlagern die Regionsmusik.
+- **Arena:** Nebel, acht Fackeln mit Flackerflamme, ein warmes Punktlicht und aufsteigende Glut.
+- **Waffen-Effekt:** Klingenfeger am Schwertarm während des Schlags, Farbe nach Waffe
+  (Stahl/Himmelsklinge gold/Schattenklinge violett).
+- **Beeren:** Heilung außerhalb des Kampfes von 25 %/s auf 0,5 %/s gesenkt, Beeren heilen 20 %,
+  bis zu drei auf einmal, Fundrate 40 %, Skill „Lebensfluss“ gibt +5/10/15 % Beerenheilung.
+- **Schreine:** Stufen, vier Segen (`SW.Shrines.blessing()`), Opfergaben (+2 max. Ausdauer),
+  Legendenzeilen; `Swift Wind` wirkt in `player.js` auf das Tempo.
+- **Tests:** `tests/regression.py` Teil 9 (Wetter, Türme, Sprünge, Fall, Z-Anzeige, Menü) neu;
+  Teile 8+9 laufen mit 23/23 PASS im headless Chromium.

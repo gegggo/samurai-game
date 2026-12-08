@@ -9,7 +9,7 @@ SW.World3D = (function () {
   const V = { ready: false, error: null };
   const W = () => SW.World;
   const CS = 16;                           // Chunk-Groesse in Kacheln
-  const STEPS = [3, 4, 5, 6, 8];           // Sichtweite in Chunks (7x7 ... 17x17), dazu "map"
+  const STEPS = [3, 4, 5, 6, 8, 10, 12];   // Sichtweite in Chunks (7x7 ... 25x25), dazu "map"
   let VIEW = 3, mapMode = false;           // Standard 7x7; mapMode = eine grobe Flaeche der ganzen Welt
   try {
     const s = localStorage.getItem('sw_3d_dist');
@@ -22,13 +22,16 @@ SW.World3D = (function () {
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
   // Platz je Sorte. Gezeichnet wird nach Naehe zum Spieler, damit keine Kollisionsflaeche
   // ohne sichtbares Modell in der Naehe steht (sonst unsichtbare Waende im Wald).
-  const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200 };
+  const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200, birch: 260, maple: 260, grass: 900, flower: 420 };
   const capFor = k => CAP[k] || PROP_LIM;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
+  // Himmel, Türme (js/towers.js), Wetter (js/weather.js) und Sprung-Effekte.
+  let skyDome, skyMat, stars, towerGrp = null, towerLights = [], fxPool = [], fxN = 0, towerT = 0;
+  let slash = null, slashMat = null, slashWeapon = '';
   let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
   let px = 0, py = 0, face = 0, lastPx = 0, lastPy = 0, moving = 0, walkPhase = 0;
   let camOff = 0, camPitch = PITCH[0], dragId = -1, dragX = 0, dragY = 0, keys = {};
-  let skyT = 0, dprCap = 1, slow = 0, fast = 0;
+  let skyT = 0, dprCap = 1, slow = 0, fast = 0, lastDt = .016;
 
   const mobile = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || Math.min(screen.width, screen.height) < 500;
   const TAU = 6.283185307;
@@ -38,7 +41,9 @@ SW.World3D = (function () {
   // ---- Berge: grosse, weiche Hoehen, je Biom anders -----------------------
   // Zwei weiche Rausch-Ebenen (bilinear interpoliert) ergeben breite Haenge statt
   // Zinnen pro Kachel; die Amplitude kommt aus der Region (Drachenwall hoch, Dorf flach).
-  const AMP = { 0: 7, 1: 6, 2: 8, 3: 11, 6: 8, 9: 9, 12: 64, 13: 42, 14: 10, 16: 58, 17: 12, 18: 26, 19: 40, 20: 86, 21: 32, 22: 68, 23: 48, 24: 44, 25: 52 };
+  // Hochgebirge: Gipfel bis ~145 Kacheln, damit Laufen allein nicht mehr reicht.
+  const AMP = { 0: 7, 1: 6, 2: 10, 3: 14, 6: 8, 9: 10, 12: 150, 13: 92, 14: 12, 16: 130, 17: 12, 18: 58, 19: 80, 20: 185, 21: 64, 22: 160, 23: 112, 24: 100, 25: 120 };
+  const FOG_NEAR = 56, FOG_FAR = 118, MAP_FAR = 5200; // Grundnebel; Wetter (js/weather.js) skaliert ihn
   const ampCache = new Map(), ampOf = reg => AMP[reg] !== undefined ? AMP[reg] : 14;
   function ampAt(x, y) {
     const k = Math.floor(x / 8) + ',' + Math.floor(y / 8);
@@ -59,13 +64,16 @@ SW.World3D = (function () {
   }
   function mountain(x, y) {
     const m = .62 * sn(x, y, 54, 701) + .38 * sn(x, y, 21, 702);
-    const k = clamp((m - .38) / .62, 0, 1);
+    // Schwelle tiefer als frueher: sonst kippte die Haelfte der Karte auf genau 0 und lag
+    // als gruene Platte auf einer Hoehe. Jetzt traegt fast jede Kachel eine kleine Neigung.
+    const k = clamp((m - .30) / .70, 0, 1);
     return k * k; // 0 Ebene, 1 hoechster Gipfel
   }
-  // Ebenen waren komplett flach (mountain() klemmt niedriges Rauschen auf 0). Diese Wellen
-  // geben Taelern und Mulden eine sichtbare Form; die Steigung bleibt unter der Kletterschwelle.
+  // Ohne diese Wellen waren Ebenen komplett flach (mountain() klemmt niedriges Rauschen auf 0).
+  // Drei Groessen geben Taelern, Mulden und Huegeln Form; die Steigung bleibt klar unter der
+  // Kletterschwelle (0,5 pro 0,7 Kachel), damit niemand auf flachem Land klettern muss.
   function valleyAt(x, y) {
-    return (sn(x, y, 150, 705) - .5) * 3.4 + (sn(x, y, 46, 706) - .5) * .7;
+    return (sn(x, y, 150, 705) - .5) * 3.4 + (sn(x, y, 46, 706) - .5) * .7 + (sn(x, y, 17, 707) - .5) * .30;
   }
   function tileH(t, x, y) {
     const T = W().T, n = W().h(x, y, 91);
@@ -89,11 +97,28 @@ SW.World3D = (function () {
     }
     return k ? s / k : 0;
   }
-  function colorOf(t, x, y, out) {
-    const p = W().PAL[t] || W().PAL[0], v = .9 + W().h(x, y, 55) * .2;
-    out[0] = p[0] / 255 * v; out[1] = p[1] / 255 * v; out[2] = p[2] / 255 * v;
+  // Bodenfarbe: zwei Rausch-Ebenen (grobe Flecken + feine Sprenkel) und eine leichte
+  // Aufhellung mit der Hoehe. Das nimmt der Flaeche den einfarbigen "Platten"-Look.
+  function colorOf(t, x, y, out, h) {
+    const p = W().PAL[t] || W().PAL[0];
+    const v = .74 + W().h(x, y, 55) * .28 + (W().h(Math.floor(x / 5), Math.floor(y / 5), 57) - .5) * .2;
+    const lift = h === undefined ? 0 : clamp(h / 90, 0, 1) * .12;
+    out[0] = clamp(p[0] / 255 * v + lift * .5, 0, 1);
+    out[1] = clamp(p[1] / 255 * v + lift * .55, 0, 1);
+    out[2] = clamp(p[2] / 255 * v + lift * .4, 0, 1);
   }
-  function heightAt(x, y) { return cornerH(Math.floor(x), Math.floor(y)); }
+  // Hoehe je Kachel: das Gelände ist statisch, also wird jedes Ergebnis gemerkt. Ohne Cache
+  // kostete die Kamera-Sonde pro Frame bis zu 50 Neuberechnungen (Ruckler beim Fallen).
+  const hCache = new Map();
+  function heightAt(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y), k = ix + ',' + iy;
+    let v = hCache.get(k);
+    if (v !== undefined) return v;
+    v = cornerH(ix, iy);
+    if (hCache.size > 140000) hCache.clear();
+    hCache.set(k, v);
+    return v;
+  }
   // Liegt die Kachel in einem geladenen Chunk? Nur dort darf etwas stehen (sonst schwebt es im Himmel).
   const loaded = (x, y) => chunks.has(Math.floor(x / CS) + ',' + Math.floor(y / CS));
   const isWater = t => t === W().T.WATER || t === W().T.SEA || t === W().T.DEEP;
@@ -102,12 +127,14 @@ SW.World3D = (function () {
   const chunks = new Map();
   function buildChunk(cx, cy) {
     const T = window.THREE, n = CS + 1, cnt = n * n;
-    const pos = new Float32Array(cnt * 3), col = new Float32Array(cnt * 3), idx = [];
+    const pos = new Float32Array(cnt * 3), col = new Float32Array(cnt * 3), uv = new Float32Array(cnt * 2), idx = [];
     const rgb = [0, 0, 0];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const wx = cx * CS + i, wy = cy * CS + j, o = (j * n + i) * 3;
       pos[o] = i - CS / 2; pos[o + 1] = cornerH(wx, wy); pos[o + 2] = j - CS / 2;
-      colorOf(W().t(clamp(wx, 0, W().WIDTH - 1), clamp(wy, 0, W().HEIGHT - 1)), wx, wy, rgb);
+      // UV in Weltkoordinaten, damit die Korn-Textur ueber Chunkgrenzen durchlaeuft.
+      uv[(j * n + i) * 2] = wx / 6; uv[(j * n + i) * 2 + 1] = wy / 6;
+      colorOf(W().t(clamp(wx, 0, W().WIDTH - 1), clamp(wy, 0, W().HEIGHT - 1)), wx, wy, rgb, pos[o + 1]);
       col[o] = rgb[0]; col[o + 1] = rgb[1]; col[o + 2] = rgb[2];
     }
     for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) {
@@ -117,6 +144,7 @@ SW.World3D = (function () {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(pos, 3));
     g.setAttribute('color', new T.BufferAttribute(col, 3));
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
     const m = new T.Mesh(g, matTerrain);
@@ -169,7 +197,7 @@ SW.World3D = (function () {
     const Wd = W().WIDTH, Ht = W().HEIGHT, nx = Math.ceil(Wd / MAP_STEP) + 1, ny = Math.ceil(Ht / MAP_STEP) + 1;
     const idx = [];
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx.push(a, c, b, b, c, d); }
-    mapJob = { nx, ny, row: 0, pos: new Float32Array(nx * ny * 3), col: new Float32Array(nx * ny * 3), idx, rgb: [0, 0, 0] };
+    mapJob = { nx, ny, row: 0, pos: new Float32Array(nx * ny * 3), col: new Float32Array(nx * ny * 3), uv: new Float32Array(nx * ny * 2), idx, rgb: [0, 0, 0] };
   }
   // Zeilenweise ueber mehrere Frames bauen: kein Standbild beim Wechsel auf "Ganze Karte".
   function stepMapBuild() {
@@ -181,7 +209,8 @@ SW.World3D = (function () {
         const wx = Math.min(Wd - 1, i * MAP_STEP), wy = Math.min(Ht - 1, j * MAP_STEP), o = (j * j0.nx + i) * 3;
         const ty = W().t(wx, wy);
         j0.pos[o] = wx; j0.pos[o + 1] = tileH(ty, wx, wy) - .35; j0.pos[o + 2] = wy;
-        colorOf(ty, wx, wy, j0.rgb);
+        j0.uv[(j * j0.nx + i) * 2] = wx / 6; j0.uv[(j * j0.nx + i) * 2 + 1] = wy / 6;
+        colorOf(ty, wx, wy, j0.rgb, j0.pos[o + 1]);
         j0.col[o] = j0.rgb[0] * .92; j0.col[o + 1] = j0.rgb[1] * .92; j0.col[o + 2] = j0.rgb[2] * .92;
       }
     }
@@ -189,6 +218,7 @@ SW.World3D = (function () {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(j0.pos, 3));
     g.setAttribute('color', new T.BufferAttribute(j0.col, 3));
+    g.setAttribute('uv', new T.BufferAttribute(j0.uv, 2));
     g.setIndex(j0.idx); g.computeVertexNormals();
     mapMesh = new T.Mesh(g, matTerrain);
     mapMesh.frustumCulled = false; mapMesh.visible = mapMode; mapMesh.matrixAutoUpdate = false;
@@ -197,14 +227,14 @@ SW.World3D = (function () {
   }
   function applyDist() {
     if (!scene) return;
-    scene.fog.near = mapMode ? 90 : 42;
-    scene.fog.far = mapMode ? 5200 : 74;
-    if (cam) { cam.far = mapMode ? 9000 : 220; cam.updateProjectionMatrix(); }
+    scene.fog.near = mapMode ? 90 : FOG_NEAR;
+    scene.fog.far = mapMode ? MAP_FAR : FOG_FAR;
+    if (cam) { cam.far = mapMode ? 9000 : 340; cam.updateProjectionMatrix(); }
     if (mapMesh) mapMesh.visible = mapMode;
   }
 
   // ---- Objekte und Haeuser (S3), instanziert je Sorte --------------------
-  const inst = new Map(), buckets = new Map(), dummy = { o: null };
+  const insts = new Map(), buckets = new Map(), dummy = { o: null };
   function bucket(key) {
     let b = buckets.get(key);
     if (!b) { b = []; buckets.set(key, b); }
@@ -212,15 +242,15 @@ SW.World3D = (function () {
   }
   function pushProp(key, geomKey, item, vs) {
     bucket(key).push(item);
-    if (!inst.has(key)) {
+    if (!insts.has(key)) {
       const T = window.THREE, geo = SW.Models.prop(geomKey, { v: vs || 0 });
       const m = new T.InstancedMesh(geo, SW.Models.material(), /house|hut|hall|shrine|tent|cave/.test(geomKey) ? HOUSE_LIM : capFor(geomKey));
       m.count = 0; m.frustumCulled = false;
-      inst.set(key, m); propGrp.add(m);
+      insts.set(key, m); propGrp.add(m);
     }
   }
   function flushProps() {
-    for (const [key, m] of inst) {
+    for (const [key, m] of insts) {
       const list = buckets.get(key) || [];
       const n = Math.min(list.length, m.instanceMatrix.count);
       for (let i = 0; i < n; i++) {
@@ -237,23 +267,35 @@ SW.World3D = (function () {
   }
 
   function treeKind(x, y, t) {
-    const T = W().T;
-    if (W().regionAt(x, y) === 17) return 'sakura';
+    const T = W().T, reg = W().regionAt(x, y);
+    if (reg === 17) return 'sakura';
     if (t === T.BAMBOO) return 'bamboo';
     if (t === T.ASH || t === T.LAVA) return 'dead';
     if (t === T.SNOW) return 'pine';
+    if (reg === 3 || reg === 9) return W().h(x, y, 12) > .45 ? 'maple' : 'pine'; // Westwaelder: roter Ahorn
+    if (W().h(x, y, 11) > .82) return 'birch';                                    // helle Birken dazwischen
     return W().h(x, y, 3) < .55 ? 'pine' : 'broad';
   }
   const S_KIND = { house: 'house', hut: 'hut', hall: 'hall', shrine: 'shrine', tent: 'tent', cave: 'cave' };
 
   function buildProps(x0, x1, y0, y1) {
     const Wd = W(), T = Wd.T, glowList = [];
-    const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [] };
+    const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [], birch: [], maple: [], grass: [], flower: [] };
     const near2 = (x, y) => (x + .5 - px) * (x + .5 - px) + (y + .5 - py) * (y + .5 - py);
     for (let y = Math.max(0, y0); y <= Math.min(Wd.HEIGHT - 1, y1); y++) {
       for (let x = Math.max(0, x0); x <= Math.min(Wd.WIDTH - 1, x1); x++) {
-        const o = Wd.o(x, y); if (!o) continue;
+        const o = Wd.o(x, y);
         const h = Wd.h(x, y, 7), xf = x + .5, zf = y + .5, y0h = tileH(Wd.t(x, y), x, y);
+        if (!o) {
+          // Bodendekor: Gras und Blueten fuellen die leeren Wiesen- und Waldflaechen.
+          const tt = Wd.t(x, y);
+          if (tt === Wd.T.GRASS || tt === Wd.T.FOREST) {
+            const q = Wd.h(x, y, 21);
+            if (q < .3) lists.grass.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .6, sy: .7 + Wd.h(x, y, 23) * .8, sz: .8 + h * .6, d: near2(x, y) });
+            else if (q > .945) lists.flower.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .5, sy: .8 + h * .5, sz: .8 + h * .5, d: near2(x, y) });
+          }
+          continue;
+        }
         if (o === Wd.O.TREE) {
           const k = treeKind(x, y, Wd.t(x, y)), s = .82 + h * .5;
           lists[k].push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: s, sy: .85 + Wd.h(x, y, 9) * .55, sz: s, d: near2(x, y) });
@@ -360,17 +402,19 @@ SW.World3D = (function () {
   }
 
   // ---- Tag und Nacht (S5) ----------------------------------------------
+  // z = Zenitfarbe der Himmelskuppel (oben), s = Horizont/Nebel. Ohne eigene Zenitfarbe
+  // wurde der Himmel grau, weil die Hemisphaerenfarbe fast weiss ist.
   const SKY = [
-    { h: 0, s: 0x0d1524, sun: 0x8ea8d8, si: .30, hi: .56, hs: 0x1c2740, hg: 0x0c110f },
-    { h: 5, s: 0x1c2740, sun: 0x9fb0d8, si: .34, hi: .62, hs: 0x28324a, hg: 0x10140f },
-    { h: 7, s: 0xc4a488, sun: 0xffd0a0, si: .80, hi: .85, hs: 0xd8c4b0, hg: 0x40412f },
-    { h: 12, s: 0x9fb4c8, sun: 0xfff0d8, si: 1.15, hi: 1.05, hs: 0xd8e6f2, hg: 0x40412f },
-    { h: 17, s: 0xd8a06a, sun: 0xffc890, si: 1.00, hi: .95, hs: 0xe0c8b0, hg: 0x3a3a2a },
-    { h: 19, s: 0x6a5060, sun: 0xd88a70, si: .55, hi: .82, hs: 0x80687a, hg: 0x24241c },
-    { h: 21, s: 0x1a2338, sun: 0x9aa8d0, si: .34, hi: .62, hs: 0x26324a, hg: 0x101410 },
-    { h: 24, s: 0x0d1524, sun: 0x8ea8d8, si: .30, hi: .56, hs: 0x1c2740, hg: 0x0c110f }
+    { h: 0, s: 0x22304c, z: 0x080e1c, sun: 0xa6bce4, si: .62, hi: 1.0, hs: 0x35425e, hg: 0x1a2118 },
+    { h: 5, s: 0x3c4a66, z: 0x0f1a2e, sun: 0xb2c2e4, si: .66, hi: 1.02, hs: 0x3b4864, hg: 0x1c2318 },
+    { h: 7, s: 0xd8a888, z: 0x3d5a8c, sun: 0xffd0a0, si: .80, hi: .85, hs: 0xd8c4b0, hg: 0x40412f },
+    { h: 12, s: 0xbcd0e2, z: 0x2f6ab0, sun: 0xfff0d8, si: 1.15, hi: 1.05, hs: 0xd8e6f2, hg: 0x40412f },
+    { h: 17, s: 0xe0ab74, z: 0x2f4d80, sun: 0xffc890, si: 1.00, hi: .95, hs: 0xe0c8b0, hg: 0x3a3a2a },
+    { h: 19, s: 0x7a5a6c, z: 0x2b2548, sun: 0xd88a70, si: .55, hi: .82, hs: 0x80687a, hg: 0x24241c },
+    { h: 21, s: 0x34405c, z: 0x0c1424, sun: 0xaec0e4, si: .62, hi: 1.0, hs: 0x3b4864, hg: 0x1a2118 },
+    { h: 24, s: 0x22304c, z: 0x080e1c, sun: 0xa6bce4, si: .62, hi: 1.0, hs: 0x35425e, hg: 0x1a2118 }
   ];
-  const cA = { s: null, sun: null, hs: null, hg: null }, cB = { s: null, sun: null, hs: null, hg: null };
+  const cA = { s: null, z: null, sun: null, hs: null, hg: null }, cB = { s: null, z: null, sun: null, hs: null, hg: null };
   function applySky() {
     if (!scene) return;
     const T = window.THREE, h = (SW.Time && Number.isFinite(SW.Time.h) ? SW.Time.h : 12);
@@ -379,17 +423,53 @@ SW.World3D = (function () {
     const f = b.h === a.h ? 0 : clamp((h - a.h) / (b.h - a.h), 0, 1);
     for (const k in cA) { if (!cA[k]) cA[k] = new T.Color(); if (!cB[k]) cB[k] = new T.Color(); cA[k].setHex(a[k]); cB[k].setHex(b[k]); cA[k].lerp(cB[k], f); }
     scene.background.copy(cA.s); scene.fog.color.copy(cA.s); rd.setClearColor(cA.s, 1);
-    hemi.color.copy(cA.hs); hemi.groundColor.copy(cA.hg); hemi.intensity = a.hi + (b.hi - a.hi) * f;
-    sun.color.copy(cA.sun); sun.intensity = a.si + (b.si - a.si) * f;
+    hemi.color.copy(cA.hs); hemi.groundColor.copy(cA.hg);
+    sun.color.copy(cA.sun);
     const ang = (h - 6) / 12 * Math.PI; // Sonne von Ost nach West
     sun.position.set(Math.cos(ang) * 55, Math.max(8, Math.sin(ang) * 70), 24);
     // Nacht: Fenster glaenzen, Wasser dunkler.
     const night = clamp((Math.cos(ang) * -.5 + .55), 0, 1);
+    // Wetter (js/weather.js): Nebel, Licht und Wolken greifen in Himmel und Nebel ein.
+    let wm = null;
+    try { wm = SW.Weather && SW.Weather.mod ? SW.Weather.mod() : null; } catch (e) { wm = null; }
+    const fogMul = wm && wm.fogMul > 0 ? wm.fogMul : 1, lightMul = wm && wm.lightMul > 0 ? wm.lightMul : 1;
+    hemi.intensity = (a.hi + (b.hi - a.hi) * f) * lightMul;
+    sun.intensity = (a.si + (b.si - a.si) * f) * lightMul;
+    if (scene.fog) {
+      const far = (mapMode ? MAP_FAR : FOG_FAR) * fogMul;
+      scene.fog.far = far; scene.fog.near = mapMode ? 90 : Math.min(FOG_NEAR, far * .52);
+    }
+    if (skyMat) {
+      skyMat.uniforms.top.value.copy(cA.z);
+      skyMat.uniforms.bottom.value.copy(cA.s);
+      skyMat.uniforms.sunDir.value.copy(sun.position).normalize();
+      skyMat.uniforms.sunCol.value.copy(cA.sun);
+      skyMat.uniforms.sunAmt.value = clamp(sun.intensity * .9, 0, 1) * (wm && wm.clouds > .6 ? .25 : 1);
+    }
+    if (stars) stars.material.opacity = Math.max(0, night - .52) * 1.6 * (wm && wm.clouds > .5 ? .25 : 1);
     if (glow) { glow.visible = night > .35; glowMat.opacity = night * .9; }
     if (waterMat) waterMat.opacity = .62 + (1 - night) * .12;
+    if (hemi.intensity < 0) hemi.intensity = 0;
+    if (sun.intensity < 0) sun.intensity = 0;
   }
 
   // ---- Aufbau ----------------------------------------------------------
+  // Boden-Detailtextur: feines Korn, das nur die Kachelfarbe multipliziert. Ohne sie wirkte
+  // jede Wiese wie eine einfarbige Platte (genau der "gruene Ebene"-Eindruck).
+  function groundTexture(T) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const n = .80 + Math.random() * .2 + Math.sin(x * .7) * Math.cos(y * .55) * .05;
+      const v = Math.round(clamp(n, 0, 1) * 255);
+      g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+      g.fillRect(x, y, 1, 1);
+    }
+    const tx = new T.CanvasTexture(c);
+    tx.wrapS = tx.wrapT = T.RepeatWrapping;
+    tx.magFilter = T.LinearFilter;
+    return tx;
+  }
   let matTerrain;
   function setup() {
     const T = window.THREE;
@@ -416,7 +496,30 @@ SW.World3D = (function () {
     sun.position.set(30, 60, 20);
     scene.add(sun);
 
-    matTerrain = new T.MeshLambertMaterial({ vertexColors: true });
+    // Himmelskuppel mit Farbverlauf und Sonnenscheibe. Die Kuppel haengt an der Kamera,
+    // darum sieht man nie ihren Rand; Sterne werden nachts eingeblendet.
+    skyMat = new T.ShaderMaterial({
+      uniforms: { top: { value: new T.Color(0x2f6ab0) }, bottom: { value: new T.Color(0xbcd0e2) }, sunDir: { value: new T.Vector3(0, 1, 0) }, sunCol: { value: new T.Color(0xfff0d0) }, sunAmt: { value: 1 } },
+      vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 top; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt; varying vec3 vDir;\n' +
+        'void main(){ vec3 d = normalize(vDir); float h = clamp(d.y * 1.6 + 0.16, 0.0, 1.0); vec3 c = mix(bottom, top, pow(h, 0.85));\n' +
+        ' float s = max(0.0, dot(d, normalize(sunDir))); c += sunCol * pow(s, 300.0) * 2.6 * sunAmt; c += sunCol * pow(s, 9.0) * 0.18 * sunAmt;\n' +
+        ' gl_FragColor = vec4(c, 1.0); }',
+      side: T.BackSide, depthWrite: false, fog: false
+    });
+    skyDome = new T.Mesh(new T.SphereGeometry(240, 24, 16), skyMat);
+    skyDome.frustumCulled = false; scene.add(skyDome);
+    const sp = [];
+    for (let i = 0; i < 420; i++) {
+      const a = Math.random() * Math.PI * 2, y = .12 + Math.random() * .88, r = Math.sqrt(1 - y * y);
+      sp.push(Math.cos(a) * r * 220, y * 220, Math.sin(a) * r * 220);
+    }
+    const sg = new T.BufferGeometry();
+    sg.setAttribute('position', new T.BufferAttribute(new Float32Array(sp), 3));
+    stars = new T.Points(sg, new T.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    stars.frustumCulled = false; scene.add(stars);
+
+    matTerrain = new T.MeshLambertMaterial({ vertexColors: true, map: groundTexture(T) });
     waterMat = new T.MeshLambertMaterial({ color: 0x2f6d8f, transparent: true, opacity: .7 });
     glowMat = new T.MeshBasicMaterial({ color: 0xffc86a, transparent: true, opacity: .9 });
 
@@ -433,9 +536,22 @@ SW.World3D = (function () {
 
     player = SW.Models.figure('player');
     scene.add(player);
+    // Klingenfeger: ein transparenter Bogen am Schwertarm, Farbe nach ausgeruesteter Waffe.
+    const pu = player.userData;
+    if (pu && pu.armPivot) {
+      slashMat = new T.MeshBasicMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false });
+      slash = new T.Mesh(new T.RingGeometry(.45, 1.45, 18, 1, -.55, 1.9), slashMat);
+      slash.position.set(0, -.45, 0);
+      slash.rotation.set(Math.PI / 2, 0, 0);
+      slash.visible = false;
+      pu.armPivot.add(slash);
+    }
     arrow = makeArrow(T);
     scene.add(arrow);
 
+    initFx(T);
+    if (SW.Weather && SW.Weather.attach) SW.Weather.attach(scene, T);
+    if (SW.Towers && SW.Towers.step) SW.Towers.step(4); // Platzierung anstossen
     applySky();
     applyDist();
     bindInput();
@@ -513,6 +629,21 @@ SW.World3D = (function () {
       piv.rotation.y += (ry - piv.rotation.y) * k;
       piv.rotation.z += (rz - piv.rotation.z) * k;
     }
+    // Klingenfeger beim Schlag (Waffen-Effekt): Bogen folgt dem Schwertarm, Farbe je Waffe.
+    if (slash) {
+      const swinging = !!(P && P.pm && !(P.pm.m && P.pm.m.ranged));
+      const q = swinging ? clamp(P.pm.t / Math.max(.15, (P.pm.m.wind || .1) + .3), 0, 1) : 0;
+      slash.visible = swinging;
+      if (swinging) {
+        const id = String((SW.Inv && SW.Inv.eq && SW.Inv.eq.main) || '');
+        if (id !== slashWeapon) {
+          slashWeapon = id;
+          slashMat.color.setHex(/heaven|celestial/i.test(id) ? 0xffd873 : /shadow/i.test(id) ? 0xb98bff : 0xdfe8ff);
+        }
+        slashMat.opacity = (1 - q) * .55;
+        slash.scale.setScalar(.8 + q * .45);
+      }
+    }
     // Rolle nach vorn waehrend des Ausweichens, sonst wieder aufrecht.
     const roll = P && P.dodgeT > 0 ? clamp(1 - P.dodgeT / .38, 0, 1) : -1;
     player.rotation.x = roll >= 0 ? -roll * Math.PI * .55 : 0;
@@ -529,11 +660,113 @@ SW.World3D = (function () {
     }
   }
 
+  // ---- Koerperanimation: Laufen, Springen, Klettern, Landen ---------------
+  // Den Sprung hebt p.jumpY schon an; hier kommen die Glieder dazu: Beine angezogen,
+  // Arme hoch, beim Aufkommen ein kurzes Abfedern. Klettern greift abwechselnd.
+  let landT = 0, wasAir = false;
+  function animateBody(p, u, dt, phase) {
+    if (!u) return;
+    const air = (p.jumpT || 0) > 0;
+    if (wasAir && !air) landT = .24;                   // gerade aufgekommen
+    wasAir = air;
+    if (landT > 0) landT = Math.max(0, landT - dt);
+    const land = landT / .24;                          // 1 direkt nach der Landung, dann 0
+    const lift = clamp((p.jumpY || 0) / 2.4, 0, 1);    // 0 am Boden, 1 am Gipfel des Bogens
+    const climb = p.climbing ? 1 : 0;
+    // SW.WCombat.active ist ein Schalter (Boolean), keine Funktion - beides erlauben.
+    const X = SW.WCombat, fighting = !!(X && (typeof X.active === 'function' ? X.active() : X.active));
+    const f = 1 - Math.exp(-dt * 16);                  // weich nachziehen statt umspringen
+    const swing = Math.sin(phase) * .55 * moving;
+    const grab = Math.sin(phase * 2.1);
+    let l0 = air ? -.9 - lift * .35 : climb ? grab * .5 - .3 : swing;
+    let l1 = air ? .5 + lift * .3 : climb ? -grab * .5 - .3 : -swing;
+    if (!air && land > 0) { l0 = -.45 * land; l1 = .28 * land; } // Knie beugen beim Aufkommen
+    if (u.legs && u.legs.length > 1) {
+      u.legs[0].rotation.x += (l0 - u.legs[0].rotation.x) * f;
+      u.legs[1].rotation.x += (l1 - u.legs[1].rotation.x) * f;
+    }
+    if (u.arms && u.arms.length > 1) {
+      const a0 = fighting ? 0 : air ? -2.35 : climb ? -2.4 + grab * .45 : -.05;
+      const a1 = fighting ? 0 : air ? -2.35 : climb ? -2.4 - grab * .45 : -.05;
+      u.arms[0].rotation.x += (a0 - u.arms[0].rotation.x) * f;
+      u.arms[1].rotation.x += (a1 - u.arms[1].rotation.x) * f;
+    }
+    if (u.body) {
+      const lean = air ? -.2 : climb ? -.3 : p.sprinting ? -.12 : 0;
+      u.body.rotation.x += (lean - u.body.rotation.x) * f;
+      if (land > 0) u.body.position.y -= .07 * land;   // Absacken beim Landen
+    }
+  }
+
+  // ---- Tuerme (js/towers.js) und Sprung-Effekte -------------------------
+  // Ein Wachturm je Region, aesthetisch wie in BOTW: er wird einmal gebaut und bleibt stehen.
+  // Die Platzierung laeuft in kleinen Schritten, damit der erste Frame nicht haengt.
+  function ensureTowers() {
+    const TW = SW.Towers;
+    if (!TW || !TW.build || !TW.ready || !TW.list || !TW.list.length) return;
+    try {
+      if (TW.setHeight) TW.setHeight(heightAt);
+      const g = TW.build(window.THREE, heightAt);
+      if (!g) return;
+      towerGrp = g; scene.add(g);
+      towerLights = (g.userData && g.userData.lanterns) || [];
+    } catch (e) { towerGrp = null; }
+  }
+  function updateTowers(dt, t) {
+    const TW = SW.Towers;
+    if (!TW || !TW.step) return;
+    TW.step(4);                      // hoechstens ein Turm je Aufruf
+    if (!towerGrp) { ensureTowers(); return; }
+    const night = !!(sun && sun.intensity < .55);
+    for (let i = 0; i < towerLights.length; i++) {
+      const l = towerLights[i];
+      if (!l) continue;
+      l.visible = night;
+      l.scale.setScalar(1 + Math.sin(t * 2.1 + i) * .14);
+    }
+    // Entdeckung: naeher als 16 Kacheln an einem Turm -> Banner und Kartenmarke.
+    if (TW.near && TW.found && TW.isFound) {
+      const q = TW.near(px, py, 16);
+      if (q && !TW.isFound(q.id)) TW.found(q.id);
+    }
+  }
+  function initFx(T) {
+    const geo = new T.RingGeometry(.4, .62, 22);
+    for (let i = 0; i < 10; i++) {
+      const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0xdfe8f0, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.visible = false;
+      scene.add(m); fxPool.push({ m, t: 1, life: 1, grow: 3 });
+    }
+  }
+  function burst(x, y, z, col, life, grow) {
+    if (!fxPool.length) return;
+    const f = fxPool[fxN++ % fxPool.length];
+    f.m.position.set(x, y + .07, z); f.m.material.color.setHex(col);
+    f.m.scale.setScalar(1); f.m.visible = true;
+    f.t = 0; f.life = life || .5; f.grow = grow || 3.4;
+  }
+  // Landestaub und Luftringe der Doppel-/Dreifachspruenge.
+  function updateFx(dt) {
+    for (let i = 0; i < fxPool.length; i++) {
+      const f = fxPool[i];
+      if (f.t >= f.life) { if (f.m.visible) f.m.visible = false; continue; }
+      f.t += dt;
+      const q = Math.min(1, f.t / f.life);
+      f.m.scale.setScalar(1 + q * f.grow);
+      f.m.material.opacity = (1 - q) * .78;
+    }
+    const p = SW.Player; if (!p) return;
+    const gy = p.z === null ? heightAt(p.x, p.y) : p.z;
+    if (p.jumpFx) { burst(p.x, gy, p.y, p.jumpFx > 1 ? 0xc9b8ff : 0xf2e8c8, .5, p.jumpFx > 1 ? 4 : 2.6); p.jumpFx = 0; }
+    if (p.landFx > .08) { burst(p.x, gy, p.y, 0xcbb894, .55, 1.4 + p.landFx * 3); p.landFx = 0; }
+  }
+
   // ---- Bild ------------------------------------------------------------
   function frame(now) {
     if (!V.active()) { V.hide(); return; } // Kampf/Menue: 3D-Welt aus, Arena bzw. 2D uebernimmt
     raf = requestAnimationFrame(frame);
     const t = now / 1000, dt = last ? Math.min(.1, t - last) : 0; last = t;
+    lastDt = dt || .016;
     const p = SW.Player;
     if (!p) return;
     lastPx = px; lastPy = py;
@@ -548,21 +781,22 @@ SW.World3D = (function () {
     // Gleicher Ring wie die Chunks: keine Bäume eine Ebene ausserhalb des Sichtfelds zeichnen.
     if (cxp !== lastCx || cyp !== lastCy) { lastCx = cxp; lastCy = cyp; ensureChunks(cxp, cyp); const sp = CS * VIEW; buildProps(cxp * CS - sp, cxp * CS + sp + CS - 1, cyp * CS - sp, cyp * CS + sp + CS - 1); }
     if (mapMode) stepMapBuild();
-    // Spieler
-    player.position.set(px, heightAt(px, py) + (p.jumpY || 0) + moving * Math.abs(Math.sin(walkPhase)) * .045, py);
+    // Spieler: Fuesse auf der gefallenen Hoehe (p.z), Sprungbogen darueber.
+    const feet = p.z === null ? heightAt(px, py) : p.z;
+    player.position.set(px, feet + (p.jumpY || 0) + moving * Math.abs(Math.sin(walkPhase)) * .045, py);
     // Drehung weich nachziehen (kuerzester Weg), sonst schnappt die Figur bei jeder Richtungsaenderung.
     const wantYaw = -face - Math.PI / 2; // Modell schaut nach -z; face 0 = Osten
     let dyaw = ((wantYaw - player.rotation.y + Math.PI) % TAU + TAU) % TAU - Math.PI;
     player.rotation.y += dyaw * (1 - Math.exp(-dt * 14));
     const u = player.userData;
-    if (u && u.legs) { const s = Math.sin(walkPhase) * .55 * moving; u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = -s * .6; }
     if (u && u.idle) u.idle(t, moving);
+    animateBody(p, u, dt, walkPhase);
     animateCombat(dt);
     // Kamera auf einer Kugel um den Spieler: camOff dreht, camPitch kippt nach oben/unten.
     // Steht ein Hang im Ruecken, rueckt der Boom naeher heran, statt die Kamera nach oben zu
     // schieben: sonst wird aus jedem flachen Blick im Tal ein Blick von oben.
     const cp = Math.cos(camPitch), spp = Math.sin(camPitch);
-    const gy = heightAt(px, py);
+    const gy = feet;                    // Kamera folgt dem Fall, nicht der Kachelstufe
     const camYp = gy + 1.15 + spp * BACK;
     let dist = BACK, cxw = px, czw = py, camH = gy;
     for (let i = 0; i < 7; i++) {
@@ -579,6 +813,13 @@ SW.World3D = (function () {
     const look = LOOK * (.5 + cp * .5);
     cam.lookAt(px - Math.sin(camOff) * look, gy + 1.15, py - Math.cos(camOff) * look);
     recycle(); updateThings(t);
+    updateTowers(dt, t); updateFx(dt);
+    if (SW.Weather) {
+      SW.Weather.update(dt);
+      if (SW.Weather.frame3D) SW.Weather.frame3D(dt, cam, px, py, heightAt);
+    }
+    if (skyDome) skyDome.position.copy(cam.position);
+    if (stars) stars.position.copy(cam.position);
     skyT += dt;
     if (skyT > .4) { skyT = 0; applySky(); }
     waterGrp.position.y = Math.sin(t * .9) * .04;
@@ -613,6 +854,8 @@ SW.World3D = (function () {
   // HUD/Joystick auf #game, waehrend der 3D-Boden darunter liegt.
   V.drawOverlay = function (c, cw, ch) {
     c.clearRect(0, 0, cw, ch);
+    // Wetter ueber dem 3D-Bild: Regen, Schnee, Blueten und Asche als leichte 2D-Schicht.
+    if (SW.Weather && SW.Weather.draw2D) { try { SW.Weather.draw2D(c, cw, ch, lastDt); } catch (e) { /* Effekt optional */ } }
     const j = SW.Input && SW.Input.joy, dpr = (SW.dpr || 1);
     if (j && j.active) {
       c.strokeStyle = 'rgba(232,224,208,.5)'; c.lineWidth = 3 * dpr; c.beginPath(); c.arc(j.bx * dpr, j.by * dpr, SW.Input.RAD * dpr, 0, 6.2832); c.stroke();
@@ -635,6 +878,15 @@ SW.World3D = (function () {
     }
   };
   V.heightAt = heightAt;
+  // Kleine Diagnose fuer Tests: sind Tuerme, Sprung-Effekte und Wetter wirklich in der Szene?
+  V.sceneDebug = function () {
+    let meshes = 0; if (towerGrp) towerGrp.traverse(o => { if (o.isMesh) meshes++; });
+    const inst = [];
+    for (const [key, m] of insts) inst.push(key + ':' + m.count);
+    return { towers: !!towerGrp, towerMeshes: meshes, lanterns: towerLights.length, fx: fxPool.length,
+             props: propGrp ? propGrp.children.length : 0, instances: inst, sky: !!skyDome, stars: !!stars,
+             fog: scene ? [Math.round(scene.fog.near), Math.round(scene.fog.far)] : null };
+  };
   V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py), pitch: camPitch } : null; };
   V.cameraYaw = function () { return camOff; };
   V.cameraPitch = function () { return camPitch; };

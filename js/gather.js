@@ -83,7 +83,8 @@ SW.Gather = (function () {
     return result;
   };
   // Bodenobjekte (Stein, Eisen, alte Muenze, Beeren): pro 16x16-Chunk hoechstens eines, Ort/Art aus Hash. Aufgesammelte kommen am naechsten Tag zurueck.
-  const CH = 16, KINDS = [['stone', .3], ['iron', .5], ['coin', .75], ['berry', 1]], cache = {}, taken = {};
+  // Beeren sind der Hauptheilweg im Spiel, also häufiger als früher (40% aller Fundstellen).
+  const CH = 16, KINDS = [['stone', .22], ['iron', .4], ['coin', .58], ['berry', 1]], cache = {}, taken = {};
   G.KINDS = KINDS.map(k => k[0]);
   const chunk = (cx, cy) => {
     const ck = key(cx, cy); if (ck in cache) return cache[ck];
@@ -112,7 +113,7 @@ SW.Gather = (function () {
       let reward;
       if (p.kind === 'coin') reward = { coins: SW.Inv.addCoins(8 + Math.floor(W.h(p.x, p.y, 95) * 25)) };
       else {
-        const n = p.kind === 'stone' ? 1 + Math.floor(W.h(p.x, p.y, 96) * 2) : p.kind === 'berry' ? 2 : 1;
+        const n = p.kind === 'stone' ? 1 + Math.floor(W.h(p.x, p.y, 96) * 2) : p.kind === 'berry' ? 2 + (W.h(p.x, p.y, 97) < .5 ? 1 : 0) : 1;
         if ((SW.Inv.bag[p.kind] || 0) >= SW.Inv.MAXSTACK) return null; // voller Stapel: liegen lassen
         SW.Inv.add(p.kind, n); reward = { [p.kind]: n };
       }

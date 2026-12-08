@@ -4,7 +4,7 @@
 SW.TEXT.de = Object.assign(SW.TEXT.de || {}, {
   menu: 'Menü', close: 'Schließen', locked: 'Kommt in Phase {n}', enter_final_portal: 'Portal betreten',
   reg_19: 'Flüsterklamm', poi_mist: 'Flüsterklamm', shr_mist: 'Nebel-Schrein', reg_20: 'Drachenwall', reg_21: 'Tal der Geister', reg_22: 'Frostwall', reg_23: 'Wolkensteppe', reg_24: 'Jadehochland', reg_25: 'Grünes Becken', poi_dragonwall: 'Drachenwall', poi_spiritvalley: 'Tal der Geister', poi_frostwall: 'Frostwall', poi_cloudsteppe: 'Wolkensteppe', poi_jadehighlands: 'Jadehochland', poi_gaptemple: 'Gezeitentempel', poi_pilotcamp: 'Räuberlager', poi_pilotdungeon: 'Versunkener Schrein-Dungeon', poi_fortruin: 'Alte Wacht',
-  it_berry: 'Wilde Beeren', itd_berry: 'Süß und herb. Heilt außerhalb des Kampfs.',
+  it_berry: 'Wilde Beeren', itd_berry: 'Süß und herb. Dein wichtigster Weg zu heilen: außerhalb des Kampfs bis zu 3 auf einmal essen.',
   it_seal_gem_ruby: 'Rubin-Siegelstein', itd_seal_gem_ruby: 'Der rote Edelstein des Rubin-Bergwächters.',
   it_seal_gem_emerald: 'Smaragd-Siegelstein', itd_seal_gem_emerald: 'Der grüne Edelstein des Smaragd-Schlangendämons.',
   it_seal_gem_onyx: 'Onyx-Siegelstein', itd_seal_gem_onyx: 'Der dunkle Edelstein des Onyx-Schattenkriegers.',
