@@ -203,6 +203,13 @@ SW.World = (function () {
       }
     }
   })();
+  // Zwei Bergbäche: entspringen in den Bergen und münden in See bzw. einen Fluss.
+  // Fluesse aus den Layouts bleiben unverändert; die Bäche kommen nur dazu.
+  const MOUNTAIN_STREAMS = [
+    [[742, 762], [800, 900], [900, 1000], [1060, 1110], [1260, 1200], [1480, 1310], [1660, 1390], [1790, 1430]],
+    [[2904, 1986], [2890, 2120], [2830, 2220], [2720, 2310], [2560, 2370], [2400, 2398], [2262, 2402]]
+  ];
+  if (SEG[0]) SEG[0].rivers = SEG[0].rivers.concat(MOUNTAIN_STREAMS);
   const RI = lineIndex('roads', ROAD_CURVES), VI = lineIndex('rivers');
   // Geglättete Wege für die Karte (lückenlos auch beim Hineinzoomen).
   const ROAD_LINES = ROAD_CURVES;
@@ -294,8 +301,13 @@ SW.World = (function () {
   }
   function terrain(x, y) {
     if (x < 0 || y < 0 || x >= WW || y >= HH) return T.SEA;
-    const wx = warpX(x, y), wy = warpY(x, y), c = code(wx, wy);
-    if (!c) return T.SEA; // Meer: schwarz, nicht betretbar
+    const wx = warpX(x, y), wy = warpY(x, y);
+    let c = code(wx, wy);
+    if (!c) { // Lücke zwischen zwei Landsegmenten: kein Meer im Wald, sondern Land.
+      const D = 24, l = code(wx - D, wy), r = code(wx + D, wy), u = code(wx, wy - D), d = code(wx, wy + D);
+      if (l && r && u && d && l < 128 && r < 128 && u < 128 && d < 128) c = r;
+      else return T.SEA; // offenes Meer: schwarz, nicht betretbar
+    }
     const baseReg = (c & 127) - 1, rd = lineDist(RI, wx, wy), road = onRoad(wx, wy, rd) && !nearSolid(x, y, 1); // Weg endet vor Gebäuden
     if (c > 127) return road ? T.BRIDGE : code(wx + 7, wy) > 127 && code(wx - 7, wy) > 127 && code(wx, wy + 7) > 127 && code(wx, wy - 7) > 127 ? T.DEEP : T.WATER; // See
     if (lineDist(VI, wx, wy) < 2.5) return road ? T.BRIDGE : T.WATER; // Fluss, Brücke wo ein Weg kreuzt

@@ -818,6 +818,18 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.87.0 – Kein Meer im Wald, zwei Bergbäche (08.12.2026)
+
+- **Meer nur außen:** `terrain()` ließ jede Lücke zwischen zwei Landsegmenten als Meer stehen –
+  mitten im Wald wirkte das als graue Platte. Neu: Liegt 24 Kacheln in allen vier Richtungen
+  Land, wird die Lücke mit der östlichen Nachbarregion gefüllt; offenes Meer bleibt Meer.
+  Probe bei X 3725 / Y 4186: `FOREST` statt `SEA` (Umgebung ebenso), keine JS-Fehler.
+- **Zwei Bergbäche:** `MOUNTAIN_STREAMS` in `js/world.js` – einer aus dem Frostgebirge
+  (742,762) hinunter in den See (1790,1430), einer aus den Karstspitzen (2904,1986) in den
+  Südfluss (2262,2402). Sie laufen als normale Flüsse (2,5 Kacheln, Brücken an Wegen),
+  die drei Layout-Flüsse bleiben unverändert. Wasserproben auf den Bachläufen: `WATER`.
+- See und Meer behalten die Wellen aus 0.86.0 (`3d/js/world3d.js?v=5`).
+
 ## World 0.86.0 – HUD-Überlappung, Wellen, Joystick-Zone (08.12.2026)
 
 - **HUD:** `#pos` und `#season` lagen 14 px auseinander; bei langen Koordinaten lief die
