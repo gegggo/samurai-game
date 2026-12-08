@@ -25,7 +25,7 @@ SW.World3D = (function () {
   // ohne sichtbares Modell in der Naehe steht (sonst unsichtbare Waende im Wald).
   const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200, birch: 260, maple: 260, grass: 900, flower: 420, snowcap: 160, blossom: 320, petal: 420, snowpatch: 520,
     paddy: 60, canal: 60, jizo: 70, teahouse: 4, sekisho: 2, komainu: 90, chozuya: 50,
-    matsuri: 3, onsen: 3, palisade: 60 };
+    matsuri: 60, onsen: 3, palisade: 60 };
   const capFor = k => CAP[k] || PROP_LIM;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
   // Himmel, Türme (js/towers.js), Wetter (js/weather.js) und Sprung-Effekte.
@@ -544,8 +544,8 @@ SW.World3D = (function () {
         const fx = cx - s.w / 2 - .85;
         pushProp('palisade', 'palisade', { x: fx, y: heightAt(fx, cz) - .05, z: cz, r: Math.PI / 2, d: near2(fx, cz) }, Math.floor((s.v || 0) * 1.99));
       }
-      // 0.92: Matsuri-Buehne vor manchen Schreinen (Festplatz).
-      if ((s.type === 'shrine' || s.type === 'hall') && Wd.h(Math.floor(cx), Math.floor(cz), 151) > .45) {
+      // 0.92.1: Matsuri-Buehne an jedem Schrein/Tempel (Festplatz).
+      if (s.type === 'shrine' || s.type === 'hall') {
         const mx = cx + s.w * .9 + 4, mz = cz + 1;
         pushProp('matsuri', 'matsuri', { x: mx, y: heightAt(mx, mz) - .05, z: mz, r: (s.v || 0) * 1.4 + Math.PI, d: near2(mx, mz) }, Math.floor((s.v || 0) * 3.99));
       }
