@@ -231,8 +231,28 @@ SW.Models = (function () {
     return merge(L);
   }
 
+  // Bluetenblaetter auf dem Boden (nur Fruehling): flache rosa Scheiben.
+  function propPetal() {
+    const L = [], p = 0xf4c4d4, p2 = 0xf9dbe5, p3 = 0xe8aec2;
+    L.push(part(cyl(.5, .5, .02, 9), p, 0, 0, 0, 0, 0, 0, 1, 1, 1));
+    L.push(part(cyl(.24, .24, .022, 7), p2, .22, 0, .18));
+    L.push(part(cyl(.16, .16, .024, 6), p3, -.2, 0, -.22));
+    return merge(L);
+  }
+
+  // Schneeflecken auf Gras/Steinen (nur Winter): flache weisse Scheiben.
+  function propSnowpatch() {
+    const L = [], w1 = 0xeef4ff, w2 = 0xdde8f8;
+    L.push(part(cyl(.5, .5, .03, 8), w1, 0, 0, 0, 0, 0, 0, 1, 1, 1));
+    L.push(part(cyl(.3, .3, .034, 7), w1, .3, 0, .2));
+    L.push(part(cyl(.2, .2, .036, 6), w2, -.28, 0, -.24));
+    return merge(L);
+  }
+
   function buildProp(kind, v) {
     if (kind === 'snowcap') return propSnowcap(v);
+    if (kind === 'snowpatch') return propSnowpatch(v);
+    if (kind === 'petal') return propPetal(v);
     if (kind === 'blossom') return propBlossom(v);
     if (kind === 'grass') return propGrass(v);
     if (kind === 'flower') return propFlower(v);

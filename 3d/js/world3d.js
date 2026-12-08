@@ -22,7 +22,7 @@ SW.World3D = (function () {
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
   // Platz je Sorte. Gezeichnet wird nach Naehe zum Spieler, damit keine Kollisionsflaeche
   // ohne sichtbares Modell in der Naehe steht (sonst unsichtbare Waende im Wald).
-  const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200, birch: 260, maple: 260, grass: 900, flower: 420, snowcap: 160, blossom: 320 };
+  const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200, birch: 260, maple: 260, grass: 900, flower: 420, snowcap: 160, blossom: 320, petal: 420, snowpatch: 520 };
   const capFor = k => CAP[k] || PROP_LIM;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
   // Himmel, Türme (js/towers.js), Wetter (js/weather.js) und Sprung-Effekte.
@@ -243,10 +243,10 @@ SW.World3D = (function () {
   // Jahreszeit-Farbe je Baumart (Wert 1 = unveraendert). Herbst faerbt Laub warm,
   // Winter zieht alles ins Kalte, Fruehling gibt frisches Gruen.
   const SEASON_PROP = {
-    spring: { broad: [1.02, 1.09, .97], pine: [1.01, 1.04, 1], birch: [1.02, 1.06, 1], maple: [1.05, 1, 1], sakura: [1.06, 1.02, 1.02], bamboo: [1.02, 1.08, .95] },
+    spring: { broad: [1.02, 1.09, .97], pine: [1.01, 1.04, 1], birch: [1.02, 1.06, 1], maple: [1.05, 1, 1], sakura: [1.06, 1.02, 1.02], bamboo: [1.02, 1.08, .95], grass: [1.06, 1.12, .95], flower: [1.04, 1.02, 1.05] },
     summer: {},
     autumn: { broad: [1.18, .8, .42], pine: [1.03, .96, .86], birch: [1.22, .92, .5], maple: [1.28, .72, .36], sakura: [1.14, .82, .74], bamboo: [1.05, 1, .82] },
-    winter: { broad: [.86, .92, 1], pine: [.9, .95, 1.02], birch: [.96, .99, 1.04], maple: [.9, .93, 1], sakura: [.95, .96, 1.02], bamboo: [.94, .97, .92] }
+    winter: { broad: [.86, .92, 1], pine: [.9, .95, 1.02], birch: [.96, .99, 1.04], maple: [.9, .93, 1], sakura: [.95, .96, 1.02], bamboo: [.94, .97, .92], grass: [.94, .97, 1], flower: [.92, .94, 1], rock: [.95, .97, 1] }
   };
   function applyPropSeason() {
     const key = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : 'summer';
@@ -303,7 +303,7 @@ SW.World3D = (function () {
 
   function buildProps(x0, x1, y0, y1) {
     const Wd = W(), T = Wd.T, glowList = [];
-    const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [], birch: [], maple: [], grass: [], flower: [], snowcap: [], blossom: [] };
+    const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [], birch: [], maple: [], grass: [], flower: [], snowcap: [], blossom: [], petal: [], snowpatch: [] };
     const sk = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : '';
     const winter = sk === 'winter', spring = sk === 'spring';
     const near2 = (x, y) => (x + .5 - px) * (x + .5 - px) + (y + .5 - py) * (y + .5 - py);
@@ -316,7 +316,11 @@ SW.World3D = (function () {
           const tt = Wd.t(x, y);
           if (tt === Wd.T.GRASS || tt === Wd.T.FOREST) {
             const q = Wd.h(x, y, 21);
-            if (q < .3) lists.grass.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .6, sy: .7 + Wd.h(x, y, 23) * .8, sz: .8 + h * .6, d: near2(x, y) });
+            if (q < .3) {
+              lists.grass.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .6, sy: .7 + Wd.h(x, y, 23) * .8, sz: .8 + h * .6, d: near2(x, y) });
+              // Winter: Schneeflecken zwischen dem Gras.
+              if (winter && Wd.h(x, y, 41) > .45) lists.snowpatch.push({ x: xf, y: y0h + .02, z: zf, r: h * 6.28, sx: 1 + h * 1.1, sy: 1, sz: 1 + h * 1.1, d: near2(x, y) + .2 });
+            }
             else if (q > .945) lists.flower.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .5, sy: .8 + h * .5, sz: .8 + h * .5, d: near2(x, y) });
           }
           continue;
@@ -326,10 +330,15 @@ SW.World3D = (function () {
           lists[k].push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: s, sy: syv, sz: s, d: near2(x, y) });
           // Fruehling: feste rosa Blueten am Baumkopf (nicht nur Wetterpartikel).
           if (spring && h > .42) lists.blossom.push({ x: xf, y: y0h + 1.2 * syv, z: zf, r: h * 6.28, sx: s * .8, sy: s * .6, sz: s * .8, d: near2(x, y) });
+          // Fruehling: Bluetenteppich auf dem Boden unterm Baum.
+          if (spring && h > .35) lists.petal.push({ x: xf + (Wd.h(x, y, 31) - .5) * 1.2, y: heightAt(xf, zf) + .03, z: zf + (Wd.h(x, y, 37) - .5) * 1.2, r: h * 6.28, sx: 1 + h * .9, sy: 1, sz: 1 + h * .9, d: near2(x, y) + .3 });
         } else if (o === Wd.O.BAMBOO) {
           lists.bamboo.push({ x: xf, y: y0h, z: zf, r: h * 6.28, d: near2(x, y) });
         } else if (o === Wd.O.BOULDER) {
-          lists.rock.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .7, sy: .7 + Wd.h(x, y, 5) * .6, sz: .8 + h * .7, d: near2(x, y) });
+          const rsy = .7 + Wd.h(x, y, 5) * .6;
+          lists.rock.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .7, sy: rsy, sz: .8 + h * .7, d: near2(x, y) });
+          // Winter: weisse Kappe auf dem Findling.
+          if (winter) lists.snowpatch.push({ x: xf, y: y0h + rsy * .74, z: zf, r: h * 6.28, sx: .7 + h * .55, sy: 1, sz: .7 + h * .55, d: near2(x, y) + .1 });
         } else if (o === Wd.O.PILLAR) {
           lists.pillar.push({ x: xf, y: y0h, z: zf, r: h * 6.28, d: near2(x, y) });
         }

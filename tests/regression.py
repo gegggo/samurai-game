@@ -1740,11 +1740,11 @@ try:
         const col = k => (SW.World3D && typeof SW.World3D.propColor === 'function') ? SW.World3D.propColor(k) : null;
         const cnt = k => (SW.World3D && typeof SW.World3D.propCount === 'function') ? SW.World3D.propCount(k) : -1;
         T.day = 0; S.update(); SW.UI.update && SW.UI.update(0); await wait(2600);
-        const a = hud ? hud.textContent : null, sp = [cnt('blossom'), cnt('snowcap')];
+        const a = hud ? hud.textContent : null, sp = [cnt('blossom'), cnt('snowcap'), cnt('petal'), cnt('snowpatch')];
         T.day = S.DAYS * 2; S.update(); SW.UI.update && SW.UI.update(0); await wait(2600);
         const b = hud ? hud.textContent : null, c3 = [col('broad'), col('pine')];
         T.day = S.DAYS * 3; S.update(); SW.UI.update && SW.UI.update(0); await wait(2600);
-        const d = hud ? hud.textContent : null, c4 = [col('broad'), col('pine')], wi = [cnt('blossom'), cnt('snowcap')];
+        const d = hud ? hud.textContent : null, c4 = [col('broad'), col('pine')], wi = [cnt('blossom'), cnt('snowcap'), cnt('petal'), cnt('snowpatch')];
         const pp = SW.Player || { x: 0, y: 0 };
         const near = (SW.World && SW.World.S ? SW.World.S : []).filter(S2 => Math.abs(S2.x - pp.x) < 45 && Math.abs(S2.y - pp.y) < 45).length;
         T.day = d0; S.update(); SW.UI.update && SW.UI.update(0);
@@ -1754,7 +1754,7 @@ try:
           isinstance(r['a'], str) and r['a'] != r['b'] and r['b'] != r['d'] and r['styled'] == 'fixed'
           and (r['c3'][0] is None or (r['c3'][0] != r['c4'][0] and r['c3'][1] != r['c4'][1])), json.dumps(r))
       rec('Jahreszeit-Deko: Blueten an den Baeumen nur im Fruehling, Schneehauben auf Daechern nur im Winter',
-          (r['sp'][0] is None or r['sp'][0] < 0) or (r['sp'][0] > 0 and r['sp'][1] == 0 and r['wi'][0] == 0 and (r['near'] == 0 or r['wi'][1] > 0)), json.dumps({'sp': r['sp'], 'wi': r['wi'], 'near': r['near']}))
+          (r['sp'][0] is None or r['sp'][0] < 0) or (r['sp'][0] > 0 and r['sp'][1] == 0 and r['sp'][2] > 0 and r['sp'][3] == 0 and r['wi'][0] == 0 and r['wi'][2] == 0 and r['wi'][3] > 0 and (r['near'] == 0 or r['wi'][1] > 0)), json.dumps({'sp': r['sp'], 'wi': r['wi'], 'near': r['near']}))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:

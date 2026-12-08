@@ -818,6 +818,16 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.84.0 – Schnee auf Gras und Steinen, Blütenteppich (08.12.2026)
+
+- **Winter:** weiße Schneeflecken (`propSnowpatch`) liegen zwischen dem Gras und als
+  Kappe auf jedem Findling. Gras, Blumen und Steine werden zusätzlich leicht fahl getönt.
+- **Frühling:** unter jedem Baum liegt ein rosa Blütenteppich (`propPetal`) auf dem Boden —
+  passend zu den Blüten in der Krone.
+- Beides hängt wie die Deko aus 0.82.0 am Jahreszeitenwechsel (Ring wird einmal neu gebaut).
+- **Test:** Teil 9 prüft Frühling = Blüten > 0, Blütenteppich > 0, keine Schneeflecken;
+  Winter = Schneeflecken > 0, keine Blüten und kein Teppich.
+
 ## World 0.82.0 – Schneehauben und Blüten als feste Deko (08.12.2026)
 
 - **Winter:** jedes Haus, jede Hütte, Halle, Schrein und Zelt bekommt eine weiße
