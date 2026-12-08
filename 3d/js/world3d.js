@@ -23,7 +23,8 @@ SW.World3D = (function () {
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
   // Platz je Sorte. Gezeichnet wird nach Naehe zum Spieler, damit keine Kollisionsflaeche
   // ohne sichtbares Modell in der Naehe steht (sonst unsichtbare Waende im Wald).
-  const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200, birch: 260, maple: 260, grass: 900, flower: 420, snowcap: 160, blossom: 320, petal: 420, snowpatch: 520 };
+  const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200, birch: 260, maple: 260, grass: 900, flower: 420, snowcap: 160, blossom: 320, petal: 420, snowpatch: 520,
+    paddy: 80, canal: 80, jizo: 70, teahouse: 4, sekisho: 2, komainu: 90, chozuya: 50 };
   const capFor = k => CAP[k] || PROP_LIM;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
   // Himmel, Türme (js/towers.js), Wetter (js/weather.js) und Sprung-Effekte.
@@ -413,9 +414,35 @@ SW.World3D = (function () {
   }
   const S_KIND = { house: 'house', hut: 'hut', hall: 'hall', shrine: 'shrine', tent: 'tent', cave: 'cave' };
 
+  // 0.91: Reisfeld? Flacher Wiesen-Plot (4x4) in Wassernaehe. Ergebnis wird je Plot
+  // gemerkt, damit die 16 Kacheln nicht 16-mal rechnen.
+  const paddyMemo = new Map();
+  function paddyAt(x, y) {
+    const key = x + ',' + y;
+    if (paddyMemo.has(key)) return paddyMemo.get(key);
+    const Wd = W(), T = Wd.T;
+    let ok = false;
+    const g = (i, j) => Wd.t(x + i, y + j) === T.GRASS && !Wd.solid(x + i, y + j);
+    if (Wd.h(x >> 2, y >> 2, 73) < .32 && g(0, 0) && g(3, 0) && g(0, 3) && g(3, 3) && g(1, 1) && g(2, 2)) {
+      const hh = heightAt(x + 2, y + 2);
+      let flat = hh > .5 && hh < 70;
+      for (const p of [[0, 0], [4, 0], [0, 4], [4, 4], [2, 2]]) if (Math.abs(heightAt(x + p[0], y + p[1]) - hh) > .5) flat = false;
+      if (flat) {
+        for (let r = 3; r <= 9 && !ok; r += 3) for (let a = 0; a < 8 && !ok; a++) {
+          const wx = Math.round(x + 2 + Math.cos(a / 8 * 6.2832) * r), wy = Math.round(y + 2 + Math.sin(a / 8 * 6.2832) * r);
+          if (isWater(Wd.t(wx, wy))) ok = true;
+        }
+      }
+    }
+    paddyMemo.set(key, ok);
+    return ok;
+  }
+  const paddyOrigin = (x, y) => paddyAt(x & ~3, y & ~3);
+
   function buildProps(x0, x1, y0, y1) {
     const Wd = W(), T = Wd.T, glowList = [];
-    const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [], birch: [], maple: [], grass: [], flower: [], snowcap: [], blossom: [], petal: [], snowpatch: [] };
+    const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [], birch: [], maple: [], grass: [], flower: [], snowcap: [], blossom: [], petal: [], snowpatch: [],
+      paddy: [], canal: [], jizo: [], teahouse: [], sekisho: [] };
     const sk = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : '';
     const winter = sk === 'winter', spring = sk === 'spring';
     const near2 = (x, y) => (x + .5 - px) * (x + .5 - px) + (y + .5 - py) * (y + .5 - py);
@@ -425,9 +452,24 @@ SW.World3D = (function () {
         const h = Wd.h(x, y, 7), xf = x + .5, zf = y + .5;
         const sf = surf(xf, zf), y0h = sf.h;
         if (!o) {
-          // Bodendekor: Gras und Blueten fuellen die leeren Wiesen- und Waldflaechen.
           const tt = Wd.t(x, y);
+          // 0.91: Reisfeld als 4x4-Plot mit Zulauf, nur flach und in Wassernaehe.
+          if ((x & 3) === 0 && (y & 3) === 0 && paddyAt(x, y)) {
+            const ph = heightAt(x + 2, y + 2) - .07;
+            lists.paddy.push({ x: x + 2, y: ph, z: y + 2, sx: 4, sy: 1, sz: 4, r: 0, d: near2(x, y) });
+            lists.canal.push({ x: x + (Wd.h(x, y, 87) > .5 ? -.6 : 4.6), y: ph + .08, z: y + 2, sx: 4.2, sy: 1, sz: 1, r: Math.PI / 2, d: near2(x, y) + .4 });
+          }
+          if (paddyOrigin(x, y)) continue;                 // im Feld waechst kein Gras
+          // Bodendekor: Gras und Blueten fuellen die leeren Wiesen- und Waldflaechen.
           if (tt === Wd.T.GRASS || tt === Wd.T.FOREST) {
+            // 0.91: Wegrand - Jizo-Statue, Teehaus und Grenzposten (Sekisho).
+            const dr = Wd.roadDist ? Wd.roadDist(xf, zf) : 99;
+            if (tt === Wd.T.GRASS && dr > 1.2 && dr < 2.7 && Wd.h(x, y, 71) > .5) {
+              const rv = Wd.h(x, y, 91);
+              if (rv < .015) lists.jizo.push({ x: xf, y: y0h, z: zf, r: Wd.h(x, y, 97) * 6.28, d: near2(x, y) });
+              else if (rv > .9975) lists.teahouse.push({ x: xf, y: y0h - .06, z: zf, r: (Wd.h(x, y, 99) - .5) * 1.4, d: near2(x, y) });
+              else if (rv > .9992) lists.sekisho.push({ x: xf, y: y0h - .06, z: zf, r: (Wd.h(x, y, 101) - .5) * 1.2, d: near2(x, y) });
+            }
             const q = Wd.h(x, y, 21);
             if (q < .3) {
               lists.grass.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .6, sy: .7 + Wd.h(x, y, 23) * .8, sz: .8 + h * .6, d: near2(x, y), n: [sf.nx, sf.ny, sf.nz] });
@@ -485,6 +527,16 @@ SW.World3D = (function () {
       // Winter: weisse Schneehaube auf dem Dach.
       if (winter && kind !== 'cave') pushProp('snowcap', 'snowcap', { x: cx, y: by + sy * .68, z: cz, sx: Math.max(1.1, s.w) * 1.04, sy: sy * .5, sz: Math.max(1.1, s.h) * 1.04, r: 0 });
       if (s.type === 'house' || s.type === 'hut' || s.type === 'hall') glowList.push({ x: cx, y: heightAt(cx, cz) + sy * .3, z: cz + s.h * .47 });
+      // 0.91: Schrein-Eingang - Komainu-Paar davor, Chozuya (Waschbecken) seitlich.
+      if (s.type === 'shrine' || s.type === 'hall') {
+        const fz = cz + s.h / 2 + 1.1;
+        for (const sd of [-1, 1]) {
+          const kx = cx + sd * Math.max(1.4, s.w * .3);
+          pushProp('komainu', 'komainu', { x: kx, y: heightAt(kx, fz), z: fz, r: sd > 0 ? -.55 : .55, sx: 1.45, sy: 1.45, sz: 1.45, d: near2(kx, fz) }, v);
+        }
+        const chx = cx - s.w / 2 - 1.2, chz = cz + s.h * .15;
+        pushProp('chozuya', 'chozuya', { x: chx, y: heightAt(chx, chz), z: chz, r: (s.v || 0) * 1.2, sx: 1.25, sy: 1.25, sz: 1.25, d: near2(chx, chz) }, 0);
+      }
     }
     flushProps();
     applyPropSeason();
@@ -762,6 +814,7 @@ SW.World3D = (function () {
     window.addEventListener('resize', resize);
     V.propColor = k => { const m = insts.get(k); return m && m.material ? m.material.color.getHex() : null; }; // Jahreszeitfarbe je Baumart (Tests, Debug)
     V.propCount = k => { const m = insts.get(k); return m ? m.count : 0; }; // gesetzte Instanzen je Sorte (Tests, Debug)
+    V.paddyAt = (x, y) => paddyAt(x & ~3, y & ~3); // Reisfeld an dieser Stelle? (Tests, Debug)
     V.ready = true;
     return true;
   }

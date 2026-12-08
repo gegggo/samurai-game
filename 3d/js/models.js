@@ -225,6 +225,123 @@ SW.Models = (function () {
     return merge(L);
   }
 
+  // 0.91: Reisfeld (Grundflaeche 1x1 im Modell, Welt skaliert mit 4): zwei Becken mit
+  // Schlammdaemmen, getruebtem Wasser und Setzlingen.
+  function propPaddy(v) {
+    const L = [], mud = 0x6a563c, mud2 = 0x7b6647, water = 0x4f7f6a, rice = 0x74a046, rice2 = 0x8ab04e;
+    const dike = (x, z, w, d) => L.push(part(box(w, .13, d), mud, x, .065, z));
+    dike(0, -.44, 1, .12); dike(0, .44, 1, .12); dike(-.44, 0, .12, 1); dike(.44, 0, .12, 1);
+    dike(0, 0, .1, .88);                                                                  // Mitteldaemm
+    L.push(part(box(.86, .03, .4), water, 0, .1, -.23));                                  // Wasser
+    L.push(part(box(.86, .03, .4), water, 0, .1, .23));
+    for (const sz of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+      const c = (i + j) % 2 ? rice : rice2;
+      L.push(part(cone(.05, .2 + ((i + j) % 3) * .03, 4), c, -.28 + i * .28, .21, sz * .28 + (j - .5) * .12));
+    }
+    L.push(part(box(.1, .16, .3), 0x8f7a52, .42, .16, .3, .2, 0, 0));                     // Reishaufen
+    return merge(L);
+  }
+  // Holzzulauf (Wasserkanal) fuer die Felder, 1x1 im Modell, laengs skaliert.
+  function propCanal(v) {
+    const L = [], wood = 0x5a4630, wood2 = 0x6d573c, water = 0x4f7f6a;
+    L.push(part(box(1, .16, .09), wood, 0, .08, -.13));
+    L.push(part(box(1, .16, .09), wood, 0, .08, .13));
+    L.push(part(box(.98, .05, .18), water, 0, .11, 0));
+    L.push(part(box(.14, .34, .3), wood2, -.42, .14, 0));                                  // Stuetze
+    L.push(part(box(.14, .34, .3), wood2, .42, .14, 0));
+    L.push(part(box(1.04, .06, .04), wood2, 0, .2, -.14));
+    L.push(part(box(1.04, .06, .04), wood2, 0, .2, .14));
+    return merge(L);
+  }
+  // Sekisho (Grenzposten): Tor mit Dach, Palisade und Wachhütte. In Welteinheiten gebaut.
+  function propSekisho(v) {
+    const L = [], wood = 0x5a4028, wood2 = 0x6f5334, roof = 0x3a3228, paper = 0xd8d0b0;
+    for (const s of [-1, 1]) {
+      L.push(part(box(.22, 3.2, .22), wood, s * 1.5, 1.6, 0));                            // Torpfeiler
+      L.push(part(box(.3, .16, .3), 0x7a7568, s * 1.5, .08, 0));
+      for (let i = 0; i < 4; i++) L.push(part(box(.14, 1.5, .14), wood2, s * (2.4 + i * .8), .75, 0)); // Palisade
+      L.push(part(box(2.6, .1, .09), wood2, s * (2.4 + 1.2), 1.2, 0));
+      L.push(part(box(2.6, .1, .09), wood2, s * (2.4 + 1.2), .55, 0));
+    }
+    L.push(part(box(3.4, .2, .26), wood, 0, 3.15, 0));                                     // Querbalken
+    L.push(part(cone(2.1, .5, 4), roof, 0, 3.5, 0, 0, Math.PI / 4, 0));                   // Tor-Dach
+    L.push(part(box(1.05, .12, .8), 0x8a5a2e, 0, 3.02, 0));                                // Namensschild
+    L.push(part(box(.22, .7, .05), 0x2a2318, 0, 2.1, .05));                                // Haengendes Brett
+    for (const s of [-1, 1]) {                                                             // Wachhütte
+      const x = s * 3.4;
+      L.push(part(box(1.8, .08, 1.8), 0x8a8578, x, .04, 1.4));
+      L.push(part(box(1.7, 1.3, 1.7), paper, x, .7, 1.4));
+      for (const a of [-1, 1]) for (const b of [-1, 1]) L.push(part(box(.1, 1.4, .1), wood, x + a * .8, .7, 1.4 + b * .8));
+      L.push(part(cone(1.5, .6, 4), roof, x, 1.65, 1.4, 0, Math.PI / 4, 0));
+      L.push(part(box(.5, .8, .06), 0x2a2318, x, .5, 2.26));                               // Tuer
+    }
+    L.push(part(box(.16, 1.6, .16), wood2, 2.6, .8, -1.0));                                // Fahnenmast
+    L.push(part(box(.06, 1.1, .7), 0xb5352b, 2.6, 1.1, -1.5));                             // Banner
+    return merge(L);
+  }
+  // Teehaus am Weg: offene Hütte, Bank, roter Sonnenschirm, Laterne.
+  function propTeahouse(v) {
+    const L = [], wood = 0x5a4028, paper = 0xd8d0b0, roof = 0x4a3a2e, red = 0xb5413a;
+    L.push(part(box(3, .1, 2.4), 0x8a8578, 0, .05, 0));                                    // Podest
+    for (const a of [-1, 1]) for (const b of [-1, 1]) L.push(part(box(.14, 1.9, .14), wood, a * 1.3, .95, b * 1.0));
+    L.push(part(box(2.8, .14, .14), wood, 0, 1.9, 1.0));                                   // Balken
+    L.push(part(box(2.8, .14, .14), wood, 0, 1.9, -1.0));
+    L.push(part(box(.14, .14, 2.2), wood, 1.3, 1.9, 0));
+    L.push(part(cone(2.3, .75, 4), roof, 0, 2.3, 0, 0, Math.PI / 4, 0));                   // Dach
+    L.push(part(box(.1, .9, 1.6), paper, -1.3, 1.25, 0, 0, 0, .02));                       // Rueckwand
+    L.push(part(box(2.4, .09, .6), wood, 0, .6, .7));                                      // Bank
+    for (const s of [-.8, .8]) L.push(part(box(.12, .55, .12), wood, s, .3, .7));
+    L.push(part(cyl(.05, .06, 1.9, 6), wood, 1.9, .95, 1.2));                              // Schirmstange
+    L.push(part(cone(1.5, .5, 8), red, 1.9, 2.05, 1.2));                                   // Sonnenschirm
+    L.push(part(cyl(.16, .16, .1, 8), 0x2a2318, 1.9, .55, 1.2));                           // Tisch
+    L.push(part(cyl(.06, .06, .5, 6), wood, 1.9, .32, 1.2));
+    L.push(part(box(.26, .28, .26), 0xd8c48a, -1.0, 1.8, 1.0));                            // Laterne
+    return merge(L);
+  }
+  // Komainu (Löwenhund) und Jizo-Statue mit rotem Lätzchen.
+  function propKomainu(v) {
+    const L = [], stone = 0x8a8778, stone2 = 0x76736a, mane = 0x6f6c62;
+    L.push(part(box(.8, .6, .8), 0x7e7b70, 0, .3, 0));                                     // Sockel
+    L.push(part(box(.66, .1, .66), stone2, 0, .64, 0));
+    L.push(part(ico(.3), stone, 0, .95, 0, 0, v * 6.28, 0, 1.1, .9, 1.4));                 // Koerper
+    L.push(part(ico(.24), stone, 0, 1.25, .22));                                           // Kopf
+    L.push(part(ico(.13), mane, 0, 1.3, .04, 0, 0, 0, 1.3, 1.1, 1.1));                     // Maehne
+    L.push(part(box(.09, .16, .09), stone, -.13, 1.42, .38));                              // Ohren
+    L.push(part(box(.09, .16, .09), stone, .13, 1.42, .38));
+    L.push(part(box(.07, .05, .05), 0x3a362e, -.09, 1.29, .43));                           // Augen
+    L.push(part(box(.07, .05, .05), 0x3a362e, .09, 1.29, .43));
+    L.push(part(cone(.14, .3, 4), mane, 0, 1.15, -.3, 0, 0, .4));                          // Schwanz
+    return merge(L);
+  }
+  function propJizo(v) {
+    const L = [], stone = 0x9a978c, stone2 = 0x817e74, red = 0xa8352e, red2 = 0xc0483c;
+    L.push(part(box(.36, .12, .36), stone2, 0, .06, 0));
+    L.push(part(ico(.17), stone, 0, .32, 0, 0, 0, 0, 1, 1.3, 1));                          // Koerper
+    L.push(part(ico(.13), stone, 0, .58, 0));                                              // Kopf
+    L.push(part(cone(.15, .2, 6), 0x6f6c62, 0, .66, 0));                                   // Steinhut
+    L.push(part(box(.26, .16, .2), red, 0, .38, -.06));                                    // Lätzchen
+    L.push(part(box(.06, .2, .05), red2, -.13, .32, .12));                                 // Arme
+    L.push(part(box(.06, .2, .05), red2, .13, .32, .12));
+    if (v > .5) L.push(part(ico(.07), 0xd8c48a, .2, .12, .16));                            // Opfergabe
+    return merge(L);
+  }
+  // Chozuya: Waschbecken mit Dach und Bambusschöpfer.
+  function propChozuya(v) {
+    const L = [], wood = 0x5a4028, stone = 0x8a8778, stone2 = 0x74716a, water = 0x5f8f88, roof = 0x3f3a30;
+    L.push(part(box(.32, .16, .32), stone2, -.7, .08, 0));
+    L.push(part(box(.32, .16, .32), stone2, .7, .08, 0));
+    L.push(part(box(1.9, .16, .9), stone, 0, .12, 0));                                     // Becken
+    L.push(part(box(1.7, .06, .7), water, 0, .19, 0));
+    for (const a of [-1, 1]) for (const b of [-1, 1]) L.push(part(cyl(.07, .08, 1.7, 5), wood, a * .8, .95, b * .5));
+    L.push(part(box(2.0, .1, .16), wood, 0, 1.75, -.5));
+    L.push(part(box(2.0, .1, .16), wood, 0, 1.75, .5));
+    L.push(part(cone(1.5, .5, 4), roof, 0, 1.95, 0, 0, Math.PI / 4, 0));                   // Dach
+    L.push(part(cyl(.03, .03, .7, 4), 0xb8a878, .5, .5, .1, 0, 0, 1.2));                   // Schöpfer
+    L.push(part(cyl(.09, .09, .06, 6), 0xa89868, .2, .32, .1));
+    L.push(part(box(.14, .3, .14), 0x7a7568, -.95, .15, .35));                             // Steinlaterne klein
+    return merge(L);
+  }
+
   // 0.76: Bodendekor (Gras, Blueten) und zwei neue Baumarten (Birke, Ahorn).
   function propGrass(v) {
     const L = [], c = [0x5a7a3a, 0x6a8a42, 0x4e6a34][v % 3];
@@ -309,6 +426,13 @@ SW.Models = (function () {
     if (kind === 'pillar') return propPillar(v);
     if (kind === 'torii') return propTorii(v);
     if (kind === 'lantern') return propLantern(v);
+    if (kind === 'paddy') return propPaddy(v);
+    if (kind === 'canal') return propCanal(v);
+    if (kind === 'sekisho') return propSekisho(v);
+    if (kind === 'teahouse') return propTeahouse(v);
+    if (kind === 'komainu') return propKomainu(v);
+    if (kind === 'jizo') return propJizo(v);
+    if (kind === 'chozuya') return propChozuya(v);
     return buildHouse(kind, v);
   }
 

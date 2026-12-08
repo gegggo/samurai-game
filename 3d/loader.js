@@ -6,7 +6,7 @@
   if (V.ensure) return;
   const SELF = document.currentScript && document.currentScript.src;
   const BASE = SELF ? SELF.replace(/[^/]*$/, '') : '3d/', Q = SELF ? new URL(SELF).search : '';
-  const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/models.js?v=4', 'js/scene.js', 'js/world3d.js?v=7'];
+  const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/models.js?v=5', 'js/scene.js', 'js/world3d.js?v=8'];
   let pending = null, ready = false;
 
   function webgl() {

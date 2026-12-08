@@ -818,6 +818,19 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.91.0 – Reisfelder, Sekisho/Teehaus, Schrein-Deko (08.12.2026)
+
+- **Reisfelder:** 4×4-Plots auf flacher Wiese in Wassernähe (`paddyAt`, 659 Felder über
+  die Karte), zwei Becken mit Schlammdämmen, getrübtem Wasser und Setzlingen, dazu ein
+  Holz-Zulauf (`canal`). Instanziert, Kappe 80 je Sorte.
+- **Wege:** Jizō-Statuen am Wegrand, selten Teehaus (Bank, roter Sonnenschirm) und
+  Sekisho (Tor mit Dach, Palisade, Wachhütten, Banner).
+- **Schreine:** Komainu-Paar vor dem Eingang, Chōzuya (Waschbecken mit Dach) seitlich;
+  `hall`/`shrine` aus `W.S`.
+- Alles InstancedMesh/verschmolzene Geometrie, keine Einzelmeshes.
+- **Tests:** Teil 9 hat eine neue Prüfung (Felder über die Karte, Maße aller sieben Modelle);
+  Teil 9 22/22, `scene_smoke.py` 20/20, draw 76, tri 279k.
+
 ## World 0.90.0 – Wasser-Schaum, Wolken, höhere Karst-Säulen, Tests angepasst (08.12.2026)
 
 - **Wasser:** MeshPhong statt Lambert (Sonnenglitzer = billiger Fresnel-Ersatz), vier Ecken je

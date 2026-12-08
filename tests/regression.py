@@ -1820,6 +1820,19 @@ try:
         return { water: d.water, clouds: d.clouds, cloudsN: d.cloudsN, draw: ri ? ri.draw : -1, tri: ri ? ri.tri : -1 }; }""")
       rec('Optik (0.89): Wasser mit Wellen/Schaum, Wolken-Instanz, Draw-Calls unter 160 und Dreiecke unter 600k',
           r['water'] and r['clouds'] and r['cloudsN'] >= 10 and 0 < r['draw'] <= 160 and 0 < r['tri'] <= 600000, json.dumps(r))
+      # 14 Zeitalter-Deko (0.91): Reisfelder, Sekisho/Teehaus, Schrein-Deko
+      r = ev(pg, """() => {
+        const V = SW.World3D, M = SW.Models, W = SW.World;
+        const H = k => Math.round((M.propHeight ? M.propHeight(k, 0) : 0) * 100) / 100;
+        let fields = 0;
+        for (let y = 8; y < W.HEIGHT - 12; y += 4) for (let x = 8; x < W.WIDTH - 12; x += 4) if (V.paddyAt(x, y)) fields++;
+        return { fields, paddy: H('paddy'), canal: H('canal'), sekisho: H('sekisho'), teahouse: H('teahouse'),
+                 komainu: H('komainu'), jizo: H('jizo'), chozuya: H('chozuya'),
+                 counts: ['komainu', 'chozuya', 'jizo'].map(k => V.propCount(k)) };
+      }""")
+      rec('Zeitalter-Deko (0.91): Reisfelder ueber die Karte, Sekisho/Teehaus/Komainu/Jizo/Chozuya gebaut',
+          r['fields'] >= 8 and .1 < r['paddy'] < .6 and r['canal'] < .5 and r['sekisho'] > 3 and r['teahouse'] > 2
+          and r['komainu'] > 1.4 and .7 < r['jizo'] < 1.4 and r['chozuya'] > 1.4, json.dumps(r))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:
