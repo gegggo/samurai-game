@@ -1728,6 +1728,23 @@ try:
           r['keys'] == ['spring', 'summer', 'autumn', 'winter'] and r['snow'][0] > r['snow'][1] and r['rain'][0] > r['rain'][1]
           and r['petals'][0] > r['petals'][1] and isinstance(r['name'], str)
           and all(len(t) == 3 and all(0.6 <= v <= 1.4 for v in t) for t in r['tints']), json.dumps(r))
+      # 8 Jahreszeit im HUD: eigene Zeile unter den Koordinaten, Baumarten wechseln die Farbe
+      r = ev(pg, """async () => {
+        const S = SW.Seasons, T = SW.Time, d0 = T.day, hud = document.getElementById('season');
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const col = k => (SW.World3D && typeof SW.World3D.propColor === 'function') ? SW.World3D.propColor(k) : null;
+        T.day = 0; S.update(); SW.UI.update && SW.UI.update(0); await wait(500);
+        const a = hud ? hud.textContent : null;
+        T.day = S.DAYS * 2; S.update(); SW.UI.update && SW.UI.update(0); await wait(1400);
+        const b = hud ? hud.textContent : null, c3 = [col('broad'), col('pine')];
+        T.day = S.DAYS * 3; S.update(); SW.UI.update && SW.UI.update(0); await wait(1400);
+        const d = hud ? hud.textContent : null, c4 = [col('broad'), col('pine')];
+        T.day = d0; S.update(); SW.UI.update && SW.UI.update(0);
+        return { a, b, d, c3, c4, styled: hud ? getComputedStyle(hud).position : null };
+      }""")
+      rec('Jahreszeit im HUD sichtbar (eigene Zeile), Baumarten faerben sich im Herbst/Winter um',
+          isinstance(r['a'], str) and r['a'] != r['b'] and r['b'] != r['d'] and r['styled'] == 'fixed'
+          and (r['c3'][0] is None or (r['c3'][0] != r['c4'][0] and r['c3'][1] != r['c4'][1])), json.dumps(r))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:

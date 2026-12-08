@@ -240,11 +240,32 @@ SW.World3D = (function () {
     if (!b) { b = []; buckets.set(key, b); }
     return b;
   }
+  // Jahreszeit-Farbe je Baumart (Wert 1 = unveraendert). Herbst faerbt Laub warm,
+  // Winter zieht alles ins Kalte, Fruehling gibt frisches Gruen.
+  const SEASON_PROP = {
+    spring: { broad: [1.02, 1.09, .97], pine: [1.01, 1.04, 1], birch: [1.02, 1.06, 1], maple: [1.05, 1, 1], sakura: [1.06, 1.02, 1.02], bamboo: [1.02, 1.08, .95] },
+    summer: {},
+    autumn: { broad: [1.18, .8, .42], pine: [1.03, .96, .86], birch: [1.22, .92, .5], maple: [1.28, .72, .36], sakura: [1.14, .82, .74], bamboo: [1.05, 1, .82] },
+    winter: { broad: [.86, .92, 1], pine: [.9, .95, 1.02], birch: [.96, .99, 1.04], maple: [.9, .93, 1], sakura: [.95, .96, 1.02], bamboo: [.94, .97, .92] }
+  };
+  function applyPropSeason() {
+    const key = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : 'summer';
+    const pal = SEASON_PROP[key] || {};
+    for (const [k, m] of insts) {
+      if (!m.material || !m.material.color) continue;
+      const c = pal[k] || [1, 1, 1];
+      m.material.color.setRGB(c[0], c[1], c[2]);
+    }
+    propSeason = key;
+  }
+  let propSeason = '';
   function pushProp(key, geomKey, item, vs) {
     bucket(key).push(item);
     if (!insts.has(key)) {
       const T = window.THREE, geo = SW.Models.prop(geomKey, { v: vs || 0 });
-      const m = new T.InstancedMesh(geo, SW.Models.material(), /house|hut|hall|shrine|tent|cave/.test(geomKey) ? HOUSE_LIM : capFor(geomKey));
+      // Eigene Materialkopie je Sorte: nur so laesst sich eine Baumart allein umfaerben.
+      const mat = SW.Models.material().clone();
+      const m = new T.InstancedMesh(geo, mat, /house|hut|hall|shrine|tent|cave/.test(geomKey) ? HOUSE_LIM : capFor(geomKey));
       m.count = 0; m.frustumCulled = false;
       insts.set(key, m); propGrp.add(m);
     }
@@ -327,6 +348,7 @@ SW.World3D = (function () {
       if (s.type === 'house' || s.type === 'hut' || s.type === 'hall') glowList.push({ x: cx, y: heightAt(cx, cz) + sy * .3, z: cz + s.h * .47 });
     }
     flushProps();
+    applyPropSeason();
     // Warme Fenster: nur nachts sichtbar.
     let n = 0;
     for (const g of glowList) {
@@ -561,6 +583,7 @@ SW.World3D = (function () {
     applyDist();
     bindInput();
     window.addEventListener('resize', resize);
+    V.propColor = k => { const m = insts.get(k); return m && m.material ? m.material.color.getHex() : null; }; // Jahreszeitfarbe je Baumart (Tests, Debug)
     V.ready = true;
     return true;
   }
@@ -826,7 +849,7 @@ SW.World3D = (function () {
     if (skyDome) skyDome.position.copy(cam.position);
     if (stars) stars.position.copy(cam.position);
     skyT += dt;
-    if (skyT > .4) { skyT = 0; applySky(); }
+    if (skyT > .4) { skyT = 0; applySky(); if (SW.Seasons && SW.Seasons.key() !== propSeason) applyPropSeason(); }
     waterGrp.position.y = Math.sin(t * .9) * .04;
     rd.render(scene, cam);
     // Detailstufe: anhaltend langsam -> Aufloesung senken (einmal), nie wieder hoch.

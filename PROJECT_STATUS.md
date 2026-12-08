@@ -818,6 +818,17 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.80.0 – Jahreszeit im HUD, Bäume wechseln die Farbe (08.12.2026)
+
+- **HUD:** eigene Zeile `#season` unter den Koordinaten („Herbst · Abend“), zusammen mit
+  der Tageszeit; verschwindet im Kampf, in Prüfungen und bei offenem Menü wie die Koordinaten.
+- **Bäume:** jede Baumart hat ein eigenes Material (statt eines gemeinsamen), damit sich
+  Laub, Ahorn, Birke, Kiefer, Sakura und Bambus einzeln umfärben lassen: Herbst warm
+  (rot/gold), Winter fahl/kalt, Frühling frisch grün. Wechsel greift im Render-Loop.
+- **Test:** Teil 9 prüft HUD-Text über drei Jahreszeiten und die geänderten Baumfarben
+  (`SW.World3D.propColor`). Alle 9 Teile grün: **194 Prüfungen**
+  (34 / 19 / 24 / 19 / 25 / 33 / 9 / 16 / 15).
+
 ## World 0.79.0 – Jahreszeiten, Dorfbewohner (08.12.2026)
 
 - **Jahreszeiten (`js/seasons.js`):** Frühling, Sommer, Herbst, Winter, je 9 Spieltage,

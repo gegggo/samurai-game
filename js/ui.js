@@ -18,11 +18,12 @@ SW.UI = (function () {
     });
   }
   const U = { disc: new Set(), seen: new Set(), sel: null, pins: [], pin: null, view: { z: 1, x: WW / 2, y: HH / 2 } };
-  let cmp, posEl, posK = '', cmpK = -1, mini, mc, ov, oc, ov2, oc2, ovRow = 0, reg = -1, banner, bt = 0, menu, panel, mapC, mapT = 0, mt = 0, tab = 'map', open = false;
+  let cmp, posEl, seasonEl, seasonK = '', posK = '', cmpK = -1, mini, mc, ov, oc, ov2, oc2, ovRow = 0, reg = -1, banner, bt = 0, menu, panel, mapC, mapT = 0, mt = 0, tab = 'map', open = false;
 
   U.init = function () {
     cmp = $('compass');
     posEl = document.createElement('div'); posEl.id = 'pos'; document.body.appendChild(posEl); // Koordinaten unter der Minikarte
+    seasonEl = document.createElement('div'); seasonEl.id = 'season'; document.body.appendChild(seasonEl); // Jahreszeit + Tageszeit darunter
     mini = $('mini'); mc = mini.getContext('2d'); banner = $('banner'); menu = $('menu'); panel = $('menu-panel');
     ov = document.createElement('canvas'); ov.width = OSW; ov.height = OSH; oc = ov.getContext('2d');
     oc.fillStyle = '#000'; oc.fillRect(0, 0, OSW, OSH);
@@ -425,6 +426,8 @@ SW.UI = (function () {
     const zh = three && SW.World3D && SW.World3D.heightAt ? Math.round(SW.World3D.heightAt(p.x, p.y)) : 0; // Hoehe (Z) zwischen X und Y
     const pk = 'X ' + Math.floor(p.x) + ' · Z ' + zh + ' · Y ' + Math.floor(p.y);
     if (pk !== posK) { posK = pk; posEl.textContent = pk; }
+    const sk = SW.Seasons ? SW.Seasons.name() + ' · ' + SW.t('time_' + SW.Time.period()) : '';
+    if (sk !== seasonK) { seasonK = sk; seasonEl.textContent = sk; }
     mt -= dt; if (mt <= 0) { mt = .1; drawMini(p); }
     if (open) { mapT -= dt; if (mapT <= 0) { mapT = .3; drawMap(); } }
   };

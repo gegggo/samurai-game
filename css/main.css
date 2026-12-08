@@ -114,6 +114,9 @@ body.combat #cb-lock { display: none; }
 #pos { position: fixed; left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(142px + env(safe-area-inset-top, 0px)); width: 104px; text-align: center; color: #f4ecd8; font: 600 11px Georgia, serif; letter-spacing: .02em; text-shadow: 0 1px 4px #000; pointer-events: none; }
 body.combat #pos { display: none; }
 #menu.open ~ #pos { display: none; }
+#season { position: fixed; left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(156px + env(safe-area-inset-top, 0px)); width: 104px; text-align: center; color: #cfd8c6; font: 600 10px Georgia, serif; letter-spacing: .02em; text-shadow: 0 1px 4px #000; pointer-events: none; }
+body.combat #season, body.trial #season { display: none; }
+#menu.open ~ #season { display: none; }
 
 /* Schrein-Pruefungen (7a) */
 .tr-btn { display: none; position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); min-width: 96px; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(232,224,208,.45); background: rgba(11,11,15,.7); color: #e8e0d0; font: 600 15px Georgia, serif; z-index: 6; touch-action: manipulation; }
