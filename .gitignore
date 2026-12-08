@@ -1,0 +1,9 @@
+# Python-Testumgebung (tests/regression.py braucht playwright)
+.venv/
+__pycache__/
+
+# Node-Abhaengigkeiten (tools/test-touch.mjs nutzt nur Node-Bordmittel)
+node_modules/
+
+# Screenshots der Obscura-Smoke-Tests (tools/test-game.sh, tools/test-touch.mjs)
+artifacts/test/

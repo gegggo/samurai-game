@@ -20,6 +20,45 @@ SW.Render = (function () {
   ART.extra.src = 'assets/images/world/world-extra-tiles.png?v=1';
   ART.pickups.src = 'assets/images/world/world-pickups.png?v=1';
   const artLoaded = img => !!img && img.complete && img.naturalWidth > 0;
+  // Engine-Kompatibilitaet (Obscura 0.2.7 u. a.): manche Engines malen CanvasPattern
+  // nicht, dann fuellt createPattern nichts. Einmal beim Start testen und bei Bedarf
+  // den flaechigen Terrain-Zweig nehmen, statt schwarzen Boden zu malen.
+  const PATTERN_OK = (function () {
+    try {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 4;
+      const g = cv.getContext('2d');
+      const t = document.createElement('canvas'); t.width = t.height = 2;
+      const tg = t.getContext('2d');
+      tg.fillStyle = '#ffffff'; tg.fillRect(0, 0, 2, 2);
+      const pat = g.createPattern(t, 'repeat');
+      if (!pat) return false;
+      g.fillStyle = pat; g.fillRect(0, 0, 4, 4);
+      return g.getImageData(0, 0, 1, 1).data[3] > 0;
+    } catch (e) { return false; }
+  })();
+  R.patternOk = PATTERN_OK;
+  // Obscura 0.2.7 malt <img> nicht auf Canvas (drawImage bleibt leer). Einmal mit einem
+  // selbst erzeugten PNG testen; wenn es nicht ankommt, ueberspringen alle Bild-Pfade und
+  // die prozeduralen Ersatzzeichnungen uebernehmen. In Chrome/Safari/Firefox bleibt alles.
+  let IMG_DRAW_OK = true;
+  (function () {
+    try {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 2;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 2, 2);
+      const probe = new Image();
+      probe.onload = function () {
+        try {
+          const t = document.createElement('canvas'); t.width = t.height = 2;
+          const tg = t.getContext('2d');
+          tg.drawImage(probe, 0, 0);
+          IMG_DRAW_OK = tg.getImageData(0, 0, 1, 1).data[3] > 0;
+        } catch (e) { IMG_DRAW_OK = false; }
+      };
+      probe.src = cv.toDataURL('image/png');
+    } catch (e) { IMG_DRAW_OK = true; }
+  })();
+  Object.defineProperty(R, 'imgDrawOk', { get: () => IMG_DRAW_OK });
   const EXTRA_TILE_VARIANTS = new Map([
     [T.GRASS, [0, 1, 2]], [T.FOREST, [4, 5, 6]], [T.DEEP, [8, 9, 10]], [T.SEA, [12, 13, 14]],
     [T.ASH, [20, 21, 22]], [T.LAVA, [24, 25, 26]],
@@ -49,7 +88,7 @@ SW.Render = (function () {
     const sourceVariant = v % 3, transform = TRANSFORMABLE_TILES.has(type) ? Math.floor(v / 3) : 0;
     c.save(); c.imageSmoothingEnabled = false;
     const regionFilter = REGION_TILE_FILTERS[region];
-    c.filter = SW.Visual && SW.Visual.isPixel()
+    if (IMG_DRAW_OK) c.filter = SW.Visual && SW.Visual.isPixel()
       ? (regionFilter || 'brightness(1.14) saturate(1.08)') : 'none';
     const destX = Math.round(dx), destY = Math.round(dy), destSize = Math.ceil(size + 1);
     const drawCell = (img, sx, sy, cellSize) => {
@@ -83,16 +122,16 @@ SW.Render = (function () {
     c.restore(); return false;
   }
   function drawBiomeOverlay(c, region, dx, dy, size, variant) {
-    if (!artLoaded(ART.biomes)) return false;
+    if (!IMG_DRAW_OK || !artLoaded(ART.biomes)) return false;
     const column = region === 17 ? 0 : (region === 12 || region === 22) ? 1 : region === 1 ? 2 : region === 18 ? 3 : -1;
     if (column < 0) return false;
     c.save(); c.imageSmoothingEnabled = false;
-    c.filter = SW.Visual && SW.Visual.isPixel() ? (REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)') : 'none';
+    if (IMG_DRAW_OK) c.filter = SW.Visual && SW.Visual.isPixel() ? (REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)') : 'none';
     c.drawImage(ART.biomes, column * 64, (Math.max(0, Math.min(2, (variant | 0) % 3))) * 64, 64, 64, Math.round(dx), Math.round(dy), Math.ceil(size + 1), Math.ceil(size + 1));
     c.restore(); return true;
   }
   function drawExtraTransitionEdge(c, cell, direction, dx, dy, size) {
-    if (!artLoaded(ART.extra)) return false;
+    if (!IMG_DRAW_OK || !artLoaded(ART.extra)) return false;
     const px = Math.round(dx), py = Math.round(dy), s = Math.ceil(size + 1), band = Math.max(2, Math.round(s * .48));
     c.save(); c.imageSmoothingEnabled = false; c.beginPath();
     if (direction === 0) c.rect(px, py, s, band);
@@ -103,7 +142,7 @@ SW.Render = (function () {
     c.restore(); return true;
   }
   function drawMountainEdge(c, direction, dx, dy, size) {
-    if (!artLoaded(ART.mountainEdges)) return false;
+    if (!IMG_DRAW_OK || !artLoaded(ART.mountainEdges)) return false;
     const s = Math.ceil(size + 1);
     c.save(); c.imageSmoothingEnabled = false;
     c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
@@ -112,13 +151,14 @@ SW.Render = (function () {
     c.restore(); return true;
   }
   function drawWaterCliffDetail(c, x, y, dx, dy, size, variant) {
+    if (!IMG_DRAW_OK) return false;
     const hasExtra = artLoaded(ART.extra), hasDetails = artLoaded(ART.details);
     if (!hasExtra && !hasDetails && !artLoaded(ART.mountainEdges)) return false;
     const type = W.t(x, y), dirs = [[0,-1],[1,0],[0,1],[-1,0]];
     const isWater = t => t === T.WATER || t === T.DEEP || t === T.SEA;
     const isRock = t => t === T.ROCK; let drawn = false;
     c.save(); c.imageSmoothingEnabled = false;
-    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    if (IMG_DRAW_OK) c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
     for (let d = 0; d < 4; d++) {
       const n = W.t(x + dirs[d][0], y + dirs[d][1]); let legacyCell = -1;
       if (!isWater(type) && isWater(n)) {
@@ -136,7 +176,7 @@ SW.Render = (function () {
     c.restore(); return drawn;
   }
   function drawPropSprite(c, id, cx, baseY, u, widthTiles, heightTiles) {
-    if (!artLoaded(ART.props) || id < 0 || id >= 10) return false;
+    if (!IMG_DRAW_OK || !artLoaded(ART.props) || id < 0 || id >= 10) return false;
     const w = u * widthTiles, h = u * heightTiles, sx = (id % 4) * 72, sy = Math.floor(id / 4) * 72;
     c.save(); c.imageSmoothingEnabled = false;
     c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
@@ -144,7 +184,7 @@ SW.Render = (function () {
     c.restore(); return true;
   }
   function drawActorSprite(c, sx, sy, u, kind, frame, dir, scale) {
-    if (!artLoaded(ART.actors)) return false;
+    if (!IMG_DRAW_OK || !artLoaded(ART.actors)) return false;
     const rows = { samurai: 0, bandit: 1, ronin: 2, armored: 3, oni: 4, monk: 5, elder: 6, merchant: 7 };
     const row = rows[kind] === undefined ? 2 : rows[kind], f = ((frame | 0) % 4 + 4) % 4;
     const k = scale || 1, w = u * .86 * k, h = u * 1.3 * k, dx = Math.round(sx - w / 2), dy = Math.round(sy - h);
@@ -167,6 +207,7 @@ SW.Render = (function () {
     .catch(() => { /* Optional pixel-art sprites; vector fallback remains active. */ });
   R.sprites = SPR;
   R.spriteImg = function (id) {
+    if (!IMG_DRAW_OK) return null;
     const m = SPR.man, e = m && m.sprites && m.sprites[id];
     if (!e || !m.sheets[e.sheet]) return null;
     let im = SPR.img[e.sheet];
@@ -316,7 +357,7 @@ SW.Render = (function () {
     const sx = pair.col * 64, sy = pair.row * 64;
     c.save();
     c.imageSmoothingEnabled = false;
-    c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
+    if (IMG_DRAW_OK) c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
     jaggedClip(c, px, py, size, axis, half, Math.round(dx / Math.max(1, u)) * 31 + pair.row, Math.round(dy / Math.max(1, u)) * 17 + pair.col);
     // Mirror only along the transition line; material sides stay in the same order.
     if (flip && axis === 'x') {
@@ -329,7 +370,7 @@ SW.Render = (function () {
     return true;
   }
   function paintTerrainTransitions(c,x0,x1,y0,y1,ox,oy,u){
-    if(!SW.Visual||!SW.Visual.isPixel())return;
+    if(!SW.Visual||!SW.Visual.isPixel()||!IMG_DRAW_OK)return;
     const step=Math.max(2,Math.round(u/8)),base=Math.max(2,Math.round(u*.13));
     const hasRegionAtlas = artLoaded(ART.regionTransitions);
     c.save();c.imageSmoothingEnabled=false;
@@ -384,7 +425,7 @@ SW.Render = (function () {
     return Math.floor(W.h(x, y, 81 + region * 97) * 12) % 3;
   }
   function paintPlainSeams(c, x, y, px, py, u, type, pv, region) {
-    if (!R.plainTiles || !artLoaded(ART.plain) || (type !== T.GRASS && type !== T.FOREST)) return;
+    if (!IMG_DRAW_OK || !R.plainTiles || !artLoaded(ART.plain) || (type !== T.GRASS && type !== T.FOREST)) return;
     const sz = Math.ceil(u + 1), hf = Math.floor(sz / 2), dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
     // Gleicher Farbfilter wie die Grundkachel, sonst sind die Nahtstuecke dunkler.
     const filter = SW.Visual && SW.Visual.isPixel() ? (REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)') : 'none';
@@ -397,7 +438,7 @@ SW.Render = (function () {
       if (d === 3) { c.translate(2 * px + sz, 0); c.scale(-1, 1); }
       else if (d === 0) { c.translate(0, 2 * py + sz); c.scale(1, -1); }
       jaggedClip(c, px, py, sz, d === 0 || d === 2 ? 'y' : 'x', hf, x * 131 + d * 7, y * 71 + type * 5 + nv * 3 + pv);
-      c.imageSmoothingEnabled = false; c.filter = filter;
+      c.imageSmoothingEnabled = false; if (IMG_DRAW_OK) c.filter = filter;
       c.drawImage(ART.plain, (type * 3 + nv) * 64, 0, 64, 64, Math.round(px), Math.round(py), sz, sz);
       c.restore();
     }
@@ -436,6 +477,7 @@ SW.Render = (function () {
   // nicht der Kacheltreppe; runde Enden/Joints halten Kurven weich.
   let roadCv = null;
   function roadPattern(c, u, ox, oy) {
+    if (!PATTERN_OK) return null;    // Engine malt Patterns nicht: dann nur die flaechige Basis
     const S = Math.ceil(u + 1);
     if (!roadCv) roadCv = document.createElement('canvas');
     if (roadCv.width !== S) { roadCv.width = roadCv.height = S; }
@@ -596,7 +638,7 @@ SW.Render = (function () {
     c.restore();
   }
   function drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time) {
-    if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles)) {
+    if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles) && PATTERN_OK && IMG_DRAW_OK) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const type = W.t(x, y), region = W.terrainRegionAt ? W.terrainRegionAt(x, y) : W.regionAt(x, y);
         // Wegkacheln zeigen den Boden darunter; die sichtbare Wegflaeche kommt als geschwungenes Band (drawRoadRibbon).
@@ -611,7 +653,7 @@ SW.Render = (function () {
         }
         // Im flaechigen Modus keine Mix-Boden-Sprites: die tragen die gebackenen Blumen wieder ein.
         const gid = !R.plainTiles && SW.Mix && SW.Mix.ground(dt, region, x, y), gim = gid && R.spriteImg(gid);
-        if (gim) { c.save(); c.imageSmoothingEnabled = false; c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; R.blit(c, gid, gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
+        if (gim) { c.save(); c.imageSmoothingEnabled = false; if (IMG_DRAW_OK) c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; R.blit(c, gid, gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
         else drawTileSprite(c, dt, x * u + ox, y * u + oy, u, variant, region);
         paintPlainSeams(c, x, y, x * u + ox, y * u + oy, u, dt, variant % 3, region);
         drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant % 3);
@@ -1292,7 +1334,7 @@ SW.Render = (function () {
         if (R.drawSprite(c, 'prop_campfire_' + frame, fx, fy, it.s.w, u)) continue;
       }
       if (it.k === -12) { R.drawSprite(c, it.s.id, Math.round((it.s.x + .5) * u + ox), Math.round((it.s.y + .9) * u + oy), it.s.w, u); continue; }
-      if (it.k === -11) { const s = u * .9, i = SW.Gather.KINDS.indexOf(it.s.kind); c.imageSmoothingEnabled = false; c.drawImage(ART.pickups, i * 16, 0, 16, 16, Math.round((it.s.x + .5) * u + ox - s / 2), Math.round((it.s.y + .9) * u + oy - s), s, s); continue; }
+      if (it.k === -11 && IMG_DRAW_OK) { const s = u * .9, i = SW.Gather.KINDS.indexOf(it.s.kind); c.imageSmoothingEnabled = false; c.drawImage(ART.pickups, i * 16, 0, 16, 16, Math.round((it.s.x + .5) * u + ox - s / 2), Math.round((it.s.y + .9) * u + oy - s), s, s); continue; }
       if (it.k === -10) { SW.Seals.drawPortal(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,time); continue; }
       if (it.k === -9) { SW.Seals.drawAltar(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,time); continue; }
       if (it.k === -8) { forgottenGate(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,SW.Inscriptions.isGateOpened(),time); continue; }

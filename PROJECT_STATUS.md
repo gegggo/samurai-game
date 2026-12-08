@@ -818,6 +818,27 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.85.0 – Obscura-kompatibel (Browser ohne Bild-/Pattern-Draw) (08.12.2026)
+
+- **`js/render.js`:** zwei Engine-Proben beim Start.
+  - `PATTERN_OK` (`SW.Render.patternOk`): Engine malt `createPattern` nicht → Terrain läuft
+    flächig, Weg-Textur entfällt (`roadPattern` gibt `null` zurück).
+  - `IMG_DRAW_OK` (`SW.Render.imgDrawOk`): Engine malt `<img>` nicht auf Canvas →
+    alle Bild-Pfade (Kacheln, Biome, Props, Figuren, Sprites, Pickups, Übergänge) werden
+    übersprungen, die prozeduralen Ersatzzeichnungen übernehmen. In Chrome/Firefox/Safari
+    bleibt alles wie vorher.
+- **`tools/test-game.sh`** (neu): Smoke-Test ohne Chromium — Server, Titel, `SW.dataOk`,
+  `window.__e`, „New game“, Screenshots nach `artifacts/test/`. Prüft zusätzlich, dass die
+  Engine-Proben vorhanden sind, und akzeptiert fallende Engines.
+- **`tools/test-touch.mjs`** (neu): Joystick-/Touch-Test über CDP mit synthetischen
+  Pointer-Events (Obscura kann kein `Input.dispatchTouchEvent`).
+- `artifacts/test/` ist in `.gitignore`.
+- **Test:** Teil 3 prüft, dass beide Proben Boolean sind und in Chromium malen
+  (Teil 3: 26 grün, Teil 1: 34 grün; gesamt **197 Prüfungen**).
+  Zusätzlich lokal verifiziert: mit absichtlich lahmgelegtem `drawImage(<img>)`
+  erkennt das Spiel `imgDrawOk = false` und malt trotzdem die ganze Szene (kein schwarzer
+  Boden, keine JS-Fehler).
+
 ## World 0.84.0 – Schnee auf Gras und Steinen, Blütenteppich (08.12.2026)
 
 - **Winter:** weiße Schneeflecken (`propSnowpatch`) liegen zwischen dem Gras und als

@@ -706,6 +706,12 @@ try:
         return { bundle: !!SW.bundleOk, freed: SW.BUNDLE === null, dataOk: !!SW.dataOk, cacheKeys: n, cacheChars: ch, world: !!SW.World, items: Array.isArray(SW.Data.items), quests: Array.isArray(SW.Data.quests) } }""")
       rec('Daten: ein Buendel geladen (kein JSON-Einzelabruf, keine localStorage-Rohkopien) - weniger RAM',
           r['bundle'] and r['freed'] and r['dataOk'] and r['world'] and r['items'] and r['quests'] and r['cacheKeys'] == 0, json.dumps(r))
+      # 15c Obscura-Kompatibilitaet: Engine-Proben laufen und sind ansprechbar
+      r = ev(pg, """() => ({ pat: SW.Render.patternOk, img: SW.Render.imgDrawOk, types: typeof SW.Render.patternOk + '/' + typeof SW.Render.imgDrawOk,
+        canvas: (function(){ const c=document.createElement('canvas'); c.width=c.height=8; const g=c.getContext('2d'); g.fillStyle='#3a7'; g.fillRect(0,0,8,8);
+          return g.getImageData(4,4,1,1).data[1] > 0; })() }) """)
+      rec('Obscura-Kompatibilitaet: Pattern- und Bild-Probe vorhanden; in Chromium malen beide (Canvas funktioniert)',
+          r['types'] == 'boolean/boolean' and r['pat'] is True and r['img'] is True and r['canvas'] is True, json.dumps(r))
       # 16 Phase 19: Speicherschutz-Abfrage + Hinweis in der Oberflaeche
       r = ev(pg, """async () => { const S=SW.Store; const a=await S.refresh(); const b=await S.ask(); const box=SW.Menus.h.backupBox(); const txt=box.textContent; return {a, b, ui: /Storage protected|Storage not protected|Storage protection unknown/.test(txt)}; }""")
       rec('Phase 19: persist()-Abfrage liefert yes/no/unknown, Einstellungen zeigen Speicherschutz-Hinweis', r['a'] in ('yes', 'no', 'unknown') and r['b'] in ('yes', 'no', 'unknown') and r['ui'], json.dumps(r))
