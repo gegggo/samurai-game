@@ -75,10 +75,13 @@ SW.World3D = (function () {
   function valleyAt(x, y) {
     return (sn(x, y, 150, 705) - .5) * 3.4 + (sn(x, y, 46, 706) - .5) * .7 + (sn(x, y, 17, 707) - .5) * .30;
   }
+  // Wellen: offenes Meer war exakt eine Ebene und las sich als graue Platte.
+  // Kleine, weiche Hoehenunterschiede geben der Flaeche Licht und Schatten.
+  function waveAt(x, y) { return (sn(x, y, 6, 731) - .5) * .22 + (sn(x, y, 17, 732) - .5) * .10; }
   function tileH(t, x, y) {
     const T = W().T, n = W().h(x, y, 91);
-    if (t === T.WATER) return -.35;
-    if (t === T.DEEP || t === T.SEA) return -1.1;
+    if (t === T.WATER) return -.35 + waveAt(x, y) * .6;
+    if (t === T.DEEP || t === T.SEA) return -1.1 + waveAt(x, y);
     if (t === T.LAVA) return -.15;
     const mnt = ampAt(x, y) * mountain(x, y), vl = valleyAt(x, y);
     if (t === T.PATH || t === T.BRIDGE || t === T.STONE || t === T.STAIR) return .03 + mnt + vl;
@@ -102,7 +105,9 @@ SW.World3D = (function () {
   function colorOf(t, x, y, out, h) {
     const p = W().PAL[t] || W().PAL[0];
     const v = .74 + W().h(x, y, 55) * .28 + (W().h(Math.floor(x / 5), Math.floor(y / 5), 57) - .5) * .2;
-    const lift = h === undefined ? 0 : clamp(h / 90, 0, 1) * .12;
+    const water = t === W().T.WATER || t === W().T.SEA || t === W().T.DEEP;
+    const lift = water ? (h === undefined ? 0 : clamp((h + 1.35) * .07, 0, .1)) // Wellenkämme heller
+      : h === undefined ? 0 : clamp(h / 90, 0, 1) * .12;
     out[0] = clamp(p[0] / 255 * v + lift * .5, 0, 1);
     out[1] = clamp(p[1] / 255 * v + lift * .55, 0, 1);
     out[2] = clamp(p[2] / 255 * v + lift * .4, 0, 1);

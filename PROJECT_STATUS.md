@@ -818,6 +818,19 @@ P5: Geraetemessung und Bewertung.
 - Pages zeigt fuer den Test voruebergehend `3d-prototype`; `main` bleibt unveraendert und Standard ist weiter Pixel.
 - 2D-/Lite-Pfad unveraendert; Regressionsteile 1-7 laufen weiter auf Pixel.
 
+## World 0.86.0 – HUD-Überlappung, Wellen, Joystick-Zone (08.12.2026)
+
+- **HUD:** `#pos` und `#season` lagen 14 px auseinander; bei langen Koordinaten lief die
+  zweite Zeile in die Jahreszeit. Jetzt einzeilig (`white-space: nowrap`), 170 px breit,
+  17 px Abstand, feste Zeilenhöhen (`css/main.css?v=136`).
+- **Meer:** `tileH()` gab für SEA/DEEP exakt −1,1 zurück – die Fläche wirkte wie eine graue
+  Platte. Neu: `waveAt()` (zwei weiche Rausch-Ebenen, ±0,16) auf Wasser/Meer, Ufer unverändert
+  geglättet; `colorOf()` hellt Wellenkämme leicht auf. Gemessen über 436.970 Meeresproben:
+  Höhen −1,252…−1,058 statt konstant (Welt `3d/js/world3d.js?v=5`).
+- **Eingabe:** Der Joystick startete überall links (auch unter Karte und Koordinaten). Jetzt
+  nur unten links (`x < 55 %`, `y > 45 %`); rechts bleibt Kamera-Drehen. Prüfung im Browser:
+  Tipp oben links → kein Joystick, unten links → Joystick aktiv (`js/input.js?v=118`).
+
 ## World 0.85.0 – Obscura-kompatibel (Browser ohne Bild-/Pattern-Draw) (08.12.2026)
 
 - **`js/render.js`:** zwei Engine-Proben beim Start.

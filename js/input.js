@@ -34,7 +34,8 @@ SW.Input = (function () {
   };
   I.init = function (el) {
     el.addEventListener('pointerdown', e => {
-      if (SW.paused || I.joy.active || e.clientX > window.innerWidth * .55) return;
+      // Joystick nur unten links; oben links (Karte, Koordinaten) und rechts (Kamera) bleibt frei.
+      if (SW.paused || I.joy.active || e.clientX > window.innerWidth * .55 || e.clientY < window.innerHeight * .45) return;
       e.preventDefault();
       Object.assign(I.joy, { active: true, id: e.pointerId, bx: e.clientX, by: e.clientY, cx: e.clientX, cy: e.clientY });
       try { el.setPointerCapture(e.pointerId); } catch (x) {}
