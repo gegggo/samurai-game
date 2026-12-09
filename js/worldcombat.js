@@ -207,12 +207,23 @@ SW.WCombat = (function () {
     }
     return null;
   }
+  // 0.94.0 Recast: im 3D-Stil Wege ueber das NavMesh (3d/js/nav3d.js). Kein Netz bereit -> A* wie bisher.
+  function navPath(sx, sy, tx, ty) {
+    const N = SW.Nav3D;
+    if (!N || !SW.World3D || !SW.World3D.active || !SW.World3D.active()) return null;
+    // path() baut das Netz beim ersten Aufruf selbst und liefert bis dahin null (dann A*).
+    return N.path(sx, sy, tx, ty);
+  }
   function moveFoe(s, tx, ty, sp, dt) {
-    if (s.w && !los(s.x, s.y, tx, ty)) { // 0.13.0: kein Sichtkontakt -> A*-Pfad (alle .6 s neu), Waypoint als Ziel
+    if (s.w && !los(s.x, s.y, tx, ty)) { // 0.13.0: kein Sichtkontakt -> Pfad (alle .6 s neu), Waypoint als Ziel
       const w0 = s.w; w0.pt = (w0.pt || 0) - dt;
-      if (w0.pt <= 0) { w0.pth = astar(s.x, s.y, tx, ty); w0.pt = .6; }
+      if (w0.pt <= 0) {
+        const pn = navPath(s.x, s.y, tx, ty);
+        if (pn) { w0.pth = pn; w0.nav = true; } else { w0.pth = astar(s.x, s.y, tx, ty); w0.nav = false; }
+        w0.pt = .6;
+      }
       if (w0.pth && w0.pth.length) { while (w0.pth.length > 1 && Math.hypot(w0.pth[0][0] - s.x, w0.pth[0][1] - s.y) < .35) w0.pth.shift(); tx = w0.pth[0][0]; ty = w0.pth[0][1]; w0.det = 0; }
-    } else if (s.w) s.w.pth = null;
+    } else if (s.w) { s.w.pth = null; s.w.nav = false; }
     const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy); if (d < .01) return;
     const k = Math.min(d, sp * dt) / d, nx = s.x + dx * k, ny = s.y + dy * k, ox = s.x, oy = s.y, step = d * k, w = s.w;
     if (w && w.det > 0) { // 0.12.0 Umweg: gerade an der Wand entlang laufen, bis die Sichtlinie zum Ziel frei ist (max 3 s), dann wieder direkt

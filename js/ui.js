@@ -3,7 +3,7 @@
 SW.UI = (function () {
   const W = SW.World, OV = SW.CFG.OV, WW = W.WIDTH, HH = W.HEIGHT, OSW = Math.ceil(WW / OV), OSH = Math.ceil(HH / OV); // Kartenbild skaliert mit CFG.W/H (OV wächst mit der Welt)
   const $ = id => document.getElementById(id);
-  const ALL_TABS = [['map', 1], ['inventory', 4], ['skills', 3], ['skilltree', 3], ['quests', 4], ['journal', 1], ['settings', 1]]; // true = nur Pixel-Modus
+  const ALL_TABS = [['map', 1], ['inventory', 4], ['skills', 3], ['skilltree', 3], ['quests', 4], ['journal', 1], ['engines', 1], ['settings', 1]]; // true = nur Pixel-Modus
   const tabList = () => ALL_TABS.filter(a => !a[2] || (SW.Visual && SW.Visual.isPixel()));
   function rebuildTabs() {
     const host = $('menu-tabs'); if (!host) return;

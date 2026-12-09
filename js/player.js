@@ -6,6 +6,21 @@ SW.Player = (function () {
   const p = { x: W.spawn.x, y: W.spawn.y, z: null, vz: 0, hopY: 0, hopV: 0, jumps: 0, maxJumps: 3, landFx: 0, jumpFx: 0, face: Math.PI / 2, dir: 1, anim: 0, moving: false, mul: 1, stamina: 100, maxStamina: 100, sprinting: false, sprintLocked: false, stepT: 0, jumpT: 0, jumpY: 0, climbing: false }; // mul = Tempofaktor (Weltkampf)
   const JUMP = .62, JUMP_COST = 10, CLIMB_COST = 28, CLIMB_SLOW = .6, GRAV = 22, FALL_GRAV = 30;
   const V3 = () => (SW.World3D && SW.World3D.heightAt && SW.World3D.active && SW.World3D.active()) ? SW.World3D : null;
+  // Boden in der 3D-Ansicht: zuerst die Jolt-Physikflaeche (3d/js/phys3d.js), sonst die
+  // Welthoehe aus der Anzeige. Fehlt Jolt, ist das Ergebnis exakt wie vorher.
+  function ground3D(V, x, y) {
+    const h = V.heightAt(x, y);
+    const P = SW.Phys3D;
+    if (P && P.groundAt) {
+      if (P.step) P.step();
+      const g = P.groundAt(x, y);
+      // Turmboeden, Rampen und Treppenstufen kennt nur die Anzeige (heightAt); Jolt kennt
+      // das Gelaende. Der hoehere Wert ist der Boden - sonst steht die Figur in der Pagode
+      // auf dem Fels unter der Plattform oder sinkt unter die sichtbare Flaeche.
+      if (typeof g === 'number' && isFinite(g)) return Math.max(h, g);
+    }
+    return h;
+  }
   // Springen (3D): Bogen kostet Ausdauer. In der Luft sind bis zu drei Spruenge moeglich
   // (Doppel-/Dreifachsprung); jeder weitere kostet mehr und ist etwas kuerzer.
   p.jump = function () {
@@ -72,7 +87,7 @@ SW.Player = (function () {
       if (p.jumpT > 0) p.jumpT = Math.max(0, p.jumpT - dt);
       return;
     }
-    const gh = V.heightAt(p.x, p.y);
+    const gh = ground3D(V, p.x, p.y);
     if (p.z === null) { p.z = gh; p.vz = 0; return; }
     const d = gh - p.z;
     if (d > .02) {                          // Boden steigt (Stufe, Kletterhang): hochziehen
@@ -96,7 +111,7 @@ SW.Player = (function () {
   p.snapGround = function () {
     const V = V3();
     if (!V) return;
-    const gh = V.heightAt(p.x, p.y);
+    const gh = ground3D(V, p.x, p.y);
     if (p.z === null || p.z < gh - .05) { p.z = Math.max(p.z === null ? gh : p.z, gh); p.vz = 0; }
   };
   p.update = function (dt, v) {

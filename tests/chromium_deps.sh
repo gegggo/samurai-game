@@ -68,7 +68,13 @@ Debug::NoLocking "true";
 Acquire::Languages "none";
 EOF
 
-# Playwright kennt die Paketnamen fuer die laufende Chromium-Version.
+# Playwright kennt die Paketnamen fuer die laufende Chromium-Version. Ohne Playwright im
+# gewaehlten Python kam hier frueher "keine fehlenden Pakete" heraus, obwohl Libs fehlten -
+# darum jetzt ein klarer Hinweis statt einer falschen Entwarnung.
+if ! $PY -c 'import playwright' >/dev/null 2>&1; then
+  echo "chromium_deps: $PY hat kein playwright - PYTHON=<python mit playwright> setzen (z. B. PYTHON=.venv/bin/python)" >&2
+  exit 1
+fi
 PKGS=$(APT_CONFIG="$CACHE/apt.conf" $PY -m playwright install-deps --dry-run $BROWSERS 2>&1 |
   awk '/Missing system dependencies/ { f = 1; next } f && /^  [a-zA-Z0-9]/ { print $1 }') || true
 if [ -z "$PKGS" ]; then

@@ -147,6 +147,53 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
   // Schutz: ist css/main.css veraltet oder fehlt, erscheint eine Warnung im Spiel
   const cssOk = () => getComputedStyle(document.getElementById('mini')).position === 'fixed';
   let lastFrameAt = performance.now();
+  // ---- 2D-Partikel (js/particles2d.js) ---------------------------------
+  // Projektion Welt -> Bild wie in HUD und Weltkampf: Kachelgroesse mal Position plus
+  // Versatz aus der Kamera. Nur der Pixel-/Lite-Stil zeichnet diese Schicht; im 3D-Stil
+  // machen das die Partikel der 3D-Ansicht.
+  let p2dLx = null, p2dLy = null, p2dStep = 0, p2dSpark = 0;
+  function p2dAt(x, y) {
+    const u = SW.Render.tile || 40, cw = canvas.width / (SW.dpr || 1), ch = canvas.height / (SW.dpr || 1);
+    return [x * u + (cw / 2 - SW.cam.x * u), (y + .3) * u + (ch / 2 - SW.cam.y * u)];
+  }
+  function p2dEvents() {
+    const p = SW.Player;
+    if (!p) return;
+    const u = SW.Render.tile || 40;
+    if (p2dLx === null) { p2dLx = p.x; p2dLy = p.y; }
+    // Staub: alle ~0,55 Kacheln ein kleiner Schwung unter den Fuessen.
+    if (p.moving && !SW.paused && !(SW.Combat && SW.Combat.active)) {
+      p2dStep += Math.hypot(p.x - p2dLx, p.y - p2dLy);
+      if (p2dStep > .55) {
+        p2dStep = 0;
+        const q = p2dAt(p.x, p.y);
+        SW.Particles2D.emit('dust', q[0], q[1] + u * .32, { n: 2, color: p.sprinting ? '#d8cbb0' : '#cbbd9e', size: u * .05 });
+      }
+    } else p2dStep = 0;
+    p2dLx = p.x; p2dLy = p.y;
+    // Paraden-Funken aus dem Weltkampf.
+    const X = SW.WCombat, P = (X && X.pose) ? X.pose() : null, sp = P ? P.spark : 0;
+    if (sp > 0 && p2dSpark <= 0) { const q = p2dAt(p.x, p.y); SW.Particles2D.emit('spark', q[0], q[1], { n: 8, color: '#ffe27a', size: u * .05 }); }
+    p2dSpark = sp;
+  }
+  // Aufsammeln und Hacken: Glitzer und Spaene auch im 2D-Stil (der 3D-Stil haengt sich
+  // selbst an diese Funktionen, die Kette bleibt also erhalten).
+  (function hook2D() {
+    const G = SW.Gather;
+    if (!G || G.__fx2) return;
+    G.__fx2 = true;
+    const pick = G.pick, chop = G.chop, u = () => SW.Render.tile || 40;
+    if (typeof pick === 'function') G.pick = function () {
+      const r = pick.apply(G, arguments);
+      if (r && r.x !== undefined && SW.Particles2D && !SW.Visual.isThree()) { const q = p2dAt(r.x + .5, r.y + .5); SW.Particles2D.emit('sparkle', q[0], q[1], { n: 6, color: '#ffe9a8', size: u() * .05 }); }
+      return r;
+    };
+    if (typeof chop === 'function') G.chop = function (node) {
+      const r = chop.apply(G, arguments);
+      if (r && node && node.x !== undefined && SW.Particles2D && !SW.Visual.isThree()) { const q = p2dAt(node.x + .5, node.y + .5); SW.Particles2D.emit('chip', q[0], q[1], { n: 5, color: '#8a6a3a', size: u() * .04 }); }
+      return r;
+    };
+  })();
   function step(now) {
     lastFrameAt = performance.now();
     try {
@@ -155,8 +202,10 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
       const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now; time += dt;
       if (Math.abs(canvas.clientWidth * SW.dpr - canvas.width) > 2 || Math.abs(canvas.clientHeight * SW.dpr - canvas.height) > 2) resize();
       if (SW.Trials && SW.Trials.active) {
+        if (SW.Particles2D) SW.Particles2D.hide();
         SW.Input.update(); SW.Trials.update(dt, SW.Input.vec); SW.Render.pixelPass(ctx, canvas.width, canvas.height, (target, w, h) => SW.Trials.draw(target, w, h, time));
       } else if (SW.Combat.active) {
+        if (SW.Particles2D) SW.Particles2D.hide();
         SW.Combat.update(dt); SW.Render.pixelPass(ctx, canvas.width, canvas.height, (target, w, h) => SW.Combat.draw(target, w, h, time));
       } else {
         if (!SW.paused) {
@@ -177,6 +226,11 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
         // Hinter offenem Menü steht die Welt still: nur einmal je Fenstergröße zeichnen (spart viel Rechenzeit, Menü reagiert schneller)
         const dk = canvas.width + 'x' + canvas.height;
         if (!(SW.UI.isOpen() && frozenKey === dk && now - frozenAt < 1000)) { SW.Render.draw(ctx, canvas.width, canvas.height, time, SW.WCombat.draw); frozenKey = SW.UI.isOpen() ? dk : ''; frozenAt = now; } // im Menü: höchstens 1 Bild pro Sekunde als Sicherheit
+        // 2D-Partikel liegen auf einer eigenen Schicht ueber dem Weltbild, unter dem HUD.
+        if (SW.Particles2D) {
+          if (SW.Visual.isThree()) SW.Particles2D.hide();
+          else { SW.Particles2D.show(); p2dEvents(); SW.Particles2D.frame(dt, { leaves: true }); }
+        }
         SW.UI.update(dt);
         ctx.fillStyle = 'rgba(244,236,216,.55)'; ctx.font = Math.round(canvas.height / 40) + 'px sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('v' + SW.version, 56 * SW.dpr, canvas.height - 10 * SW.dpr);

@@ -68,6 +68,14 @@ body.combat #compass { display: none; }
 .slotbox { flex: 1; text-align: left; }
 .dim { opacity: .7; font-size: 13px; margin: 2px 0 8px; }
 .ok { color: #8fd694; } .no { color: #e0705a; }
+/* Engines-Tab (0.93.0): Repo-Zeile mit Zustand und Probier-Knopf */
+.eng-row { align-items: flex-start; border-bottom: 1px solid rgba(232,224,208,.12); padding-bottom: 5px; }
+.eng-info { flex: 1; min-width: 170px; display: flex; flex-direction: column; gap: 1px; }
+.eng-info .dim { margin: 0; }
+.eng-msg { flex-basis: 100%; margin: 0; }
+.chip.eng-ready { border-color: #8fd694; }
+.chip.eng-fail { border-color: #e0705a; }
+.chip.eng-native { opacity: .55; }
 .reqs { margin: 6px 0; font-size: 14px; display: grid; gap: 2px; }
 .split { display: flex; gap: 12px; align-items: flex-start; }
 .nodes { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }

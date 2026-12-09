@@ -6,7 +6,8 @@
   if (V.ensure) return;
   const SELF = document.currentScript && document.currentScript.src;
   const BASE = SELF ? SELF.replace(/[^/]*$/, '') : '3d/', Q = SELF ? new URL(SELF).search : '';
-  const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/models.js?v=6', 'js/scene.js', 'js/world3d.js?v=10'];
+  const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/models.js?v=8', 'js/lod3d.js?v=2',
+    'js/scene.js', 'js/world3d.js?v=20', 'js/fx3d.js?v=1', 'js/nav3d.js?v=1', 'js/phys3d.js?v=2', 'js/particles3d.js?v=2']; // 0.96.0: LOD, Partikel, NavMesh, Physik, Truemmer, hellerer Tag
   let pending = null, ready = false;
 
   function webgl() {

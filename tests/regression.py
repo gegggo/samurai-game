@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regressionstests (Spec 33.5) im headless Chromium 852x393. Aufruf (im Repo-Root): python3 tests/regression.py [Teil ...]; Teile 1-9 einzeln moeglich (je unter ~5 Min), ohne Argument laufen alle
+"""Regressionstests (Spec 33.5) im headless Chromium 852x393. Aufruf (im Repo-Root): python3 tests/regression.py [Teil ...]; Teile 1-10 einzeln moeglich (je unter ~5 Min), ohne Argument laufen alle
 Startet selbst einen lokalen Server. Ergebnis je Test: PASS / FAIL + Kurzergebnis. Kein Geraetetest."""
 import subprocess, sys, time, json, shutil, math
 from playwright.sync_api import sync_playwright
@@ -1766,7 +1766,7 @@ try:
       r = ev(pg, """() => {
         const T = SW.Towers, V = SW.World3D, t = T.list[0];
         if (!t) return { err: 'kein Turm' };
-        const s = (t.h || 28) / 22.3, R = 4 * s, rin = R - .6 * s;
+        const s = (t.h || 28) / 22.3, R = SW.Towers.radiusOf(t), rin = R - .6 * s;
         const S = Math.sin(t.yaw || 0), C = Math.cos(t.yaw || 0);
         const W2 = (lx, lz) => ({ x: t.x + lx * C + lz * S, z: t.y - lx * S + lz * C });
         const p = SW.Player, start = W2(0, rin * .95);
@@ -1775,7 +1775,7 @@ try:
         for (let k = 0; k < 5; k++) { const dir = k % 2 === 0 ? -1 : 1;
           for (let i = 0; i <= 16; i++) { const u = i / 16, zz = dir > 0 ? -rin + 2 * rin * u : rin - 2 * rin * u;
             const q = W2(0, zz); p.x = q.x; p.y = q.z; p.snapGround(); if (p.z > maxZ) maxZ = p.z; } }
-        const wall = W2(4 * s, 0);
+        const wall = W2(R * .98, 0);
         p.x = SW.World.spawn.x; p.y = SW.World.spawn.y; p.z = V.heightAt(p.x, p.y);
         return { style: t.style, stories: t.stories, base: t.base, plat: t.base + (.9 + (t.stories || 5) * 3.6) * s,
                  maxZ, wall: T.wallHit(wall.x, wall.z, t.base + 1.4),
@@ -1835,6 +1835,90 @@ try:
           r['fields'] >= 8 and .1 < r['paddy'] < .6 and r['canal'] < .5 and r['sekisho'] > 3 and r['teahouse'] > 2
           and r['komainu'] > 1.4 and .7 < r['jizo'] < 1.4 and r['chozuya'] > 1.4
           and r['matsuri'] > 3 and r['onsen'] > .3 and r['palisade'] > 1.5, json.dumps(r))
+    if part(10):  # Teil 10 (ab 0.95.0, 0.96.0): Partikel, Jolt-Truemmer, Schatten, Wind, 2D-Partikel, Tag und Groessen
+      pg = start(b, errs)
+      # 1 Vorrat und Truemmer sind bereit, Schatten sind an
+      r = ev(pg, """async () => {
+        SW.Visual.set('3d');
+        try { await SW.View3D.ensure(); } catch (e) { return { err: String(e) }; }
+        for (let i = 0; i < 160; i++) { const ri = SW.World3D.renderInfo && SW.World3D.renderInfo(); if (ri && ri.draw > 0) break; await new Promise(res => setTimeout(res, 250)); }
+        // Partikel stehen im ersten Bild; Jolt (Truemmer) laedt sein WASM im Hintergrund und
+        // braucht im Software-Rendering ein paar Sekunden. Darum warten statt raten.
+        for (let i = 0; i < 80; i++) {
+          const f = SW.World3D.fxInfo();
+          if (f.particles.ready && f.debris.ready) break;
+          if (SW.Phys3D && SW.Phys3D.wake) SW.Phys3D.wake();
+          await new Promise(res => setTimeout(res, 250));
+        }
+        return { err: null, fx: SW.World3D.fxInfo(), render: SW.World3D.renderInfo() };
+      }""")
+      rec('Effekte (0.95): Partikelvorrat und Jolt-Truemmer sind im 3D-Bild bereit, Schatten sind eingeschaltet',
+          r.get('err') is None and r['fx']['particles']['ready'] and r['fx']['particles']['cap'] >= 2000
+          and r['fx']['debris']['ready'] and r['fx']['shadows'] and r['render']['draw'] > 0, json.dumps(r))
+      # 2 Partikel und Truemmer werden erzeugt (und gezeichnet)
+      r = ev(pg, """async () => {
+        const V = SW.World3D, p = SW.Player, h = V.heightAt(p.x, p.y);
+        const n = SW.Particles3D.emit('dust', p.x, h + .1, p.y, { n: 30 });
+        SW.Particles3D.emit('spark', p.x, h + 1, p.y, { n: 10 });
+        await new Promise(res => setTimeout(res, 250));
+        const a = SW.Particles3D.debug();
+        const d = SW.Phys3D.debris(p.x + .6, h + 1.2, p.y, 4, { size: .12, life: 4 });
+        await new Promise(res => setTimeout(res, 250));
+        const dd = SW.Phys3D.debrisDebug();
+        const ri = V.renderInfo();
+        return { n, d, a, dd, draw: ri.draw, tri: ri.tri };
+      }""")
+      rec('Effekte (0.95): Staub, Funken und Truemmer entstehen wirklich (zwei Partikel-Draw-Calls, ein Truemmer-Mesh)',
+          r['n'] >= 20 and r['a']['alive'] >= 30 and r['a']['add'] >= 8 and r['d'] >= 3
+          and r['dd']['alive'] >= 3 and r['dd']['mesh'] and 0 < r['draw'] <= 180 and 0 < r['tri'] <= 600000, json.dumps(r))
+      # 3 Wind in den Pflanzen und eigene Farbe je Instanz (kein Klonwald)
+      r = ev(pg, """() => {
+        let sway = 0, tint = 0, meshes = 0;
+        SW.World3D.scene().traverse(o => { if (!o.isInstancedMesh) return; meshes++;
+          const m = o.material; if (m && typeof m.customProgramCacheKey === 'function' && String(m.customProgramCacheKey()).indexOf('sway') === 0) sway++;
+          if (o.instanceColor) tint++; });
+        return { sway, tint, meshes, wind: SW.World3D.fxInfo().wind };
+      }""")
+      rec('Optik (0.95): Pflanzen tragen Wind im Vertex-Shader und eigene Farben je Instanz',
+          r['sway'] >= 3 and r['tint'] >= 3 and r['wind'] > 0, json.dumps(r))
+      # 3b 0.97: Mittag wie vorher, die Nachtwerte sind am Tag aus
+      r = ev(pg, """async () => {
+        SW.Time.h = 12; await new Promise(res => setTimeout(res, 1200));
+        const f = SW.World3D.fxInfo();
+        return { sun: f.light && f.light.sun, hemi: f.light && f.light.hemi, exp: f.light && f.light.exposure,
+                 night: f.night, moon: f.moon, stars: !!SW.World3D.scene().children.length };
+      }""")
+      rec('Tag (0.97): Mittag bleibt normal hell, keine Nachtwerte am Tag',
+          r['sun'] is not None and 1.1 <= r['sun'] <= 1.25 and 1 <= r['hemi'] <= 1.15 and r['exp'] <= 1.1
+          and r['night'] <= .05 and (r['moon'] is None or r['moon'] <= .1), json.dumps(r))
+      # 3c 0.96: Gebaeude, Baeume und Tuerme sind groesser, bleiben aber im sinnvollen Bereich
+      r = ev(pg, """async () => {
+        if (SW.Towers && SW.Towers.ensure) SW.Towers.ensure();
+        const f = SW.World3D.fxInfo();
+        return { house: f.size.house, tree: f.size.tree, tower: f.size.tower, towers: SW.Towers.list.length };
+      }""")
+      rec('Groessen (0.96): Haeuser ab 3,6, Baeume ab 17 und Tuerme ab 30 Einheiten hoch (nicht zu gross)',
+          r['house'] >= 3.6 and 17 <= r['tree'] <= 20 and 30 <= r['tower'] <= 45 and r['towers'] >= 20, json.dumps(r))
+      # 4 Nacht: dunkel und Mond sichtbar
+      r = ev(pg, """async () => {
+        SW.Time.h = 22; await new Promise(res => setTimeout(res, 1200));
+        const f = SW.World3D.fxInfo(); return { night: f.night, moon: f.moon, sun: f.light.sun, hemi: f.light.hemi };
+      }""")
+      rec('Nacht (0.97): heller als vorher (Mondlicht auf der Karte), Mond erscheint',
+          r['night'] > .6 and r['moon'] is not None and r['moon'] > .4
+          and r['sun'] >= 1.1 and r['hemi'] >= 1.7, json.dumps(r))
+      # 5 Rueckfall 2D: eigene Partikelschicht an, im 3D-Stil wieder aus
+      r = ev(pg, """async () => {
+        SW.Visual.set('pixel'); await new Promise(res => setTimeout(res, 900));
+        const p2 = SW.Particles2D, cv = document.getElementById('p2d');
+        const e = p2 ? p2.emit('dust', 60, 60, { n: 6 }) : -1;
+        await new Promise(res => setTimeout(res, 150));
+        const a = p2 ? p2.debug() : null, shown = cv ? cv.style.display : null;
+        SW.Visual.set('3d'); await new Promise(res => setTimeout(res, 900));
+        return { e, a, shown, after: cv ? cv.style.display : null, three: SW.Visual.isThree() };
+      }""")
+      rec('2D (0.95): Pixel-Stil hat eine eigene Partikelschicht, im 3D-Stil ist sie wieder aus',
+          r['e'] >= 4 and r['a'] and r['a']['alive'] >= 4 and r['shown'] == 'block' and r['after'] == 'none' and r['three'], json.dumps(r))
     rec('Keine JS-Fehler waehrend aller Tests', not errs, str(errs[:3]))
     b.close()
 finally:

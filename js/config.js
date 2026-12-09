@@ -1,7 +1,7 @@
 'use strict';
 // Globaler Namespace, Konstanten, zentrale Texte (Sprachsystem folgt Phase 6).
 const SW = {
-  version: '0.92.1',
+  version: '0.97.0',
   CFG: { W: 8000, H: 5200, SPEED: 5, OV: 8 }, // Welt wächst nach rechts/unten (Ursprung oben links); neue Regionen als Segment js/layout-<name>.js
   lang: (function () { try { const l = localStorage.getItem('sw_lang'); return l === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } })(),
   paused: false,
@@ -53,4 +53,17 @@ const SW = {
     return n === undefined ? s : s.replace('{n}', n);
   }
 };
+// Engines-Tab (0.93.0): Repos aus dem Reel, nur die vier Web-Builds laufen im Browser.
+Object.assign(SW.TEXT.en, {
+  tab_engines: 'Engines',
+  eng_intro: 'Ten repos from the reel, vendored locally. Four of them run inside the 3D game: Effekseer for the sword effects, Recast for enemy paths, Jolt for the ground and flying debris, meshoptimizer for distant models. The buttons below probe each library on its own. The other six are Godot or C++ only, so they cannot run in a browser.',
+  eng_web: '{n} with web build', eng_native_count: '{n} native only',
+  eng_test: 'Test', eng_test_all: 'Test all',
+  eng_state_idle: 'not loaded', eng_state_load: 'loading…', eng_state_ready: 'ready', eng_state_fail: 'failed', eng_state_native: 'native only',
+  eng_loading: 'loading…', eng_missing: 'no web build', eng_no_webgl: 'WebGL missing', eng_timeout: 'effect did not load',
+  eng_jolt_ok: 'sphere fell from {n} m in one second',
+  eng_recast_ok: 'navmesh built, {n} tiles',
+  eng_effekseer_ok: 'effect loaded and drawn',
+  eng_meshopt_ok: 'decoded {n}'
+});
 SW.CFG.OV = Math.max(8, Math.ceil(Math.max(SW.CFG.W, SW.CFG.H) / 640)); // Kartenauflösung (Kacheln je Bildpunkt) wächst mit der Welt

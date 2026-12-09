@@ -23,15 +23,16 @@ SW.Towers = (function () {
     'Glutwacht', 'Dünenwacht', 'Küstenwacht', 'Turmspitze', 'Sakura-Wacht', 'Festungswacht', 'Klammwacht',
     'Drachenwallspitze', 'Geisterwacht', 'Frostwallspitze', 'Wolkensteppen-Turm', 'Jadewacht', 'Beckenturm',
     'Abendrotspitze', 'Bernsteinwarte', 'Blütenwacht', 'Gezeitenwacht'];
-  // 22 bis 34 Einheiten, fest je Region: hoch genug, um von Weitem die Landschaft zu gliedern.
-  const HEIGHT = [26, 24, 30, 25, 23, 27, 26, 22, 25, 24, 23, 22, 32, 28, 27, 26, 34, 24, 30, 28, 34, 30, 33, 31, 29, 28,
-    30, 26, 29, 27];
+  // 27 bis 41 Einheiten (0.96.0: rund 1,22-mal hoeher), fest je Region: hoch genug, um
+  // von Weitem die Landschaft zu gliedern.
+  const HEIGHT = [32, 29, 37, 31, 28, 33, 32, 27, 31, 29, 28, 27, 39, 34, 33, 32, 41, 29, 37, 34, 41, 37, 40, 38, 35, 34,
+    37, 32, 35, 33];
 
   // ---- Bauform ----------------------------------------------------------
   // Alle Masse in Baueinheiten; der Turm wird gleichmaessig auf HEIGHT skaliert.
   const FL0 = .9;          // Boden der Erdgeschoss-Etage ueber dem Sockel
   const SH = 3.6;          // Etagenhoehe (Rampe bleibt unter der Kletterschwelle)
-  const R0 = 4.0;          // Aussenradius Erdgeschoss
+  const R0 = 3.6;          // Aussenradius Erdgeschoss (0.96.0: schmaler, damit der hoehere Turm nicht breiter wird)
   const SHRINK = .22;      // jede Etage kleiner
   const RAMP_W = .7;       // halbe Breite des Treppenhauses (Mitte des Turms)
   const DOOR = .46;        // Tuerbreite im Bogenmass
@@ -175,6 +176,8 @@ SW.Towers = (function () {
 
   // ---- Masse eines Turms (skaliert) ------------------------------------
   function scaleOf(t) { return (t.h || 28) / NATIVE; }
+  // Aussenradius eines Turms in Kacheln (Tests, Karte). Aendert sich mit R0.
+  V.radiusOf = t => R0 * scaleOf(t);
   function baseOf(t) {
     if (t.base != null) return t.base;
     t.base = V.height ? V.height(t.x, t.y) : 0;

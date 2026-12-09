@@ -15,6 +15,11 @@ Pixel zurück.
   js/world3d.js           offene Welt 3D (S2–S6): Terrain, Objekte, Figuren, Wasser, Tag/Nacht
   js/placeholders.js      Kapsel-Figuren der Arena (Platzhalter bis echte Modelle)
   js/perf-overlay.js      FPS/Frame/draw/tri/heap (P4, an während 3D läuft)
+  js/lod3d.js             LOD mit meshoptimizer: ferne Objekte mit weniger Dreiecken
+  js/fx3d.js              Effekseer-Partikel auf eigener Ebene #fx3d (Hieb, Parade, Staub)
+  js/nav3d.js             Recast-NavMesh für Gegnerwege im 3D-Stil
+  js/phys3d.js            Jolt-Höhenfläche als Boden des Spielers + dynamische Trümmer
+  js/particles3d.js       Partikelvorrat der Welt (Staub, Funken, Glut, Glühwürmchen, Dampf)
   vendor/three.min.js     Three.js r160 (MIT), lokal – kein CDN, offline/PWA
   vendor/THREE-LICENSE.txt
   test.html               Entwicklerseite: Szene ohne Spielstand ansehen
@@ -25,6 +30,45 @@ Die Fassung aus 0.72.0–0.72.4 (`view3d.js`) ist mit 0.72.5 verworfen. Sie war
 ärmer als der Prototyp (keine Waffe, kein Treffersektor, kein Overlay) und hatte
 die Blickrichtung mit `sin`/`cos` vertauscht. `view3d.js` steht nur noch in der
 Git-Historie.
+
+## Effekte (ab 0.95.0)
+
+Vier Aufgaben, vier Engines, alle lokal und alle optional – fällt eine aus, bleibt
+das alte Verhalten:
+
+| Engine | Wo | Was |
+|---|---|---|
+| Effekseer | `js/fx3d.js` | Schwert-Hieb, Schuss, Parade-Ring, Landestaub (eigene Ebene `#fx3d`) |
+| Recast | `js/nav3d.js` | Wege der Gegner um Hindernisse (NavMesh 40×40) |
+| Jolt | `js/phys3d.js` | Boden des Spielers (Höhenfeld) und bis zu 48 fliegende Trümmer |
+| meshoptimizer | `js/lod3d.js` | ferne Bäume/Felsen mit ~55 % Dreiecken |
+
+`js/particles3d.js` ist der allgemeine Partikelvorrat: zwei `Points`-Systeme
+(Alpha und additiv), 2600 Plätze, zwei Draw-Calls. Er zeichnet Schrittstaub,
+Klettern, Sprung/Landung, Treffer, Paraden, Gegnertod, Holzhacken, Aufsammeln,
+Regenspritzer, Glühwürmchen bei Nacht und Onsen-Dampf. `emit(art, x, y, z, o)`
+startet Partikel, `frame(dt)` rechnet sie weiter, `setWind(w)` zieht Staub und
+Blüten mit dem Wetter.
+
+Optik der Welt: Schattenkarte (nur große Geräte, `tier === 'high'`), Wind im
+Vertex-Shader der Pflanzen (nur Blätter/Halme wiegen sich), eigene Helligkeit je
+Instanz (kein Klonwald), Mond bei Nacht, leichtes Weitwinkel beim Sprint.
+
+## Licht und Größen (ab 0.97.0)
+
+Die Nacht ist heller: Sonne 1,18 und Himmelslicht 1,85 (vorher 0,78/1,12), hellere
+Nachtfarben für Himmel und Boden, und die Sonne steht nie tiefer als 34 über dem
+Horizont. Der Tag bleibt wie vorher (Sonne 1,15, Himmelslicht 1,05, Belichtung
+1,06). Die Nachtstufe in `applySky()` kommt aus der Sonnenhöhe (`sin` des
+Sonnenwinkels), nicht mehr aus `cos`: um 12 Uhr ist sie 0, darum gibt es am Mittag
+kein Fensterglühen, keine Sterne und keinen Mond.
+
+Die Bauwerke sind höher: Haus 3,8, Halle 5,0, Schrein 4,4, Hütte 2,8, Zelt 3,2,
+Höhle 3,8 Welteinheiten (`buildProps`). Bäume: Kiefer 18, Laubbaum 17, Sakura 15,
+dürr 13, Bambus 14, Birke 17,5, Ahorn 14,5 (`TREE_H` in `js/models.js`). Türme
+(`js/towers.js`): Höhe je Region ×1,22 (27–41), Radius `R0` 3,6 statt 4,0, damit
+die Grundfläche etwa gleich bleibt. `SW.World3D.fxInfo()` meldet die Werte als
+`light` und `size`; Regression Teil 10 prüft sie.
 
 ## Aufbau
 
@@ -58,6 +102,9 @@ Regeln:
 - Vorwärtsrichtung ist `(cos yaw, sin yaw)` – genau wie Bewegung und Lock-on in
   `js/arena3d.js`. Wer hier `sin`/`cos` tauscht, steht 90° quer (Fehler 0.72.3).
 - WebGL fehlt oder Start scheitert: Meldung, Stil fällt auf Pixel zurück.
+- Die Engines (Effekseer, Recast, Jolt, meshoptimizer) sind optional und still: fehlt WASM oder
+  eine Datei, tut die jeweilige Engine nichts und das Spiel rechnet wie vorher. Sie lesen nur
+  (Kacheln, Höhen, Spielerpose); geschrieben wird nur Anzeige (Partikel, LOD, Wege).
 - Bei jeder Änderung: `?v=` in `index.html` erhöhen, Version in `js/config.js`,
   `PROJECT_STATUS.md` nachziehen.
 
@@ -134,6 +181,11 @@ Frame ≤ 16,7 ms, Spitzen beim Chunk-Laden ≤ 27 ms. Jede Stufe einzeln messen
   Figuren sind je fünf verschmolzene Teile (weniger Draw-Calls) plus dezente Idle-Animation.
   Keine Texturen; echte Modelle (glTF) bleiben der nächste Ausbauschritt, `M.figure`/`M.prop`
   sind die einzigen Stellen dafür.
+- **Engines im Spiel (0.94.0):** Effekseer-Partikel (`js/fx3d.js`, eigene Ebene `#fx3d`),
+  Recast-Wege für Gegner (`js/nav3d.js`, `js/worldcombat.js`), Jolt-Boden für den Spieler
+  (`js/phys3d.js`, `js/player.js`) und meshopt-LOD für ferne Objekte (`js/lod3d.js`,
+  `world3d.js` ab 30 Kacheln). Alles optional: fehlt WASM oder eine Datei, bleibt das alte
+  Verhalten.
 - **Offen:** iPhone-Messung nach dem Umbau (fps, Wärme), echte Modelle, Wetter.
 - Testeinstieg Arena: `index.html?demo3d=1`. Welt: Einstellungen → Grafikstil → 3D.
 

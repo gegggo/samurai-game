@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 08.12.2026, Version **0.77.0** (`js/config.js`), Welt 8000×5200.
+Stand: 09.12.2026, Version **0.97.0** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -125,6 +125,25 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.97.0 – Hellere Nacht, größere Häuser und Bäume, höhere Türme (09.12.2026)
+- **Nacht heller:** `3d/js/world3d.js` – Nachtwerte Sonne 1,18 und Himmelslicht 1,85 (vorher 0,78/1,12), hellere Nachtfarben am Himmel und am Boden, die Sonne steht nie tiefer als 34 über dem Horizont. Der Tag bleibt wie vorher (Sonne 1,15, Himmelslicht 1,05, Belichtung 1,06). Die Nachtstufe kommt jetzt aus der echten Sonnenhöhe (`sin` statt `cos`): um 12 Uhr ist sie 0, darum kein Fensterglühen, keine Sterne und kein Mond am Mittag.
+- **Größen:** Häuser sind höher (`sy` in `buildProps`: Haus 2,5 → 3,8, Halle 3,4 → 5,0, Schrein 3,0 → 4,4, Hütte 1,9 → 2,8, Zelt 2,2 → 3,2, Höhle 2,6 → 3,8). Bäume sind größer (`3d/js/models.js` `TREE_H`: Kiefer 18, Laubbaum 17, Sakura 15, dürr 13, Bambus 14, Birke 17,5, Ahorn 14,5). Türme sind höher und schlanker (`js/towers.js`: Höhe je Region ×1,22, also 27–41; Radius `R0` 4,0 → 3,6, damit die Grundfläche gleich bleibt).
+- **Tests:** `SW.World3D.fxInfo()` gibt zusätzlich `light` (Sonne, Himmel, Belichtung) und `size` (Haus, Baum, Turm). Regression Teil 10 hat zwei neue Prüfungen: der Tag bleibt normal hell (keine Nachtwerte), und die Nacht ist heller (Sonne und Himmelslicht stark). Teil 9 prüft den Turm jetzt über `SW.Towers.radiusOf()` statt über den alten festen Radius. Geprüft: Teil 9 **22/22**, Teil 10 **13/13**, keine JS-Fehler.
+- **Sichtprüfung:** Headless-Chromium, `artifacts/day-097.png`, `night-097.png`, `village-097.png` (Skript `tools/shot_096.py`).
+- Version 0.97.0; `?v=` für `models`, `world3d`, `loader`, `config` und `index.html` erhöht.
+- **Noch offen:** Sichtprüfung von Nacht und Größen auf echter Hardware (iPhone). Die fps sind dort weiter nicht gemessen.
+
+World 0.95.0 – Engines wirklich im Spiel: alle Partikel, Trümmer, Schatten, Wind (08.12.2026)
+- **Partikel überall (3D):** neu `3d/js/particles3d.js` – fester Vorrat 2600 Punkte in zwei `Points`-Systemen (Alpha für Staub/Erde/Blüten, additiv für Funken/Glut/Glanz), ein Vertex-Shader mit Größe je Punkt, zwei Draw-Calls, keine Allokation pro Bild. Arten: `dust, sprint, chip, spark, splash, ember, firefly, petal, smoke, glow, heal, leaf, climb`. Angeschlossen in `3d/js/world3d.js`: Schrittstaub (Sprint stärker), Klettern, Sprung/Landung, Trefferfunken am Gegner, Paraden-Funken, Gegnertod (Rauch + Glut), Holzhacken (Späne), Aufsammeln (Glanz), Regenspritzer am Boden, Glühwürmchen über Wiesen bei Nacht, Dampf über heißen Quellen. Holzhacken/Aufsammeln hängen sich einmal an `SW.Gather` (`G.__fx`), ohne `gather.js` zu ändern.
+- **Partikel 2D:** neu `js/particles2d.js` – eigene Schicht `#p2d` über dem Weltbild (unter dem HUD), 320 Plätze, harte Pixel (Staub, Funken, Späne, Glitzer, Blätter, Spritzer). `js/main.js` blendet sie im Pixel-/Lite-Stil ein, im 3D-Stil aus, und hängt Aufsammeln/Hacken an (`G.__fx2`).
+- **Jolt für Trümmer:** `3d/js/phys3d.js` hat jetzt dynamische Körper (`debris(x,y,z,n,o)`, 48 Plätze, ein InstancedMesh): Holzspäne beim Hacken, Brocken beim Gegnertod, `debrisDebug/debrisClear/debrisAttach`. Sie fallen mit der Höhenfläche, prallen ab und verschwinden nach ihrer Lebenszeit (`RemoveBody`/`DestroyBody`, Formen je Größe gecacht).
+- **Boden-Bug behoben:** `js/player.js` `ground3D()` nimmt jetzt den höheren Wert aus Jolt und `heightAt`. Vorher verdeckte die Jolt-Fläche die Turmböden – die Figur lief in der Pagode unter der Plattform (Regression Teil 9: „Rampe führt bis zur Plattform“ schlug fehl).
+- **Optik:** Schattenkarte (PCFSoft, 1024, Kasten 68 Einheiten, wandert mit dem Spieler) nur auf großen Geräten; Wind im Vertex-Shader der Pflanzen (Blätter/Halme wiegen sich, Stämme stehen); eigene Helligkeit je Instanz für Bäume, Gras, Blumen und Fels; Mond bei Nacht; 3,5° mehr Bildwinkel beim Sprint; Regen berührt jetzt den Boden. `mobile()` erkennt Handys an Berührung **und** kleiner Fläche – ein kleines Desktop-Fenster behält Schatten und Auflösung.
+- **Engine-Seite:** Text sagt jetzt, wo die vier Web-Engines wirklich laufen (Effekseer = Effekte, Recast = Gegnerwege, Jolt = Boden + Trümmer, meshoptimizer = LOD).
+- **Tests:** `tests/regression.py` neuer **Teil 10** (11 Prüfungen: Vorrat/Triimmer bereit, Schatten an, Partikel und Trümmer entstehen wirklich, Wind + Instanzfarben, Mond bei Nacht, 2D-Schicht an/aus, keine JS-Fehler). `tests/run_regression_parts.sh` läuft 1–10. `tests/chromium_deps.sh` bricht jetzt mit klarer Meldung ab, wenn das gewählte Python kein Playwright hat (vorher fälschlich „keine fehlenden Pakete“).
+- **Geprüft (08.12.2026, Chromium 159 headless, 852×393, SwiftShader):** Teil 8 16/16, Teil 9 22/22, Teil 10 11/11, keine JS-Fehler. Im Browser gesehen: 2600-Punkte-Vorrat mit 70 lebenden Partikeln, 6 Trümmer als InstancedMesh, Schatten an, Mond 0,81 bei Nacht, Wind-Uniform läuft, 2D-Schicht an/aus beim Stilwechsel. NICHT geprüft: echtes iPhone, fps auf Hardware, Wirkung der Schatten mit echter GPU.
+- Version 0.95.0; `?v=` loader 35, `world3d` 18, `particles3d` 2, `phys3d` 2, `player` 131, `main` 120, `config` 190, `lang-de` 138.
 
 World 0.75.2 – Täler sichtbar, keine unsichtbaren Bäume, Kamera kippbar, weichere Bewegung (07.12.2026)
 - `3d/js/world3d.js`: Ebenen waren exakt flach, weil `mountain()` niedriges Rauschen auf 0 klemmt (keine Baseplate, das Gelände ist ein Netz). Jetzt liegen leichte Wellen und Mulden in `tileH`; die Steigung bleibt unter der Kletterschwelle, Wasser und Wege unverändert.
@@ -948,6 +967,51 @@ Noch offen: Windwiegen, Wasser-Fresnel/Schaum, Wolken, Höhennebel, LOD, GLB (St
   Zusätzlich lokal verifiziert: mit absichtlich lahmgelegtem `drawImage(<img>)`
   erkennt das Spiel `imgDrawOk = false` und malt trotzdem die ganze Szene (kein schwarzer
   Boden, keine JS-Fehler).
+
+## Engines 0.94.0 – im 3D-Spiel verdrahtet (08.12.2026)
+
+Die vier Web-Engines aus 0.93.0 laufen jetzt im 3D-Stil mit, nicht mehr nur als Probe im Menü.
+Geladen werden sie weiter erst mit dem 3D-Stil (`3d/loader.js`), im Pixel-Stil kostet keine
+Engine einen Ladevorgang.
+
+- **Effekseer → Partikel** (`3d/js/fx3d.js`): eigene durchsichtige Ebene `#fx3d` zwischen
+  `#webglworld` und `#game` (eigener WebGL-Kontext, keine Eingaben). Hieb und Schuss
+  (`Resources/Laser01.efk`), Paraden-Ring (`Simple_Ring_Shape1.efk`), Landestaub
+  (`Simple_Sprite_FixedYAxis.efk`). Ausgelöst in `animateCombat` (`3d/js/world3d.js`) beim
+  neuen Hieb, beim neuen Funken der Parade und bei der Landung; Kamera und Projektion kommen
+  aus der Three.js-Kamera. 5,2 MB Effekseer-WASM laden erst mit dem ersten 3D-Bild.
+- **Recast → Gegnerwege** (`3d/js/nav3d.js`): NavMesh 40×40 Kacheln um den Spieler, Wasser und
+  solide Kacheln sind Löcher, Höhen aus `SW.World3D.heightAt`. `js/worldcombat.js` fragt im
+  3D-Stil zuerst das NavMesh (`w.nav = true`) und fällt sonst auf den alten A* zurück.
+  Neu gebaut wird nur außerhalb von 8 Kacheln und höchstens einmal je 1,2 s.
+- **Jolt → Boden des Spielers** (`3d/js/phys3d.js`): Höhenfläche 64×64 Kacheln als statischer
+  Jolt-Körper, Standhöhe per Strahl nach unten. `js/player.js` nimmt sie als Boden, wenn sie
+  einen Wert liefert; sonst rechnet weiter `SW.World3D.heightAt`. Sprung, Ausdauer, Klettern,
+  Kollision und Rettungsnetz sind unverändert.
+- **meshoptimizer → LOD** (`3d/js/lod3d.js`): Stufe 1 vereinfacht Baum-/Fels-/Hausgeometrie
+  (gemessen 2334 → 1084 Dreiecke über 11 Sorten). `3d/js/world3d.js` teilt jede Sorte in nah
+  (volle Geometrie) und fern (über 30 Kacheln, vereinfacht), Material geteilt, damit die
+  Jahreszeit weiter färbt.
+- **Rückfall überall**: fehlt WebGL, WASM oder eine Datei, tut jede Engine still nichts; Bild,
+  Kampf und Wege laufen wie vor 0.94.0. Version 0.94.0, `3d/loader.js?v=33`, `models 7`,
+  `lod3d 2`, `world3d 15`, `fx3d/nav3d/phys3d 1`, `player 130`, `worldcombat 126`.
+- **Geprüft (Cloud-Chromium, 3D-Stil):** Welt baut (49 Chunks, 245k Dreiecke, 106 Draw-Calls);
+  Effekseer lädt alle vier Effekte und wirft Partikel (`instances` 4000 → 3968 nach einem Hieb);
+  meshopt baut Stufe 1 (Baum 228 → 56 Dreiecke), nah/fern getrennt (Kiefer 22 nah / 156 fern),
+  Dreiecke gesamt 286k → 245k; Recast baut 1507 Kacheln / 3014 Dreiecke und der Gegner läuft
+  mit `w.nav = true` über den NavMesh-Pfad; Jolt baut die Höhenfläche und liefert Boden
+  1,167 gegen 1,123 aus der Handformel (4 cm Unterschied). Kein JS-Fehler, kein 404.
+  NICHT geprüft: echtes iPhone, fps mit Partikeln, Partikel-Optik im Einzelnen,
+  Verhalten der alten Testsuite (playwright fehlt in dieser VM).
+
+## Engines 0.93.0 – Repos aus dem Reel im Spiel (08.12.2026)
+
+- **Neuer Menü-Tab „Engines“** (`js/engines.js`, `js/menus.js`, `js/ui.js`): listet die zehn Repos aus dem Reel mit Zustand und Probier-Knopf.
+- **Vier Repos laufen im Browser** und liegen lokal unter `vendor/` (Lizenz daneben): Jolt Physics (`jolt-physics` 1.1.2 WASM), Recast Navigation (`recast-navigation` 0.44 + `@recast-navigation/wasm`), Effekseer (WebGL 1.70e, `effekseer.core.wasm` + Beispiel-Effekt) und meshoptimizer 1.3 (`meshopt_decoder`).
+- **Die Proben rechnen wirklich**: Jolt lässt eine Kugel fallen (10 m → 5,1 m nach 1 s), Recast baut aus einer Bodenfläche mit Hindernis ein NavMesh, Effekseer lädt `Simple_Ring_Shape1.efk` in WebGL und zeichnet einen Frame, meshoptimizer dekodiert einen Vertex-Buffer (49 → 96 B).
+- **Sechs Repos gehen nicht im Browser**: Terrain3D, Voxel Tools und Material Maker sind Godot/C++, ozz-animation und The Forge sind reine C++-Bibliotheken, FastNoise2 hat nur einen WASM-Node-Editor ohne Bibliotheks-API. Sie stehen im Tab als „nur nativ“ mit Grund.
+- **Kein Build, kein CDN**: geladen wird erst beim Klick auf „Test“ (dynamisches `import()`, Effekseer per Script-Tag). Spielmechanik bleibt unverändert.
+- **Test:** Preview in Chromium: Tab vorhanden, 10 Zeilen, alle vier Web-Proben „bereit“, keine JS-Fehler (nur der bekannte 403 für `manifest.webmanifest` im Preview-Proxy).
 
 ## World 0.84.0 – Schnee auf Gras und Steinen, Blütenteppich (08.12.2026)
 

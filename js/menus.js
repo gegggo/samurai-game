@@ -31,6 +31,9 @@ SW.Menus = (function () {
   const reqRows = list => { const w = el('div', 'reqs'); list.forEach(r => add(w, el('div', r.ok ? 'ok' : 'no', (r.ok ? '✓ ' : '✗ ') + r.text))); return w; };
   const page = (p, title) => { const root = el('div', 'pn'); add(root, el('h3', '', title)); p.appendChild(root); return root; };
 
+  // Engine-Labor (0.93.0): Browser-Ports der Repos aus dem Reel, Logik in js/engines.js
+  M.engines = function (p) { if (SW.Engines) SW.Engines.page(p); };
+
   M.character = function (p) {
     const C = SW.Char, b = C.base(), cs = C.combat(), root = page(p, T('tab_character'));
     add(root, add(el('div', 'row'), el('b', '', T('lvl') + ' ' + C.level),

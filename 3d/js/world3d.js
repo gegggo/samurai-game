@@ -31,12 +31,21 @@ SW.World3D = (function () {
   // Himmel, Türme (js/towers.js), Wetter (js/weather.js) und Sprung-Effekte.
   let skyDome, skyMat, stars, clouds = null, cloudMat = null, towerGrp = null, towerLights = [], fxPool = [], fxN = 0, towerT = 0;
   let slash = null, slashMat = null, slashWeapon = '';
+  // Partikel (Effekseer, 3d/js/fx3d.js): letzter Hieb, letzter Paraden-Funken, letzter Staub.
+  let fxPm = null, fxSpark = 0, fxLand = 0, fxHurt = 0;
   let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
   let px = 0, py = 0, face = 0, lastPx = 0, lastPy = 0, moving = 0, walkPhase = 0;
   let camOff = 0, camPitch = PITCH[0], dragId = -1, dragX = 0, dragY = 0, keys = {};
   let skyT = 0, dprCap = 1, slow = 0, fast = 0, lastDt = .016, camJumpY = 0;
+  // 0.95: Schatten, Wind in den Blaettern und ein Mond bei Nacht.
+  let sunDirV = null, moon = null, moonMat = null, nightAmt = 0;
+  const windU = { value: 0 };            // gemeinsame Uhr/Windstaerke fuer alle Pflanzenmaterialien
 
-  const mobile = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || Math.min(screen.width, screen.height) < 500;
+  // Ein kleines Fenster auf dem Rechner (393 px hoch) ist kein Handy: erst Beruehrung plus
+  // kleine Bildflaeche zaehlt als mobil. Sonst verliert ein Desktop-Fenster ohne Grund
+  // Schatten und Aufloesung.
+  const mobile = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '')
+    || ((navigator.maxTouchPoints || 0) > 1 && Math.min(screen.width, screen.height) < 500);
   const TAU = 6.283185307;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const wrap = a => { a = a % TAU; return a < 0 ? a + TAU : a; }; // volle 360 Grad, kein Anschlag
@@ -204,6 +213,7 @@ SW.World3D = (function () {
     g.computeVertexNormals();
     const m = new T.Mesh(g, matTerrain);
     m.position.set(cx * CS + CS / 2, 0, cy * CS + CS / 2);
+    m.receiveShadow = true;              // Berghaenge und Taeler nehmen den Schatten der Baeume
     m.matrixAutoUpdate = false; m.updateMatrix();
     chunkGrp.add(m);
     // Wasserflaeche ueber den Wasser-/See-Kacheln. Vier Ecken je Kachel mit Wellenhoehe:
@@ -238,6 +248,7 @@ SW.World3D = (function () {
       wg.setAttribute('color', new T.BufferAttribute(new Float32Array(wc), 3));
       wg.setIndex(wi); wg.computeVertexNormals();
       wm = new T.Mesh(wg, waterMat);
+      wm.receiveShadow = true;
       wm.position.set(cx * CS + CS / 2, 0, cy * CS + CS / 2);
       wm.matrixAutoUpdate = false; wm.updateMatrix();
       waterGrp.add(wm);
@@ -367,40 +378,126 @@ SW.World3D = (function () {
     propSeason = key;
   }
   let propSeason = '';
+  // Letzte Gebaeudehoehe (Welteinheiten) fuer fxInfo() und die Tests.
+  let lastHouseSy = 0;
+  // LOD (0.94.0, meshoptimizer): je Sorte ein zweites InstancedMesh fuer alles, was weiter
+  // als LOD_DIST Kacheln weg ist. Dort steht die vereinfachte Geometrie aus 3d/js/lod3d.js;
+  // ist meshopt (noch) nicht da, nimmt die Ferngruppe die volle - das Bild bleibt gleich.
+  const farInsts = new Map(), propMeta = new Map(), LOD_DIST = 30;
+  let lodPending = false; // Ferngruppen warten auf den Simplifier; danach einmal nachziehen
+
+  // ---- Wind in Blaettern und Gras -------------------------------------
+  // Ein kleiner Eingriff in den Vertex-Shader: nur die Spitzen wiegen sich (transformed.y),
+  // Staemme und Sockel bleiben stehen. Alle Pflanzen teilen sich Uhr und Windstaerke,
+  // es gibt also keine Uniform je Objekt. Faellt der Shader aus, bleibt das Modell stehen.
+  const swayMats = [];
+  function sway(mat, amp, base) {
+    if (!mat || mat.__sway) return mat;
+    mat.__sway = amp;
+    const a = (+amp || .01).toFixed(3), b = (+base || 0).toFixed(3);
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uSway = windU;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uSway;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n' +
+          '#ifdef USE_INSTANCING\n  vec3 swayIp = instanceMatrix[3].xyz;\n#else\n  vec3 swayIp = vec3(0.0);\n#endif\n' +
+          '  float swayW = sin(uSway * 1.7 + swayIp.x * .37 + swayIp.z * .29) * ' + a + ' * (max(0.0, transformed.y) + ' + b + ');\n' +
+          '  transformed.x += swayW; transformed.z += swayW * .55;');
+    };
+    mat.customProgramCacheKey = () => 'sway' + a + 'b' + b;
+    swayMats.push(mat);
+    return mat;
+  }
+  const SWAY_PROP = { grass: [.10, .35], flower: [.09, .22], blossom: [.05, .1], petal: [.04, .1], bamboo: [.012, .4], sakura: [.010, .3], broad: [.009, .3], birch: [.009, .3], maple: [.010, .3], pine: [.007, .4], dead: [.006, .3], snowpatch: [0, 0] };
+  // Farbe je Instanz: kein Wald aus identischen Klonen. Nur Natur, keine Haeuser.
+  const TINT_PROP = { pine: 1, broad: 1, sakura: 1, dead: 1, bamboo: 1, birch: 1, maple: 1, grass: 1, flower: 1, blossom: 1, petal: 1, snowpatch: 1, rock: 1, pillar: 1 };
+  const tintC = { c: null };
+
   function pushProp(key, geomKey, item, vs) {
     bucket(key).push(item);
     if (!insts.has(key)) {
       const T = window.THREE, geo = SW.Models.prop(geomKey, { v: vs || 0 });
       // Eigene Materialkopie je Sorte: nur so laesst sich eine Baumart allein umfaerben.
       const mat = SW.Models.material().clone();
-      const m = new T.InstancedMesh(geo, mat, /house|hut|hall|shrine|tent|cave/.test(geomKey) ? HOUSE_LIM : capFor(geomKey));
+      const cap = /house|hut|hall|shrine|tent|cave/.test(geomKey) ? HOUSE_LIM : capFor(geomKey);
+      const sw = SWAY_PROP[geomKey];
+      if (sw) sway(mat, sw[0], sw[1]); // Halm/Blaetter wiegen sich, Stamm nicht
+      const m = new T.InstancedMesh(geo, mat, cap);
       m.count = 0; m.frustumCulled = false;
+      m.castShadow = true; m.receiveShadow = true;
       insts.set(key, m); propGrp.add(m);
+      propMeta.set(key, { geomKey: geomKey, vs: vs || 0, cap: cap });
     }
+  }
+  function place(m, i, it, key) {
+    dummy.o.position.set(it.x, it.y, it.z);
+    dummy.o.scale.set(it.sx || 1, it.sy || 1, it.sz || 1);
+    if (it.n) {
+      // Flache Scheiben (Schnee, Blueten, Gras) auf die Hangflaeche legen.
+      const T = window.THREE;
+      if (!upV.v) { upV.v = new T.Vector3(0, 1, 0); qV.v = new T.Quaternion(); nV.v = new T.Vector3(); }
+      nV.v.set(it.n[0], it.n[1], it.n[2]);
+      dummy.o.quaternion.setFromUnitVectors(upV.v, nV.v);
+      qV.v.setFromAxisAngle(upV.v, it.r || 0);
+      dummy.o.quaternion.multiply(qV.v);
+    } else dummy.o.rotation.set(0, it.r || 0, 0);
+    dummy.o.updateMatrix();
+    m.setMatrixAt(i, dummy.o.matrix);
+    // Eigene Helligkeit je Pflanze/Fels (Hash aus der Position, also stabil und billig).
+    if (TINT_PROP[key]) {
+      const Tn = window.THREE;
+      if (!tintC.c) tintC.c = new Tn.Color();
+      const hh = Math.sin(it.x * 12.9898 + it.z * 78.233) * 43758.5453, f = hh - Math.floor(hh);
+      const k = .86 + f * .26;
+      tintC.c.setRGB(k, k * (1 + (f - .5) * .2), k * (1 + (.5 - f) * .16));
+      m.setColorAt(i, tintC.c);
+    }
+  }
+  // Ferngruppe je Sorte; die Geometrie wird bei jedem Aufbau nachgezogen (gecacht, billig).
+  function farFor(key, m) {
+    const T = window.THREE, md = propMeta.get(key);
+    const geo = () => (SW.Lod3D && SW.Lod3D.geom) ? SW.Lod3D.geom(md.geomKey, 1, md.vs) : m.geometry;
+    let f = farInsts.get(key);
+    if (!f) {
+      f = new T.InstancedMesh(geo(), m.material, md.cap); // Material geteilt: Jahreszeit faerbt mit
+      f.count = 0; f.frustumCulled = false;
+      f.castShadow = true; f.receiveShadow = true;
+      farInsts.set(key, f); propGrp.add(f);
+    } else { const g = geo(); if (g !== f.geometry) f.geometry = g; }
+    return f;
   }
   function flushProps() {
     for (const [key, m] of insts) {
       const list = buckets.get(key) || [];
-      const n = Math.min(list.length, m.instanceMatrix.count);
-      for (let i = 0; i < n; i++) {
-        const it = list[i];
-        dummy.o.position.set(it.x, it.y, it.z);
-        dummy.o.scale.set(it.sx || 1, it.sy || 1, it.sz || 1);
-        if (it.n) {
-          // Flache Scheiben (Schnee, Blueten, Gras) auf die Hangflaeche legen.
-          const T = window.THREE;
-          if (!upV.v) { upV.v = new T.Vector3(0, 1, 0); qV.v = new T.Quaternion(); nV.v = new T.Vector3(); }
-          nV.v.set(it.n[0], it.n[1], it.n[2]);
-          dummy.o.quaternion.setFromUnitVectors(upV.v, nV.v);
-          qV.v.setFromAxisAngle(upV.v, it.r || 0);
-          dummy.o.quaternion.multiply(qV.v);
-        } else dummy.o.rotation.set(0, it.r || 0, 0);
-        dummy.o.updateMatrix();
-        m.setMatrixAt(i, dummy.o.matrix);
+      let nn = 0, nf = 0, f = null;
+      const lim = LOD_DIST * LOD_DIST;
+      for (let i = 0; i < list.length; i++) {
+        // it.y ist die Hoehe; die Kartenposition steckt in it.x/it.z (wie place() setzt).
+        const it = list[i], dx = it.x - px, dz = it.z - py;
+        if (dx * dx + dz * dz > lim) {
+          f = f || farFor(key, m);
+          if (nf < f.instanceMatrix.count) place(f, nf++, it, key);
+        } else if (nn < m.instanceMatrix.count) place(m, nn++, it, key);
       }
-      m.count = n; m.instanceMatrix.needsUpdate = true;
+      m.count = nn; m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      if (f) { f.count = nf; f.instanceMatrix.needsUpdate = true; if (f.instanceColor) f.instanceColor.needsUpdate = true; }
+      else if (farInsts.has(key)) { const o = farInsts.get(key); if (o.count) { o.count = 0; } }
     }
     for (const b of buckets.values()) b.length = 0;
+    // Erst beim ersten weiten Objekt laden: der Simplifier ist ein eigenes WASM.
+    if (farInsts.size && SW.Lod3D && !SW.Lod3D.ready()) { lodPending = true; if (SW.Lod3D.load) SW.Lod3D.load(); }
+  }
+  // Sobald meshopt fertig ist, bekommen die Ferngruppen ihre vereinfachte Geometrie.
+  function refreshFar() {
+    lodPending = false;
+    if (!SW.Lod3D || !SW.Lod3D.geom) return;
+    for (const [key, f] of farInsts) {
+      const md = propMeta.get(key);
+      if (!md) continue;
+      const g = SW.Lod3D.geom(md.geomKey, 1, md.vs);
+      if (g && g !== f.geometry) f.geometry = g;
+    }
   }
 
   function treeKind(x, y, t) {
@@ -519,6 +616,8 @@ SW.World3D = (function () {
         }
       }
     }
+    // Heisse Quellen merken: ihr Dampf kommt aus dem Partikelvorrat (updateParticles).
+    if (lists.onsen.length) { onsenPts.length = 0; for (const o of lists.onsen) onsenPts.push(o); }
     // Budget reicht nicht fuer den ganzen Ring: die naechsten Bäume gewinnen, nicht die
     // ersten in Leserichtung. So steht jede blockierende Kachel auch als Modell in Sicht.
     for (const k in lists) {
@@ -532,7 +631,9 @@ SW.World3D = (function () {
       if (s.x + s.w < x0 || s.x > x1 || s.y + s.h < y0 || s.y > y1) continue;
       const kind = S_KIND[s.type] || 'house';
       const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
-      const sy = kind === 'hall' ? 3.4 : kind === 'shrine' ? 3.0 : kind === 'hut' ? 1.9 : kind === 'tent' ? 2.2 : kind === 'cave' ? 2.6 : 2.5;
+      // 0.96.0: Gebaeude hoeher (vorher 2.5 / 3.4 / 3.0 / 1.9 / 2.2 / 2.6).
+      const sy = kind === 'hall' ? 5.0 : kind === 'shrine' ? 4.4 : kind === 'hut' ? 2.8 : kind === 'tent' ? 3.2 : kind === 'cave' ? 3.8 : 3.8;
+      lastHouseSy = sy;
       const v = Math.floor((s.v || 0) * 3.99);
       const by = heightAt(cx, cz) - .12;
       pushProp(kind, kind, { x: cx, y: by, z: cz, sx: Math.max(1.1, s.w * .96), sy, sz: Math.max(1.1, s.h * .96), r: 0 }, v);
@@ -578,7 +679,12 @@ SW.World3D = (function () {
   function put(key, factory, x, z, y, ry) {
     let p = pool[key] || (pool[key] = { arr: [], n: 0, make: factory });
     let m = p.arr[p.n];
-    if (!m) { m = p.make(); p.arr.push(m); thingGrp.add(m); }
+    if (!m) {
+      m = p.make();
+      // Truhen, Schreine, Altar, Tor: Schatten einmal setzen, nicht je Bild.
+      if (m.traverse) m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      p.arr.push(m); thingGrp.add(m);
+    }
     m.visible = true; m.position.set(x, y, z); m.rotation.y = ry || 0;
     p.n++;
     return m;
@@ -603,6 +709,16 @@ SW.World3D = (function () {
       if (C && C.spots) for (const e of C.spots) {
         if (!near(e.x, e.y) || (C.on && !C.on(e))) continue;
         const key = enemyKey(e.type);
+        // Trefferfunken und der letzte Atemzug eines Gegners: nur Anzeige, kein Spielwert.
+        const fl = e.w ? (e.w.flash || 0) : 0, lastFl = flashSeen.get(e) || 0;
+        if (fl > .08 && lastFl <= .08 && !e.dead) emit('spark', e.x, H(e.x, e.y) + 1.05, e.y, { n: 9 });
+        flashSeen.set(e, fl);
+        if (e.dead && !deadSeen.has(e)) {
+          deadSeen.add(e);
+          emit('smoke', e.x, H(e.x, e.y) + .7, e.y, { n: 8, size: 1.2 });
+          emit('glow', e.x, H(e.x, e.y) + 1, e.y, { n: 12 });
+          if (SW.Phys3D && SW.Phys3D.debris) SW.Phys3D.debris(e.x, H(e.x, e.y) + .9, e.y, 4, { color: 0x8a3a2a, size: .10, life: 1.6 });
+        }
         const m = put(key, () => SW.Models.figure(e.type === 'shadow' ? 'shadow' : e.type), e.x, e.y, H(e.x, e.y), faceTo(p.x - e.x, p.y - e.y));
         if (m.userData.legs && m.userData.legs.length) { const s = Math.sin(t * 3 + e.x) * .18; m.userData.legs[0].rotation.x = s; m.userData.legs[1].rotation.x = -s; }
         if (m.userData.idle) m.userData.idle(t, 0);
@@ -640,14 +756,15 @@ SW.World3D = (function () {
   // z = Zenitfarbe der Himmelskuppel (oben), s = Horizont/Nebel. Ohne eigene Zenitfarbe
   // wurde der Himmel grau, weil die Hemisphaerenfarbe fast weiss ist.
   const SKY = [
-    { h: 0, s: 0x33456a, z: 0x101a33, sun: 0xb9c8e8, si: .78, hi: 1.12, hs: 0x46567a, hg: 0x232a20 },
-    { h: 5, s: 0x45567a, z: 0x162240, sun: 0xc2d0ea, si: .8, hi: 1.12, hs: 0x4a5c80, hg: 0x252c22 },
+    // 0.97.0: Nacht deutlich heller (Mondlicht statt fast schwarzem Boden), Tag wie vorher.
+    { h: 0, s: 0x5a7098, z: 0x1e2c50, sun: 0xdae6ff, si: 1.18, hi: 1.85, hs: 0x7c92ba, hg: 0x424a38 },
+    { h: 5, s: 0x647aa0, z: 0x243358, sun: 0xdce8ff, si: 1.18, hi: 1.85, hs: 0x8096bc, hg: 0x454d3a },
     { h: 7, s: 0xd8a888, z: 0x3d5a8c, sun: 0xffd0a0, si: .80, hi: .85, hs: 0xd8c4b0, hg: 0x40412f },
     { h: 12, s: 0xbcd0e2, z: 0x2f6ab0, sun: 0xfff0d8, si: 1.15, hi: 1.05, hs: 0xd8e6f2, hg: 0x40412f },
     { h: 17, s: 0xe0ab74, z: 0x2f4d80, sun: 0xffc890, si: 1.00, hi: .95, hs: 0xe0c8b0, hg: 0x3a3a2a },
     { h: 19, s: 0x7a5a6c, z: 0x2b2548, sun: 0xd88a70, si: .55, hi: .82, hs: 0x80687a, hg: 0x24241c },
-    { h: 21, s: 0x3d4c6c, z: 0x121c34, sun: 0xbfcdec, si: .78, hi: 1.1, hs: 0x485a7e, hg: 0x222a20 },
-    { h: 24, s: 0x33456a, z: 0x101a33, sun: 0xb9c8e8, si: .78, hi: 1.12, hs: 0x46567a, hg: 0x232a20 }
+    { h: 21, s: 0x5c729a, z: 0x203054, sun: 0xd8e4ff, si: 1.18, hi: 1.85, hs: 0x7a90b8, hg: 0x404836 },
+    { h: 24, s: 0x5a7098, z: 0x1e2c50, sun: 0xdae6ff, si: 1.18, hi: 1.85, hs: 0x7c92ba, hg: 0x424a38 }
   ];
   const cA = { s: null, z: null, sun: null, hs: null, hg: null }, cB = { s: null, z: null, sun: null, hs: null, hg: null };
   function applySky() {
@@ -661,9 +778,17 @@ SW.World3D = (function () {
     hemi.color.copy(cA.hs); hemi.groundColor.copy(cA.hg);
     sun.color.copy(cA.sun);
     const ang = (h - 6) / 12 * Math.PI; // Sonne von Ost nach West
-    sun.position.set(Math.cos(ang) * 55, Math.max(8, Math.sin(ang) * 70), 24);
+    // Richtung merken: die Lampe selbst stellt frame() jeden Bild ueber den Spieler
+    // (sonst wandert der Schattenkasten aus dem Bild).
+    if (!sunDirV) sunDirV = new T.Vector3();
+    // Mindestens 34 hoch: bei ganz flacher Sonne lag der Boden fast im Dunkeln.
+    sunDirV.set(Math.cos(ang) * 55, Math.max(34, Math.sin(ang) * 70), 24).normalize();
+    sun.position.set(sunDirV.x * 70, sunDirV.y * 70, sunDirV.z * 70);
     // Nacht: Fenster glaenzen, Wasser dunkler.
-    const night = clamp((Math.cos(ang) * -.5 + .55), 0, 1);
+    // Nacht aus der echten Sonnenhoehe (sin), nicht aus cos: cos war am Abend am groessten.
+    // Mittag ergibt damit 0 (keine Fenster, kein Mond, keine Sterne am Tag).
+    const night = clamp(.5 - Math.sin(ang) * .8, 0, 1);
+    nightAmt = night;
     // Wetter (js/weather.js): Nebel, Licht und Wolken greifen in Himmel und Nebel ein.
     let wm = null;
     try { wm = SW.Weather && SW.Weather.mod ? SW.Weather.mod() : null; } catch (e) { wm = null; }
@@ -682,9 +807,15 @@ SW.World3D = (function () {
     if (skyMat) {
       skyMat.uniforms.top.value.copy(cA.z);
       skyMat.uniforms.bottom.value.copy(cA.s);
-      skyMat.uniforms.sunDir.value.copy(sun.position).normalize();
+      skyMat.uniforms.sunDir.value.copy(sunDirV);
       skyMat.uniforms.sunCol.value.copy(cA.sun);
       skyMat.uniforms.sunAmt.value = clamp(sun.intensity * .9, 0, 1) * (wm && wm.clouds > .6 ? .25 : 1);
+    }
+    // Mond gegenueber der Sonne, immer ueber dem Horizont.
+    if (moon && moonMat && sunDirV) {
+      const m = skyDome ? skyDome.position : cam.position;
+      moon.position.set(m.x - sunDirV.x * 190, m.y + Math.max(30, -sunDirV.y * 190), m.z - sunDirV.z * 190);
+      moonMat.opacity = clamp((night - .2) * 1.35, 0, .92);
     }
     if (stars) stars.material.opacity = Math.max(0, night - .52) * 1.6 * (wm && wm.clouds > .5 ? .25 : 1);
     if (cloudMat) cloudMat.opacity = .22 + (1 - night) * .3; // nachts fast unsichtbar
@@ -753,7 +884,21 @@ SW.World3D = (function () {
     scene.add(hemi);
     sun = new T.DirectionalLight(0xfff0d8, 1.05);
     sun.position.set(30, 60, 20);
+    // Schatten nur auf grossen Geraeten: ein zweiter Zeichenzug kostet auf dem Handy zu viel.
+    // Der Schattenkasten ist klein (68 Welteinheiten) und wandert mit dem Spieler mit.
+    if (tier === 'high' && T.PCFSoftShadowMap) {
+      rd.shadowMap.enabled = true;
+      rd.shadowMap.type = T.PCFSoftShadowMap;
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      const sc = sun.shadow.camera;
+      sc.left = -34; sc.right = 34; sc.top = 34; sc.bottom = -34; sc.near = 1; sc.far = 200;
+      sc.updateProjectionMatrix();
+      sun.shadow.bias = -.0012;
+      sun.shadow.normalBias = .05;
+    }
     scene.add(sun);
+    scene.add(sun.target);
 
     // Himmelskuppel mit Farbverlauf und Sonnenscheibe. Die Kuppel haengt an der Kamera,
     // darum sieht man nie ihren Rand; Sterne werden nachts eingeblendet.
@@ -768,6 +913,11 @@ SW.World3D = (function () {
     });
     skyDome = new T.Mesh(new T.SphereGeometry(240, 24, 16), skyMat);
     skyDome.frustumCulled = false; scene.add(skyDome);
+    // Mond: eine blasse Scheibe gegenueber der Sonne. Bei Tag unsichtbar (Deckkraft 0),
+    // damit die Nacht nicht nur "dunkler Tag" ist.
+    moonMat = new T.MeshBasicMaterial({ color: 0xe8eefc, transparent: true, opacity: 0, fog: false, depthWrite: false });
+    moon = new T.Mesh(new T.SphereGeometry(8, 16, 12), moonMat);
+    moon.frustumCulled = false; scene.add(moon);
     const sp = [];
     for (let i = 0; i < 420; i++) {
       const a = Math.random() * Math.PI * 2, y = .12 + Math.random() * .88, r = Math.sqrt(1 - y * y);
@@ -813,6 +963,7 @@ SW.World3D = (function () {
     scene.add(glow);
 
     player = SW.Models.figure('player');
+    player.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(player);
     // Klingenfeger: ein transparenter Bogen am Schwertarm, Farbe nach ausgeruesteter Waffe.
     const pu = player.userData;
@@ -827,6 +978,10 @@ SW.World3D = (function () {
     arrow = makeArrow(T);
     scene.add(arrow);
 
+    // Partikel (eigener Vorrat, zwei Draw-Calls) und Jolt-Truemmer haengen an dieser Szene.
+    if (SW.Particles3D) SW.Particles3D.ensure(scene, T);
+    if (SW.Phys3D && SW.Phys3D.debrisAttach) SW.Phys3D.debrisAttach(scene);
+    hookGather();
     initFx(T);
     if (SW.Weather && SW.Weather.attach) SW.Weather.attach(scene, T);
     if (SW.Towers && SW.Towers.step) SW.Towers.step(4); // Platzierung anstossen
@@ -835,7 +990,7 @@ SW.World3D = (function () {
     bindInput();
     window.addEventListener('resize', resize);
     V.propColor = k => { const m = insts.get(k); return m && m.material ? m.material.color.getHex() : null; }; // Jahreszeitfarbe je Baumart (Tests, Debug)
-    V.propCount = k => { const m = insts.get(k); return m ? m.count : 0; }; // gesetzte Instanzen je Sorte (Tests, Debug)
+    V.propCount = k => { const m = insts.get(k), f = farInsts.get(k); return (m ? m.count : 0) + (f ? f.count : 0); }; // Instanzen je Sorte inkl. Ferngruppe (Tests, Debug)
     V.paddyAt = (x, y) => paddyAt(x & ~3, y & ~3); // Reisfeld an dieser Stelle? (Tests, Debug)
     V.ready = true;
     return true;
@@ -939,6 +1094,28 @@ SW.World3D = (function () {
         arrow.rotation.z = Math.sin(P.pm.t * 20) * .04;
       }
     }
+    // Partikel: Hieb/Schuss vorn am Spieler, Paraden-Ring am Koerper, Staub beim Landen.
+    // Nur Anzeige - die Effekte lesen Spielwerte, sie schreiben keine.
+    const Fx = SW.Fx3D;
+    if (Fx && Fx.ready()) {
+      const gy = heightAt(px, py), a = (P && P.fa) || face;
+      const rot = Math.atan2(Math.cos(a), Math.sin(a)); // Kartenwinkel -> Drehung um die Hochachse
+      const ranged = !!(P && P.pm && P.pm.m && P.pm.m.ranged);
+      if (P && P.pm && P.pm !== fxPm) Fx.play(ranged ? 'shot' : 'swing', px + Math.cos(a) * .85, gy + (ranged ? 1.15 : 1.0), py + Math.sin(a) * .85, { rot: rot });
+      fxPm = P && P.pm ? P.pm : null;
+      if (P && P.spark > 0 && fxSpark <= 0) {
+        Fx.play('parry', px, gy + 1.0, py);
+        emit('spark', px, gy + 1.0, py, { n: 16, up: 2.6 });
+        emit('glow', px, gy + 1.0, py, { n: 6 });
+      }
+      fxSpark = P ? P.spark : 0;
+      // Getroffen: ein kurzer roter Funke am Koerper (kein Bildschirm-Rot).
+      if (P && P.hurt > .2 && fxHurt <= .2) emit('spark', px, gy + 1.0, py, { n: 6, color: 0xff6a5a, up: 1.6 });
+      fxHurt = P ? P.hurt : 0;
+      const lf = (SW.Player && SW.Player.landFx) || 0;
+      if (lf > .08 && fxLand <= .08) Fx.play('land', px, gy + .12, py);
+      fxLand = lf;
+    }
   }
 
   // ---- Koerperanimation: Laufen, Springen, Klettern, Landen ---------------
@@ -1038,14 +1215,113 @@ SW.World3D = (function () {
     }
     const p = SW.Player; if (!p) return;
     const gy = p.z === null ? heightAt(p.x, p.y) : p.z;
-    if (p.jumpFx) { burst(p.x, gy, p.y, p.jumpFx > 1 ? 0xc9b8ff : 0xf2e8c8, .5, p.jumpFx > 1 ? 4 : 2.6); p.jumpFx = 0; }
-    if (p.landFx > .08) { burst(p.x, gy, p.y, 0xcbb894, .55, 1.4 + p.landFx * 3); p.landFx = 0; }
+    if (p.jumpFx) {
+      burst(p.x, gy, p.y, p.jumpFx > 1 ? 0xc9b8ff : 0xf2e8c8, .5, p.jumpFx > 1 ? 4 : 2.6);
+      // Doppel-/Dreifachsprung: helle Funken statt nur Staub.
+      if (p.jumpFx > 1) emit('glow', p.x, gy + .3, p.y, { n: 8 });
+      else emit('dust', p.x, gy + .08, p.y, { n: 8, up: 1.2 });
+      p.jumpFx = 0;
+    }
+    if (p.landFx > .08) {
+      burst(p.x, gy, p.y, 0xcbb894, .55, 1.4 + p.landFx * 3);
+      emit('dust', p.x, gy + .08, p.y, { n: 12, up: 1.6 });
+      p.landFx = 0;
+    }
+  }
+
+  // ---- Partikel an Ereignissen (3d/js/particles3d.js) -------------------
+  // Alle Effekte lesen nur Spielwerte und schreiben keine. Der Vorrat ist fest, ein
+  // voller Speicher kostet also nie ein Bild: es kommen dann einfach weniger Punkte.
+  let stepAcc = 0, climbAcc = 0, ambT = 0, steamT = 0, wetT = 0;
+  const flashSeen = new WeakMap(), deadSeen = new WeakSet();
+  const onsenPts = [];
+  function emit(kind, x, y, z, o) { if (SW.Particles3D) SW.Particles3D.emit(kind, x, y, z, o); }
+  // Holzhacken und Aufsammeln haengen sich einmal an die echten Funktionen; kein
+  // Eingriff in gather.js selbst, damit die 2D-Ansicht unveraendert bleibt.
+  function hookGather() {
+    const G = SW.Gather;
+    if (!G || G.__fx) return;
+    G.__fx = true;
+    const pick = G.pick, chop = G.chop;
+    if (typeof pick === 'function') G.pick = function () {
+      const r = pick.apply(G, arguments);
+      if (r && r.x !== undefined) {
+        const x = r.x + .5, z = r.y + .5;
+        emit('glow', x, heightAt(x, z) + .45, z, { n: 8, size: .9 });
+      }
+      return r;
+    };
+    if (typeof chop === 'function') G.chop = function (node) {
+      const tx = node && node.x !== undefined ? node.x : null, ty = node && node.y !== undefined ? node.y : null;
+      const r = chop.apply(G, arguments);
+      if (r && tx !== null) {
+        const x = tx + .5, z = ty + .5, h = heightAt(x, z) + .8;
+        emit('chip', x, h, z, { n: r.hits ? 7 : 18, up: 2.2 });
+        if (SW.Phys3D && SW.Phys3D.debris) SW.Phys3D.debris(x, h, z, r.hits ? 2 : 6, { color: 0x8a6a3a, size: .11, life: 2.4, spread: .55 });
+      }
+      return r;
+    };
+  }
+  // Laufender Schmuck: Schrittstaub, Klettern, Regen-Spritzer, Gluehwürmchen, Onsen-Dampf.
+  function updateParticles(dt, t, p, feet) {
+    const P3 = SW.Particles3D;
+    if (!P3) return;
+    // Reihenfolge der Skripte ist nicht garantiert: war das Partikelmodul beim Aufbau noch
+    // nicht da, wird es hier nachgeholt (und danach nie wieder angefasst).
+    if (!P3.ready) { if (!scene || !P3.ensure(scene, window.THREE)) return; }
+    const spd = Math.hypot(px - lastPx, py - lastPy) / Math.max(.0001, dt);
+    const wk = (SW.Weather && SW.Weather.kind) ? SW.Weather.kind() : 'clear';
+    const wet = wk === 'rain' || wk === 'storm';
+    // Regen: kleine Spritzer am Boden dort, wo der Spieler steht. Ohne sie fiel der Regen
+    // nur durchs Bild, ohne den Boden zu beruehren.
+    if (wet) {
+      wetT += dt;
+      if (wetT > .12) {
+        wetT = 0;
+        const a = Math.random() * TAU, r = .4 + Math.random() * 5;
+        emit('splash', px + Math.cos(a) * r, heightAt(px + Math.cos(a) * r, py + Math.sin(a) * r) + .06, py + Math.sin(a) * r, { n: 2, up: .7, size: .8 });
+      }
+    }
+    const fx = Math.cos(face), fz = Math.sin(face);
+    if (p.moving && !p.climbing && (p.jumpY || 0) < .05 && spd > .5) {
+      stepAcc += spd * dt;
+      if (stepAcc >= (p.sprinting ? .42 : .62)) {
+        stepAcc = 0;
+        emit(p.sprinting ? 'sprint' : 'dust', px - fx * .28, feet + .06, py - fz * .28, { dir: [-fx, -fz], arc: 1, n: p.sprinting ? 5 : 3, size: .8 });
+        if (wet) emit('splash', px, feet + .05, py, { n: 3, up: .9 });
+      }
+    } else stepAcc = 0;
+    if (p.climbing) {
+      climbAcc += dt;
+      if (climbAcc > .28) { climbAcc = 0; emit('climb', px - fx * .2, feet + .55, py - fz * .2, { n: 3, dir: [-fx, -fz] }); }
+    }
+    // Gluehwürmchen ueber Wiese, nur nachts und nur dort, wo Gras waechst.
+    ambT += dt;
+    if (nightAmt > .35 && ambT > .22) {
+      ambT = 0;
+      const ax = Math.floor(px + (Math.random() - .5) * 18), ay = Math.floor(py + (Math.random() - .5) * 18);
+      if (W().h(ax, ay, 21) < .34) {
+        const a = Math.random() * TAU, r = 2 + Math.random() * 9;
+        emit('firefly', px + Math.cos(a) * r, feet + .5 + Math.random() * 1.5, py + Math.sin(a) * r, { n: 1 });
+      }
+    }
+    // Dampf ueber heissen Quellen; die Liste kommt aus buildProps.
+    steamT += dt;
+    if (steamT > .5 && onsenPts.length) {
+      steamT = 0;
+      for (let i = 0; i < onsenPts.length; i++) {
+        const o = onsenPts[i];
+        if (Math.abs(o.x - px) < 34 && Math.abs(o.z - py) < 34) emit('smoke', o.x, o.y + .12, o.z, { n: 2, size: 1.3, a0: .5 });
+      }
+    }
   }
 
   // ---- Bild ------------------------------------------------------------
   function frame(now) {
     if (!V.active()) { V.hide(); return; } // Kampf/Menue: 3D-Welt aus, Arena bzw. 2D uebernimmt
     raf = requestAnimationFrame(frame);
+    // Skript-Reihenfolge: das Partikelmodul kann beim Aufbau noch gefehlt haben -> hier nachholen.
+    if (SW.Particles3D && !SW.Particles3D.ready && scene) SW.Particles3D.ensure(scene, window.THREE);
     const t = now / 1000, dt = last ? Math.min(.1, t - last) : 0; last = t;
     lastDt = dt || .016;
     const p = SW.Player;
@@ -1105,6 +1381,7 @@ SW.World3D = (function () {
     // Blickpunkt wandert mit der Neigung: flach = weit voraus, steil = naeher am Spieler.
     const look = LOOK * (.5 + cp * .5);
     cam.lookAt(px - Math.sin(camOff) * look, gy + CH, py - Math.cos(camOff) * look);
+    if (lodPending && SW.Lod3D && SW.Lod3D.ready()) refreshFar();
     recycle(); updateThings(t);
     updateTowers(dt, t); updateFx(dt);
     if (SW.Weather) {
@@ -1117,7 +1394,20 @@ SW.World3D = (function () {
     skyT += dt;
     if (skyT > .4) { skyT = 0; applySky(); if (SW.Seasons && SW.Seasons.key() !== propSeason) applyPropSeason(); }
     waterGrp.position.y = Math.sin(t * .9) * .04;
+    // Wind, Schatten-Lampe und Partikel vor dem Zeichnen nachziehen.
+    const wnd = (SW.Weather && SW.Weather.wind) ? SW.Weather.wind() : 0;
+    windU.value = t;
+    if (SW.Particles3D) { SW.Particles3D.setWind(wnd); updateParticles(dt, t, p, feet); SW.Particles3D.frame(dt); }
+    if (sun && sunDirV) {
+      sun.position.set(px + sunDirV.x * 90, feet + sunDirV.y * 90, py + sunDirV.z * 90);
+      sun.target.position.set(px, feet, py);
+      sun.target.updateMatrixWorld();
+    }
+    // Sprint: ein paar Grad mehr Bildwinkel. Kein Zoomen, nur ein Gefuehl von Tempo.
+    const wantFov = FOV + (p.sprinting ? 3.5 : 0);
+    if (Math.abs(cam.fov - wantFov) > .03) { cam.fov += (wantFov - cam.fov) * (1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
     rd.render(scene, cam);
+    if (SW.Fx3D) SW.Fx3D.frame(dt, cam); // Partikel-Ebene (#fx3d) ueber dem Boden, unter dem HUD
     // Detailstufe: anhaltend langsam -> Aufloesung senken (einmal), nie wieder hoch.
     if (dt > .045) slow++; else slow = Math.max(0, slow - 2);
     if (slow > 60 && dprCap > .85) { dprCap = .85; rd.setPixelRatio(.85); slow = 0; }
@@ -1130,17 +1420,23 @@ SW.World3D = (function () {
     return !!(SW.Visual && SW.Visual.isThree && SW.Visual.isThree() && !(SW.Combat && SW.Combat.active) && !(SW.Trials && SW.Trials.active));
   };
   V.show = function () {
+    // Erster Aufbau: px/py standen noch auf 0, sonst gilt jedes Objekt als "fern" (LOD).
+    if (SW.Player && lastCx === 1e9) { px = SW.Player.x; py = SW.Player.y; }
     if (!V.ready && !setup()) return false;
     if (mapMode) startMapBuild();
     applyDist();
     if (cv.style.display !== 'block') { cv.style.display = 'block'; resize(); }
     const perf = SW.View3D && SW.View3D.perf;
     if (perf && !perf.visible()) perf.show(); // FPS-Box oben rechts
+    if (SW.Fx3D) SW.Fx3D.show(); // Partikel-Canvas einblenden (laedt Effekseer beim ersten 3D-Bild)
+    if (SW.Particles3D && !SW.Particles3D.ready && scene) SW.Particles3D.ensure(scene, window.THREE);
+    if (SW.Phys3D && SW.Phys3D.debrisAttach && scene) SW.Phys3D.debrisAttach(scene); // Truemmer-Mesh nachholen
     if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
     return true;
   };
   V.hide = function () {
     if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) cv.style.display = 'none';
+    if (SW.Fx3D) SW.Fx3D.hide();
     // Die Arena blendet die FPS-Box selbst ein; nicht wegnehmen, waehrend sie laeuft.
     const perf = SW.View3D && SW.View3D.perf;
     if (perf && !(SW.Combat && SW.Combat.active) && !(SW.Trials && SW.Trials.active)) perf.hide();
@@ -1172,13 +1468,34 @@ SW.World3D = (function () {
     }
   };
   V.heightAt = heightAt;
+  V.scene = function () { return scene; }; // Szene fuer Physik-Truemmer und Tests (nur lesen)
+  V.fxDebug = function () { return SW.Fx3D ? SW.Fx3D.debug() : null; }; // Partikel-Zustand (Tests)
+  // Gesamter Effekt-Zustand: Vorrat, Truemmer, Schatten (Tests, Diagnose).
+  V.fxInfo = function () {
+    return {
+      particles: SW.Particles3D ? SW.Particles3D.debug() : null,
+      debris: (SW.Phys3D && SW.Phys3D.debrisDebug) ? SW.Phys3D.debrisDebug() : null,
+      shadows: !!(rd && rd.shadowMap && rd.shadowMap.enabled),
+      night: Math.round(nightAmt * 100) / 100, moon: moonMat ? Math.round(moonMat.opacity * 100) / 100 : null,
+      wind: windU.value, onsen: onsenPts.length,
+      // Licht und Groessen (0.96.0, Tests): Sonne, Himmelslicht, Belichtung sowie
+      // Gebaeude-, Baum- und Turmhoehe in Welteinheiten.
+      light: (sun && hemi && rd) ? { sun: Math.round(sun.intensity * 100) / 100, hemi: Math.round(hemi.intensity * 100) / 100, exposure: Math.round(rd.toneMappingExposure * 100) / 100 } : null,
+      size: { house: lastHouseSy,
+        tree: (SW.Models && SW.Models.treeHeight) ? SW.Models.treeHeight('pine') : 0,
+        tower: (SW.Towers && SW.Towers.list && SW.Towers.list.length) ? Math.max.apply(null, SW.Towers.list.map(t => t.h || 0)) : 0 }
+    };
+  };
+  // Wo teilt flushProps nah/fern? (Tests, Debug: Abstand des Splits und der Bezugspunkt)
+  V.lodDebug = function () { return { px: px, py: py, player: SW.Player ? [SW.Player.x, SW.Player.y] : null, dist: LOD_DIST, pending: lodPending }; };
   // Kleine Diagnose fuer Tests: sind Tuerme, Sprung-Effekte und Wetter wirklich in der Szene?
   V.sceneDebug = function () {
     let meshes = 0; if (towerGrp) towerGrp.traverse(o => { if (o.isMesh) meshes++; });
-    const inst = [];
+    const inst = [], far = [];
     for (const [key, m] of insts) inst.push(key + ':' + m.count);
+    for (const [key, m] of farInsts) far.push(key + ':' + m.count);
     return { towers: !!towerGrp, towerMeshes: meshes, lanterns: towerLights.length, fx: fxPool.length,
-             props: propGrp ? propGrp.children.length : 0, instances: inst, sky: !!skyDome, stars: !!stars,
+             props: propGrp ? propGrp.children.length : 0, instances: inst, far: far, lod: SW.Lod3D ? SW.Lod3D.debug() : null, sky: !!skyDome, stars: !!stars,
              clouds: !!clouds, cloudsN: clouds ? clouds.count : 0, water: !!waterMat,
              fog: scene ? [Math.round(scene.fog.near), Math.round(scene.fog.far)] : null };
   };

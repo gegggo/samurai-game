@@ -502,7 +502,8 @@ SW.Models = (function () {
   // Haeuser: Grundflaeche 1x1, Wand .55, Dach bis 1.0 -> Instanz skaliert auf echte Groesse.
   function buildHouse(type, v) {
     const L = [];
-    const roof = type === 'hall' ? 0x8a3a2e : type === 'shrine' ? 0x9a3a34 : type === 'hut' ? 0x8a7a4a : type === 'tent' ? 0xa89878 : [0x3a3a3e, 0x4a3a34, 0x333f38, 0x45353f][v % 4];
+    // 0.96.0: Daecher etwas heller - bei den hoeheren Haeusern war die grosse dunkle Flaeche zu hart.
+    const roof = type === 'hall' ? 0x8a3a2e : type === 'shrine' ? 0x9a3a34 : type === 'hut' ? 0x8a7a4a : type === 'tent' ? 0xa89878 : [0x5a5e66, 0x6a5248, 0x50605a, 0x63525c][v % 4];
     const wall = type === 'shrine' ? PAPER : type === 'hall' ? 0xcfc3a4 : type === 'hut' ? 0xbc9f72 : PLASTER;
     if (type === 'tent') {
       L.push(part(cone(.8, 1.04, 6), 0xa89878, 0, .52, 0, 0, v, 0));                        // Zeltbahn
@@ -581,7 +582,7 @@ SW.Models = (function () {
   // Zielhoehen der Baeume in Welteinheiten (Spieler ~1,1 hoch). Die Welt skaliert je Instanz
   // noch mit .82-1.32 (sy .85-1.4) und fuer Riesenbaeume mit 3-4, daraus werden 10-25 (bzw.
   // bis ~55) Einheiten. Stamm und Krone wachsen dabei proportional mit.
-  const TREE_H = { pine: 14, broad: 13, sakura: 11.5, dead: 10, bamboo: 11, birch: 13.5, maple: 11 };
+  const TREE_H = { pine: 18, broad: 17, sakura: 15, dead: 13, bamboo: 14, birch: 17.5, maple: 14.5 };
   M.prop = function (kind, opt) {
     const v = opt && opt.v != null ? opt.v : 0;
     const key = kind + '|' + v;
@@ -592,6 +593,9 @@ SW.Models = (function () {
     }
     return cache[key];
   };
+  // LOD-Zugriff (3d/js/lod3d.js): Grundgeometrie einer Art, dieselbe Instanz wie prop().
+  // Die vereinfachte Stufe 1 entsteht dort aus genau dieser Geometrie; hier wird nichts gebaut.
+  M.geomFor = function (kind, v) { return M.prop(kind, { v: v == null ? 0 : v }); };
   // Hoehe eines Objekts in Welteinheiten (vor Instanzskalierung): z. B. fuer Blueten am
   // Baumkopf oder Kollisionsradius. Ohne Angabe die hoeachste Variante.
   M.propHeight = function (kind, v) {
