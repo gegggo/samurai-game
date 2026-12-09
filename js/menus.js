@@ -328,12 +328,17 @@ SW.Menus = (function () {
     add(root, el('b', '', T('visual_title')));
     const vrow = el('div', 'row');
     ['pixel', 'lite', '3d'].forEach(m => add(vrow, btn(T('visual_' + m), SW.Visual.mode === m ? 'on' : '', () => {
-      SW.Visual.set(m); refresh();
-      if (m === '3d' && SW.View3D) SW.View3D.ensure().catch(() => { // WebGL fehlt oder Datei laedt nicht: zurueck zu Pixel
-        if (SW.Visual.mode === '3d') SW.Visual.set('pixel');
-        if (SW.UI && SW.UI.banner) SW.UI.banner(T('visual_3d_fail'));
-        refresh();
-      });
+      if (m === SW.Visual.mode) return; // schon aktiv: kein Ladebildschirm
+      // 0.98.0: Stilwechsel laeuft ueber den Ladebildschirm (min. 4,5 s, wartet auf 3D).
+      if (SW.Loader && SW.Loader.switchTo) SW.Loader.switchTo(m, refresh);
+      else {
+        SW.Visual.set(m); refresh();
+        if (m === '3d' && SW.View3D) SW.View3D.ensure().catch(() => { // WebGL fehlt oder Datei laedt nicht: zurueck zu Pixel
+          if (SW.Visual.mode === '3d') SW.Visual.set('pixel');
+          if (SW.UI && SW.UI.banner) SW.UI.banner(T('visual_3d_fail'));
+          refresh();
+        });
+      }
     })));
     add(root, vrow, el('small', '', T('visual_hint')));
     // Sichtweite der 3D-Welt: kleine Stufen bis zur ganzen Karte.

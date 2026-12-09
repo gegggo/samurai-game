@@ -631,8 +631,10 @@ SW.World3D = (function () {
       if (s.x + s.w < x0 || s.x > x1 || s.y + s.h < y0 || s.y > y1) continue;
       const kind = S_KIND[s.type] || 'house';
       const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
-      // 0.96.0: Gebaeude hoeher (vorher 2.5 / 3.4 / 3.0 / 1.9 / 2.2 / 2.6).
-      const sy = kind === 'hall' ? 5.0 : kind === 'shrine' ? 4.4 : kind === 'hut' ? 2.8 : kind === 'tent' ? 3.2 : kind === 'cave' ? 3.8 : 3.8;
+      // Gebaeudehoehe aus der zentralen Tabelle (SW.SCALE.house, js/config.js), damit
+      // Charakter, Baeume und Haeuser im selben Verhaeltnis stehen.
+      const SC = SW.SCALE && SW.SCALE.house;
+      const sy = (SC && SC[kind]) || 3.8;
       lastHouseSy = sy;
       const v = Math.floor((s.v || 0) * 3.99);
       const by = heightAt(cx, cz) - .12;

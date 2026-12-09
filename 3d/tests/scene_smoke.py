@@ -95,6 +95,11 @@ try:
         rec('Spiel: Arena im Stil 3d zeigt die 3D-Flaeche', state['shown'], state)
         rec('Spiel: #game bleibt ueber der 3D-Flaeche durchsichtig (nur Overlay)', state['overlayClear'])
         rec('Spiel: Ansicht liest Kamera und Boss aus der Simulation', state['view'] and state['sameCamera'])
+        # Punkt 7: der Boss kommt aus js/models.js, die Kapsel nur als Rueckfall.
+        mdl = pg2.evaluate("() => { const s = SW.View3D.state(); return { model: s.bossModel, kind: s.bossKind, viewKind: (SW.Arena.view() || {}).kind, hasFigure: !!(SW.Models && SW.Models.figure) }; }")
+        rec('Spiel: Boss-Figur aus den echten Modellen (nicht Kapsel)',
+            mdl['model'] == ('models' if mdl['hasFigure'] else 'placeholder') and mdl['kind'] in ('boss', 'warden', 'oni', 'monk', 'shadow', 'wolf'), mdl)
+        rec('Spiel: Ansichtsdaten nennen die Boss-Art', mdl['viewKind'] == mdl['kind'], mdl)
         rec('Spiel: keine JS-Fehler', not e2, e2[:3])
         # Deterministisch in festen Schritten (der Headless-Loop laeuft nur mit wenigen FPS).
         blk = pg2.evaluate("""() => {

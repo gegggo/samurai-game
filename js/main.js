@@ -29,6 +29,118 @@ function showErr(t) {
 }
 window.addEventListener('error', e => { if (e.target && e.target.tagName) return; showErr((e.filename || '').split('/').pop() + ':' + e.lineno + ' ' + e.message); });
 (window.__e || []).forEach(showErr); // Fehler beim Laden der Skripte (fehlende Datei / Fehler beim Start)
+// Ladebildschirm (0.98.0): echter Fortschritt statt festem Timeout.
+// Zeigt beim Start und bei jedem Stilwechsel einen Fullscreen-Bildschirm, mindestens 4,5 s,
+// laenger bis Bilder, 3D-Dateien und die erste Welt fertig sind. Sicherung nach 30 s.
+SW.Loader = (function () {
+  const el = () => document.getElementById('boot'), q = id => document.getElementById(id);
+  const TIPS = {
+    en: ['Hold to gather wood and herbs.', 'A found shrine is a fast travel point.', 'Nights are dark — stay on the road.', 'In the 3D style you can climb steep slopes.', 'The map fills in as you walk.', 'Jump once in 2D, three times in 3D.'],
+    de: ['Halte gedrückt, um Holz und Kräuter zu sammeln.', 'Ein gefundener Schrein ist ein Reisepunkt.', 'Die Nacht ist dunkel — bleib auf dem Weg.', 'Im 3D-Stil kannst du steile Hänge klettern.', 'Die Karte füllt sich beim Laufen.', 'Im 2D-Stil ein Sprung, im 3D-Stil drei.']
+  };
+  const IMGS = ['assets/images/ui/loading.jpg', 'assets/images/world/world-tiles-full.png', 'assets/images/world/world-plain-tiles.png',
+    'assets/images/world/world-props.png', 'assets/images/world/world-actors.png', 'assets/images/world/world-biome-overlays.png',
+    'assets/images/world/world-water-cliffs.png', 'assets/images/world/world-extra-tiles.png', 'assets/images/world/world-pickups.png',
+    'assets/images/sprites/props-atlas-1.webp', 'assets/images/sprites/props-atlas-2.webp', 'assets/images/sprites/props-atlas-3.webp',
+    'assets/images/sprites/props-atlas-4.webp', 'assets/images/sprites/props-atlas-5.webp'];
+  const MIN = 4500, SAFETY = 30000;
+  let on = false, t0 = 0, tipT = 0, safety = 0, prevPaused = false, busy = false;
+  const de = () => SW.lang === 'de';
+  const msgFor = (en, ger) => (de() ? ger : en);
+
+  function show(msg) {
+    const b = el(); if (!b) return;
+    on = true; t0 = performance.now(); prevPaused = !!SW.paused; SW.paused = true;
+    b.classList.remove('stuck'); b.classList.add('on');
+    const f = q('boot-fill'), p = q('boot-pct'), m = q('boot-msg'), t = q('boot-tip');
+    if (f) f.style.width = '0%'; if (p) p.textContent = '0%';
+    if (m) m.textContent = msg || msgFor('Loading the land', 'Landschaft wird geladen.');
+    const tips = TIPS[de() ? 'de' : 'en']; let i = Math.floor(Math.random() * tips.length);
+    if (t) t.textContent = tips[i % tips.length];
+    clearInterval(tipT);
+    tipT = setInterval(() => { i++; if (t) t.textContent = tips[i % tips.length]; }, 1900);
+    clearTimeout(safety);
+    safety = setTimeout(() => { // Sicherung: nie endlos laden
+      if (!on) return;
+      b.classList.add('stuck');
+      const m2 = q('boot-msg');
+      if (m2) m2.textContent = msgFor('Taking too long — tap to continue', 'Lädt zu lange — zum Fortsetzen tippen');
+    }, SAFETY);
+  }
+  function set(p, msg) {
+    const f = q('boot-fill'), pc = q('boot-pct'), m = q('boot-msg');
+    const v = Math.max(0, Math.min(1, p || 0));
+    if (f) f.style.width = Math.round(v * 100) + '%';
+    if (pc) pc.textContent = Math.round(v * 100) + '%';
+    if (msg && m) m.textContent = msg;
+  }
+  function hide(now) {
+    const b = el(); if (!b) return;
+    const wait = now ? 0 : Math.max(0, MIN - (performance.now() - t0));
+    const myTip = tipT, mySafe = safety, myPrev = prevPaused;
+    tipT = 0; safety = 0;
+    setTimeout(() => {
+      on = false; clearInterval(myTip); clearTimeout(mySafe);
+      b.classList.remove('on');
+      SW.paused = myPrev; // Menü oder Titel bleiben, wie sie waren
+    }, wait);
+  }
+  function frames(n) { return new Promise(r => { let i = 0; const f = () => (++i >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }); }
+  // Bilder laden und Fortschritt zwischen from und to melden; ein Fehler zählt als fertig.
+  function preload(from, to) {
+    return new Promise(resolve => {
+      let done = 0; const total = IMGS.length;
+      const tick = () => { done++; set(from + (to - from) * done / total); if (done >= total) resolve(); };
+      IMGS.forEach(src => { const im = new Image(); im.onload = im.onerror = tick; im.src = src; });
+      setTimeout(resolve, 8000); // Sicherung: Netz haengt
+    });
+  }
+  function boot() {
+    show();
+    const legacy = document.getElementById('loading'); if (legacy) legacy.classList.add('done');
+    (async () => {
+      try {
+        set(.06, msgFor('Reading world data', 'Weltdaten werden gelesen'));
+        await frames(1);
+        if (SW.dataOk === false) set(.1, msgFor('World data missing — starting cached world', 'Weltdaten fehlen — Start mit Zwischenspeicher'));
+        else set(.12);
+        set(.14, msgFor('Loading images', 'Bilder werden geladen'));
+        await preload(.14, .62);
+        set(.7); await frames(2); set(.76);
+        if (SW.Visual && SW.Visual.isThree() && SW.View3D && SW.View3D.ensure) {
+          set(.8, msgFor('Loading the 3D world', '3D-Welt wird geladen'));
+          try { await SW.View3D.ensure(); } catch (e) { /* optionale Stufe: Spiel laeuft auch ohne */ }
+        }
+        set(.94); await frames(2);
+        set(1, msgFor('Ready', 'Fertig'));
+      } catch (e) { /* Ladebildschirm darf den Start nie stoppen */ }
+      setTimeout(() => hide(), 260);
+    })();
+  }
+  // Stilwechsel: gleicher Bildschirm, wartet auf die 3D-Dateien. Faellt 3D aus, bleibt Pixel.
+  function switchTo(mode, after) {
+    if (busy) return;
+    busy = true;
+    show(mode === '3d' ? msgFor('Loading the 3D world', '3D-Welt wird geladen') : msgFor('Switching style', 'Stil wird gewechselt'));
+    set(.08);
+    if (SW.Visual) SW.Visual.set(mode);
+    if (typeof after === 'function') { try { after(); } catch (e) { /* Menue darf nicht haengen */ } }
+    set(.3);
+    (async () => {
+      if (mode === '3d' && SW.View3D && SW.View3D.ensure) {
+        try { await SW.View3D.ensure(); } catch (e) {
+          if (SW.Visual && SW.Visual.mode === '3d') SW.Visual.set('pixel');
+          if (SW.UI && SW.UI.banner) SW.UI.banner(SW.t('visual_3d_fail'));
+        }
+      }
+      set(.85); await frames(3); set(1, msgFor('Ready', 'Fertig'));
+      setTimeout(() => { hide(); busy = false; }, 200);
+    })();
+  }
+  const root = document.getElementById('boot');
+  if (root) root.addEventListener('pointerdown', () => { if (on) hide(true); }); // Tippen nach der Sicherung
+  return { boot, switchTo, show, set, hide, isOn: () => on };
+})();
 // Start und Hauptschleife.
 (function () {
   const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
@@ -75,7 +187,12 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
   const shortSide = () => Math.min(screen.width, screen.height);
   const isLandscape = () => (typeof window.orientation === 'number' && Math.abs(window.orientation) === 90) || (screen.orientation && /landscape/.test(screen.orientation.type || '')) || window.innerWidth > window.innerHeight;
   // Wichtig: Auch ein noch hochkant gemeldetes Browserfenster ist fehlerhaft, wenn das Gerät bereits quer liegt.
-  const landscapeBroken = () => isLandscape() && window.innerWidth < longSide() * .8 && document.documentElement.clientWidth < longSide() * .8;
+  // Nur auf iOS-Geraeten: ein Desktop-Fenster, das schmal gezogen wurde (oder die Vorschau im Chat),
+  // ist kein Fehler. Vorher hat sich die Seite dort nach ein paar Sekunden selbst neu geladen -
+  // im schmalen Fenster endlos, das sah wie ein Aufhaenger aus.
+  const iosDevice = () => typeof window.orientation === 'number'
+    || (navigator.maxTouchPoints > 0 && /iPhone|iPad|iPod/.test(navigator.userAgent || ''));
+  const landscapeBroken = () => iosDevice() && isLandscape() && window.innerWidth < longSide() * .8 && document.documentElement.clientWidth < longSide() * .8;
   let badTicks = 0;
   const vpMeta = () => document.querySelector('meta[name=viewport]');
   let vpOrig = null;
@@ -143,7 +260,7 @@ window.addEventListener('error', e => { if (e.target && e.target.tagName) return
   SW.Save.load();
   SW.Skills.check();
   SW.Title.show();
-  setTimeout(() => document.getElementById('loading').classList.add('done'), Math.max(0, 4000 - performance.now())); // Ladebildschirm: mindestens 4 s sichtbar
+  SW.Loader.boot(); // Ladebildschirm: echter Fortschritt, mindestens 4,5 s, Sicherung nach 30 s
   // Schutz: ist css/main.css veraltet oder fehlt, erscheint eine Warnung im Spiel
   const cssOk = () => getComputedStyle(document.getElementById('mini')).position === 'fixed';
   let lastFrameAt = performance.now();

@@ -579,10 +579,12 @@ SW.Models = (function () {
   }
   function part_torus_ring() { const r = new (G().TorusGeometry)(.19, .035, 5, 14); r.rotateX(Math.PI / 2); return r; }
 
-  // Zielhoehen der Baeume in Welteinheiten (Spieler ~1,1 hoch). Die Welt skaliert je Instanz
-  // noch mit .82-1.32 (sy .85-1.4) und fuer Riesenbaeume mit 3-4, daraus werden 10-25 (bzw.
-  // bis ~55) Einheiten. Stamm und Krone wachsen dabei proportional mit.
-  const TREE_H = { pine: 18, broad: 17, sakura: 15, dead: 13, bamboo: 14, birch: 17.5, maple: 14.5 };
+  // Zielhoehen der Baeume: zentrale Tabelle SW.SCALE (js/config.js) in Charakterhoehen,
+  // hier nur in Welteinheiten umgerechnet (Charakter = charU, Standard 1,5). Haende weg
+  // von Zahlen hier: eine Aenderung gilt fuer 3D und 2D gemeinsam.
+  const SCL = SW.SCALE || { charU: 1.5, tree: { pine: 6, broad: 5.6, sakura: 4.8, dead: 4, bamboo: 4.6, birch: 5.6, maple: 4.8 } };
+  const TREE_H = {};
+  for (const k in SCL.tree) TREE_H[k] = Math.round(SCL.tree[k] * SCL.charU * 10) / 10;
   M.prop = function (kind, opt) {
     const v = opt && opt.v != null ? opt.v : 0;
     const key = kind + '|' + v;

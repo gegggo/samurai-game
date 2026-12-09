@@ -3,7 +3,23 @@
 SW.Render = (function () {
   const W = SW.World, T = W.T, O = W.O, TAU = 6.2832;
   const R = { tile: 40, pixelTileDivisor: 7.5 };
-  const TREE_SPRITE_SCALE = 1.7;
+  // Groessentabelle 2D: Werte kommen aus SW.SCALE (js/config.js), damit 2D und 3D
+  // denselben Charakter als Bezug haben. Hoehen in Charakterhoehen mal Kachelhoehe;
+  // nur die Breiten stehen hier, weil sie von der Sprite-Proportion abhaengen.
+  const SCL = SW.SCALE || {};
+  const CHAR_H = SCL.charTiles || 1.3;      // Spielerfigur (drawActorSprite: u * 1.3)
+  const T2 = SCL.tree2d || {}, R2 = SCL.rock2d || {};
+  const ch = r => Math.round(CHAR_H * (r || 1) * 100) / 100;
+  const SPRITE_SCALE = {
+    char: CHAR_H,
+    tree: { w: 1.45, h: ch(T2.tree || 1.5) },    // Laubbaum ca. 1,5 Charakterhoehen
+    pine: { w: 1.70, h: ch(T2.pine || 1.65) },   // Kiefer/Sakura
+    bamboo: { w: 1.25, h: ch(T2.bamboo || 1.5) },
+    boulder: { w: 1.05, h: ch(R2.boulder || .7) },
+    pillar: { w: .88, h: ch(R2.pillar || 1.15) },
+    building: 1                                  // Gebaeude folgen der Weltgroesse (s.w / s.h)
+  };
+  const TREE_SPRITE_SCALE = SPRITE_SCALE.tree.h;
   let shades = null, shadesSeason = null, vign = null, vw = 0, vh = 0;
 
   // Phase 32: echte 16-Bit-Pixel-Art-Ressourcen, darunter Props aus dem frueher
@@ -195,6 +211,7 @@ SW.Render = (function () {
     c.restore(); return true;
   }
   R.treeSpriteScale = TREE_SPRITE_SCALE;
+  R.spriteScale = SPRITE_SCALE;
   R.drawTile = drawTileSprite;
   R.drawBiomeOverlay = drawBiomeOverlay;
   R.drawWaterCliffDetail = drawWaterCliffDetail;
@@ -420,10 +437,15 @@ SW.Render = (function () {
   // Kachelkanten der flachen Tiles: treffen zwei Varianten desselben Bioms aufeinander (N/O/S/W),
   // zieht die hoehere Variante die niedrigere zur Haelfte (zackige Kante) in ihre Kachelmitte.
   // Ergebnis ist ein 50/50-Uebergang statt einer harten Kachellinie. Typwechsel macht paintTerrainTransitions.
+  // Grosse Flecken statt Kachelmuster: ein 3x3-Block teilt eine Variante. Die Kante
+  // zwischen zwei Bloecken wird mit paintPlainSeams zackig zur Haelfte gemischt,
+  // darum ist kein Schachbrett und keine Blockkante sichtbar.
+  const GROUND_BLOCK = 3;
   function plainVariantAt(x, y) {
-    const region = W.terrainRegionAt ? W.terrainRegionAt(x, y) : W.regionAt(x, y);
-    return Math.floor(W.h(x, y, 81 + region * 97) * 12) % 3;
+    const bx = Math.floor(x / GROUND_BLOCK), by = Math.floor(y / GROUND_BLOCK);
+    return Math.floor(W.h(bx, by, 804) * 12) % 3;
   }
+  R.plainVariantAt = plainVariantAt;
   function paintPlainSeams(c, x, y, px, py, u, type, pv, region) {
     if (!IMG_DRAW_OK || !R.plainTiles || !artLoaded(ART.plain) || (type !== T.GRASS && type !== T.FOREST)) return;
     const sz = Math.ceil(u + 1), hf = Math.floor(sz / 2), dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -643,8 +665,8 @@ SW.Render = (function () {
         const type = W.t(x, y), region = W.terrainRegionAt ? W.terrainRegionAt(x, y) : W.regionAt(x, y);
         // Wegkacheln zeigen den Boden darunter; die sichtbare Wegflaeche kommt als geschwungenes Band (drawRoadRibbon).
         const dt = type === T.PATH ? groundUnder(x, y) : type;
-        // Eine ruhige Basiskachel pro Region: keine 12 Varianten/Mirror mehr, Abwechslung kommt aus der Deko.
-        let variant = 0;
+        // Ruhige Basis je Region, Variation nur in grossen Flecken (kein Kachel-Schachbrett).
+        let variant = (dt === T.GRASS || dt === T.FOREST) ? plainVariantAt(x, y) : 0;
         // Fels: Mitte = Pflasterkachel (0/2 gespiegelt), Rand = Felskante (1). shortcut: Zelle-Zuordnung nach Sheet ungeprüft.
         if (dt === T.ROCK) {
           const edge = W.t(x - 1, y) !== type || W.t(x + 1, y) !== type || W.t(x, y - 1) !== type || W.t(x, y + 1) !== type;
@@ -656,7 +678,7 @@ SW.Render = (function () {
         if (gim) { c.save(); c.imageSmoothingEnabled = false; if (IMG_DRAW_OK) c.filter = REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)'; R.blit(c, gid, gim, Math.round(x * u + ox), Math.round(y * u + oy), Math.ceil(u + 1), Math.ceil(u + 1)); c.restore(); }
         else drawTileSprite(c, dt, x * u + ox, y * u + oy, u, variant, region);
         paintPlainSeams(c, x, y, x * u + ox, y * u + oy, u, dt, variant % 3, region);
-        drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, variant % 3);
+        drawBiomeOverlay(c, W.regionAt(x, y), x * u + ox, y * u + oy, u, 0);
         drawWaterCliffDetail(c, x, y, x * u + ox, y * u + oy, u, variant % 4);
       }
       paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u);
@@ -665,7 +687,9 @@ SW.Render = (function () {
     }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const t = W.t(x, y), v = W.h(x, y, 3), px = x * u + ox, py = y * u + oy;
-      c.fillStyle = shades[t][(v * 8) | 0]; c.fillRect(px, py, u + 1, u + 1);
+      // Lite-Boden: ein Ton je Landart. Vorher hatte jede Kachel eine von acht
+      // Helligkeiten - das war das sichtbare Schachbrett. Abwechslung kommt aus Details.
+      c.fillStyle = shades[t][4]; c.fillRect(px, py, u + 1, u + 1);
       if (t <= T.BAMBOO || t === T.DIRT) {
         const r = W.h(x, y, 4);
         if (r < .4) {
@@ -699,7 +723,10 @@ SW.Render = (function () {
         c.strokeStyle = 'rgba(40,25,10,.55)'; c.lineWidth = Math.max(1, u * .05); c.beginPath();
         for (let i = 1; i < 4; i++) { c.moveTo(px, py + u * i / 4); c.lineTo(px + u, py + u * i / 4); } c.stroke();
       } else if (t === T.STONE || t === T.CAVE) {
-        c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1; c.strokeRect(px + .5, py + .5, u, u);
+        // Nur die Aussenkante der Flaeche, nicht jede Kachel (sonst sichtbares Gitter).
+        c.fillStyle = 'rgba(0,0,0,.22)';
+        if (W.t(x, y + 1) !== t) c.fillRect(px, py + u, u + 1, 1);
+        if (W.t(x + 1, y) !== t) c.fillRect(px + u, py, 1, u + 1);
       } else if (t === T.PATH && W.h(x, y, 4) < .25) {
         c.fillStyle = 'rgba(90,70,40,.35)'; c.beginPath(); c.arc(px + u * W.h(x, y, 8), py + u * .6, u * .05, 0, TAU); c.fill();
       }
@@ -709,13 +736,14 @@ SW.Render = (function () {
 
   // ---------- Objekte ----------
   function tree(c, bx, by, u, v, sn, pk, time, tx, ty) {
-    if (SW.Visual && SW.Visual.isPixel() && SW.Mix) { // Prozent-Mix pro Region; Höhe 2.3 Tiles, Breite folgt Seitenverhältnis
+    const sc = pk ? SPRITE_SCALE.pine : SPRITE_SCALE.tree;
+    if (SW.Visual && SW.Visual.isPixel() && SW.Mix) { // Prozent-Mix pro Region; Hoehe aus der Groessentabelle
       const id = SW.Mix.tree(W.regionAt(tx, ty), tx, ty, sn), im = id && R.spriteImg(id);
-      if (im) { const e = SPR.man.sprites[id], h2 = u * 2.3 * (.9 + v * .2), w2 = h2 * e.w / e.h; shadow(c, bx + u * .15, by, u * .4, u * .12); c.save(); c.imageSmoothingEnabled = false; R.blit(c, id, im, Math.round(bx - w2 / 2), Math.round(by - h2), Math.ceil(w2), Math.ceil(h2)); c.restore(); return; }
+      if (im) { const e = SPR.man.sprites[id], h2 = u * sc.h * (.94 + v * .12), w2 = h2 * e.w / e.h; shadow(c, bx + u * .15, by, u * .34, u * .1); c.save(); c.imageSmoothingEnabled = false; R.blit(c, id, im, Math.round(bx - w2 / 2), Math.round(by - h2), Math.ceil(w2), Math.ceil(h2)); c.restore(); return; }
     }
-    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, pk ? 0 : 1, bx, by, u,
-      (pk ? 1.9 : 1.55) * TREE_SPRITE_SCALE, (pk ? 2.0 : 2.25) * TREE_SPRITE_SCALE)) return;
-    const s = .85 + v * .45, maple = v > .9, wind = Math.sin(time * .92 + bx * .013 + by * .009) * u * .045;
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, pk ? 0 : 1, bx, by, u, sc.w, sc.h)) return;
+    // Lite-/Ersatzzeichnung: gleiche Zielhoehe wie die Sprites aus der Tabelle (max. sc.h).
+    const s = (.62 + v * .33) * (sc.h / 1.95), maple = v > .9, wind = Math.sin(time * .92 + bx * .013 + by * .009) * u * .045;
     shadow(c, bx + u * .18, by, u * .42 * s, u * .14 * s);
     c.fillStyle = '#4a3424'; c.fillRect(bx - u * .07 * s, by - u * .45 * s, u * .14 * s, u * .45 * s);
     const g = sn ? ['#3f5f58', '#6a8c86', '#e4eef2'] : pk ? ['#b8607e', '#e48eaa', '#f8c8d8'] : maple ? ['#8f3a2a', '#b04a2c', '#d0653a'] : ['#2f6b3a', '#3a8244', '#4b9a52'];
@@ -725,10 +753,10 @@ SW.Render = (function () {
     }
   }
   function bamboo(c, bx, by, u, v, time) {
-    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 6, bx, by, u, 1.65, 2.2)) return;
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 6, bx, by, u, SPRITE_SCALE.bamboo.w, SPRITE_SCALE.bamboo.h)) return;
     shadow(c, bx + u * .15, by, u * .35, u * .1);
     for (let i = 0; i < 3; i++) {
-      const f = (v * 7 + i * .37) % 1, ox = (i - 1) * .22 * u + (v - .5) * .1 * u, hg = (2.2 + f) * u, lean = (i - 1) * .04 * u, sway = Math.sin(time * 1.18 + v * 9 + i * 1.7) * u * .07;
+      const f = (v * 7 + i * .37) % 1, ox = (i - 1) * .22 * u + (v - .5) * .1 * u, hg = SPRITE_SCALE.bamboo.h * (.78 + f * .22) * u, lean = (i - 1) * .04 * u, sway = Math.sin(time * 1.18 + v * 9 + i * 1.7) * u * .07;
       c.strokeStyle = i === 1 ? '#6fae4b' : '#5f9b43'; c.lineWidth = Math.max(2, u * .09); c.beginPath(); c.moveTo(bx + ox, by); c.lineTo(bx + ox + lean + sway, by - hg); c.stroke();
       c.strokeStyle = '#3f6f2c'; c.lineWidth = Math.max(1, u * .03); c.beginPath();
       for (let k = 1; k * .55 * u < hg; k++) { const ratio = k * .55 * u / hg, yy = by - k * .55 * u, xx = bx + ox + (lean + sway) * ratio; c.moveTo(xx - u * .06, yy); c.lineTo(xx + u * .06, yy); } c.stroke();
@@ -736,13 +764,13 @@ SW.Render = (function () {
     }
   }
   function boulder(c, bx, by, u, v) {
-    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 7, bx, by, u, 1.25, 1.08)) return;
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 7, bx, by, u, SPRITE_SCALE.boulder.w, SPRITE_SCALE.boulder.h)) return;
     const s = (.8 + v * .5) * u; shadow(c, bx + u * .15, by, u * .45 * (s / u), u * .13);
     c.fillStyle = '#6f737b'; poly(c, [[-.42,0],[-.5,-.35],[-.2,-.7],[.25,-.72],[.5,-.38],[.42,0]], bx, by, s);
     c.fillStyle = '#9a9ea6'; poly(c, [[-.2,-.7],[.25,-.72],[.1,-.4],[-.3,-.35]], bx, by, s);
   }
   function pillar(c, bx, by, u, v) {
-    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 5, bx, by, u, 1.05, 1.72)) return;
+    if (SW.Visual && SW.Visual.isPixel() && drawPropSprite(c, 5, bx, by, u, SPRITE_SCALE.pillar.w, SPRITE_SCALE.pillar.h)) return;
     const hg = (.9 + v * .6) * u; shadow(c, bx + u * .15, by, u * .3, u * .1);
     c.fillStyle = '#8f8a7e'; c.fillRect(bx - u * .22, by - hg, u * .44, hg);
     c.fillStyle = '#6d695f'; c.fillRect(bx + u * .05, by - hg, u * .17, hg);

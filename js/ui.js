@@ -261,11 +261,14 @@ SW.UI = (function () {
       mc.fillStyle = '#f2c14e'; mc.strokeStyle = '#000'; mc.lineWidth = 1.5; mc.beginPath(); mc.arc(x, y, r, 0, 6.2832); mc.fill(); mc.stroke();
       mc.font = '700 ' + Math.round(r * 1.5) + 'px sans-serif'; mc.textAlign = 'center'; mc.textBaseline = 'middle'; mc.fillStyle = '#000'; mc.fillText(String(i + 1), x, y + 1);
     });
-    mc.font = '700 ' + Math.round(w * .13) + 'px Georgia, serif'; mc.textAlign = 'center'; mc.textBaseline = 'middle';
-    [[0, w / 2, w * .1], [2, w * .9, w / 2], [4, w / 2, w * .9], [6, w * .1, w / 2]].forEach(d => {
-      const s = SW.t('dir_' + d[0]); mc.fillStyle = 'rgba(0,0,0,.7)'; mc.fillText(s, d[1] + 1, d[2] + 1);
-      mc.fillStyle = d[0] === 0 ? '#ff5a4a' : '#f4ecd8'; mc.fillText(s, d[1], d[2]);
-    });
+    // 0.98.0: keine N/S/W/E-Buchstaben mehr auf der Karte (sie lagen auf Markern und
+    // doppelten die Kompassanzeige). Stattdessen ein Randring und ein roter Nordzeiger.
+    mc.save();
+    mc.strokeStyle = 'rgba(0,0,0,.55)'; mc.lineWidth = Math.max(2, w * .022);
+    mc.beginPath(); mc.arc(w / 2, w / 2, w * .47, 0, 6.2832); mc.stroke();
+    mc.fillStyle = '#ff5a4a'; mc.strokeStyle = '#000'; mc.lineWidth = Math.max(1, w * .015);
+    mc.beginPath(); mc.moveTo(w / 2, w * .015); mc.lineTo(w / 2 - w * .045, w * .105); mc.lineTo(w / 2 + w * .045, w * .105); mc.closePath();
+    mc.fill(); mc.stroke(); mc.restore();
     const edge = (X, Y, col, num) => { // Ziel außerhalb des Kreises: Pfeil am Rand in Richtung Ziel
       const dx = (X / OV - sx) * k - w / 2, dy = (Y / OV - sy) * k - w / 2;
       if (Math.hypot(dx, dy) <= w * .43) return;
@@ -407,9 +410,19 @@ SW.UI = (function () {
     const three = !!(SW.World3D && SW.World3D.active && SW.World3D.active());
     if (U._three !== three) {
       U._three = three;
-      const jb = $('world-jump'), cb = $('world-climb');
+      const jb = $('world-jump');
       if (jb) jb.style.display = '';              // Sprung gibt es in 2D (einmal) und 3D (dreimal)
-      if (cb) cb.style.display = three ? '' : 'none'; // Klettern nur in der 3D-Welt
+    }
+    // Klettern nur in der 3D-Welt und nur, wenn vor der Figur ein steiler Hang liegt
+    // (gleiche Schwelle wie js/player.js) und Ausdauer da ist.
+    const cb = $('world-climb');
+    if (cb) {
+      let need = false;
+      if (three && p.stamina > 0 && !(SW.Combat && SW.Combat.active) && SW.World3D.heightAt) {
+        try { need = SW.World3D.heightAt(p.x + Math.cos(p.face) * .8, p.y + Math.sin(p.face) * .8) - SW.World3D.heightAt(p.x, p.y) > .5; }
+        catch (e) { need = false; }
+      }
+      if (U._climb !== need) { U._climb = need; cb.style.display = need ? '' : 'none'; if (!need && SW.Input) SW.Input.climbHeld = false; }
     }
     stepOverview();
     const r = W.regionAt(Math.floor(p.x), Math.floor(p.y));

@@ -47,6 +47,16 @@ SW.Arena = (function () {
       }))
     });
   }
+  // Figur fuer die WebGL-Ansicht (3d/js/scene.js): Art des Gegners als Namen fuer js/models.js.
+  function modelKind(spot) {
+    const t = ((spot && ((spot.type || '') + ' ' + (spot.id || ''))) || '').toLowerCase();
+    if (/oni/.test(t)) return 'oni';
+    if (/monk|templ/.test(t)) return 'monk';
+    if (/mist|shadow|ninja/.test(t)) return 'shadow';
+    if (/wolf|beast|dog/.test(t)) return 'wolf';
+    if (/warden/.test(t)) return 'warden';
+    return 'boss';
+  }
   function shade(hex, f) { const n = parseInt(hex.slice(1), 16); return 'rgb(' + Math.min(255, Math.round((n >> 16 & 255) * f)) + ',' + Math.min(255, Math.round((n >> 8 & 255) * f)) + ',' + Math.min(255, Math.round((n & 255) * f)) + ')'; }
 
   // ===================== SIMULATION =====================
@@ -453,7 +463,7 @@ SW.Arena = (function () {
     if (!S) return null;
     const b = S.boss, pm = S.pm;
     return {
-      x: S.px, y: S.py, yaw: S.yaw, lockOn: S.lockOn, state: S.state, phase: S.phase, shake: S.shake,
+      x: S.px, y: S.py, yaw: S.yaw, lockOn: S.lockOn, state: S.state, phase: S.phase, shake: S.shake, kind: modelKind(S.spot),
       bl: S.bl, bob: S.bob, hurt: S.hurt, fswing: S.fswing, dodge: S.dodgeT, charge: S.charging ? S.chargeT : 0,
       boss: { x: b.x, y: b.y, st: b.st, t: b.t, dur: b.dur, guarding: b.guarding, flash: b.flash, unblock: !!(b.atk && b.atk.unblock) },
       pm: pm ? { name: pm.name, anim: pm.anim, t: pm.t, wind: pm.m.wind, hitN: pm.hitN, n: pm.n, rec: pm.rec } : null,

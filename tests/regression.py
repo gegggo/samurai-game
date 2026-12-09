@@ -1791,8 +1791,9 @@ try:
         const trees = ['pine', 'broad', 'sakura', 'birch', 'maple', 'bamboo'].map(k => [k, M.propHeight ? M.propHeight(k, 0) : 0]);
         return { player: Math.round(ph * 100) / 100, trees, min: Math.min(...trees.map(t => t[1])) };
       }""")
-      rec('Baeume (0.89): alle Baumarten deutlich groesser als der Spieler (~1,07)',
-          .9 < r['player'] < 1.3 and r['min'] >= 8, json.dumps(r))
+      # 0.98: Skalen-Tabelle SW.SCALE - jeder Baum 5,5 bis 9 Charakterhoehen hoch
+      rec('Baeume (0.98): alle Baumarten 5,5- bis 9-mal so hoch wie der Spieler (SW.SCALE)',
+          .9 < r['player'] < 1.3 and r['min'] >= 5.5 * r['player'] and max(t[1] for t in r['trees']) <= 9.5 * r['player'], json.dumps(r))
       # 11 Hohe Berge, exakter Boden, Karst-Saeulen (0.89)
       r = ev(pg, """() => {
         const V = SW.World3D, W = SW.World, p = SW.Player;
@@ -1805,16 +1806,18 @@ try:
       }""")
       rec('Berge/Boden (0.89): Gipfel ueber 180, Fuesse nie unter der Flaeche, keine Naht an der Chunkkante',
           r['peak'] > 180 and abs(r['snap'] - r['k']) < .01 and r['seam'] < .05, json.dumps(r))
-      # 12 HUD mittig unter der Minimap (0.89)
+      # 12 HUD in einer Spalte am linken Rand unter der Minimap (0.98: Pillen mit Schatten)
       r = ev(pg, """() => {
         const g = id => { const e = document.getElementById(id); if (!e) return null; const s = getComputedStyle(e), b = e.getBoundingClientRect();
-          return { width: Math.round(b.width), cx: Math.round(b.left + b.width / 2), text: s.textAlign, pos: s.position }; };
+          return { width: Math.round(b.width), left: Math.round(b.left), top: Math.round(b.top), bottom: Math.round(b.bottom), pos: s.position }; };
         return { pos: g('pos'), season: g('season'), compass: g('compass'), mini: g('mini') };
       }""")
-      rec('HUD (0.89): Kompass, Koordinaten und Jahreszeit mittig in einer Spalte unter der Minimap',
-          bool(r['pos'] and r['season'] and r['compass'] and r['mini']) and r['pos']['text'] == 'center'
-          and r['pos']['pos'] == 'fixed' and abs(r['pos']['cx'] - r['mini']['cx']) <= 3
-          and abs(r['season']['cx'] - r['mini']['cx']) <= 3 and abs(r['compass']['cx'] - r['mini']['cx']) <= 3, json.dumps(r))
+      rec('HUD (0.98): Kompass, Koordinaten und Jahreszeit stehen in einer Spalte unter der Minimap',
+          bool(r['pos'] and r['season'] and r['compass'] and r['mini'])
+          and all(r[k]['pos'] == 'fixed' for k in ('pos', 'season', 'compass'))
+          and all(abs(r[k]['left'] - r['mini']['left']) <= 3 for k in ('pos', 'season', 'compass'))
+          and r['compass']['top'] > r['mini']['bottom'] - 4 and r['pos']['top'] > r['compass']['top']
+          and r['season']['top'] > r['pos']['top'], json.dumps(r))
       # 13 Wasser/Schaum/Wolken und Draw-Budget (0.89)
       r = ev(pg, """() => { const V = SW.World3D, d = V.sceneDebug(), ri = V.renderInfo ? V.renderInfo() : null;
         return { water: d.water, clouds: d.clouds, cloudsN: d.cloudsN, draw: ri ? ri.draw : -1, tri: ri ? ri.tri : -1 }; }""")
@@ -1897,8 +1900,8 @@ try:
         const f = SW.World3D.fxInfo();
         return { house: f.size.house, tree: f.size.tree, tower: f.size.tower, towers: SW.Towers.list.length };
       }""")
-      rec('Groessen (0.96): Haeuser ab 3,6, Baeume ab 17 und Tuerme ab 30 Einheiten hoch (nicht zu gross)',
-          r['house'] >= 3.6 and 17 <= r['tree'] <= 20 and 30 <= r['tower'] <= 45 and r['towers'] >= 20, json.dumps(r))
+      rec('Groessen (0.98): Tabelle SW.SCALE gilt - Haus 3,8 / Kiefer 9 Einheiten, Turm 27-41',
+          abs(r['house'] - 3.8) < .01 and abs(r['tree'] - 9.0) < .05 and 27 <= r['tower'] <= 45 and r['towers'] >= 20, json.dumps(r))
       # 4 Nacht: dunkel und Mond sichtbar
       r = ev(pg, """async () => {
         SW.Time.h = 22; await new Promise(res => setTimeout(res, 1200));
@@ -1907,6 +1910,19 @@ try:
       rec('Nacht (0.97): heller als vorher (Mondlicht auf der Karte), Mond erscheint',
           r['night'] > .6 and r['moon'] is not None and r['moon'] > .4
           and r['sun'] >= 1.1 and r['hemi'] >= 1.7, json.dumps(r))
+      # 5 Sprung 2D (0.98): genau ein Sprung, rund eine Kachel. 3D bleibt bei drei Spruengen.
+      r = ev(pg, """async () => {
+        const p = SW.Player, three = p.jumpValues();
+        SW.Visual.set('pixel');
+        const two = p.jumpValues(), tile = SW.Render.tile;
+        SW.Visual.set('3d');
+        await new Promise(s => setTimeout(s, 300));
+        return { three: three, two: two, tile: tile };
+      }""")
+      rec('Sprung (0.98): 3D drei Spruenge 10,2 wie vorher, 2D ein Sprung rund eine Kachel (40 px)',
+          r['three']['max'] == 3 and abs(r['three']['hopV'] - 10.2) < 1e-6 and abs(r['three']['height'] - 10.2 ** 2 / 44) < .01
+          and r['two']['max'] == 1 and abs(r['two']['hopV'] - 6.6) < 1e-6 and .85 <= r['two']['height'] <= 1.15
+          and 30 <= r['tile'] <= 50, json.dumps(r))
       # 5 Rueckfall 2D: eigene Partikelschicht an, im 3D-Stil wieder aus
       r = ev(pg, """async () => {
         SW.Visual.set('pixel'); await new Promise(res => setTimeout(res, 900));

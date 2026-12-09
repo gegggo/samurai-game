@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/images/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="assets/images/icons/icon-192.png">
-<link rel="stylesheet" href="css/main.css?v=138">
+<link rel="stylesheet" href="css/main.css">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -28,71 +28,79 @@
 </div>
 <div id="cbt"></div>
 <div id="loading" style="background-image:url(assets/images/ui/loading.jpg)"><div class="wheel"></div></div>
+<div id="boot" role="status" aria-live="polite">
+  <div class="bwrap">
+    <div class="btitle">Samurai Wanderer</div>
+    <div class="bbar"><i id="boot-fill"></i></div>
+    <div class="brow"><span id="boot-msg">Loading</span><span id="boot-pct">0%</span></div>
+    <div class="btip" id="boot-tip"></div>
+  </div>
+</div>
 <div id="rotate-hint">Rotate device to landscape</div>
-<script>setTimeout(function(){var l=document.getElementById("loading");if(l)l.className="done"},10000)</script>
-<script src="js/config.js?v=192" defer></script>
-<script src="js/audio.js?v=8" defer></script>
-<script src="js/visual.js?v=4" defer></script>
-<script src="js/store.js?v=115" defer></script>
-<script src="data/bundle.js?v=1" defer></script>
-<script src="js/dataload.js?v=116" defer></script>
-<script src="js/layout.js?v=119" defer></script>
-<script src="js/layout-sakura.js?v=118" defer></script>
-<script src="js/layout-fortress.js?v=117" defer></script>
-<script src="js/layout-mist.js?v=116" defer></script>
-<script src="js/layout-landmass.js?v=115" defer></script>
-<script src="js/layout-frontier.js?v=119" defer></script>
-<script src="js/layout-interstice.js?v=117" defer></script>
-<script src="js/layout-gap-temples.js?v=115" defer></script>
-<script src="js/layout-coastline.js?v=115" defer></script>
-<script src="js/layout-sunset.js?v=2" defer></script>
-<script src="js/layout-amber.js?v=2" defer></script>
-<script src="js/layout-petal.js?v=2" defer></script>
-<script src="js/layout-tide.js?v=2" defer></script>
-<script src="js/world.js?v=151" defer></script>
-<script src="js/player.js?v=131" defer></script>
-<script src="js/seasons.js?v=1" defer></script>
-<script src="js/weather.js?v=2" defer></script>
-<script src="js/towers.js?v=6" defer></script>
-<script src="js/input.js?v=118" defer></script>
-<script src="js/items-data.js?v=117" defer></script>
-<script src="js/shops-data.js?v=118" defer></script>
-<script src="js/quests-data.js?v=117" defer></script>
-<script src="js/shrines-data.js?v=115" defer></script>
-<script src="js/regions-content.js?v=115" defer></script>
-<script src="js/daynight.js?v=117" defer></script>
-<script src="js/skills-data.js?v=116" defer></script>
-<script src="js/progress.js?v=120" defer></script>
-<script src="js/skills.js?v=117" defer></script>
-<script src="js/combat.js?v=126" defer></script>
-<script src="js/render.js?v=197" defer></script>
-<script src="js/mix.js?v=3" defer></script>
-<script src="js/decor.js?v=13" defer></script>
-<script src="js/particles2d.js?v=1" defer></script>
-<script src="js/worldcombat.js?v=126" defer></script>
-<script src="js/arena3d.js?v=126" defer></script>
-<script src="3d/loader.js?v=37" defer></script>
-<script src="js/engines.js?v=8" defer></script>
-<script src="js/ui.js?v=135" defer></script>
-<script src="js/menus.js?v=130" defer></script>
-<script src="js/inventory.js?v=123" defer></script>
-<script src="js/gather.js?v=6" defer></script>
-<script src="js/shops.js?v=128" defer></script>
-<script src="js/shrines.js?v=120" defer></script>
-<script src="js/village.js?v=117" defer></script>
-<script src="js/quests.js?v=124" defer></script>
-<script src="js/dialog.js?v=2" defer></script>
-<script src="js/inscriptions.js?v=1" defer></script>
-<script src="js/seals.js?v=10" defer></script>
-<script src="js/lang-de.js?v=138" defer></script>
-<script src="js/region-mist.js?v=115" defer></script>
-<script src="js/region-frontier.js?v=1" defer></script>
-<script src="js/region-sunset.js?v=2" defer></script>
-<script src="js/region-amber.js?v=2" defer></script>
-<script src="js/region-petal.js?v=1" defer></script>
-<script src="js/region-tide.js?v=1" defer></script>
-<script src="js/trials.js?v=130" defer></script>
-<script src="js/title.js?v=118" defer></script>
-<script src="js/main.js?v=120" defer></script>
+<script>/* Sicherung nur fuer den alten Ladebalken: wenn js/main.js nicht startet, bleibt er sonst fuer immer stehen. Die echte Logik liegt in SW.Loader. */setTimeout(function(){var b=document.getElementById("boot");if(b&&b.classList.contains("on"))return;var l=document.getElementById("loading");if(l&&!l.classList.contains("done"))l.className="done"},12000)</script>
+<script src="js/config.js" defer></script>
+<script src="js/audio.js" defer></script>
+<script src="js/visual.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="data/bundle.js" defer></script>
+<script src="js/dataload.js" defer></script>
+<script src="js/layout.js" defer></script>
+<script src="js/layout-sakura.js" defer></script>
+<script src="js/layout-fortress.js" defer></script>
+<script src="js/layout-mist.js" defer></script>
+<script src="js/layout-landmass.js" defer></script>
+<script src="js/layout-frontier.js" defer></script>
+<script src="js/layout-interstice.js" defer></script>
+<script src="js/layout-gap-temples.js" defer></script>
+<script src="js/layout-coastline.js" defer></script>
+<script src="js/layout-sunset.js" defer></script>
+<script src="js/layout-amber.js" defer></script>
+<script src="js/layout-petal.js" defer></script>
+<script src="js/layout-tide.js" defer></script>
+<script src="js/world.js" defer></script>
+<script src="js/player.js" defer></script>
+<script src="js/seasons.js" defer></script>
+<script src="js/weather.js" defer></script>
+<script src="js/towers.js" defer></script>
+<script src="js/input.js" defer></script>
+<script src="js/items-data.js" defer></script>
+<script src="js/shops-data.js" defer></script>
+<script src="js/quests-data.js" defer></script>
+<script src="js/shrines-data.js" defer></script>
+<script src="js/regions-content.js" defer></script>
+<script src="js/daynight.js" defer></script>
+<script src="js/skills-data.js" defer></script>
+<script src="js/progress.js" defer></script>
+<script src="js/skills.js" defer></script>
+<script src="js/combat.js" defer></script>
+<script src="js/render.js" defer></script>
+<script src="js/mix.js" defer></script>
+<script src="js/decor.js" defer></script>
+<script src="js/particles2d.js" defer></script>
+<script src="js/worldcombat.js" defer></script>
+<script src="js/arena3d.js" defer></script>
+<script src="3d/loader.js" defer></script>
+<script src="js/engines.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/menus.js" defer></script>
+<script src="js/inventory.js" defer></script>
+<script src="js/gather.js" defer></script>
+<script src="js/shops.js" defer></script>
+<script src="js/shrines.js" defer></script>
+<script src="js/village.js" defer></script>
+<script src="js/quests.js" defer></script>
+<script src="js/dialog.js" defer></script>
+<script src="js/inscriptions.js" defer></script>
+<script src="js/seals.js" defer></script>
+<script src="js/lang-de.js" defer></script>
+<script src="js/region-mist.js" defer></script>
+<script src="js/region-frontier.js" defer></script>
+<script src="js/region-sunset.js" defer></script>
+<script src="js/region-amber.js" defer></script>
+<script src="js/region-petal.js" defer></script>
+<script src="js/region-tide.js" defer></script>
+<script src="js/trials.js" defer></script>
+<script src="js/title.js" defer></script>
+<script src="js/main.js" defer></script>
 </body>
 </html>

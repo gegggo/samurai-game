@@ -1,6 +1,8 @@
 'use strict';
 // WebGL-Ansicht der Boss-Arena: runde Arena (Radius 9), Wand, Bodenringe, Licht, Schatten,
-// Platzhalter-Boss und Waffe in Ego-Ansicht. Keine Spiellogik: gelesen wird nur SW.Arena.view().
+// Boss-Figur (js/models.js, Kapsel nur als Rueckfall) und Waffe in Ego-Ansicht. Keine Spiellogik:
+// gelesen wird nur SW.Arena.view(). Die Arena traegt die Bosskaempfe (js/arena3d.js), die offene
+// Welt (js/world3d.js) zeigt nur normale Gegner.
 // Zeichnet unter #game; das 2D-Overlay (HUD, Texte, Effekte) bleibt in js/arena3d.js.
 (function () {
   const V = SW.View3D, EYE = 1.5, WALL = 3.4;
@@ -10,6 +12,9 @@
   let bossClub = null, telegraph = null, groundMesh = null, wallMesh = null, bossMats = [], weaponMats = [], palette = '';
   let raf = 0, last = 0, lost = false, ready = false, pitch = .08, baseFov = 56, roll = 0, winFade = 0;
   let torchFlames = [], emberPts = null, emberData = null, fireLight = null;
+  // Punkt 7 (0.98.0): der Boss kommt aus den echten Modellen (js/models.js). Die Kapsel aus
+  // placeholders.js bleibt nur Rueckfall, wenn models.js fehlt oder figure() einen Fehler wirft.
+  let bossKind = '', bossSource = '';
   const view = { x: -6, y: 0, yaw: 0, boss: { x: 3, y: 0 }, sky: null, gnd: null };
   const onFrame = [];
 
@@ -75,15 +80,7 @@
     sun.shadow.camera.top = RA; sun.shadow.camera.bottom = -RA;
     scene.add(sun);
 
-    bossMesh = SW.View3D.placeholders.fighter({ color: 0x5a2a6e, horns: true, height: 2.1 });
-    bossMats = [];
-    bossMesh.traverse(o => { if (o.isMesh && o.material && o.material.emissive) bossMats.push(o.material); });
-    // Keule des Bosses: Ausholen und Schlag sind damit auch ohne 2D-Sprite lesbar.
-    bossClub = new THREE.Mesh(new THREE.BoxGeometry(.1, 1.15, .1),
-      new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: .85 }));
-    bossClub.position.set(.42, 1.05, .1); bossClub.rotation.set(-.4, 0, .3); bossClub.castShadow = true;
-    bossMesh.add(bossClub);
-    scene.add(bossMesh);
+    setBoss('boss');
 
     weapon = makeWeapon();
     camera.add(weapon);
@@ -111,6 +108,43 @@
     g.add(blade, edge, guard, grip);
     g.position.set(.62, -.62, -1.15); g.rotation.set(-.2, -.3, .45);
     return g;
+  }
+
+  // Boss-Figur bauen: erst SW.Models.figure, sonst die Kapsel. Keule immer dazu, sie zeigt
+  // Ausholen und Schlag (auch in den Tests).
+  function makeBoss(kind) {
+    let g = null;
+    try { if (SW.Models && SW.Models.figure) g = SW.Models.figure(kind || 'boss'); } catch (e) { g = null; }
+    bossSource = g ? 'models' : 'placeholder';
+    if (!g) g = SW.View3D.placeholders.fighter({ color: 0x5a2a6e, horns: true, height: 2.1 });
+    // models.js teilt EIN Material ueber alle Figuren der Welt. Fuer den Boss wird es kopiert,
+    // sonst wuerde das Trefferrot auch den Spieler und alle Buesche faerben.
+    g.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.clone) o.material = o.material.clone(); });
+    bossMats = [];
+    g.traverse(o => { if (o.isMesh && o.material && o.material.emissive) bossMats.push(o.material); });
+    const club = new THREE.Mesh(new THREE.BoxGeometry(.1, 1.15, .1),
+      new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: .85 }));
+    club.position.set(.42, 1.05, .1); club.rotation.set(-.4, 0, .3); club.castShadow = true;
+    // Die Modelle haben ihre eigene Keule: die Zusatz-Keule nur bei der Kapsel zeigen. Sie bleibt
+    // im Baum, weil V.state().bossSwing (Tests) ihren Winkel liest.
+    club.visible = bossSource === 'placeholder';
+    g.add(club);
+    bossClub = club;
+    return g;
+  }
+  // Anderer Boss (Oni, Moench, Schatten ...): Figur tauschen, wenn die Simulation eine neue Art meldet.
+  function setBoss(kind) {
+    if (bossMesh && scene) {
+      // Alter Boss: Geometrie und die kopierten Materialien freigeben, sonst waechst der
+      // Grafikspeicher mit jedem Bosswechsel.
+      scene.remove(bossMesh);
+      bossMesh.traverse(o => { if (!o.isMesh) return; if (o.geometry && o.geometry.dispose) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); });
+    }
+    bossKind = kind || '';
+    winFade = 0;
+    bossMesh = makeBoss(kind);
+    bossMesh.position.set((view.boss && view.boss.x) || 0, 0, (view.boss && view.boss.y) || 0);
+    scene.add(bossMesh);
   }
 
   function build() {
@@ -179,6 +213,7 @@
     weaponY: weapon ? weapon.position.y : 0, weaponTilt: weapon ? weapon.rotation.z : 0,
     bossSwing: bossClub ? bossClub.rotation.x : 0, roll, fov: camera ? camera.fov : 0,
     bossVisible: !!(bossMesh && bossMesh.visible), bossGlow: bossMats[0] ? bossMats[0].emissiveIntensity : 0,
+    bossModel: bossSource, bossKind,
     bossDist: bossMesh ? Math.hypot(bossMesh.position.x - (view.x || 0), bossMesh.position.z - (view.y || 0)) : 0,
     telegraph: !!(telegraph && telegraph.visible)
   });
@@ -227,6 +262,7 @@
     winFade = view.state === 'win' ? Math.min(1, winFade + (dt || 0) * 1.1) : 0;
     bossMesh.visible = winFade < 1;
     bossMesh.position.set(spot.x, Math.sin(t * 2.2) * .02, spot.y);
+    if (bossMesh.userData && bossMesh.userData.idle) bossMesh.userData.idle(t, 0);
     bossMesh.rotation.y = Math.atan2((view.x || 0) - spot.x, (view.y || 0) - spot.y);
     const wind = b.st === 'wind' ? Math.min(1, (b.t || 0) / Math.max(.01, b.dur || 1)) : 0;
     bossMesh.rotation.x = -wind * .22;
@@ -249,6 +285,13 @@
     if (bossClub) {
       bossClub.rotation.x = mix(bossClub.rotation.x, target, .3);
       bossClub.rotation.z = mix(bossClub.rotation.z, .3 - strike * .25, .3);
+    }
+    // Echte Modelle schwingen mit dem Schwertarm (models.js userData.armPivot), wie der Spieler
+    // in der offenen Welt. -x hebt den Arm, +x schlaegt zu.
+    const arm = bossMesh.userData && bossMesh.userData.armPivot;
+    if (arm) {
+      const want = -.15 - wind * 1.15 + strike * 1.9;
+      arm.rotation.x += (want - arm.rotation.x) * .3;
     }
     // Trefferbereich am Boden: nur beim Ausholen, Farbe warnt vor unblockbaren Angriffen.
     if (telegraph) {
@@ -300,6 +343,7 @@
       }
       emberPts.geometry.attributes.position.needsUpdate = true;
     }
+    if (view.kind && view.kind !== bossKind) setBoss(view.kind); // neuer Boss = neue Figur
     if (bossMesh) animateBoss(t, dtArg);
     if (weapon) { weapon.visible = view.state !== 'win' && view.state !== 'lose'; animateWeapon(t); }
   }

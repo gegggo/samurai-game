@@ -5,6 +5,9 @@ SW.Player = (function () {
   // z = Fuesse auf dem Boden (Welthoehe), hopY = Sprunghoehe darueber, vz = Fallgeschwindigkeit.
   const p = { x: W.spawn.x, y: W.spawn.y, z: null, vz: 0, hopY: 0, hopV: 0, jumps: 0, maxJumps: 3, landFx: 0, jumpFx: 0, face: Math.PI / 2, dir: 1, anim: 0, moving: false, mul: 1, stamina: 100, maxStamina: 100, sprinting: false, sprintLocked: false, stepT: 0, jumpT: 0, jumpY: 0, climbing: false }; // mul = Tempofaktor (Weltkampf)
   const JUMP = .62, JUMP_COST = 10, CLIMB_COST = 28, CLIMB_SLOW = .6, GRAV = 22, FALL_GRAV = 30;
+  // Sprung 2D (eigene Werte): genau ein Satz, rund eine Kachel hoch (R.tile = 40 px).
+  // hopV^2 / (2 * GRAV) = 6.6^2 / 44 = 0,99 Kachel. Die 3D-Werte bleiben unveraendert.
+  const JUMP2D = { hopV: 6.6, cost: 8, max: 1 };
   const V3 = () => (SW.World3D && SW.World3D.heightAt && SW.World3D.active && SW.World3D.active()) ? SW.World3D : null;
   // Boden in der 3D-Ansicht: zuerst die Jolt-Physikflaeche (3d/js/phys3d.js), sonst die
   // Welthoehe aus der Anzeige. Fehlt Jolt, ist das Ergebnis exakt wie vorher.
@@ -26,20 +29,27 @@ SW.Player = (function () {
   p.jump = function () {
     if (SW.paused) return false;
     // 2D: genau ein Sprung. 3D: bis zu drei (Doppel-/Dreifachsprung).
-    const max = V3() ? p.maxJumps : 1;
+    const three = !!V3();
+    const max = three ? p.maxJumps : JUMP2D.max;
     const grounded = p.hopY <= 0.01 && p.vz === 0;
     if (grounded) p.jumps = 0;
     if (p.jumps >= max) return false;
-    const cost = JUMP_COST + p.jumps * 5;
+    const cost = three ? JUMP_COST + p.jumps * 5 : JUMP2D.cost;
     if (p.stamina < cost) return false;
     p.stamina -= cost;
-    p.hopV = p.jumps ? 9.0 : 10.2;             // erster Sprung hoeher als die Luftspruenge
+    p.hopV = three ? (p.jumps ? 9.0 : 10.2) : JUMP2D.hopV; // 3D: erster Sprung hoeher als die Luftspruenge
     p.hopY = Math.max(p.hopY, .04);
     p.jumpT = .95;
     p.jumps++;
     p.jumpFx = p.jumps;                        // world3d zeichnet Ring/Staub, 0 = nichts
     if (SW.Audio) SW.Audio.play('step');
     return true;
+  };
+  // Werte des aktuellen Stils (Tests, Diagnose): 2D ein Sprung, 3D drei.
+  p.jumpValues = function () {
+    const three = !!V3();
+    return { three: three, max: three ? p.maxJumps : JUMP2D.max, hopV: three ? 10.2 : JUMP2D.hopV,
+             cost: three ? JUMP_COST : JUMP2D.cost, grav: GRAV, height: (three ? 10.2 : JUMP2D.hopV) ** 2 / (2 * GRAV) };
   };
   // A rounded footprint avoids catching the samurai on square AABB corners of buildings.
   const BODY_POINTS = [[0,0],[1,0],[-1,0],[0,1],[0,-1],

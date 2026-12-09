@@ -6,8 +6,10 @@
   if (V.ensure) return;
   const SELF = document.currentScript && document.currentScript.src;
   const BASE = SELF ? SELF.replace(/[^/]*$/, '') : '3d/', Q = SELF ? new URL(SELF).search : '';
-  const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/models.js?v=8', 'js/lod3d.js?v=2',
-    'js/scene.js', 'js/world3d.js?v=20', 'js/fx3d.js?v=1', 'js/nav3d.js?v=1', 'js/phys3d.js?v=2', 'js/particles3d.js?v=2']; // 0.96.0: LOD, Partikel, NavMesh, Physik, Truemmer, hellerer Tag
+  // Kein ?v= mehr (0.98.0): der Service Worker benennt seinen Cache nach der Version in
+  // js/config.js. Der Abfrageteil des eigenen Skript-Tags (Q) wird weiter angehaengt.
+  const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/models.js', 'js/lod3d.js',
+    'js/scene.js', 'js/world3d.js', 'js/fx3d.js', 'js/nav3d.js', 'js/phys3d.js', 'js/particles3d.js']; // 0.98.0: placeholders.js nur noch Rueckfall fuer die Boss-Figur (scene.js nimmt SW.Models.figure)
   let pending = null, ready = false;
 
   function webgl() {

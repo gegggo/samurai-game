@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 09.12.2026, Version **0.97.0** (`js/config.js`), Welt 8000×5200.
+Stand: 09.12.2026, Version **0.98.0** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -125,6 +125,17 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.98.0 – Sprung 2D, Skalen-Tabelle, Ladebildschirm, UI, Cache ohne ?v= (09.12.2026)
+- **Sprung 2D:** `js/player.js` hat eigene 2D-Werte (`JUMP2D`: hopV 6,6, Kosten 8, `maxJumps` 1). Höhe 6,6²/44 = **0,99 Kachel** (40 px). Der 3D-Sprung bleibt exakt (hopV 10,2/9,0, GRAV 22, drei Sprünge). `SW.Player.jumpValues()` meldet die Werte des laufenden Stils (Test, Diagnose).
+- **Skalen-Tabelle:** neu `SW.SCALE` in `js/config.js` – Charakter = 1, `charU` 1,5 Welteinheiten, `charTiles` 1,3 Kacheln. `3d/js/models.js` rechnet `TREE_H` daraus (Kiefer **9,0** statt 18), `buildProps` nimmt `sy` aus `SW.SCALE.house`, `js/render.js` liest `SPRITE_SCALE` aus `SW.SCALE.tree2d`/`rock2d`. Bäume sind im 3D jetzt halb so hoch und passen zu Häusern und Figur.
+- **Boden 2D:** kein Schachbrett mehr – ein Ton je Landart, Pixel-Gras/Wald in 3×3-Blöcken mit weichem Naht-Mix, keine `strokeRect`-Gitter auf Stein. Weg, Wasserrand, Fels und Regionsübergänge bleiben (Agent).
+- **Ladebildschirm:** echter `SW.Loader` in `js/main.js` (Balken 0–100 %, Tipp-Text, min. 4,5 s, 30 s Sicherung, Fade, Eingabe gesperrt, `SW.paused`), Stilwechsel über `SW.Loader.switchTo`; alte 10-s-Sperre in `index.html` ersetzt. Fällt eine Engine aus, lädt das Spiel trotzdem (Agent).
+- **UI:** Minimap-Buchstaben weg (Kompass doppelt), Ring + Nordmarke; Koordinaten/Jahreszeit als lesbare Pillen mit Schatten; Jump/Climb/Sprint/Gather gleich groß (72×48), Touch-Ziele ≥ 44 px, Safe-Area, Menüknopf 54 px; Climb nur im 3D-Stil und nur am steilen Hang (Agent).
+- **Platzhalter/Arena:** `3d/js/scene.js` zeichnet den Boss aus `SW.Models.figure` (Art je Gegner), Kapsel nur als Rückfall; `js/arena3d.js` gibt die Art mit. Bosskampf läuft weiter in der Arena (`SW.Arena.start`), die offene Welt zeigt nur normale Gegner – die Arena bleibt (Agent).
+- **Cache:** `?v=` aus `index.html` (65 Stellen), aus der Vorab-Liste in `sw.js` und aus `3d/loader.js` entfernt. Cache-Name = `sw-app-<version aus js/config.js>` (dort geparst), alter Cache wird gelöscht; Fetch bleibt Netz zuerst, jetzt mit `{ cache: 'no-cache' }` für Safari.
+- **Tests:** Teil 10 auf Größen (3,8 / 9,0 / 27–41) und Sprung (3D drei, 2D einer) umgestellt und zwei Prüfungen erweitert: **14/14**. Teil 9 **22/22**. `node --check` und `py_compile` grün.
+- **Offen:** Lichtsäulen im Wald konnten im Headless-Chromium (SwiftShader) nicht nachgestellt werden – Werkzeug `tools/beams.py` schaltet Effekseer, Instanz-Tint, sway-Shader und Partikel einzeln ab. Dunkle Wände ohne Kollision: einziger Kandidat ist der Terrain-Skirt (6 Einheiten tief) an noch nicht geladenen Chunks; Kollision kommt aus Kachel-Sperre + `heightAt`, ein Berg-Mesh ohne Höhe wurde nicht gefunden. iPhone weiter ungeprüft.
 
 World 0.97.0 – Hellere Nacht, größere Häuser und Bäume, höhere Türme (09.12.2026)
 - **Nacht heller:** `3d/js/world3d.js` – Nachtwerte Sonne 1,18 und Himmelslicht 1,85 (vorher 0,78/1,12), hellere Nachtfarben am Himmel und am Boden, die Sonne steht nie tiefer als 34 über dem Horizont. Der Tag bleibt wie vorher (Sonne 1,15, Himmelslicht 1,05, Belichtung 1,06). Die Nachtstufe kommt jetzt aus der echten Sonnenhöhe (`sin` statt `cos`): um 12 Uhr ist sie 0, darum kein Fensterglühen, keine Sterne und kein Mond am Mittag.

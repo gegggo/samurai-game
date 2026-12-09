@@ -1,7 +1,7 @@
 'use strict';
 // Globaler Namespace, Konstanten, zentrale Texte (Sprachsystem folgt Phase 6).
 const SW = {
-  version: '0.97.0',
+  version: '0.98.0',
   CFG: { W: 8000, H: 5200, SPEED: 5, OV: 8 }, // Welt wächst nach rechts/unten (Ursprung oben links); neue Regionen als Segment js/layout-<name>.js
   lang: (function () { try { const l = localStorage.getItem('sw_lang'); return l === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } })(),
   paused: false,
@@ -46,6 +46,17 @@ const SW = {
     this.lang = l === 'de' ? 'de' : 'en';
     try { localStorage.setItem('sw_lang', this.lang); } catch (e) { /* Speicher gesperrt */ }
     document.documentElement.lang = this.lang;
+  },
+  // Zentrale Skalen-Tabelle: der Charakter ist die Referenz (1). 3D rechnet mit
+  // charU Welteinheiten je Charakterhoehe, 2D zeichnet charTiles Kacheln hoch (R.tile = 40 px).
+  // tree = Hoehe in Charakterhoehen (3D), tree2d = dasselbe Verhaeltnis fuer die Sicht von oben.
+  // house = sy in 3d/js/world3d.js buildProps, rock2d = Hoehe der 2D-Props in Charakterhoehen.
+  SCALE: {
+    char: 1, charU: 1.5, charTiles: 1.3,
+    tree: { pine: 6.0, broad: 5.6, sakura: 4.8, dead: 4.0, bamboo: 4.6, birch: 5.6, maple: 4.8 },
+    tree2d: { tree: 1.5, pine: 1.65, bamboo: 1.5 },
+    house: { house: 3.8, hall: 5.0, shrine: 4.4, hut: 2.8, tent: 3.2, cave: 3.8 },
+    rock2d: { boulder: .7, pillar: 1.15, bush: .5, flower: .25 }
   },
   t(k, n) {
     let s = (this.TEXT[this.lang] || {})[k];

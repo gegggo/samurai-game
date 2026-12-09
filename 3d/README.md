@@ -9,11 +9,11 @@ Pixel zurück.
 ```
 3d/
   README.md               Zweck, Schnittstelle, Regeln
-  loader.js               lädt Three.js + Module erst bei Stil „3D“ (?v= in index.html)
+  loader.js               lädt Three.js + Module erst bei Stil „3D“ (ohne ?v=, Cache über js/config.js)
   js/scene.js             aktiver Renderer: Arena, Kamera, Boss, Waffe, Treffersektor
   js/models.js            Modelle aus Primitiven: Bäume, Häuser, Figuren, Truhen, Schrein (S3/S4)
   js/world3d.js           offene Welt 3D (S2–S6): Terrain, Objekte, Figuren, Wasser, Tag/Nacht
-  js/placeholders.js      Kapsel-Figuren der Arena (Platzhalter bis echte Modelle)
+  js/placeholders.js      Kapsel-Figuren: nur noch Rückfall, wenn `SW.Models.figure` fehlt
   js/perf-overlay.js      FPS/Frame/draw/tri/heap (P4, an während 3D läuft)
   js/lod3d.js             LOD mit meshoptimizer: ferne Objekte mit weniger Dreiecken
   js/fx3d.js              Effekseer-Partikel auf eigener Ebene #fx3d (Hieb, Parade, Staub)
@@ -63,12 +63,26 @@ Horizont. Der Tag bleibt wie vorher (Sonne 1,15, Himmelslicht 1,05, Belichtung
 Sonnenwinkels), nicht mehr aus `cos`: um 12 Uhr ist sie 0, darum gibt es am Mittag
 kein Fensterglühen, keine Sterne und keinen Mond.
 
-Die Bauwerke sind höher: Haus 3,8, Halle 5,0, Schrein 4,4, Hütte 2,8, Zelt 3,2,
-Höhle 3,8 Welteinheiten (`buildProps`). Bäume: Kiefer 18, Laubbaum 17, Sakura 15,
-dürr 13, Bambus 14, Birke 17,5, Ahorn 14,5 (`TREE_H` in `js/models.js`). Türme
-(`js/towers.js`): Höhe je Region ×1,22 (27–41), Radius `R0` 3,6 statt 4,0, damit
-die Grundfläche etwa gleich bleibt. `SW.World3D.fxInfo()` meldet die Werte als
-`light` und `size`; Regression Teil 10 prüft sie.
+Größen stehen seit 0.98.0 in **einer** Tabelle: `SW.SCALE` in `js/config.js`. Der
+Charakter ist die Referenz (1), `charU` = 1,5 Welteinheiten, `charTiles` = 1,3
+Kacheln. `SW.SCALE.tree` (Höhe in Charakterhöhen) wird in `3d/js/models.js` zu
+`TREE_H`: Kiefer 6,0 → 9,0 Einheiten, Laubbaum 8,4, Sakura 7,2, dürr 6,0, Bambus
+6,9, Birke 8,4, Ahorn 7,2. `buildProps` nimmt `sy` aus `SW.SCALE.house` (Haus 3,8,
+Halle 5,0, Schrein 4,4, Hütte 2,8, Zelt 3,2, Höhle 3,8). `js/render.js` liest
+`SW.SCALE.tree2d`/`rock2d` für die 2D-Sprites, damit beide Stile dasselbe
+Verhältnis zeigen. Türme (`js/towers.js`): Höhe je Region ×1,22 (27–41), Radius
+`R0` 3,6. `SW.World3D.fxInfo()` meldet die Werte als `light` und `size`;
+Regression Teil 10 prüft sie.
+
+## Sculta als Build-Tool (ab 0.98.0)
+
+`assets/models/torii.glb` ist ein Testmodell, gebaut mit [Sculta](https://github.com/wrong-nebula/sculta)
+(reines Rust/WASM-Build-Tool, **GPL-3.0**). Sculta läuft **nur beim Bauen**, nie im
+Spiel: ausgeliefert wird allein die `.glb`. Quelle: `assets/models/torii.sculta`
+(`npx -y sculta-3d eval --strict --scene --out torii.glb torii.sculta`). Ergebnis:
+**68 Dreiecke, 5,5 KB, zwei Materialien** (Holz rot, Kranz dunkel) – weit unter dem
+Budget von 2.000 Dreiecken. Laden im Spiel über `GLTFLoader` mit Rückfall auf
+`SW.Models` ist noch **nicht** verdrahtet (der Loader liegt nicht in `vendor/`).
 
 ## Aufbau
 
