@@ -71,7 +71,7 @@ SW.Player = (function () {
     p.jumpT = .95;
     p.jumps++;
     p.jumpFx = p.jumps;                        // world3d zeichnet Ring/Staub, 0 = nichts
-    if (SW.Audio) SW.Audio.play('step');
+    if (SW.Audio) SW.Audio.play('jump');
     return true;
   };
   // Werte des aktuellen Stils (Tests, Diagnose): 2D ein Sprung, 3D drei.
@@ -125,7 +125,7 @@ SW.Player = (function () {
       p.z = null; p.vz = 0;
       if (p.hopY > 0 || p.hopV > 0) {
         p.hopY += p.hopV * dt; p.hopV -= GRAV * dt;
-        if (p.hopY <= 0) { p.hopY = 0; p.hopV = 0; p.landFx = Math.max(p.landFx, .35); }
+        if (p.hopY <= 0) { p.hopY = 0; p.hopV = 0; p.landFx = Math.max(p.landFx, .35); if (SW.Audio) SW.Audio.play('land'); }
       }
       p.jumpY = p.hopY;
       if (p.hopY <= .01) p.jumps = 0;
@@ -145,7 +145,7 @@ SW.Player = (function () {
     // Sprungbogen (relativ zum Boden unter den Fuessen)
     if (p.hopY > 0 || p.hopV > 0) {
       p.hopY += p.hopV * dt; p.hopV -= GRAV * dt;
-      if (p.hopY <= 0) { p.hopY = 0; p.hopV = 0; p.landFx = Math.max(p.landFx, .35); }
+      if (p.hopY <= 0) { p.hopY = 0; p.hopV = 0; p.landFx = Math.max(p.landFx, .35); if (SW.Audio) SW.Audio.play('land'); }
     }
     p.jumpY = p.hopY;
     if (p.jumpT > 0) p.jumpT = Math.max(0, p.jumpT - dt);
@@ -177,8 +177,6 @@ SW.Player = (function () {
       if (p.stamina <= 0) { p.sprintLocked = true; sprint = false; }
     } else p.stamina = Math.min(p.maxStamina, p.stamina + 16 * dt);
     p.sprinting = sprint;
-    const sf = document.getElementById('world-stamina-fill');
-    if (sf) sf.style.width = (p.stamina / p.maxStamina * 100) + '%';
     const sprintButton = document.getElementById('world-sprint');
     if (sprintButton) sprintButton.classList.toggle('exhausted', p.sprintLocked);
     if (!p.moving) { p.anim = 0; p.stepT = 0; return; }

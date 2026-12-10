@@ -3,7 +3,7 @@
 SW.UI = (function () {
   const W = SW.World, OV = SW.CFG.OV, WW = W.WIDTH, HH = W.HEIGHT, OSW = Math.ceil(WW / OV), OSH = Math.ceil(HH / OV); // Kartenbild skaliert mit CFG.W/H (OV wächst mit der Welt)
   const $ = id => document.getElementById(id);
-  const ALL_TABS = [['map', 1], ['inventory', 4], ['skills', 3], ['skilltree', 3], ['quests', 4], ['journal', 1], ['engines', 1], ['settings', 1]]; // true = nur Pixel-Modus
+  const ALL_TABS = [['map', 1], ['inventory', 4], ['skills', 3], ['skilltree', 3], ['quests', 4], ['journal', 1], ['settings', 1]]; // true = nur Pixel-Modus
   const tabList = () => ALL_TABS.filter(a => !a[2] || (SW.Visual && SW.Visual.isPixel()));
   function rebuildTabs() {
     const host = $('menu-tabs'); if (!host) return;
@@ -45,7 +45,15 @@ SW.UI = (function () {
     if (SW.Visual && SW.Visual.onChange) SW.Visual.onChange(() => { rebuildTabs(); if (open) selectTab(tab); });
     $('menu-btn').onclick = () => toggle(true);
     $('menu-close').onclick = () => toggle(false);
-    const stamina = document.createElement('div'); stamina.id = 'world-stamina'; const label = document.createElement('span'); label.id = 'world-stamina-label'; label.textContent = SW.t('hud_ki'); stamina.appendChild(label); const fill = document.createElement('i'); fill.id = 'world-stamina-fill'; stamina.appendChild(fill); document.body.appendChild(stamina);
+    // 0.99.7: Leben als Herzen und Ausdauer als ein Ring, beide oben links.
+    const vitals = document.createElement('div'); vitals.id = 'hud-vitals';
+    const hearts = document.createElement('div'); hearts.id = 'world-hearts'; hearts.setAttribute('role', 'img'); hearts.setAttribute('aria-label', SW.t('hud_hp'));
+    for (let i = 0; i < 10; i++) { const h = document.createElement('span'); h.className = 'hrt'; h.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="hb" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/><path class="hf" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'; hearts.appendChild(h); }
+    vitals.appendChild(hearts);
+    const stamina = document.createElement('div'); stamina.id = 'world-stamina'; stamina.setAttribute('role', 'img'); stamina.setAttribute('aria-label', SW.t('hud_ki'));
+    stamina.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="19"/><circle id="world-stamina-arc" class="ring-fg" cx="24" cy="24" r="19"/></svg>';
+    vitals.appendChild(stamina); document.body.appendChild(vitals);
+    const arc = $('world-stamina-arc'); if (arc) { arc.style.strokeDasharray = '119.38'; arc.style.strokeDashoffset = '0'; }
     const sprint = document.createElement('button'); sprint.id = 'world-sprint'; sprint.className = 'world-sprint'; setIcon(sprint, 'sprint', SW.t('sprint'));
     const sprintDown = e => { e.preventDefault(); SW.Input.sprintHeld = true; sprint.classList.add('on'); };
     const sprintUp = e => { e.preventDefault(); SW.Input.sprintHeld = false; sprint.classList.remove('on'); };
@@ -82,8 +90,33 @@ SW.UI = (function () {
     else if (SW.Menus && SW.Menus[k]) SW.Menus[k](panel);
   }
   // Sprachwechsel: Tab-Beschriftungen neu setzen
+  let hpK = -1, kiK = -1;
+  // Leben (0..1) und Ausdauer (0..1): Herzen und Ring. Farbstufen des Rings:
+  // gruen, hellgruen, gelb, orange, rot.
+  U.setVitals = function (hp, ki, maxHp) {
+    const h = Math.max(0, Math.min(1, Number(hp) || 0)), k = Math.max(0, Math.min(1, Number(ki) || 0));
+    if (Math.abs(h - hpK) > .004 || maxHp !== U._maxHp) {
+      hpK = h; U._maxHp = maxHp;
+      const hearts = $('world-hearts'); if (hearts) {
+        const units = h * 10;
+        [...hearts.children].forEach((el, i) => {
+          const f = Math.max(0, Math.min(1, units - i)); el.style.setProperty('--fill', (f * 100).toFixed(0) + '%');
+          el.classList.toggle('full', f >= 1); el.classList.toggle('empty', f <= 0);
+        });
+      }
+    }
+    if (Math.abs(k - kiK) > .004) {
+      kiK = k;
+      const st = $('world-stamina'); if (st) {
+        const arc = $('world-stamina-arc'); if (arc) arc.style.strokeDashoffset = (119.38 * (1 - k)).toFixed(2);
+        st.dataset.level = k >= .72 ? '1' : k >= .5 ? '2' : k >= .3 ? '3' : k >= .15 ? '4' : '5';
+      }
+    }
+  };
   U.relabel = function () {
-    const sb = $('world-sprint'); if (sb) setIcon(sb, 'sprint', SW.t('sprint')); const sl = $('world-stamina-label'); if (sl) sl.textContent = SW.t('hud_ki');
+    const sb = $('world-sprint'); if (sb) setIcon(sb, 'sprint', SW.t('sprint'));
+    const he = $('world-hearts'); if (he) he.setAttribute('aria-label', SW.t('hud_hp'));
+    const st = $('world-stamina'); if (st) st.setAttribute('aria-label', SW.t('hud_ki'));
     const jb = $('world-jump'); if (jb) setIcon(jb, 'jump', SW.t('jump')); const cb = $('world-climb'); if (cb) setIcon(cb, 'climb', SW.t('climb'));
     rebuildTabs();
   };
@@ -419,6 +452,7 @@ SW.UI = (function () {
 
   U.update = function (dt) {
     const p = SW.Player;
+    try { const H = SW.WCombat && SW.WCombat.hp ? SW.WCombat.hp() : null; U.setVitals(H && H.max > 1 ? H.hp / H.max : 1, p.stamina / (p.maxStamina || 100), H && H.max); } catch (e) { /* Anzeige ist optional */ }
     if (SW.Seasons && SW.Seasons.update) SW.Seasons.update(); // Jahreszeit: Banner + Autosave beim Wechsel
     const three = !!(SW.World3D && SW.World3D.active && SW.World3D.active());
     if (U._three !== three) {

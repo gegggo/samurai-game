@@ -1,11 +1,11 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 10.12.2026, Version **0.99.6** (`js/config.js`), Welt 8000×5200.
+Stand: 10.12.2026, Version **0.99.7** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Laufende Teilaufgabe:** World 0.99.0 – grosse 2D-/3D-Weltueberarbeitung (16 Punkte: NPCs und Quests, Innenraeume, 3D-Kollision, chinesische Modelle, Turm, Baeume, Lichtsaeulen, groessere Haeuser, Weltdetails, Sichtweite, 2D-Uebergaenge, Code-Audit, Innenraumsystem, zentrale Kollision, Asset-Pipeline, Geraetetests).
+- **Laufende Teilaufgabe (0.99.7):** HUD mit Herzen und Ausdauer-Ring, Pergament-UI, Inhalt fuer alle Regionen, 3D-Karte standardmaessig ganze Welt, Engines-Tab entfernt. Vorher: World 0.99.0 – grosse 2D-/3D-Weltueberarbeitung (16 Punkte: NPCs und Quests, Innenraeume, 3D-Kollision, chinesische Modelle, Turm, Baeume, Lichtsaeulen, groessere Haeuser, Weltdetails, Sichtweite, 2D-Uebergaenge, Code-Audit, Innenraumsystem, zentrale Kollision, Asset-Pipeline, Geraetetests).
 - **Bearbeitungsstand:** implementiert. Volle Regression (Chromium headless 852x393, Cloud-VM, SwiftShader) siehe Abschnitt 6. iPhone/Safari weiter offen.
 - **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft.
 
@@ -24,7 +24,7 @@ Stand: 10.12.2026, Version **0.99.6** (`js/config.js`), Welt 8000×5200.
 **Spielsysteme**
 - Spieler, Touch- und Tastatursteuerung, Kamera/Zoom, Kampf in der Welt, Boss-Arena als Pseudo-3D (`js/arena3d.js`, Simulation und Ansicht getrennt) – implementiert, Arena im Browser gespielt.
 - Dialoge: 196 Szenen, DE/EN, Porträt, Karma-/Beziehungswirkung, Tagebuch – implementiert; `dialog_regression` im CI.
-- Quests: 58 inkl. Hauptquest mit offenem Ende; Karma und Yin-Yang; Skilltree 108 Skills in 7 Zweigen (SVG-Symbole) – implementiert; Skilltree-Sicht geprüft, Skilltree-Regression im CI.
+- Quests: 82 inkl. Hauptquest mit offenem Ende; Karma und Yin-Yang; Skilltree 108 Skills in 7 Zweigen (SVG-Symbole) – implementiert; Skilltree-Sicht geprüft, Skilltree-Regression im CI.
 - Inventar (61 Items), Crafting, Shops/Schmied, Sammeln, Baumfällen, Schreine + fünf Siegel, Prüfungen, Dorfbau-Projekte, Inschriften – implementiert; Teil-Regressionen im CI.
 - PWA/Offline (Service Worker, Manifest), Audio, Sprachumschaltung – implementiert; Offline-Vorladen nicht neu geprüft.
 - Musik je Region: acht Stimmungen (Dorf, Wald, Bambus, Schrein, Gipfel, Wasser, Ruinen, Höhle), Wechsel am Taktende mit kurzem Lautstärke-Dip – im Node-Harness geprüft, Klang nicht gehört.
@@ -179,6 +179,17 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.7 – Herzen und Ausdauer-Ring, Pergament, Inhalt in allen Regionen, Karte max (10.12.2026)
+- **HUD oben links:** Leben als 10 Herzen (jedes Herz = 10 % des maximalen Lebens, halbe Herzen moeglich). Ausdauer als ein Ring mit fuenf Farbstufen: gruen, hellgruen, gelb, orange, rot. Die alte Balkenanzeige und die Balken im Weltkampf sind entfernt. Minikarte und Koordinaten sitzen kleiner darunter (92 px, 84 px auf schmalen Bildschirmen).
+- **Regionsinhalt:** Regionen 1, 2, 5, 6, 7, 8, 9, 11, 26, 27, 28 und 29 haben je einen Questgeber mit zwei Quests (Siegen und Bringen). Regionen 26-29 bekamen je zwei Truhen und drei Gegnerpunkte, Region 7 zwei Truhen, 28/29 je zwei Dorfbewohner. Neue Quest-IDs: bamboo1/2, shrine1/2, peaks1/2, ruins1/2, camp1/2, cave1/2, grove1/2, marsh1/2, sunset1/2, amber1/2, petal1/2, tide1/2. EN/DE-Texte in `js/region-questfill.js`.
+- **Pergament:** Menue, Dialog, Shop und HUD-Pillen nutzen tiefere Pergamenttoene mit Fasern, Stockflecken und dunklen Raendern statt hellem Papier.
+- **Spiel-Knoepfe:** schwarzer Lack mit doppeltem Rand, feiner Maserung, staerkerem Schatten und Druck-Rueckmeldung; Symbole bleiben grau.
+- **Menue:** Tab „Engines“ entfernt (js/engines.js wird nicht mehr geladen).
+- **3D-Karte:** Standard-Sichtweite ist „Ganze Karte“; die Karte wird mit 48 statt 64 Kacheln Abstand gebaut (feiner), der Aufbau laeuft per Timer weiter und braucht keine Bildwiederholung. Nebel und Kamera reichen bis 11.000/12.000 Einheiten.
+- **Musik und Ton:** jede der 32 Regionen hat eine Stimmung (30 Wasser, 31 Asche; 22 Schnee). Neue Effekte fuer Sprung, Landung, Questabschluss; Sprung nutzt nicht mehr den Schritt-Ton.
+- **Getestet:** `tools/validate_data.py` 0 Fehler (64 NPCs, 82 Quests, 78 Truhen, 249 Gegnerpunkte), `world099_regression.py` 24/24 (42 NPC-Standorte frei, alle Questgeber), `regression.py 8` 16/16 inkl. 3D-Karte (mapDebug step 48, built+visible). Headless-Pruefung: alle 12 neuen NPCs in ihrer Region auf freiem Land, erste Quest `avail`, zweite `locked` hinter der ersten, alle 144 EN/DE-Textschluessel vorhanden. Sichtpruefung: Herzen (voll/halb/leer), Ausdauer-Ring orange, Pergament-Menue, schwarze Knoepfe. **Einschraenkung:** Headless-Chromium ohne Schriften, kein iPhone/Safari; Karte baut in der VM langsam (Software-Renderer).
+- **Version:** 0.99.7 in `js/config.js`, `index.html` und Cache-Name.
 
 World 0.99.6 – Schwarze Knoepfe, Inhalt fuer Salzwind und Glutfall (10.12.2026)
 - **Spiel-Knoepfe:** Sprint, Springen, Klettern, Menue und Aktionsknopf sind schwarz; Symbole und Menue-Zeichen grau. Aktive Knoepfe bleiben schwarz mit hellerem Grau. Die Ausdauer-Leiste ist dunkel abgestimmt. Groesse und Touch-Flaeche bleiben.

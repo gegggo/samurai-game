@@ -84,6 +84,7 @@ SW.Quests = (function () {
     if (id === 'elder2' && SW.World.buildVillageFence) SW.World.buildVillageFence();
     if (id === 'main_glyphs' && SW.Inscriptions) SW.Inscriptions.unlockGate();
     if (SW.Village) vt = SW.Village.update(true);
+    if (SW.Audio) SW.Audio.play('quest');
     SW.Save.touch();
     banner(T('q_done', T('qn_' + id)) + (lv.length ? ' ' + lv.join(' ') : '') + (vt ? ' · ' + vt : ''));
     return true;

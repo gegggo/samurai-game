@@ -10,11 +10,13 @@ SW.World3D = (function () {
   const W = () => SW.World;
   const CS = 16;                           // Chunk-Groesse in Kacheln
   const STEPS = [3, 4, 5, 6, 8, 10, 12];   // Sichtweite in Chunks (7x7 ... 25x25), dazu "map"
-  let VIEW = 3, mapMode = false;           // Standard 7x7; mapMode = eine grobe Flaeche der ganzen Welt
+  // 0.99.7: Standard ist die ganze Karte ("map"); die nahen Chunks bleiben in voller Aufloesung.
+  let VIEW = 3, mapMode = true;           // mapMode = eine Flaeche der ganzen Welt
   try {
     const s = localStorage.getItem('sw_3d_dist');
-    if (s === 'map') mapMode = true;
-    else if (STEPS.indexOf(+s) >= 0) VIEW = +s;
+    if (s && s !== 'map' && STEPS.indexOf(+s) >= 0) { VIEW = +s; mapMode = false; }
+    // 0.99.7 einmalig: die ganze Karte ist der neue Standard (auch fuer alte Spielstaende).
+    if (!localStorage.getItem('sw_3d_map_default')) { localStorage.setItem('sw_3d_map_default', '1'); mapMode = true; }
   } catch (e) { /* Einstellung optional */ }
   // Spieler ist jetzt 0,75-mal so gross (models.js): Kamera rueckt mit, sonst wirkt er winzig.
   const EYE = 4.2, BACK = 5.0, LOOK = 2.3, CH = .95, FOV = 58; // CH = Kamerahoehe ueber den Fuessen
@@ -56,7 +58,7 @@ SW.World3D = (function () {
   // Hochgebirge: Gipfel 200-300 Kacheln. Laufen reicht nicht mehr, Klettern ist Pflicht.
   const AMP = { 0: 7, 1: 6, 2: 10, 3: 14, 6: 8, 9: 10, 12: 240, 13: 150, 14: 12, 16: 230, 17: 12, 18: 58, 19: 120, 20: 260, 21: 100, 22: 250, 23: 205, 24: 210, 25: 215 };
   // Nebel weiter hinten: die hohen Gipfel muessen von Weitem stehen bleiben (Kamera-Far 320).
-  const FOG_NEAR = 62, FOG_FAR = 150, MAP_FAR = 5200; // Grundnebel; Wetter (js/weather.js) skaliert ihn
+  const FOG_NEAR = 62, FOG_FAR = 150, MAP_FAR = 11000; // Grundnebel; Wetter (js/weather.js) skaliert ihn
   const ampCache = new Map(), ampOf = reg => AMP[reg] !== undefined ? AMP[reg] : 14;
   function ampAt(x, y) {
     const k = Math.floor(x / 8) + ',' + Math.floor(y / 8);
@@ -75,12 +77,13 @@ SW.World3D = (function () {
     const ab = a + (b - a) * sx, cd = c + (d - c) * sx;
     return ab + (cd - ab) * sy;
   }
-  function mountain(x, y) {
+  function mountain(x, y, smooth) {
     const m = .62 * sn(x, y, 54, 701) + .38 * sn(x, y, 21, 702);
     // Schwelle tiefer als frueher: sonst kippte die Haelfte der Karte auf genau 0 und lag
     // als gruene Platte auf einer Hoehe. Jetzt traegt fast jede Kachel eine kleine Neigung.
     const k = clamp((m - .30) / .70, 0, 1);
     let h = Math.pow(k, 1.5); // steiler als k*k: Haenge kommen ueber 45 Grad
+    if (smooth) return clamp(h, 0, 1); // Ferne Karte: grosse Formen reichen, kein Kleinkram
     // Klippen-Rauschen: kleinflaechige Rippen schneiden echte Wandstufen in die Haenge.
     const cliff = clamp((sn(x, y, 8, 703) - .46) / .54, 0, 1);
     h += cliff * cliff * .16 * (1 - h * .5);
@@ -94,8 +97,10 @@ SW.World3D = (function () {
   // Ohne diese Wellen waren Ebenen komplett flach (mountain() klemmt niedriges Rauschen auf 0).
   // Drei Groessen geben Taelern, Mulden und Huegeln Form; die Steigung bleibt klar unter der
   // Kletterschwelle (0,5 pro 0,7 Kachel), damit niemand auf flachem Land klettern muss.
-  function valleyAt(x, y) {
-    return (sn(x, y, 150, 705) - .5) * 3.4 + (sn(x, y, 46, 706) - .5) * .7 + (sn(x, y, 17, 707) - .5) * .30;
+  function valleyAt(x, y, smooth) {
+    const big = (sn(x, y, 150, 705) - .5) * 3.4;
+    if (smooth) return big; // Ferne Karte: nur grosse Mulden
+    return big + (sn(x, y, 46, 706) - .5) * .7 + (sn(x, y, 17, 707) - .5) * .30;
   }
   // Wellen: offenes Meer war exakt eine Ebene und las sich als graue Platte.
   // Kleine, weiche Hoehenunterschiede geben der Flaeche Licht und Schatten.
@@ -111,6 +116,24 @@ SW.World3D = (function () {
     if (t === T.WALL) return 1.3;
     if (t === T.CAVE) return .5 + n * .5 + vl * .5;
     return .16 + n * .42 + mnt + vl; // Gras/Schnee/Asche tragen die Haenge mit
+  }
+  // Ferne Karte: gleiche grosse Gelaendeform, aber ohne Kleinkram. Nur eine Regionsabfrage
+  // je Punkt statt fuenf (ampAt) - das war der teuerste Teil des Kartenaufbaus.
+  function ampFast(x, y) {
+    const Rg = W().terrainRegionAt || W().regionAt;
+    return ampOf(Rg(x, y));
+  }
+  function mapHeight(t, x, y) {
+    const T = W().T, n = W().h(x, y, 91);
+    if (t === T.WATER) return -.35;
+    if (t === T.DEEP || t === T.SEA) return -1.1;
+    if (t === T.LAVA) return -.15;
+    const mnt = ampFast(x, y) * mountain(x, y, true), vl = valleyAt(x, y, true);
+    if (t === T.PATH || t === T.BRIDGE || t === T.STONE || t === T.STAIR) return .03 + mnt + vl;
+    if (t === T.ROCK) return .6 + n * .6 + mnt * 1.15 + vl * .8;
+    if (t === T.WALL) return 1.3;
+    if (t === T.CAVE) return .5 + n * .5 + vl * .5;
+    return .16 + n * .42 + mnt + vl;
   }
   // Eckenhoehe: Mittel der bis zu vier angrenzenden Kacheln (glatte Kanten).
   function cornerH(x, y) {
@@ -307,14 +330,22 @@ SW.World3D = (function () {
   // ---- Ganze Karte als grobe Flaeche (Sichtweite "Map") -----------------
   // Ein Mesh fuer die ganze Welt, Abtastung alle MAP_STEP Kacheln: zeigt Berge und Taeler
   // bis zum Rand, waehrend die nahen Chunks in voller Aufloesung darueber liegen.
-  const MAP_STEP = 64;                     // eine Karte-Probe alle 64 Kacheln (grobe Form, viele Berge/Taeler)
-  let mapMesh = null, mapJob = null;
+  const MAP_STEP = 48;                     // Karte-Probe alle 48 statt 64 Kacheln: etwas feiner, baut noch schnell
+  let mapMesh = null, mapJob = null, mapTimer = 0;
+  // Der Aufbau laeuft in kurzen Stuecken per Timer weiter, nicht nur einmal pro Bild:
+  // im Software-Renderer waren das nur wenige Zeilen je Sekunde.
+  function pumpMap() {
+    mapTimer = 0;
+    stepMapBuild();
+    if (mapJob && !mapTimer) mapTimer = setTimeout(pumpMap, 16);
+  }
   function startMapBuild() {
     if (mapMesh || mapJob || !scene) return;
     const Wd = W().WIDTH, Ht = W().HEIGHT, nx = Math.ceil(Wd / MAP_STEP) + 1, ny = Math.ceil(Ht / MAP_STEP) + 1;
     const idx = [];
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx.push(a, c, b, b, c, d); }
     mapJob = { nx, ny, row: 0, pos: new Float32Array(nx * ny * 3), col: new Float32Array(nx * ny * 3), uv: new Float32Array(nx * ny * 2), idx, rgb: [0, 0, 0] };
+    if (!mapTimer) mapTimer = setTimeout(pumpMap, 16);
   }
   // Zeilenweise ueber mehrere Frames bauen: kein Standbild beim Wechsel auf "Ganze Karte".
   function stepMapBuild() {
@@ -325,7 +356,7 @@ SW.World3D = (function () {
       for (let i = 0; i < j0.nx; i++) {
         const wx = Math.min(Wd - 1, i * MAP_STEP), wy = Math.min(Ht - 1, j * MAP_STEP), o = (j * j0.nx + i) * 3;
         const ty = W().t(wx, wy);
-        j0.pos[o] = wx; j0.pos[o + 1] = tileH(ty, wx, wy) - .35; j0.pos[o + 2] = wy;
+        j0.pos[o] = wx; j0.pos[o + 1] = mapHeight(ty, wx, wy) - .35; j0.pos[o + 2] = wy;
         j0.uv[(j * j0.nx + i) * 2] = wx / 6; j0.uv[(j * j0.nx + i) * 2 + 1] = wy / 6;
         colorOf(ty, wx, wy, j0.rgb, j0.pos[o + 1]);
         j0.col[o] = j0.rgb[0] * .92; j0.col[o + 1] = j0.rgb[1] * .92; j0.col[o + 2] = j0.rgb[2] * .92;
@@ -346,7 +377,7 @@ SW.World3D = (function () {
     if (!scene) return;
     scene.fog.near = mapMode ? 90 : FOG_NEAR;
     scene.fog.far = mapMode ? MAP_FAR : FOG_FAR;
-    if (cam) { cam.far = mapMode ? 9000 : 340; cam.updateProjectionMatrix(); }
+    if (cam) { cam.far = mapMode ? 12000 : 340; cam.updateProjectionMatrix(); }
     if (mapMesh) mapMesh.visible = mapMode;
   }
 

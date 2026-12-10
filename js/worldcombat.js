@@ -352,10 +352,8 @@ SW.WCombat = (function () {
       floats.forEach(f => { c.globalAlpha = 1 - f.t; c.fillStyle = f.col; c.font = '700 ' + Math.round(u * .42) + 'px sans-serif'; c.textAlign = 'center'; c.fillText(f.txt, f.x * u + ox, (f.y + .3) * u + oy - f.t * u * .9); });
       c.globalAlpha = 1;
       }
-      // Anzeigen: Leben und Ki oben Mitte
-      const bw = Math.min(cw * .3, u * 7), bx = cw / 2 - bw / 2, by = Math.round(u * .3), bh = Math.max(6, Math.round(u * .2));
-      bar(c, bx, by, bw, bh, P.php / P.pmax, '#c8453a'); bar(c, bx, by + bh + 4, bw, Math.round(bh * .7), P.ki / P.kmax, '#5aa8e0');
-      if (P.msgT > 0) { c.globalAlpha = clamp(P.msgT * 2, 0, 1); c.fillStyle = P.msgCol; c.font = '700 ' + Math.round(u * .5) + 'px Georgia, serif'; c.textAlign = 'center'; c.fillText(P.msg, cw / 2, by + bh * 2 + u * 1.2); c.globalAlpha = 1; }
+      // Leben und Ausdauer zeigt das HUD oben links (Herzen und Ring).
+      if (P.msgT > 0) { c.globalAlpha = clamp(P.msgT * 2, 0, 1); c.fillStyle = P.msgCol; c.font = '700 ' + Math.round(u * .5) + 'px Georgia, serif'; c.textAlign = 'center'; c.fillText(P.msg, cw / 2, Math.round(u * 1.1)); c.globalAlpha = 1; }
     }
     c.restore();
   };
@@ -365,6 +363,7 @@ SW.WCombat = (function () {
     const h = Math.min(Math.round(P.pmax * frac), Math.ceil(P.pmax - P.php)); P.php += h; return h;
   };
   X.pose = function () { return P; }; // nur für Tests
+  X.hp = () => ({ hp: P.php || 0, max: P.pmax || 1 }); // HUD oben links
   X.floats = () => floats; // Schadenszahlen; die 3D-Ansicht projiziert sie selbst
   X.swingQ = () => X.active && P.swing > 0 ? { q: 1 - P.swing / SWING, a: P.fa } : null; // 0.12.0 Schnittstelle für die Schwertanimation (render.js)
   window.addEventListener('keydown', e => {

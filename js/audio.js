@@ -64,16 +64,14 @@ SW.Audio = (function () {
     storm: { scale: [110, 123.47, 146.83, 164.81, 185, 220, 246.94], seq: [0,1,2,1,3,2,1,0,2,1,0], ms: 640, wave: 'sawtooth', vol: .09, bass: [55,61.74,49,73.42], bvol: .14 },
     snow: { scale: [261.63, 293.66, 329.63, 392, 440, 493.88, 587.33], seq: [0,4,2,5,4,3,2,4,0,3,2,0], ms: 1250, wave: 'sine', vol: .12, bass: [130.81,146.83,116.54,174.61], bvol: .09 }
   });
-  // Region -> Stimmung. Rest (Wildnis, Lager, Festung) = ruins.
+  // Region -> Stimmung. Jede der 32 Regionen hat einen eigenen Eintrag (0.99.7).
   const MOOD_OF = {
-    0: 'village',
-    1: 'bamboo',
-    2: 'shrine',
-    3: 'forest', 9: 'sakura', 10: 'forest', 17: 'sakura', 24: 'jungle', 25: 'jungle',
-    4: 'water', 11: 'water', 15: 'water', 23: 'water',
-    5: 'peaks', 12: 'peaks', 16: 'peaks', 22: 'peaks',
-    8: 'cave', 13: 'ash', 14: 'desert', 20: 'dragon', 21: 'dragon', 19: 'ruins',
-    26: 'water', 27: 'desert', 28: 'sakura', 29: 'snow'
+    0: 'village', 1: 'bamboo', 2: 'shrine', 3: 'forest', 4: 'water', 5: 'peaks',
+    6: 'ruins', 7: 'ruins', 8: 'cave', 9: 'sakura', 10: 'forest', 11: 'water',
+    12: 'peaks', 13: 'ash', 14: 'desert', 15: 'water', 16: 'peaks', 17: 'sakura',
+    18: 'ruins', 19: 'ruins', 20: 'dragon', 21: 'dragon', 22: 'snow', 23: 'peaks',
+    24: 'jungle', 25: 'jungle', 26: 'water', 27: 'desert', 28: 'sakura', 29: 'water',
+    30: 'water', 31: 'ash'
   };
   let mood = '', fadeT = 0;
   function currentMood() {
@@ -138,6 +136,12 @@ SW.Audio = (function () {
       case 'block': tone(260,.09,'triangle',.16,520,0,sfxBus); break;
       case 'parry': tone(880,.18,'sine',.2,1320,0,sfxBus); tone(1174.66,.22,'sine',.14,null,.075,sfxBus); break;
       case 'dodge': tone(540,.12,'sine',.1,170,0,sfxBus); break;
+      case 'jump': tone(300,.12,'sine',.1,520,0,sfxBus); break;
+      case 'land': tone(120,.08,'triangle',.13,70,0,sfxBus); break;
+      case 'climb': tone(210,.07,'triangle',.07,260,0,sfxBus); break;
+      case 'coin': tone(880,.07,'sine',.12,null,0,sfxBus); tone(1174.66,.1,'sine',.1,null,.06,sfxBus); break;
+      case 'quest': tone(523.25,.2,'sine',.15,null,0,sfxBus); tone(659.25,.22,'sine',.14,null,.11,sfxBus); tone(783.99,.3,'sine',.13,null,.22,sfxBus); break;
+      case 'craft': tone(160,.1,'square',.1,90,0,sfxBus); tone(420,.12,'triangle',.09,null,.08,sfxBus); break;
       case 'damage': tone(92,.16,'sawtooth',.18,48,0,sfxBus); break;
       case 'victory': [392,493.88,587.33,783.99].forEach((f,i)=>tone(f,.36,'sine',.17,null,i*.11,sfxBus)); break;
       default: return false;

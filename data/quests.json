@@ -1048,6 +1048,426 @@
       },
       "ed": "lite",
       "tier": 3
+    },
+    {
+      "id": "bamboo1",
+      "giver": "n_bamboo",
+      "obj": {
+        "type": "kill",
+        "spot": "e_bambooq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "bamboo2",
+      "giver": "n_bamboo",
+      "req": {
+        "done": "bamboo1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "wood",
+        "n": 6
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "shrine1",
+      "giver": "n_shrinekeeper",
+      "obj": {
+        "type": "kill",
+        "spot": "e_shrineq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "shrine2",
+      "giver": "n_shrinekeeper",
+      "req": {
+        "done": "shrine1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "stone",
+        "n": 5
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "peaks1",
+      "giver": "n_peakwarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_peaksq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "peaks2",
+      "giver": "n_peakwarden",
+      "req": {
+        "done": "peaks1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "iron",
+        "n": 6
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "ruins1",
+      "giver": "n_ruinwarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_ruinsq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "ruins2",
+      "giver": "n_ruinwarden",
+      "req": {
+        "done": "ruins1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "stone",
+        "n": 6
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "camp1",
+      "giver": "n_campscout",
+      "obj": {
+        "type": "kill",
+        "spot": "e_campq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "camp2",
+      "giver": "n_campscout",
+      "req": {
+        "done": "camp1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "herb",
+        "n": 6
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "cave1",
+      "giver": "n_cavewarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_caveq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "cave2",
+      "giver": "n_cavewarden",
+      "req": {
+        "done": "cave1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "wood",
+        "n": 5
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "grove1",
+      "giver": "n_grovewarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_groveq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "grove2",
+      "giver": "n_grovewarden",
+      "req": {
+        "done": "grove1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "herb",
+        "n": 5
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "marsh1",
+      "giver": "n_marshwarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_marshq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "marsh2",
+      "giver": "n_marshwarden",
+      "req": {
+        "done": "marsh1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "wood",
+        "n": 6
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "sunset1",
+      "giver": "n_sunsetwarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_sunsetq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "sunset2",
+      "giver": "n_sunsetwarden",
+      "req": {
+        "done": "sunset1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "wood",
+        "n": 6
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "amber1",
+      "giver": "n_amberwarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_amberq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "amber2",
+      "giver": "n_amberwarden",
+      "req": {
+        "done": "amber1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "stone",
+        "n": 5
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "petal1",
+      "giver": "n_petalwarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_petalq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "petal2",
+      "giver": "n_petalwarden",
+      "req": {
+        "done": "petal1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "wood",
+        "n": 6
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "tide1",
+      "giver": "n_tidewarden",
+      "obj": {
+        "type": "kill",
+        "spot": "e_tideq"
+      },
+      "rew": {
+        "coins": 150,
+        "xp": 130,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "tide2",
+      "giver": "n_tidewarden",
+      "req": {
+        "done": "tide1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "wood",
+        "n": 6
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 100,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 3
     }
   ]
 }

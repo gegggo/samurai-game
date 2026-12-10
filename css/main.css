@@ -851,3 +851,110 @@ body.combat #cb-lock { display: block; }
   background: radial-gradient(74% 74% at 50% 50%, rgba(10, 14, 18, 0) 60%, rgba(10, 14, 18, .28) 84%, rgba(10, 14, 18, .6) 100%);
   box-shadow: inset 0 0 0 9px #e7d4ae, inset 0 0 0 11px #7d6136, inset 0 0 0 13px rgba(255, 250, 236, .45), inset 0 0 44px rgba(0, 0, 0, .45);
 }
+
+/* ---- 0.99.7: Pergament, Herzen + Ausdauer-Ring oben links, bessere Spiel-Knoepfe ----
+   Diese Regeln stehen am Dateiende und gewinnen gegen die frueheren Papier- und HUD-Regeln. */
+:root {
+  --paper-hi: #f3e4c0;
+  --paper: #ddc69c;
+  --paper-lo: #c3a678;
+  --paper-edge: #6a4f27;
+  --ink: #2b2114;
+  --ink-soft: #4c3a22;
+  --seal: #8c2a1e;
+  --parchment: #ddc69c;
+}
+/* Leben und Ausdauer: oben links, ueber der kleineren Minikarte. */
+#hud-vitals {
+  position: fixed; left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px));
+  display: flex; align-items: center; gap: 8px; z-index: 6; pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55));
+}
+#world-hearts { display: grid; grid-template-columns: repeat(5, 15px); gap: 3px; }
+.hrt { position: relative; width: 15px; height: 15px; display: block; }
+.hrt svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hrt .hb { fill: #211a17; stroke: #8e8578; stroke-width: 2.6; stroke-linejoin: round; }
+.hrt .hf {
+  fill: #c9362b; stroke: #f4d3b4; stroke-width: 1.6; stroke-linejoin: round;
+  clip-path: inset(0 calc(100% - var(--fill, 100%)) 0 0);
+}
+.hrt.empty .hf { display: none; }
+#hud-vitals #world-stamina {
+  position: relative; left: auto; right: auto; bottom: auto; top: auto;
+  width: 46px; height: 46px; padding: 0; box-sizing: border-box; flex: none;
+  display: block; overflow: visible; border: 0; border-radius: 50%;
+  background: transparent; box-shadow: none;
+}
+#hud-vitals #world-stamina svg { display: block; width: 46px; height: 46px; overflow: visible; }
+#hud-vitals .ring-bg { fill: none; stroke: rgba(14, 12, 10, .72); stroke-width: 6; }
+#hud-vitals .ring-fg {
+  fill: none; stroke: #46b85a; stroke-width: 5; stroke-linecap: round;
+  transform: rotate(-90deg); transform-origin: 24px 24px;
+  transition: stroke-dashoffset .1s linear, stroke .25s linear;
+  filter: drop-shadow(0 0 3px rgba(70, 184, 90, .55));
+}
+#hud-vitals #world-stamina[data-level="2"] .ring-fg { stroke: #9bd64b; filter: drop-shadow(0 0 3px rgba(155, 214, 75, .55)); }
+#hud-vitals #world-stamina[data-level="3"] .ring-fg { stroke: #e7c93f; filter: drop-shadow(0 0 3px rgba(231, 201, 63, .55)); }
+#hud-vitals #world-stamina[data-level="4"] .ring-fg { stroke: #e8892f; filter: drop-shadow(0 0 3px rgba(232, 137, 47, .55)); }
+#hud-vitals #world-stamina[data-level="5"] .ring-fg { stroke: #d2372c; filter: drop-shadow(0 0 4px rgba(210, 55, 44, .7)); }
+#world-stamina-label { display: none; }
+body.combat #hud-vitals, body.trial #hud-vitals { display: none; }
+/* Minikarte und Koordinaten ruecken unter die beiden Anzeigen und werden etwas kleiner. */
+#mini { left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(58px + env(safe-area-inset-top, 0px)); width: 92px; height: 92px; border: 2px solid #cbb68c; box-shadow: 0 0 0 2px #5f4a27, 0 3px 10px rgba(0, 0, 0, .68); }
+#compass { left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(156px + env(safe-area-inset-top, 0px)); min-width: 42px; padding: 1px 7px; font: 700 11px/1.3 Georgia, serif; }
+#pos, #season { left: calc(10px + env(safe-area-inset-left, 0px)); max-width: 118px; padding: 1px 6px; font: 600 9.5px/1.3 Georgia, serif; }
+#pos { top: calc(176px + env(safe-area-inset-top, 0px)); }
+#season { top: calc(193px + env(safe-area-inset-top, 0px)); }
+@media (max-width: 480px) {
+  #mini { width: 84px; height: 84px; top: calc(56px + env(safe-area-inset-top, 0px)); }
+  #compass { top: calc(146px + env(safe-area-inset-top, 0px)); font-size: 10px; }
+  #pos { top: calc(166px + env(safe-area-inset-top, 0px)); }
+  #season { top: calc(183px + env(safe-area-inset-top, 0px)); }
+  #hud-vitals { gap: 6px; }
+  .hrt { width: 13px; height: 13px; }
+  #world-hearts { grid-template-columns: repeat(5, 13px); gap: 3px 2px; }
+  #hud-vitals #world-stamina, #hud-vitals #world-stamina svg { width: 42px; height: 42px; }
+}
+/* Pergament statt hellem Papier: aeltere Fasern, Stockflecken, dunkle Raender. */
+#menu-panel, #dbox, #shop, #dlg {
+  background-color: var(--parchment);
+  background-image:
+    var(--paper-fiber),
+    radial-gradient(18% 14% at 11% 26%, rgba(112, 72, 24, .17), rgba(112, 72, 24, 0) 70%),
+    radial-gradient(22% 16% at 83% 70%, rgba(108, 66, 20, .15), rgba(108, 66, 20, 0) 72%),
+    radial-gradient(12% 9% at 58% 12%, rgba(136, 92, 36, .11), rgba(136, 92, 36, 0) 70%),
+    radial-gradient(16% 11% at 38% 88%, rgba(126, 84, 30, .10), rgba(126, 84, 30, 0) 70%),
+    radial-gradient(130% 90% at 50% -10%, rgba(255, 250, 235, .48), rgba(255, 250, 235, 0) 60%),
+    radial-gradient(72% 100% at 0% 50%, rgba(98, 62, 20, .27), rgba(98, 62, 20, 0) 62%),
+    radial-gradient(72% 100% at 100% 50%, rgba(98, 62, 20, .29), rgba(98, 62, 20, 0) 62%),
+    linear-gradient(180deg, #efdfba, #ddc69c 55%, #c9ac7d);
+  background-size: 180px 180px, auto, auto, auto, auto, auto, auto, auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+}
+#menu.maptab #menu-panel { background: #0c1014; background-image: none; }
+#menu-panel { box-shadow: inset 0 0 0 1px rgba(255, 247, 226, .38), inset 14px 0 22px -14px rgba(70, 44, 12, .6), inset -14px 0 22px -14px rgba(70, 44, 12, .62), inset 0 0 58px rgba(116, 78, 28, .22), 0 10px 34px rgba(0, 0, 0, .62); }
+#dbox { box-shadow: 0 6px 24px rgba(0, 0, 0, .58), inset 14px 0 20px -14px rgba(70, 44, 12, .55), inset -14px 0 20px -14px rgba(70, 44, 12, .55), inset 0 0 0 1px rgba(255, 247, 226, .42); }
+#compass, #pos, #season, #banner {
+  background: linear-gradient(180deg, #f3e4c0, #ddc69c 68%, #c3a678);
+  border-color: var(--paper-edge);
+  color: var(--ink);
+}
+#season { color: var(--ink-soft); }
+#menu-btn, .world-sprint, .world-aux, #act-btn {
+  background:
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, .028) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 34% 24%, #35363a 0%, #1c1d20 44%, #0a0a0c 80%);
+  border: 2px solid rgba(176, 172, 160, .62);
+  color: #b9b6ad;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .5), 0 6px 15px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -2px 7px rgba(0, 0, 0, .68);
+}
+#menu-btn { color: #b9b6ad; }
+#act-btn { border-color: rgba(190, 172, 132, .7); color: #cfc9ba; }
+.world-sprint.on, .world-aux.on {
+  background: radial-gradient(circle at 34% 24%, #4a4b4f 0%, #242528 52%, #0d0d0f 82%);
+  border-color: rgba(224, 220, 208, .85);
+  color: #e2dfd6;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .5), 0 0 12px rgba(210, 200, 176, .22), inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -2px 7px rgba(0, 0, 0, .6);
+}
+.world-sprint.exhausted, .world-sprint.exhausted.on { border-color: rgba(120, 120, 120, .3); color: #5f5f5f; }
+.world-sprint:active, .world-aux:active, #act-btn:active, #menu-btn:active { transform: scale(.955); background: #151518; }
