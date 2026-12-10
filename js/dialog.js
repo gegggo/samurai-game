@@ -5,7 +5,7 @@
 SW.Dialog = (function () {
   const D = { seen: {}, active: false }, S = () => (SW.Data && SW.Data.dialogs) || {};
   const KIND = { elder: 'elder', sage: 'monk', hermit: 'monk', master: 'monk', watch: 'armored', weapon: 'merchant', armor: 'merchant', general: 'merchant', herb: 'merchant', prisoner: 'ronin', fisher: 'ronin' };
-  let box, pic, nameEl, txt, chEl, hint, sc, idx, npc, cb, full, shown, timer, zoomRaf = 0, closing = false;
+  let box, pic, nameEl, txt, chEl, hint, sc, idx, npc, cb, full, shown, timer, typeT0 = 0, zoomRaf = 0, closing = false;
   const el = (t, id) => { const e = document.createElement(t); if (id) e.id = id; return e; };
   const L = o => (o && (o[SW.lang] || o.en || o.de)) || '';
   function ensure() {
@@ -37,8 +37,18 @@ SW.Dialog = (function () {
     const who = ln.who || (npc && npc.id) || 'player';
     nameEl.textContent = ln.name ? L(ln.name) : who === 'player' ? 'Wanderer' : (npc && npc.id === who ? SW.t('npc_' + npc.role) : SW.t('npc_' + String(who).replace(/^n_/, '')));
     portrait(who); chEl.innerHTML = ''; hint.style.visibility = 'hidden';
-    full = L(ln); shown = 0; clearInterval(timer);
-    timer = setInterval(() => { shown += 1; txt.textContent = full.slice(0, shown); if (shown % 2 === 0 && SW.Audio) SW.Audio.play('talk'); if (shown >= full.length) finish(); }, 32);
+    full = L(ln); shown = 0; clearInterval(timer); typeT0 = performance.now();
+    // 0.99.0: Zeichen aus der verstrichenen Zeit, nicht aus der Zahl der Timer-Ticks.
+    // Bei niedriger Bildrate (Pixel-Stil im Software-Renderer) wurden Timer gedrosselt,
+    // dann brauchte eine Zeile ueber 15 s. Jetzt ist der Text nach ~32 ms je Zeichen fertig.
+    timer = setInterval(() => {
+      const want = Math.min(full.length, Math.floor((performance.now() - typeT0) / 32));
+      if (want > shown) {
+        shown = want; txt.textContent = full.slice(0, shown);
+        if (shown % 2 === 0 && SW.Audio) SW.Audio.play('talk');
+      }
+      if (shown >= full.length) finish();
+    }, 16);
     txt.textContent = '';
   }
   function finish() { // Text sofort ganz zeigen, dann Antworten oder Weiter-Hinweis

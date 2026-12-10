@@ -591,6 +591,14 @@ SW.World = (function () {
   }
   // Steht der Spieler im sichtbaren Gebaeudekoerper (nicht nur im Grundriss)?
   function roomInsideBody(s, x, y) { const b = roomBody(s); return x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1; }
+  // 3D: das Modell deckt die ganze Grundflaeche (0,9 x 0,9 der Struktur), nicht nur den
+  // unteren 2D-Koerper. Die Kollision muss derselben Flaeche folgen, sonst laeuft man im
+  // 3D-Stil durch die hintere Hauswand. 0,45 je Seite = Wand + Pfosten des Modells.
+  const in3D = () => !!(SW.World3D && SW.World3D.active && SW.World3D.active());
+  function roomFootprint3D(s) {
+    const cx = s.x + s.w / 2, cz = s.y + s.h / 2, hx = s.w * .45, hz = s.h * .45;
+    return { x0: cx - hx, x1: cx + hx, y0: cz - hz, y1: cz + hz };
+  }
   // Spieler steht im Türkanal (Schwelle): muss vor dem Gebäudesprite gezeichnet werden, sonst unsichtbar.
   function roomInDoorway(s, x, y) { return !!s.door && x >= s.x + s.d0 && x < s.x + s.d1 + 1 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH && y < s.y + s.h; }
   function roomInteriorActive(s, x, y) { return !!s && !!s.entered && roomInsideBox(s, x, y); }
@@ -598,8 +606,9 @@ SW.World = (function () {
     if (!s.door) return;
     if (!roomInsideBox(s, x, y)) { s.entered = false; return; }
     // Innenraum nur durch den Tuergang betreten, nicht seitlich am Haus vorbei.
-    // Ausnahme: steht der Spieler schon im Koerper (Laden/Teleport), damit er nicht festsitzt.
-    if (!s.entered && (roomInDoorway(s, x, y) || roomInsideBody(s, x, y))) s.entered = true;
+    // Ausnahmen: steht der Spieler schon im Koerper (Laden/Teleport) oder tief im hinteren
+    // Raumteil (nur durch die Tuer erreichbar), damit er nach dem Laden nicht festsitzt.
+    if (!s.entered && (roomInDoorway(s, x, y) || roomInsideBody(s, x, y) || (in3D() && y < s.y + s.h * .4))) s.entered = true;
   }
   function trackRooms(x, y) {
     for (let bx = Math.floor((x - 1) / 32); bx <= Math.floor((x + 1) / 32); bx++)
@@ -619,6 +628,13 @@ SW.World = (function () {
       if (!s.solid || x < s.x || x >= s.x + s.w || y < s.y || y >= s.y + s.h) continue;
       if (!s.door) return true;
       if (!s.entered) { // Außenansicht: nur sichtbarer Körper, Türkanal bleibt frei
+        if (in3D()) { // 3D-Modell: volle Grundflaeche, gleiche Tueroeffnung wie innen
+          const fb = roomFootprint3D(s);
+          if (x < fb.x0 || x >= fb.x1 || y < fb.y0 || y >= fb.y1) continue;
+          const lane = x >= s.x + s.d0 && x < s.x + s.d1 + 1 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH;
+          if (!lane) return true;
+          continue;
+        }
         const b = roomBody(s);
         if (x < b.x0 || x >= b.x1 || y < b.y0) continue;
         // Gleiche Tueroeffnung wie innen: unterschiedliche Raender liessen den Spieler am Tuerrand
@@ -737,7 +753,7 @@ SW.World = (function () {
   // eine Wand, die breiter ist als das Modell (und bei knappem Baum-Budget ganz unsichtbar).
   const TREE_CORE = .42; // Radius um die Kachelmitte, dort ist der Stamm
   function treePass(x, y) {
-    if (!(SW.World3D && SW.World3D.active && SW.World3D.active())) return false;
+    if (!in3D()) return false;
     const tx = Math.floor(x), ty = Math.floor(y);
     if (o(tx, ty) !== O.TREE) return false;
     const dx = x - (tx + .5), dy = y - (ty + .5);

@@ -66,16 +66,22 @@ SW.Village = (function () {
     V.built = next;
     V.applyProjects();
   };
+  // 0.99.0: Bauprojekte erst zeigen, wenn sie freigeschaltet sind. Abgeschlossene
+  // Projekte bleiben sichtbar und sind als abgeschlossen markiert. Gesperrte gar nicht.
   V.dialog = function (root, refresh) {
     const H = SW.Menus.h, el = H.el, add = H.add, btn = H.btn;
+    const shown = PROJECTS.filter(p => V.built[p.id] || V.stage >= p.stage);
+    if (!shown.length) return;
     add(root, el('h4', '', T('vp_title')));
-    PROJECTS.forEach(p => {
+    shown.forEach(p => {
+      const done = !!V.built[p.id];
       const row = el('div', 'row card');
-      const status = V.built[p.id] ? T('vp_done') : V.stage < p.stage ? T('vp_locked') : T('vp_need') + ': ' + costText(p);
-      add(row, el('b', '', T('vp_' + p.id)), el('span', 'dim', status));
-      if (!V.built[p.id]) add(row, btn(T('vp_build'), 'pri', () => { if (V.build(p.id) && refresh) refresh(); }, V.stage < p.stage || !canPay(p)));
+      const status = done ? T('vp_done') : T('vp_need') + ': ' + costText(p);
+      add(row, el('b', '', T('vp_' + p.id)), el('span', done ? 'ok' : 'dim', status));
+      if (!done) add(row, btn(T('vp_build'), 'pri', () => { if (V.build(p.id) && refresh) refresh(); }, !canPay(p)));
       add(root, row);
     });
+    if (shown.every(p => V.built[p.id])) add(root, el('div', 'ok', T('vp_all_done')));
   };
   // 0.12.0 Phase 10: Peak Village (Karst) und Sakura-Hain, Stufe nur aus Quest-Status: Häuser beschädigt bis Abschluss, Bewohner kehren zurück
   const SIDE = [{ id: 'peak', houses: () => W.S.filter(s => s.grp === 'peak'), q1: 'karst1', q2: 'karst2', folk: { id: 'v_p1', x: 2822, y: 1930, robe: '#6a7a5a', hat: '#a89a6a' } },
@@ -114,14 +120,14 @@ SW.Village = (function () {
     vgs_peak: 'Peak Village', vgs_sakura: 'Sakura Grove', vgs_0: 'Damaged', vgs_1: 'Recovering', vgs_2: 'Restored',
     vp_title: 'Village projects', vp_storehouse: 'Build a storehouse', vp_watchtower: 'Build a watchtower',
     vp_north_fence: 'Reinforce the north fence', vp_build: 'Build', vp_done: 'Completed',
-    vp_locked: 'Unlocks after more village repairs', vp_need: 'Materials', vp_progress: 'Projects completed: {n} of 3',
+    vp_locked: 'Unlocks after more village repairs', vp_need: 'Materials', vp_all_done: 'All village projects are complete.', vp_progress: 'Projects completed: {n} of 3',
     vp_built: '{n} completed. The village has changed.'
   });
   Object.assign(SW.TEXT.de, {
     vgs_peak: 'Bergdorf', vgs_sakura: 'Sakura-Hain', vgs_0: 'Beschädigt', vgs_1: 'Erholt sich', vgs_2: 'Wiederhergestellt',
     vp_title: 'Dorfprojekte', vp_storehouse: 'Lagerhaus bauen', vp_watchtower: 'Wachturm bauen',
     vp_north_fence: 'Nördlichen Zaun verstärken', vp_build: 'Bauen', vp_done: 'Abgeschlossen',
-    vp_locked: 'Wird nach weiteren Reparaturen freigeschaltet', vp_need: 'Materialien', vp_progress: 'Abgeschlossene Projekte: {n} von 3',
+    vp_locked: 'Wird nach weiteren Reparaturen freigeschaltet', vp_need: 'Materialien', vp_all_done: 'Alle Dorfprojekte sind abgeschlossen.', vp_progress: 'Abgeschlossene Projekte: {n} von 3',
     vp_built: '{n} abgeschlossen. Das Dorf hat sich verändert.'
   });
   V.update(false);

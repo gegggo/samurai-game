@@ -510,7 +510,59 @@ SW.World3D = (function () {
     if (W().h(x, y, 11) > .82) return 'birch';                                    // helle Birken dazwischen
     return W().h(x, y, 3) < .55 ? 'pine' : 'broad';
   }
-  const S_KIND = { house: 'house', hut: 'hut', hall: 'hall', shrine: 'shrine', tent: 'tent', cave: 'cave' };
+  // 0.99: Auch die kleinen Weltbauten bekommen ihr eigenes Modell. Vorher fielen
+  // Zaeune, Ruinenmauern, Torii-Pfosten und Trainingspuppen auf 'house' zurueck und
+  // standen als kleine Haeuser in der Landschaft (falsche Gebaeude, falsche Kollision).
+  const S_KIND = { house: 'house', hut: 'hut', hall: 'hall', shrine: 'shrine', tent: 'tent', cave: 'cave',
+    tower: 'watchtower_small', warehouse: 'warehouse', ruinhouse: 'house_b',
+    fence: 'palisade', palisade: 'palisade', ruinwall: 'palisade', lintel: 'torii', pillar: 'pillar' };
+  const SKIP_3D = { toriipost: 1, cage: 1, dummy: 1 };   // 2D-Deko ohne eigenes 3D-Modell
+  // Modellart aus der Modellbibliothek (models.js); fehlt die Auskunft, gilt S_KIND.
+  function buildingKind(s, v) {
+    const Mdl = SW.Models;
+    const basic = s.type === 'house' || s.type === 'hut' || s.type === 'hall' || s.type === 'shrine'
+      || s.type === 'tent' || s.type === 'cave' || s.type === 'warehouse';
+    if (basic && Mdl && typeof Mdl.buildingKind === 'function') {
+      try { const k = Mdl.buildingKind(s.type, v); if (k && (!Mdl.has || Mdl.has(k))) return k; } catch (e) { /* Rueckfall */ }
+    }
+    const want = S_KIND[s.type];
+    if (want) return want;
+    return 'house';
+  }
+  // Hoehe in Welteinheiten (Fuss bis First). Quellen: Modellbibliothek, sonst SW.SCALE.
+  // Auftrag 8: Haeuser deutlich groesser und hoeher, Tempel/Pagoden noch mehr.
+  function buildingHeight(kind) {
+    const Mdl = SW.Models;
+    let h = 0;
+    if (Mdl && typeof Mdl.buildingHeight === 'function') {
+      try { h = +Mdl.buildingHeight(kind) || 0; } catch (e) { h = 0; }
+    }
+    if (!h) { const SC = SW.SCALE && SW.SCALE.house; h = (SC && SC[kind]) || 3.8; }
+    if (/^(house|warehouse|hut)/.test(kind)) h *= 1.35;
+    else if (/^(hall|temple|pagoda|gate|watchtower)/.test(kind)) h *= 1.2;
+    return h;
+  }
+  // Grundflaeche des sichtbaren Modells (wie pushProp sie skaliert).
+  function modelFoot(s) { return { hx: Math.max(1.1, s.w * .96) / 2, hz: Math.max(1.1, s.h * .96) / 2 }; }
+  // Tiefster Gelaendepunkt unter dem Modell. Auf einer Kuppe stand ein Haus sonst
+  // auf der Mitte und schwebte an den Raendern ueber dem Hang.
+  function groundUnder(s) {
+    const f = modelFoot(s), cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+    let h = heightAt(cx, cz);
+    for (const q of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const v = heightAt(cx + q[0] * f.hx, cz + q[1] * f.hz);
+      if (v < h) h = v;
+    }
+    return h;
+  }
+  // Masse je Modellart: Zaeune/Torii sind in ihrer eigenen Groesse gebaut, Haeuser
+  // werden auf den Grundriss der Struktur skaliert.
+  function modelSpec(kind, s) {
+    if (kind === 'palisade') return { sx: Math.max(1, s.w / 3.2), sy: 1, sz: 1 };
+    if (kind === 'torii') return { sx: Math.max(.7, s.w / 4), sy: 1.1, sz: 1 };
+    if (kind === 'pillar') return { sx: 1, sy: Math.max(4, s.h * 2.5), sz: 1 };
+    return { sx: Math.max(1.1, s.w * .96), sy: buildingHeight(kind), sz: Math.max(1.1, s.h * .96) };
+  }
 
   // 0.91: Reisfeld? Flacher Wiesen-Plot (4x4) in Wassernaehe. Ergebnis wird je Plot
   // gemerkt, damit die 16 Kacheln nicht 16-mal rechnen.
@@ -539,8 +591,104 @@ SW.World3D = (function () {
   }
   const paddyOrigin = (x, y) => paddyAt(Math.floor(x / PADDY) * PADDY, Math.floor(y / PADDY) * PADDY);
 
+  // ---- Dorf-Dekoration (Auftrag 10) -------------------------------------
+  // Kisten, Faesser, Baenke, Holzpiles und Marktstaende stehen einmal fest je Haus
+  // (deterministisch aus der Position) und laufen durch dasselbe Instanz-System wie
+  // Baeume und Felsen. Nichts davon liegt im Tuerkanal oder auf einer soliden Kachel.
+  let decorList = null;
+  function buildDecorList() {
+    const Wd = W(), out = [];
+    if (!Wd || !Wd.S) return out;
+    const Mdl = SW.Models;
+    const has = k => !Mdl || typeof Mdl.has !== 'function' || Mdl.has(k);
+    const solidAt = (x, z) => !!(Wd.solid && Wd.solid(Math.floor(x), Math.floor(z)));
+    const generic = ['crate_stack', 'barrel', 'woodpile', 'bench'].filter(has);
+    const town = ['crate_stack', 'barrel', 'woodpile', 'bench', 'market_stall'].filter(has);
+    for (const s of Wd.S) {
+      if (!/^(house|hut|hall|shrine|warehouse)$/.test(s.type)) continue;
+      const cx = s.x + s.w / 2, cz = s.y + s.h / 2, rr = Math.max(s.w, s.h) * .58 + 1.3;
+      const temple = s.type === 'shrine' || s.type === 'hall';
+      const kinds = temple ? ['lantern_stone', 'bench', 'barrel', 'woodpile'].filter(has) : generic;
+      if (!kinds.length) continue;
+      const n = temple ? 4 : 2;
+      for (let i = 0; i < n; i++) {
+        const seed = Wd.h(Math.floor(s.x), Math.floor(s.y), 401 + i);
+        const a = seed * 6.2832 + i * 1.7;
+        const x = cx + Math.cos(a) * (rr + seed * 1.4), z = cz + Math.sin(a) * (rr * .9 + seed * 1.4);
+        if (x < 2 || z < 2 || x > Wd.WIDTH - 3 || z > Wd.HEIGHT - 3) continue;
+        if (solidAt(x, z)) continue;
+        // Tuer und Weg vor dem Eingang frei halten.
+        if (x > s.x + s.d0 - 1.2 && x < s.x + s.d1 + 2.2 && z > s.y + s.h - 2 && z < s.y + s.h + 3.2) continue;
+        out.push({ kind: kinds[(i + Math.floor(seed * 11)) % kinds.length], x: x, z: z, r: seed * 6.28 });
+      }
+    }
+    // Marktplatz und Brunnen am Dorfmittelpunkt (nur wo Platz ist).
+    const c = Wd.CEN && Wd.CEN[0];
+    if (c) {
+      if (has('market_stall')) for (const o of [[-7, 6], [7, 6]]) {
+        const x = c[0] + o[0], z = c[1] + o[1];
+        if (!solidAt(x, z)) out.push({ kind: 'market_stall', x: x, z: z, r: o[0] < 0 ? .5 : -.5 });
+      }
+      if (has('well_stone')) {
+        const x = c[0] + 1.5, z = c[1] + 9;
+        if (!solidAt(x, z)) out.push({ kind: 'well_stone', x: x, z: z, r: 0 });
+      }
+    }
+    return out;
+  }
+  function addDecor(x0, x1, y0, y1) {
+    if (!decorList) decorList = buildDecorList();
+    for (let i = 0; i < decorList.length; i++) {
+      const d = decorList[i];
+      if (d.x < x0 || d.x > x1 + 1 || d.z < y0 || d.z > y1 + 1) continue;
+      pushProp(d.kind, d.kind, { x: d.x, y: heightAt(d.x, d.z) - .05, z: d.z, r: d.r, d: 1 }, 0);
+    }
+  }
+
+  // ---- Kollision der Weltgebaeude (Auftrag 3/14) ------------------------
+  // Die sichtbare Modellflaeche wird als Wand gemeldet: gleiche Position, gleiche
+  // Groesse, Tuer auf der +z-Seite offen. Keine groesseren unsichtbaren Kaesten.
+  // Die Kachelkollision aus js/world.js bleibt bestehen; diese Eintraege ergaenzen
+  // sie fuer Spieler, Kamera und bewegliche Objekte im 3D-Stil.
+  let colliderSig = '';
+  function registerColliders() {
+    const C = SW.Collide3D, Wd = W();
+    if (!C || !C.addBox || !Wd || !Wd.S) return false;
+    const last = Wd.S.length ? (Wd.S[Wd.S.length - 1].projectId || '') : '';
+    const sig = Wd.S.length + '|' + last;
+    if (sig === colliderSig) return true;
+    if (C.clear) { C.clear('world'); C.clear('world-roof'); }
+    let n = 0;
+    for (let i = 0; i < Wd.S.length; i++) {
+      const s = Wd.S[i];
+      if (!s || !s.solid || !(s.w >= 1) || !(s.h >= 1) || SKIP_3D[s.type]) continue;
+      const v = Math.floor((s.v || 0) * 3.99), kind = buildingKind(s, v);
+      if (kind === 'torii') continue;                       // Tor bleibt begehbar
+      const spec = modelSpec(kind, s), cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+      const y0 = groundUnder(s) - .3, y1 = y0 + Math.max(1.2, spec.sy);
+      const hx = Math.max(.6, s.w * .96) / 2, hz = Math.max(.6, s.h * .96) / 2;
+      if (kind === 'pillar') { C.addBox(cx, cz, .8, .8, 0, y0, y1, 'world'); n++; continue; }
+      if (!s.door) {
+        C.addBox(cx, cz, hx * 2, hz * 2, 0, y0, y1, 'world'); n++;
+        C.addBox(cx, cz, hx * 2, hz * 2, 0, y0 + Math.max(.4, spec.sy * .74), y1, 'world-roof'); n++;
+        continue;
+      }
+      const t = .22, gap0 = s.x + s.d0, gap1 = s.x + s.d1 + 1, fz = cz + hz - t / 2;
+      C.addBox(cx, cz - hz + t / 2, hx * 2, t, 0, y0, y1, 'world'); n++;                 // hinten
+      C.addBox(cx - hx + t / 2, cz, t, hz * 2, 0, y0, y1, 'world'); n++;                 // links
+      C.addBox(cx + hx - t / 2, cz, t, hz * 2, 0, y0, y1, 'world'); n++;                 // rechts
+      const lw = gap0 - (cx - hx), rw = (cx + hx) - gap1;
+      if (lw > .05) { C.addBox(cx - hx + lw / 2, fz, lw, t, 0, y0, y1, 'world'); n++; }   // vorne links
+      if (rw > .05) { C.addBox(gap1 + rw / 2, fz, rw, t, 0, y0, y1, 'world'); n++; }     // vorne rechts
+      C.addBox(cx, cz, hx * 2, hz * 2, 0, y0 + Math.max(.4, spec.sy * .74), y1, 'world-roof'); n++; // Dach
+    }
+    colliderSig = sig; V.colliders = n;
+    return true;
+  }
+
   function buildProps(x0, x1, y0, y1) {
     const Wd = W(), T = Wd.T, glowList = [];
+    registerColliders();
     const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [], birch: [], maple: [], grass: [], flower: [], snowcap: [], blossom: [], petal: [], snowpatch: [],
       paddy: [], canal: [], jizo: [], teahouse: [], sekisho: [], matsuri: [], onsen: [], palisade: [] };
     const sk = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : '';
@@ -591,9 +739,12 @@ SW.World3D = (function () {
         }
         if (o === Wd.O.TREE) {
           const k = treeKind(x, y, Wd.t(x, y)), s = .82 + h * .5, syv = .85 + Wd.h(x, y, 9) * .55;
-          // 5 % Riesenbaeume (3-4x): im Wald wirkt der Spieler dann wirklich klein.
-          const giant = Wd.h(x, y, 61) < .05 ? 3 + Wd.h(x, y, 63) : 1;
-          lists[k].push({ x: xf, y: y0h - .05, z: zf, r: h * 6.28, sx: s * giant, sy: syv * giant, sz: s * giant, d: near2(x, y) });
+          // 0.99: keine 3-4-fachen "Riesenbaeume" mehr. Einzelne Baeume standen dadurch
+          // turmhoch neben normalen und wirkten wie Fehler. Jetzt schwankt die Hoehe nur
+          // leicht um die Artgroesse aus SW.SCALE (max. +12 %).
+          const big = Wd.h(x, y, 61) < .08 ? 1.12 : 1;
+          lists[k].push({ x: xf, y: y0h - .05, z: zf, r: h * 6.28, sx: s * big, sy: syv * big, sz: s * big, d: near2(x, y) });
+          const giant = big; // Blueten und Schatten rechnen mit derselben Groesse
           // Fruehling: feste rosa Blueten am Baumkopf (nicht nur Wetterpartikel).
           const th = (SW.Models.propHeight ? SW.Models.propHeight(k, Math.floor(h * 6.99)) : 2.4) * syv * giant;
           if (spring && h > .42) lists.blossom.push({ x: xf, y: y0h + th * .52, z: zf, r: h * 6.28, sx: s * giant * .8, sy: s * giant * .6, sz: s * giant * .8, d: near2(x, y) });
@@ -629,19 +780,20 @@ SW.World3D = (function () {
     if (Wd.S) for (let i = 0; i < Wd.S.length; i++) {
       const s = Wd.S[i];
       if (s.x + s.w < x0 || s.x > x1 || s.y + s.h < y0 || s.y > y1) continue;
-      const kind = S_KIND[s.type] || 'house';
-      const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
-      // Gebaeudehoehe aus der zentralen Tabelle (SW.SCALE.house, js/config.js), damit
-      // Charakter, Baeume und Haeuser im selben Verhaeltnis stehen.
-      const SC = SW.SCALE && SW.SCALE.house;
-      const sy = (SC && SC[kind]) || 3.8;
-      lastHouseSy = sy;
       const v = Math.floor((s.v || 0) * 3.99);
-      const by = heightAt(cx, cz) - .12;
-      pushProp(kind, kind, { x: cx, y: by, z: cz, sx: Math.max(1.1, s.w * .96), sy, sz: Math.max(1.1, s.h * .96), r: 0 }, v);
-      // Winter: weisse Schneehaube auf dem Dach.
-      if (winter && kind !== 'cave') pushProp('snowcap', 'snowcap', { x: cx, y: by + sy * .68, z: cz, sx: Math.max(1.1, s.w) * 1.04, sy: sy * .5, sz: Math.max(1.1, s.h) * 1.04, r: 0 });
-      if (s.type === 'house' || s.type === 'hut' || s.type === 'hall') glowList.push({ x: cx, y: heightAt(cx, cz) + sy * .3, z: cz + s.h * .47 });
+      if (SKIP_3D[s.type]) continue;
+      const kind = buildingKind(s, v), spec = modelSpec(kind, s);
+      const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+      const sy = spec.sy;
+      if (!/palisade|torii|pillar/.test(kind)) lastHouseSy = sy;
+      // Fuss in die tiefste Stelle unter dem Modell: kein Schweben am Hang, kein Spalt.
+      const by = groundUnder(s) - .18;
+      pushProp(kind, kind, { x: cx, y: by, z: cz, sx: spec.sx, sy, sz: spec.sz, r: 0 }, v);
+      // Winter: weisse Schneehaube auf dem Dach (nur echte Gebaeude).
+      if (winter && kind !== 'cave' && kind !== 'tent' && !/palisade|torii|pillar/.test(kind))
+        pushProp('snowcap', 'snowcap', { x: cx, y: by + sy * .68, z: cz, sx: Math.max(1.1, s.w) * 1.04, sy: sy * .5, sz: Math.max(1.1, s.h) * 1.04, r: 0 });
+      // Warme Fenster: mittig in der vorderen Fassade, Hoehe nach Gebaeude.
+      if (/^(house|hall|temple|warehouse|ruinhouse)/.test(kind)) glowList.push({ x: cx, y: by + sy * .42, z: cz + s.h * .47 });
       // 0.92: Bambus-Palisade an der Seite mancher Gehoefte (Dorfrand).
       if ((s.type === 'house' || s.type === 'hut') && Wd.h(Math.floor(cx), Math.floor(cz), 141) > .45) {
         const fx = cx - s.w / 2 - .85;
@@ -663,7 +815,12 @@ SW.World3D = (function () {
         pushProp('chozuya', 'chozuya', { x: chx, y: heightAt(chx, chz), z: chz, r: (s.v || 0) * 1.2, sx: 1.25, sy: 1.25, sz: 1.25, d: near2(chx, chz) }, 0);
       }
     }
+    // Dorf-Dekoration (Kisten, Faesser, Baenke, Markt, Brunnen) im selben Durchlauf.
+    addDecor(x0, x1, y0, y1);
     flushProps();
+    // Beim Chunk-Neuaufbau wurden die Instanzmatrizen neu geschrieben: das ausgeblendete
+    // Haus erneut ausblenden, sonst blitzt es fuer ein Bild auf.
+    if (roomGrp && roomGrp.userData && roomGrp.userData.room) hideOuter(roomGrp.userData.room);
     applyPropSeason();
     // Warme Fenster: nur nachts sichtbar.
     let n = 0;
@@ -702,6 +859,24 @@ SW.World3D = (function () {
     if (/shadow|ninja|assassin/i.test(s)) return 'enemy:shadow';
     return 'enemy:bandit';
   }
+  // Quest-Marker in 3D (0.99.0): dieselbe Regel wie in js/render.js (Q.mark), nur als
+  // Sprite ueber dem Kopf. Zwei Texturen (! neu, ? abgeben), kein Light, keine Saeule.
+  const qmMat = {};
+  function questMarker(kind) {
+    const T = window.THREE;
+    let m = qmMat[kind];
+    if (!m) {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g2 = c.getContext('2d');
+      g2.fillStyle = kind === 2 ? '#6fd36f' : '#f2c14e';
+      g2.beginPath(); g2.moveTo(32, 2); g2.lineTo(62, 32); g2.lineTo(32, 62); g2.lineTo(2, 32); g2.closePath(); g2.fill();
+      g2.fillStyle = '#1a1208'; g2.font = '700 34px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+      g2.fillText(kind === 2 ? '?' : '!', 32, 34);
+      const tx = new T.CanvasTexture(c); tx.needsUpdate = true;
+      m = qmMat[kind] = new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false });
+    }
+    const sp = new T.Sprite(m); sp.scale.set(.6, .6, .6); return sp;
+  }
   function updateThings(t) {
     if (!SW.Player) return;
     const p = SW.Player, R = THING_R, near = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
@@ -732,7 +907,14 @@ SW.World3D = (function () {
       if (S && S.npcs) for (const e of S.npcs) {
         if (!near(e.x, e.y) || (S.on && !S.on(e))) continue;
         const v = Math.floor((W().h(Math.floor(e.x), Math.floor(e.y), 5) || 0) * 6);
-        put('npc' + v, () => SW.Models.figure('npc', { v }), e.x, e.y, H(e.x, e.y), (W().h(Math.floor(e.x), Math.floor(e.y), 6) || 0) * 6.28);
+        // Im Haus steht der NPC auf der sichtbaren Bodenplatte, nicht auf dem Gelaende
+        // darunter (sonst verschwindet er bei Hanglage im Boden).
+        const rf = V.roomFloorAt(e.x, e.y);
+        const ny = rf === null ? H(e.x, e.y) : Math.max(H(e.x, e.y), rf + .1);
+        put('npc' + v, () => SW.Models.figure('npc', { v }), e.x, e.y, ny, (W().h(Math.floor(e.x), Math.floor(e.y), 6) || 0) * 6.28);
+        // Questmarker ueber dem Kopf (2D: js/render.js). Innen nur, wenn der Raum offen ist.
+        const mk = SW.Quests && SW.Quests.mark ? SW.Quests.mark(e.id) : 0;
+        if (mk && (!e.in || rf !== null)) put('qmark' + mk, () => questMarker(mk), e.x, e.y, ny + 2.2, 0);
       }
       if (Sh && Sh.list) for (const e of Sh.list) if (near(e.x, e.y)) put('shrine', () => SW.Models.thing('shrine'), e.x, e.y, H(e.x, e.y), 0);
       if (Se) {
@@ -986,6 +1168,10 @@ SW.World3D = (function () {
     hookGather();
     initFx(T);
     if (SW.Weather && SW.Weather.attach) SW.Weather.attach(scene, T);
+    // Turmplatzierung braucht die Gelaendehoehe: erst setzen, dann den Suchlauf anstossen.
+    // Ohne diese Reihenfolge blieb TW.ready false (step wartet auf die Hoehe) und der
+    // Turm wurde nie gebaut.
+    if (SW.Towers && SW.Towers.setHeight) SW.Towers.setHeight(heightAt);
     if (SW.Towers && SW.Towers.step) SW.Towers.step(4); // Platzierung anstossen
     applySky();
     applyDist();
@@ -1103,7 +1289,18 @@ SW.World3D = (function () {
       const gy = heightAt(px, py), a = (P && P.fa) || face;
       const rot = Math.atan2(Math.cos(a), Math.sin(a)); // Kartenwinkel -> Drehung um die Hochachse
       const ranged = !!(P && P.pm && P.pm.m && P.pm.m.ranged);
-      if (P && P.pm && P.pm !== fxPm) Fx.play(ranged ? 'shot' : 'swing', px + Math.cos(a) * .85, gy + (ranged ? 1.15 : 1.0), py + Math.sin(a) * .85, { rot: rot });
+      // 0.99: Kein Effekseer-Laser mehr in der offenen Welt. Die Effekte 'swing' und
+      // 'shot' laden vendor/effekseer/Resources/Laser01.efk - einen Lichtstrahl aus
+      // mehreren Farblagen. Im Weltbild erschien er als vertikale, mehrfarbige
+      // Lichtsaeule (die Kamera steht quer zur Strahlachse). Der Hieb bleibt als
+      // Funkenbogen aus dem eigenen Partikelvorrat sichtbar; Paraden-Ring und
+      // Landestaub (Ring/Sprite, keine Strahlen) bleiben unveraendert.
+      if (P && P.pm && P.pm !== fxPm) {
+        const dx = Math.cos(a), dz = Math.sin(a);
+        emit(ranged ? 'spark' : 'dust', px + dx * .85, gy + (ranged ? 1.15 : 1.0), py + dz * .85,
+          { n: ranged ? 5 : 7, dir: [dx, dz], arc: 1.6, up: 1.4 });
+        if (!ranged) emit('spark', px + dx * 1.15, gy + 1.05, py + dz * 1.15, { n: 5, dir: [dx, dz], arc: 1.2, up: 1.1 });
+      }
       fxPm = P && P.pm ? P.pm : null;
       if (P && P.spark > 0 && fxSpark <= 0) {
         Fx.play('parry', px, gy + 1.0, py);
@@ -1318,6 +1515,154 @@ SW.World3D = (function () {
     }
   }
 
+  // ---- Innenraeume (Auftrag 2/13) --------------------------------------
+  // Jedes betretbare Gebaeude hat im 3D-Bild einen echten Innenraum: Boden, Waende,
+  // Decke, Fenster, Tuer und die Moebel aus roomItems. Die Aussenwaende des Modells
+  // sind von innen weggecullt (FrontSide) - die Innenhuelle schliesst das Bild also
+  // sauber, ohne dass das Gebaeude von aussen anders aussieht. Position und Zustand
+  // (s.entered) kommen unveraendert aus js/world.js, 2D und 3D bleiben gleich.
+  let roomGrp = null, roomId = '', roomMats = [], roomLight = null, outerHidden = [];
+  // Das Aussenmodell des Hauses, in dem der Spieler steht, wird ausgeblendet (Instanz auf
+  // Nullskalierung). Sonst steht die Kamera im geschlossenen Modellkoerper und das Bild
+  // bleibt schwarz. Beim Verlassen wird die Matrix exakt zurueckgesetzt.
+  function hideOuter(s) {
+    restoreOuter();
+    if (!s) return;
+    const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+    for (const [key, m] of insts) {
+      if (!m || !m.instanceMatrix) continue;
+      const a = m.instanceMatrix.array;
+      for (let i = 0; i < m.count; i++) {
+        const o = i * 16;
+        if (Math.abs(a[o + 12] - cx) > .02 || Math.abs(a[o + 14] - cz) > .02) continue;
+        outerHidden.push({ m: m, o: o, save: a.slice(o, o + 16) });
+        a[o] = a[o + 1] = a[o + 2] = 0;
+        a[o + 4] = a[o + 5] = a[o + 6] = 0;
+        a[o + 8] = a[o + 9] = a[o + 10] = 0;
+        m.instanceMatrix.needsUpdate = true;
+      }
+    }
+  }
+  function restoreOuter() {
+    for (const h of outerHidden) {
+      if (h.m && h.m.instanceMatrix) { h.m.instanceMatrix.array.set(h.save, h.o); h.m.instanceMatrix.needsUpdate = true; }
+    }
+    outerHidden = [];
+  }
+  function disposeRoom() {
+    restoreOuter();
+    if (!roomGrp) return;
+    if (roomGrp.parent) roomGrp.parent.remove(roomGrp);
+    roomGrp.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
+    for (const m of roomMats) { if (m && m.dispose) m.dispose(); }
+    roomGrp = null; roomMats = []; roomId = ''; roomLight = null;
+  }
+  function roomMaterial(color) {
+    const T = window.THREE;
+    // Kleine Eigenhelligkeit: Innenraeume liegen im Schatten des Dachs und waren sonst
+    // fast schwarz. Das ist keine Lichtsaeule, nur ein Mindestlicht auf der Flaeche.
+    const m = new T.MeshLambertMaterial({ color: color, emissive: 0x241d16, emissiveIntensity: .3, side: T.DoubleSide });
+    roomMats.push(m); return m;
+  }
+  function buildInterior(s) {
+    const T = window.THREE; if (!T) return;
+    disposeRoom();
+    const v = Math.floor((s.v || 0) * 3.99), kind = buildingKind(s, v), spec = modelSpec(kind, s);
+    const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+    // Fussboden ueber den HOECHSTEN Gelaendepunkt unter dem Raum legen: sonst sticht am
+    // Hang die Wiese durch den Boden (und der tiefste Punkt lag sogar unter der Erde).
+    let by = Math.max(groundUnder(s), heightAt(cx, cz));
+    for (const q of [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4], [0, .45], [0, -.45]])
+      by = Math.max(by, heightAt(cx + q[0] * s.w, cz + q[1] * s.h));
+    // Nur knapp innerhalb der Aussenwand: so bleiben die Ecken geschlossen (Aussenwaende
+    // sind von innen weggecullt, Luecken wuerden sonst den Hof durchscheinen lassen).
+    const bw = Math.max(1, s.w * .96 - .12), bd = Math.max(1, s.h * .96 - .12);
+    const wh = Math.min(Math.max(2.1, spec.sy * .5), 3.6);       // Wand knapp unter dem Dach
+    const stone = /temple|hall|shrine|warehouse/.test(kind);
+    const wall = roomMaterial(stone ? 0x9a9384 : 0xe0d3b8);
+    const floorM = roomMaterial(stone ? 0x807a6c : 0x9a7a52);
+    const beam = roomMaterial(0x4a3524), paper = roomMaterial(0xefe6c8);
+    const g = new T.Group(); g.name = 'interior';
+    // Boden ueber der Modellplatte (sonst liegt die dunkle Sockelflaeche im Bild).
+    const fy = by + .1;
+    const fl = new T.Mesh(new T.BoxGeometry(bw, .12, bd), floorM); fl.position.set(cx, fy, cz); fl.receiveShadow = true; g.add(fl);
+    const ce = new T.Mesh(new T.BoxGeometry(bw, .12, bd), beam); ce.position.set(cx, by + wh, cz); g.add(ce);
+    const t = .18;
+    for (const sd of [-1, 1]) {
+      const m = new T.Mesh(new T.BoxGeometry(t, wh, bd), wall);
+      m.position.set(cx + sd * (bw / 2 - t / 2), by + wh / 2, cz); g.add(m);
+    }
+    const back = new T.Mesh(new T.BoxGeometry(bw, wh, t), wall);
+    back.position.set(cx, by + wh / 2, cz - bd / 2 + t / 2); g.add(back);
+    const frontZ = cz + bd / 2 - t / 2, gap0 = s.x + s.d0, gap1 = s.x + s.d1 + 1;
+    const lw = Math.max(0, gap0 - (cx - bw / 2)), rw = Math.max(0, (cx + bw / 2) - gap1);
+    if (lw > .02) { const m = new T.Mesh(new T.BoxGeometry(lw, wh, t), wall); m.position.set(cx - bw / 2 + lw / 2, by + wh / 2, frontZ); g.add(m); }
+    if (rw > .02) { const m = new T.Mesh(new T.BoxGeometry(rw, wh, t), wall); m.position.set(gap1 + rw / 2, by + wh / 2, frontZ); g.add(m); }
+    // Fenster mit Papier und Holzrahmen an beiden Laengswaenden.
+    for (const sd of [-1, 1]) for (const o of [-.24, .24]) {
+      const x = cx + sd * (bw / 2 - t - .02), z = cz + o * bd;
+      const p = new T.Mesh(new T.BoxGeometry(.05, wh * .4, bd * .14), paper); p.position.set(x, by + wh * .58, z); g.add(p);
+      const f = new T.Mesh(new T.BoxGeometry(.07, wh * .48, bd * .17), beam); f.position.set(x - sd * .01, by + wh * .58, z); g.add(f);
+      // Fensterkreuz wie in der 2D-Ansicht.
+      const cr = new T.Mesh(new T.BoxGeometry(.08, wh * .42, .05), beam); cr.position.set(x - sd * .01, by + wh * .58, z); g.add(cr);
+    }
+    // Tuergang: zwei Pfosten, Sturz, Schwelle.
+    for (const sd of [-1, 1]) {
+      const m = new T.Mesh(new T.BoxGeometry(.14, wh, t + .1), beam);
+      m.position.set(sd < 0 ? gap0 - .07 : gap1 + .07, by + wh / 2, frontZ); g.add(m);
+    }
+    const lint = new T.Mesh(new T.BoxGeometry(gap1 - gap0 + .3, .22, t + .12), beam);
+    lint.position.set((gap0 + gap1) / 2, by + wh - .11, frontZ); g.add(lint);
+    const sill = new T.Mesh(new T.BoxGeometry(gap1 - gap0, .1, t + .2), floorM);
+    sill.position.set((gap0 + gap1) / 2, by + .05, frontZ); g.add(sill);
+    // Moebel: feste Stuecke als Kisten in der Groesse aus js/world.js, Teppiche flach.
+    const items = Array.isArray(s.roomItems) ? s.roomItems : [];
+    for (const it of items) {
+      if (!it || !(it.w > 0) || !(it.h > 0)) continue;
+      const x = s.x + it.x + it.w / 2, z = s.y + it.y + it.h / 2;
+      if (it.kind === 'rug' || it.kind === 'runner') {
+        const m = new T.Mesh(new T.BoxGeometry(Math.max(.3, it.w * .8), .03, Math.max(.3, it.h * .8)), roomMaterial(0x8a4a3a));
+        m.position.set(x, fy + .07, z); g.add(m); continue;
+      }
+      const hh = it.solid ? .6 : .4;
+      const m = new T.Mesh(new T.BoxGeometry(Math.max(.2, it.w * .7), hh, Math.max(.2, it.h * .7)), beam);
+      m.position.set(x, fy + .06 + hh / 2, z); g.add(m);
+    }
+    // Warmes Licht im Raum: nachts heller, am Tag schwach (das Dach nimmt der Sonne das Licht).
+    roomLight = new T.PointLight(0xffc27a, nightAmt > .35 ? 2.2 : 1.5, Math.max(12, bw * 2.2), 2);
+    roomLight.position.set(cx, by + wh * .82, cz); g.add(roomLight);
+    // Sichtbare Lampe an der Decke (kleine Kugel, keine Lichtsaeule).
+    const lamp = new T.Mesh(new T.SphereGeometry(.11, 8, 6), new T.MeshBasicMaterial({ color: 0xffd08a }));
+    lamp.position.set(cx, by + wh * .88, cz); g.add(lamp); roomMats.push(lamp.material);
+    g.userData.room = s;
+    g.userData.floorY = fy;   // Bodenhoehe des offenen Innenraums (Spieler/NPC/Marker)
+    scene.add(g); roomGrp = g; roomId = s.x + ',' + s.y + ',' + s.w;
+    hideOuter(s);
+  }
+  // Boden des offenen Innenraums (null: kein Raum offen oder Punkt davor). js/player.js
+  // hebt damit die Fuesse auf die sichtbare Bodenplatte statt auf das Gelaende darunter.
+  V.roomFloorAt = function (x, y) {
+    const s = roomGrp && roomGrp.userData && roomGrp.userData.room;
+    if (!s) return null;
+    if (x < s.x || x > s.x + s.w || y < s.y || y > s.y + s.h) return null;
+    return typeof roomGrp.userData.floorY === 'number' ? roomGrp.userData.floorY : null;
+  };
+  function updateRoom() {
+    const Wd = W(), p = SW.Player;
+    if (!scene || !Wd || !Wd.S || !p) return;
+    // (Rueckgabe: ist ein Innenraum offen? Die Kamera rueckt dann in den Raum.)
+    let inside = null;
+    for (let i = 0; i < Wd.S.length; i++) {
+      const s = Wd.S[i];
+      if (!s.entered || !s.door) continue;
+      if (p.x > s.x + .1 && p.x < s.x + s.w - .1 && p.y > s.y + .1 && p.y < s.y + s.h - .1) { inside = s; break; }
+    }
+    if (!inside) { if (roomGrp) disposeRoom(); return; }
+    const id = inside.x + ',' + inside.y + ',' + inside.w;
+    if (id !== roomId || !roomGrp) buildInterior(inside);
+    else if (roomLight) roomLight.visible = nightAmt > .35;
+  }
+
   // ---- Bild ------------------------------------------------------------
   function frame(now) {
     if (!V.active()) { V.hide(); return; } // Kampf/Menue: 3D-Welt aus, Arena bzw. 2D uebernimmt
@@ -1357,24 +1702,35 @@ SW.World3D = (function () {
     if (u && u.idle) u.idle(t, moving);
     animateBody(p, u, dt, walkPhase);
     animateCombat(dt);
+    // Innenraum zuerst bestimmen: die Kamera muss in die Naehe ruecken, sonst haengt sie
+    // im 3D-Bild hinter der Aussenwand und der Spieler sieht nur Dunkelheit.
+    updateRoom();
+    const inRoom = !!roomGrp;
+    // Im Innenraum nimmt die Figur die halbe Sicht: in der Naehe unsichtbar, sonst steht der
+    // Hut vor der Kamera. Das Modell bleibt in der Szene (Position und 2D-Bild unveraendert).
+    if (player) player.visible = !inRoom;
     // Kamera auf einer Kugel um den Spieler: camOff dreht, camPitch kippt nach oben/unten.
     // Steht ein Hang im Ruecken, rueckt der Boom naeher heran, statt die Kamera nach oben zu
     // schieben: sonst wird aus jedem flachen Blick im Tal ein Blick von oben.
-    const cp = Math.cos(camPitch), spp = Math.sin(camPitch);
+    // Im Raum fast waagerecht schauen: die Standardneigung (0,5) zeigte nur den Boden
+    // und die naechste Wand.
+    const pitchUse = inRoom ? .08 : camPitch;
+    const cp = Math.cos(pitchUse), spp = Math.sin(pitchUse);
+    const boom = inRoom ? 1.9 : BACK;
     // Sprunghoehe weich nachziehen (exp-Lerp, dt*8): kein Ruck beim Abspringen oder Landen.
     // Der Kamera-Sonde bleibt die Fusshoehe - sie prueft Boden, nicht den Sprungbogen.
     camJumpY += ((p.jumpY || 0) - camJumpY) * (1 - Math.exp(-dt * 8));
     const gy = feet + camJumpY;
     const TW = SW.Towers;
-    const camYp = gy + CH + spp * BACK;
-    let dist = BACK, cxw = px, czw = py, camH = feet;
+    const camYp = gy + CH + spp * boom;
+    let dist = boom, cxw = px, czw = py, camH = feet;
     for (let i = 0; i < 7; i++) {
       cxw = px + Math.sin(camOff) * cp * dist;
       czw = py + Math.cos(camOff) * cp * dist;
       camH = heightAt(cxw, czw);
       // Turmwand im Ruecken: Boom verkuerzen wie bei einem Hang (nicht durch die Wand).
       if (TW && TW.wallHit && TW.wallHit(cxw, czw, camYp)) { dist *= .78; continue; }
-      const k = dist / BACK;
+      const k = dist / boom;
       for (const q of CAM_PROBE) camH = Math.max(camH, heightAt(cxw + q[0] * k, czw + q[1] * k));
       if (camYp >= camH + 1 || dist < 1.8) break;
       dist *= .78;
@@ -1433,10 +1789,12 @@ SW.World3D = (function () {
     if (SW.Fx3D) SW.Fx3D.show(); // Partikel-Canvas einblenden (laedt Effekseer beim ersten 3D-Bild)
     if (SW.Particles3D && !SW.Particles3D.ready && scene) SW.Particles3D.ensure(scene, window.THREE);
     if (SW.Phys3D && SW.Phys3D.debrisAttach && scene) SW.Phys3D.debrisAttach(scene); // Truemmer-Mesh nachholen
+    registerColliders();
     if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
     return true;
   };
   V.hide = function () {
+    disposeRoom(); // Aussenmodell wieder einblenden (hideOuter rueckgaengig)
     if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) cv.style.display = 'none';
     if (SW.Fx3D) SW.Fx3D.hide();
     // Die Arena blendet die FPS-Box selbst ein; nicht wegnehmen, waehrend sie laeuft.
@@ -1470,6 +1828,17 @@ SW.World3D = (function () {
     }
   };
   V.heightAt = heightAt;
+  // Diagnose/Tests: gemeldete Kollisionen, aktiver Innenraum und Gebaeudehoehen.
+  V.colliderDebug = function () { return { count: V.colliders || 0, sig: colliderSig, collide3d: SW.Collide3D ? SW.Collide3D.count() : null }; };
+  V.roomDebug = function () {
+    const T = window.THREE, out = { open: !!roomGrp, id: roomId, mats: roomMats.length, light: !!roomLight };
+    if (roomGrp && T && T.Box3) {
+      const b = new T.Box3().setFromObject(roomGrp);
+      out.box = [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map(v => Math.round(v * 100) / 100);
+    }
+    return out;
+  };
+  V.buildingHeight = buildingHeight;
   V.scene = function () { return scene; }; // Szene fuer Physik-Truemmer und Tests (nur lesen)
   V.fxDebug = function () { return SW.Fx3D ? SW.Fx3D.debug() : null; }; // Partikel-Zustand (Tests)
   // Gesamter Effekt-Zustand: Vorrat, Truemmer, Schatten (Tests, Diagnose).
@@ -1487,6 +1856,21 @@ SW.World3D = (function () {
         tree: (SW.Models && SW.Models.treeHeight) ? SW.Models.treeHeight('pine') : 0,
         tower: (SW.Towers && SW.Towers.list && SW.Towers.list.length) ? Math.max.apply(null, SW.Towers.list.map(t => t.h || 0)) : 0 }
     };
+  };
+  // Groesster Instanz-Massstab je Baumart (Tests: kein Riesenbaum mehr, Punkt 6).
+  V.treeDebug = function () {
+    const out = {};
+    for (const [key, m] of insts) {
+      const md = propMeta.get(key);
+      if (!md || !SW.SCALE || !SW.SCALE.tree || !SW.SCALE.tree[md.geomKey]) continue;
+      let mx = 0; const a = m.instanceMatrix.array;
+      for (let i = 0; i < m.count; i++) {
+        const o = i * 16, s = Math.sqrt(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2]);
+        if (s > mx) mx = s;
+      }
+      out[md.geomKey] = Math.round(mx * 100) / 100;
+    }
+    return out;
   };
   // Wo teilt flushProps nah/fern? (Tests, Debug: Abstand des Splits und der Bezugspunkt)
   V.lodDebug = function () { return { px: px, py: py, player: SW.Player ? [SW.Player.x, SW.Player.y] : null, dist: LOD_DIST, pending: lodPending }; };

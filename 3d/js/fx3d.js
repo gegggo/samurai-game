@@ -10,10 +10,10 @@ SW.Fx3D = (function () {
   const S = { ready: false, error: null };
   const DIR = 'vendor/effekseer/';
   const u = p => new URL(DIR + p, document.baseURI).href; // absolut: auch von Unterseiten aus
-  // Nur drei Beispiel-Effekte liegen lokal: Laser (Hieb/Schuss), Ring (Parade), Sprite (Staub).
+  // 0.99.0: Laser01 (Hieb/Schuss) entfernt - der Effekt zeichnete lange, farbige
+  // Lichtsaeulen ueber der Welt. Hieb/Schuss nutzen jetzt die Partikel aus particles3d.js.
+  // Bleiben: Ring (Parade) und Sprite (Landestaub).
   const FX = [
-    { id: 'swing', file: 'Resources/Laser01.efk', scale: .07 },
-    { id: 'shot', file: 'Resources/Laser01.efk', scale: .05 },
     { id: 'parry', file: 'Resources/Simple_Ring_Shape1.efk', scale: .55 },
     { id: 'land', file: 'Resources/Simple_Sprite_FixedYAxis.efk', scale: .5 }
   ];

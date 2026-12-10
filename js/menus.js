@@ -342,6 +342,9 @@ SW.Menus = (function () {
     })));
     add(root, vrow, el('small', '', T('visual_hint')));
     // Sichtweite der 3D-Welt: kleine Stufen bis zur ganzen Karte.
+    // 0.99.0: nur im 3D-Stil sichtbar (Punkt 11) - Pixel und Lite zeigen die Einstellung nicht.
+    // Der gespeicherte Wert bleibt unberuehrt und gilt beim naechsten 3D-Start weiter.
+    if (SW.Visual.mode === '3d') {
     const dcur = (SW.World3D && SW.World3D.dist) ? SW.World3D.dist() : (() => { try { const s = localStorage.getItem('sw_3d_dist'); return s === 'map' ? 'map' : (+s || 3); } catch (e) { return 3; } })();
     add(root, el('b', '', T('dist_title')));
     const drow = el('div', 'row');
@@ -351,6 +354,7 @@ SW.Menus = (function () {
       refresh();
     })));
     add(root, drow, el('small', '', T('dist_hint')));
+    }
     add(root, el('b', '', T('set_save')));
     const box = el('div', 'row'), ask = () => {
       box.innerHTML = '';

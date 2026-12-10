@@ -110,6 +110,7 @@ SW.Lod3D = (function () {
   // Geometrie je Stufe: 0 = voll (models.js, zwischengespeichert), 1 = vereinfacht.
   L.geom = function (kind, level, vs) {
     const v = vs || 0, full = SW.Models.prop(kind, { v: v });
+    if (!full) return null;
     if (!level) return full;
     const key = kind + '|' + v;
     if (cache.has(key)) { const g = cache.get(key); return g || full; }
@@ -124,6 +125,24 @@ SW.Lod3D = (function () {
 
   L.ready = () => L.loaded;
   L.load = load;
+  // Ferne-Gruppen freigeben: nur die eigens gebauten Stufen 1 besitzen die Geometrie;
+  // Stufe 0 gehoert models.js und bleibt im Modell-Cache. So waechst der Grafikspeicher
+  // beim Wechsel der Welt/Region nicht mit jeder Vereinfachung.
+  L.dispose = function () {
+    for (const g of cache.values()) {
+      if (!g) continue;
+      const Md = window.SW && SW.Models;
+      let shared = false;
+      if (Md && Md.prop && Md.has) {
+        for (const kind of (Md.kinds ? Md.kinds() : [])) {
+          if (Md.prop(kind, { v: 0 }) === g) { shared = true; break; }
+        }
+      }
+      if (!shared && g.dispose) g.dispose();
+    }
+    cache.clear(); waiting.clear();
+    stat.saved = 0; stat.built = 0;
+  };
   L.debug = function () {
     let before = 0, after = 0;
     for (const [k, g] of cache) {

@@ -1,14 +1,13 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 09.12.2026, Version **0.98.0** (`js/config.js`), Welt 8000×5200.
+Stand: 09.12.2026, Version **0.99.0** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Phase 29** war die letzte abgeschlossene Phase (PR #34 gemergt, 2D/2.5D-Kern komplett).
-- **Laufende Teilaufgabe:** Stand 0.75.0 – 3D-Welt mit grossen Bergen, Klettern/Springen und Berg-Wachen; die normale 2D-/2,5D-Ansicht bleibt Standard und unveraendert spielbar. Regressionssuite dafuer um Teil 8 erweitert.
-- **Bearbeitungsstand:** implementiert; volle Regression am 07.12.2026 in 8 Teilen, 177 Prüfungen grün (Chromium headless 852×393 auf der Cloud-VM). 3D lief dort mit SwiftShader, also ohne GPU; iPhone weiter offen.
-- **Gesamtstatus:** Funktionen implementiert und getestet; offen bleibt nur die Zielhardware (iPhone/Safari), darum noch kein „Phase abgeschlossen und getestet“.
+- **Laufende Teilaufgabe:** World 0.99.0 – grosse 2D-/3D-Weltueberarbeitung (16 Punkte: NPCs und Quests, Innenraeume, 3D-Kollision, chinesische Modelle, Turm, Baeume, Lichtsaeulen, groessere Haeuser, Weltdetails, Sichtweite, 2D-Uebergaenge, Code-Audit, Innenraumsystem, zentrale Kollision, Asset-Pipeline, Geraetetests).
+- **Bearbeitungsstand:** implementiert. Volle Regression (Chromium headless 852x393, Cloud-VM, SwiftShader) siehe Abschnitt 6. iPhone/Safari weiter offen.
+- **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft.
 
 ## 2. Fertige Funktionen
 
@@ -36,85 +35,134 @@ Stand: 09.12.2026, Version **0.98.0** (`js/config.js`), Welt 8000×5200.
 
 ## 3. Noch offene Funktionen
 
-- **Schmale Wege** und **weicher Bodenübergang** – geplant, nicht umgesetzt.
+- **iPhone-/Safari-Test** (2D, Lite, 3D, Touch, fps, Speicher) – offen, kein Geraet verfuegbar. Headless-Chromium ersetzt das nicht.
+- **Echte GLB-Modelle:** Die Asset-Pipeline (`SW.Assets3D`) kann GLB laden, aber im Repo liegt kein `GLTFLoader` und keine GLB-Gebaeude. Die Haeuser sind deshalb weiter prozedural (detailliert, wiederverwendbar) – GLB-Dateien koennen spaeter ohne Codeumbau ergaenzt werden.
 - **Balance-Feinschliff** – offen.
-- **3D-Welt** – umgesetzt (0.73.0–0.75.2): Terrain-Chunks mit gewellten Ebenen (Täler), Modelle, Tag/Nacht, Wasser, Kamera 360° und kippbar, Sichtweitenstufen, Klettern/Springen, Berg-Wachen. Offen ist nur die Messung auf echter Hardware (fps, Speicher, iPhone).
-- **iPhone-Feinschliff** seit 0.62 unbestätigt.
+- **Schmale Wege / weicher Bodenuebergang** – geplant, nicht umgesetzt.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Versionen aus `index.html` (`?v=`), Stand `59464c3` (0.75.0).
+Stand 0.99.0. Alle Script-Tags in `index.html` tragen `?v=0.99.0`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
-| Pfad | Zweck | Version |
-|---|---|---|
-| `js/config.js` | Version 0.75.0, Kern-Konfiguration | v177 |
-| `js/world.js` | Weglinien, Weltobjekte, Tür-/Raumlogik, Fels begehbar | v147 |
-| `js/player.js` | Bewegung, Klettern (14 Ausdauer/s, 60 % Tempo, nur mit Klettertaste), Sprung (10 Ausdauer, `jumpY`) | v125 |
-| `js/input.js` | Joystick/Tastatur, Eingabe dreht mit der 3D-Kamera, C/F | v117 |
-| `js/render.js` | Pixel-/Lite-Renderer, Wege, Innenräume; im 3D-Stil nur HUD-Overlay | v194 |
-| `js/combat.js` | Kampf, Berg-Wachen (`ensureMountainGuards`) | v126 |
-| `js/worldcombat.js` | Weltkampf, in 3D ohne 2D-Bögen, Schadenszahlen projiziert | v124 |
-| `js/ui.js` | Karte, HUD, Kletter-/Sprungknopf nur im 3D-Stil | v127 |
-| `js/menus.js` | Skilltree-SVG, Einstellungen inkl. 3D-Sichtweite | v128 |
-| `3d/loader.js` | laedt Three.js r160 und Module erst im 3D-Stil | v26 |
-| `3d/js/world3d.js` | 3D-Welt: Berge, Täler, Chunks, Modelle, Wasser, Tag/Nacht, Kamera 360° + Neigung, Sichtweite | – |
-| `3d/js/models.js` | Modelle aus Primitiven (Baeume, Haeuser, Figuren, Truhen), mit Details und Idle-Animation | – |
-| `3d/js/scene.js` | Boss-Arena in 3D | – |
-| `js/arena3d.js` | Pseudo-3D-Boss-Arena (Simulation) | v126 |
-| `js/audio.js` | Musik je Region (8 Stimmungen, weicher Übergang) | v5 |
-| `js/progress.js` | Spielstand, Lauf-Protokoll | v120 |
-| `js/quests.js` | Quests, Erste-Schritte-Karte | v124 |
-| `css/main.css` | Menü-, Skilltree- und 3D-Styles | v132 |
-| `tests/regression.py` | acht Testteile inkl. 3D-Welt und 2D/2,5D-Rueckfall (Teil 8) | – |
-| `tests/chromium_deps.sh` | holt die Chromium-Systemlibs mit oder ohne root (Cache unter `~/.cache/samurai-chromium-libs`) | – |
-| `tests/run_regression_parts.sh` | laeuft Teil 1–8 nacheinander | – |
-| `tools/make_region_layout.py` | erzeugt alle additiven Regions-Layouts aus der Spec | – |
-| `tools/layout_specs.py` | Spec-Tabelle je Layout (bbox, centers, roads, rivers, Kachelzeilen) | – |
-| `tools/validate_data.py` | Daten-Validator, Navigation-Timeout auf 90 s | – |
-| `PROJECT_STATUS.md` | dieses Dokument, Format nach Kap. 33.7 | committet |
+| Pfad | Zweck |
+|---|---|
+| `js/config.js` | Version 0.99.0 |
+| `js/world.js` | 3D-Kollisionsflaeche des Hauses, Tuerkanal, Raumzustand |
+| `js/player.js` | 3D: zentrale Kollision, NPC-Koerper, Innenraumboden |
+| `js/shops.js` | NPC-Standortpruefung, Wohnsitze, Tagesablauf, `auditSpawns`/`validate` |
+| `js/quests.js` | Questangebote vor Bauprojekten, fehlende Questgeber abgesichert |
+| `js/village.js` | nur freigeschaltete/gebaute Projekte anzeigen |
+| `js/render.js` | 2D-Regionsuebergaenge in alle Richtungen, Pixel und Lite |
+| `js/menus.js` | Sichtweite nur im 3D-Stil |
+| `js/towers.js` | Turmsockel aus der tiefsten Gelaendestelle, Fundament |
+| `3d/loader.js` | laedt `assets3d.js` und `collide3d.js` mit |
+| `3d/js/world3d.js` | Modelle, Kollisionen, Innenraeume, Questmarker, Details, kein Laser |
+| `3d/js/models.js` | chinesische Modellbibliothek (16 neue Sorten) |
+| `3d/js/assets3d.js` | **neu**: zentrale Asset-Pipeline `SW.Assets3D` |
+| `3d/js/collide3d.js` | **neu**: zentrale 3D-Kollision `SW.Collide3D` |
+| `3d/js/lod3d.js` | LOD-Cache und Freigabe |
+| `3d/js/fx3d.js` | Laser-Effekte entfernt (Lichtsaeulen) |
+| `assets/images/world/world-region-transitions.svg` | neu erzeugter Uebergangsatlas (256x256, 16 Zellen) |
+| `tools/build_region_transitions.py` | `--svg`-Modus, korrigierte Zellgeometrie |
+| `tools/shot_099.py` | **neu**: Sichtpruefung, schreibt `artifacts/099-*.png` |
+| `tests/world099_regression.py` | **neu**: 24 Pruefungen fuer 0.99.0 |
+| `tests/regression.py` | Hausgroesse an die neue Modellbibliothek angepasst |
+| `sw.js` | neue 3D-Dateien in der Vorabliste |
 
 ## 5. Lieferstatus
 
-- **Implementiert:** ja.
-- **Dateien gesendet/gepusht:** Stand der Prüfung ist `59464c3` (0.75.0).
-- **Prüfung:** abgeschlossen – `tests/regression.py` alle acht Teile gelaufen (Ausnahme `props_regression`, siehe Abschnitt 6).
-- **Fehler gefunden:** keine offenen. Beim Testlauf 07.12.2026 zwei Fehler in der Suite selbst behoben (Wegzahl 26→25, Kamera-/Kartenpruefung an das echte Verhalten angepasst).
+- **Implementiert:** ja (0.99.0).
+- **Geprueft:** Headless-Chromium auf der Cloud-VM; Ergebnisse in Abschnitt 6.
+- **Nicht geprueft:** iPhone/Safari, echte GPU, Touch auf Geraet.
 
 ## 6. Testergebnisse
 
-**Ausgeführt und bestanden (07.12.2026, Chromium 159 headless, 852×393, Cloud-VM)**
-- `tests/regression.py` Teil 1: 33 Prüfungen, Teil 2: 18, Teil 3: 24, Teil 4: 19, Teil 5: 25, Teil 6: 33, Teil 7: 9, Teil 8: 16.
-- **Summe: 177 Prüfungen, 0 fehlgeschlagen.**
-- Neu/aktualisiert in Teil 1: Wege liegen als Vektorlinien vollständig in der Welt (25 Linien, 22.752 Kacheln Länge, war 26 erwartet – Anzahl nach dem Weg-Umbau 0.71.25/0.71.29 angepasst); Regionen 20–25 angebunden; Kreuzungen gepflastert (4 Gras-Mulden, Toleranz 10); keine freistehenden Stein-Säulen.
-- Neu in Teil 8 (3D und Rueckfall): Stilwechsel laedt Three.js und legt `#webglworld` unter das HUD; Gebirgsbiome heben sich (hoechste Probe 38 Kacheln), Wasser liegt bei −0,35; Sichtweite 7×7 bis 17×17 und "Ganze Karte" schalten um und bleiben in `localStorage`; Kamera dreht per Q/E 4,8 rad (ueber 180°, kein Anschlag); Steilhang (dh 0,51) sperrt ohne Klettern, Klettern kostet 3,6 Ausdauer in 0,1 s und gewinnt Hoehe, Sprung kostet 10 Ausdauer und hebt 0,62; Berg-Wachen (`mtn_12/20/22`, 6 Stueck) stehen auf Fels ueber 25 Kacheln; Kamera-Neigung laesst sich heben/senken und bleibt in den Grenzen; Ebenen sind gewellt (Spannweite 10,7 Hoeheneinheiten auf 30 Kacheln) und ein Baum blockt nur am Stamm (Kachelmitte solide, Kachelrand frei); Pixel-Stil schaltet 3D-Boden und Kletterknopf aus und zeichnet die Welt (556 Farben); Lite-Stil bleibt spielbar, Steilhaenge brauchen dort kein Klettern.
-- `node --check` ueber alle `js/*.js` und `3d/js/*.js` – bestanden. Alle Script-Tags aus `index.html` liegen im Repo, keine fehlenden Dateien.
-- Testumgebung: Playwright/Chromium fehlte in der VM. `tests/chromium_deps.sh` holt die Systemlibs (libglib, libnss, libgbm …): mit root per `playwright install-deps`, ohne root als debs in `~/.cache/samurai-chromium-libs` entpackt und nur per `LD_LIBRARY_PATH` eingebunden. `tests/run_regression_parts.sh` ruft das Skript selbst auf; Chromium startet immer mit `--no-sandbox`, damit die Suite auch in Containern laeuft.
+**Ausgefuehrt am 09.12.2026 (Chromium headless, 852x393, Cloud-VM, SwiftShader, kein Gerätetest)**
 
-**Fehlgeschlagen / nicht lauffähig**
-- `tests/props_regression.py` – bricht mit `FileNotFoundError: /home/claude/props.png` ab; der Test erwartet eine Datei vom Entwicklungsrechner, die nicht im Repo liegt. Nicht in der CI eingetragen. Aussagekraft daher null, nicht als Spiel-Fehler zu werten.
+| Test | Ergebnis |
+|---|---|
+| `tests/visual_assets_smoke.py` | PASS (7 PNG-Atlanten, SVG, Modus, Offline-Liste) |
+| `tests/sprite_assets_smoke.py` | PASS (299 Sprites, 5 WebP-Atlanten) |
+| `tests/spritemix_regression.py` | PASS |
+| `tests/room_tiles_regression.py` | PASS (Innenraeume, Moebel, Tueren unveraendert) |
+| `tests/house_entry_regression.py` | PASS (Tuer, Schwelle, Seitenwand) |
+| `tests/dialog_regression.py` | PASS (nach Zeitumbau der Schreibmaschine) |
+| `tests/chop_regression.py` | PASS |
+| `tests/shop_ui_regression.py` | PASS |
+| `tests/pickup_regression.py` | PASS |
+| `tests/world099_regression.py` (neu) | **24/24** |
+| `tests/regression.py` Teil 1 | 34/34 |
+| Teil 2 | 19/19 |
+| Teil 3 | 26/26 (einzeln; im Sammellauf einmal Timeout des Daten-Validators unter Last) |
+| Teil 4 | 19/19 |
+| Teil 5 | 25/25 |
+| Teil 6 | 33/33 |
+| Teil 7 | 9/9 |
+| Teil 8 | 16/16 |
+| `tests/presentation_phase29.py` | 6/6 |
+| `tests/exploit_regression.py` | PASS |
+| `node --check` alle geaenderten JS-Dateien | OK |
+| `python3 -m py_compile` Testdateien | OK |
 
-**Nicht ausgeführt**
-- iPhone/Safari, echte Touch-Bedienung, Performance und fps auf Gerät – offen (kein Gerät verfügbar).
-- CI-Lauf auf GitHub – nicht eingesehen; Teil 8 ist im Workflow ergänzt, lief aber noch nicht in der CI. Lokal lief dieselbe Suite komplett.
-- Kamera-Ziehen per Pointer/Touch (nur Q/E gedrueckt), Berg-Kampf gegen echte Wachen und Klettern ueber lange Strecken – nicht geprueft.
+**Was `world099_regression.py` prueft:** 39 NPC-Startplaetze frei, alle Questgeber vorhanden, 17 Wohnsitze, nachts 17/17 im Haus, kein NPC in Wand/Moebel, Tuerkanal frei; Dorfaeeltester (gesperrte Projekte unsichtbar, Quests vor Projekten, gebautes Projekt "abgeschlossen"); Sichtweite nur im 3D-Stil; 962 Kollisionskoerper, Waende blockieren, Tuer offen, Dach blockiert; Spieler laeuft nicht durch die Aussenwand; 29 Tuerme ohne Spalt; kein Riesenbaum; keine Laser-Effekte; Innenraum-Bodenplatte und Spieler darauf; 16 Modellarten und Asset-Pipeline; Uebergangszellen in alle vier Richtungen; keine Laufzeitfehler.
 
-**Behoben beim Testlauf**
-- `tools/validate_data.py`: Navigation hatte 30 s Timeout und lief unter Browserlast in einen Timeout; jetzt 90 s wie im Regressionstest. Teil 3 ist damit grün.
+**Beim Testlauf gefunden und behoben**
+- Schreibmaschine im Dialog hing an der Timer-Rate: im Pixel-Stil (~8 fps im Software-Renderer) brauchte eine Zeile ueber 15 s und `dialog_regression` lief in einen Timeout. Jetzt kommen die Zeichen aus der verstrichenen Zeit (32 ms je Zeichen). Kein Test abgeschwaecht.
+- Lite-Modus zeigte am Materialrand eine gerade 50/50-Linie; der Lite-Zweig nutzt jetzt dieselbe gezackte Kante wie Pixel.
+- Hausgroesse im Regressionstest war auf 3,8 festgenagelt; die Pruefung akzeptiert jetzt die groessere Modellhoehe (5,0-8,0).
 
-## 7. Bekannte Fehler und Risiken
+**Nicht ausgefuehrt / nicht gueltig als Nachweis**
+- iPhone/Safari, echtes Touch, fps und Speicher auf Geraet – **nicht getestet**.
+- `tests/props_regression.py` – erwartet `/home/claude/props.png`, nicht in der CI, nicht aussagekraeftig.
+- Pixel-Stil lief in der VM mit ~8 fps (auch mit dem Stand 0.98.0 gemessen: 8 fps). Das ist der Software-Renderer, kein neuer Fehler; auf echter GPU nicht gemessen.
+- `tools/shot_099.py` schreibt `artifacts/099-*.png`; die Bilder sind Sichtpruefung, kein automatisierter Test.
 
-- iPhone seit 0.62 nie bestätigt; iOS-Zoom im Tagebuch war schon einmal ein Fehler (0.71.1), weitere Layoutfehler möglich.
-- Kreuzungen: fünf einzelne Gras-Mulden bleiben (Messung in der Regression); der Füll-Pass ist heuristisch, nicht bewiesen lückenlos.
-- Wege hängen an Layoutdaten – neue Regionen ohne Wegpolylinie bleiben weglos.
-- Regressionsstand ist belegt (177 Prüfungen in 8 Teilen grün); Aussagen „getestet“ gelten nur für Chromium headless in 852×393, nicht für Safari/iPhone. Die 3D-Tests liefen mit SwiftShader ohne GPU – Bild, Hoehen und Logik sind geprueft, fps nicht.
-- Statusdatei heißt `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei, keine Doppelpflege.
-- `js/arena3d.js` ist Pseudo-3D; ein echter 3D-Austausch ist vorbereitet, aber unerprobt (FPS und Speicher auf iPhone unbekannt).
+## 7. Code-Audit 0.99.0 (Teil 2)
 
-## 8. Nächster Schritt
+Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 
-iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware (Safari, Touch, Performance) und Ergebnis hier eintragen. Danach Release-Tag setzen. Bei Unterbrechung: zuerst diesen Gerätetest ausführen, keine neuen Features.
+**Bestaetigte Fehler (behoben)**
+- `3d/js/world3d.js` (alt, `buildProps`): 5 % aller Baeume wurden mit Faktor 3–4 skaliert ("Riesenbaeume") – der eine extrem grosse Baum.
+- `3d/js/world3d.js` (alt): `fence`, `ruinwall`, `palisade`, `toriipost`, `lintel`, `cage`, `dummy`, `pillar` fielen auf das Hausmodell zurueck und standen als kleine Haeuser in der Welt.
+- `js/world.js` (alt): die Hauskollision ausserhalb des Raums nutzte den 2D-Spritekoerper (untere 62 % der Flaeche), das 3D-Modell ist aber 0,9 × 0,9 gross – daher lief man in 3D durch Waende.
+- `js/render.js` (alt): Uebergaenge nur an Ost/Sued, Atlaszellen 2/3 falsch aufgebaut, Spaltenzuordnung nur nach Achse, Regionsgrenzen ohne Materialpaar, Zackenlinie je Kachel neu – harte 50/50-Kanten und Flecken.
+- `js/village.js` (alt): alle Bauprojekte wurden angezeigt, gesperrte mit Text "gesperrt".
+- `js/quests.js` (alt): Bauprojekte standen vor den Questangeboten.
+- `js/towers.js` (alt): Sockelhoehe nur aus der Gelaendehoehe in der Mitte, bei Hanglage entstand ein Spalt.
+- `js/menus.js` (alt): Sichtweite war in allen Grafikstilen sichtbar.
+- `js/shops.js` (alt): `free()` pruefte nur vier Nachbarkacheln – NPCs konnten in Waenden, Wasser oder anderen NPCs stehen.
+- `3d/js/fx3d.js`: `Laser01.efk` wurde als Hieb-/Schusseffekt geladen; einzige lange, farbige Strahlgeometrie der Welt. Entfernt.
+- `3d/js/lod3d.js`: vereinfachte Geometrien wurden nie freigegeben (Speicher wuchs).
 
-## 9. Fortsetzungshinweise
+**Wahrscheinliche Fehler / technische Risiken (offen)**
+- `3d/js/phys3d.js`: die Jolt-Hoehenflaeche wird beim Chunkwechsel neu gebaut; der alte Koerper wird entfernt, aber ein laufender Raycast in genau diesem Frame ist nicht abgesichert (Risiko, nicht reproduziert).
+- 3D-Kollision deckt Gebaeude, Daecher und Tuerme ab; Fels und Baum bleiben ueber die 2D-Kachelkollision gesperrt. Sehr grosse Objekte mit kleiner Kachel sind dadurch grob, aber nicht durchlaessig.
+- Innenraum: das Aussenmodell wird per Nullskalierung der Instanz ausgeblendet. Nach einem Teleport ohne Frame kann es einen Frame spaeter zurueckkommen (Risiko, im Test nicht aufgetreten).
+- Pixel-Modus zeichnet gruene Streifen ueber manchen Wasserflaechen – bestand schon vor 0.99.0 (A/B-Screenshot), nicht behoben.
+- `tests/props_regression.py` erwartet `/home/claude/props.png` und ist nicht in der CI; Aussagekraft null.
+
+**Fehlende Funktionen**
+- Echte GLB-Gebaeude: Pipeline und Fallback stehen, aber es gibt keinen lokalen `GLTFLoader` und keine GLB-Dateien im Repo.
+- Mehrere Raeume/Stockwerke je Gebaeude: das Innenraumsystem ist ein Raum je Gebaeude (wiederverwendbar, aber nicht unterteilt).
+- NPC-Navigation ist ein Wegpunkt-System (Tuer, Innenplatz, Aussenplatz), kein freies Pathfinding.
+
+**Sinnvolle spaetere Verbesserungen**
+- LOD auch fuer Gebaeude (nicht nur Vegetation), Chunk-Streaming der Kollisionen, Texturatlas fuer Hauswaende.
+- iPhone-Messung von fps, Ladezeit und Speicher; danach Schatten und Pixelverhaeltnis je Geraet feinjustieren.
+
+## 8. Bekannte Fehler und Risiken
+
+- iPhone/Safari seit 0.62 nicht bestaetigt; Headless-Chromium mit SwiftShader ist kein Geraetetest.
+- 3D lief in der VM ohne GPU; Bild, Hoehen, Kollision und Logik sind geprueft, fps nicht.
+- Die Welt ist mit ~163k Dreiecken im Blick und 962 Kollisionskoerpern schwerer geworden; auf alten Handys kann die Bildrate sinken.
+- Statusdatei heisst `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei.
+
+## 9. Naechster Schritt
+
+1. iPhone/Safari-Test nach `tests/world099_regression.py`-Liste auf echter Hardware (2D, Lite, 3D, Touch, Tueren, Innenraeume, Sichtweite, Speichern/Laden) und fps/Ladezeit hier eintragen.
+2. Danach Release-Tag 0.99.0 setzen.
+
+## 10. Fortsetzungshinweise
 
 - Einstieg: `js/main.js` → `js/world.js` (Welt), `js/render.js` (Zeichnen), `js/ui.js` (HUD/Karte), `js/menus.js` (Menüs).
 - Wege ändern: `ROAD_LINES` in `js/world.js` und die `roads`-Polylinien in `js/layout-*.js`; danach `?v=` für `world.js`, `ui.js` und `index.html` erhöhen.
@@ -125,6 +173,18 @@ iPhone-Sichtprüfung von Dorf, Kreuzung, Karte und Skilltree auf echter Hardware
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.0 – Weltueberarbeitung, Innenraeume, 3D-Kollision, chinesische Modelle (09.12.2026)
+- **NPCs/Quests:** `js/shops.js` prueft Standorte (Wand, Wasser, Baum, Hauskoerper, 1,2 Kachel Abstand), 17 NPCs haben ein Wohnhaus mit Tuerweg und Tagesablauf; `auditSpawns()`/`validate()` fuer Tests. `js/quests.js` zeigt Questangebote vor den Bauprojekten; `js/village.js` blendet gesperrte Projekte aus und markiert gebaute als abgeschlossen. Questmarker in 3D als Sprite ueber dem Kopf.
+- **Innenraeume:** 2D-System (`s.entered`, `trackRooms`) bleibt die Wahrheit. 3D baut fuer jedes betretbare Haus Boden, Waende, Decke, Fenster, Tuer und Moebel aus `roomItems`, blendet das Aussenmodell aus und stellt es beim Verlassen wieder her. Spieler und NPCs stehen auf der Bodenplatte (`roomFloorAt`).
+- **3D-Kollision:** neu `3d/js/collide3d.js` (`addBox`, `addCyl`, `block`, `resolve`, `ground`, Tags). `world3d.js` meldet 962 Koerper fuer Gebaeude, Waende mit Tuerluecke und Daecher; `player.js` nutzt sie, blockt NPC-Koerper und laesst Tueren offen. Keine unsichtbaren oder uebergrossen Waende.
+- **Modelle:** `3d/js/models.js` um 16 chinesische Sorten erweitert (house_a/b, hall_big, temple_hall, pagoda_tower, warehouse, gate_arch, bridge_wood, fence_stone, lantern_stone, well_stone, market_stall, watchtower_small, crate_stack, barrel, bench, woodpile): dunkles Holz, helle Waende, geschwungene Ziegendaecher, Stein-/Holzsockel, Gitterfenster. Haeuser 4,2–7,6 Einheiten hoch, Grundflaeche ~1,35x.
+- **Turm/Baeume/Licht:** Turmsockel aus der tiefsten Gelaendestelle plus Fundament (kein Spalt); Riesenbaum-Faktor entfernt (max. +12 % je Art); `Laser01.efk` entfernt – keine Lichtsaeulen mehr.
+- **2D-Uebergaenge:** `js/render.js` zeichnet Kantenbaender in alle vier Richtungen, weltstetige Zackenlinie, korrekte Atlasspalten, Regionsgrenzen mit Nachbarfilter, in Pixel **und** Lite; Atlas neu erzeugt (`tools/build_region_transitions.py --svg`).
+- **Sichtweite:** nur im 3D-Stil sichtbar; gespeicherter Wert bleibt.
+- **Asset-Pipeline:** neu `3d/js/assets3d.js` (`SW.Assets3D`): Registrierung, Varianten, fehlende Assets mit `console.warn`, GLB-Hook mit Fallback, Freigabe, `debug()`.
+- **Tests:** neu `tests/world099_regression.py` (24 Pruefungen: NPC-Standorte/Wohnsitze, Dialogreihenfolge, Sichtweite, Kollision, Turm, Baeume, Laser, Innenraum, Modelle, Uebergaenge). `tests/regression.py` Hausgroesse auf die Modellbibliothek umgestellt. Sichtpruefung `tools/shot_099.py` → `artifacts/099-*.png`.
+- **Offen:** iPhone/Safari und echte GPU (fps, Speicher), GLB-Dateien, mehrere Raeume je Haus.
 
 World 0.98.0 – Sprung 2D, Skalen-Tabelle, Ladebildschirm, UI, Cache ohne ?v= (09.12.2026)
 - **Sprung 2D:** `js/player.js` hat eigene 2D-Werte (`JUMP2D`: hopV 6,6, Kosten 8, `maxJumps` 1). Höhe 6,6²/44 = **0,99 Kachel** (40 px). Der 3D-Sprung bleibt exakt (hopV 10,2/9,0, GRAV 22, drei Sprünge). `SW.Player.jumpValues()` meldet die Werte des laufenden Stils (Test, Diagnose).

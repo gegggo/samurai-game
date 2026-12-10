@@ -31,7 +31,7 @@ SW.Render = (function () {
   ART.actors.src = 'assets/images/world/world-actors.png?v=2';
   ART.biomes.src = 'assets/images/world/world-biome-overlays.png?v=3';
   ART.details.src = 'assets/images/world/world-water-cliffs.png?v=3';
-  ART.regionTransitions.src = 'assets/images/world/world-region-transitions.svg?v=3';
+  ART.regionTransitions.src = 'assets/images/world/world-region-transitions.svg?v=4';
   ART.mountainEdges.src = 'assets/images/world/world-mountain-edges.svg?v=2';
   ART.extra.src = 'assets/images/world/world-extra-tiles.png?v=1';
   ART.pickups.src = 'assets/images/world/world-pickups.png?v=1';
@@ -98,14 +98,14 @@ SW.Render = (function () {
   // die Details kommen nur noch als Deko-Sprites mit Prozentverteilung je Region (js/decor.js).
   R.plainTiles = true;
   R.regionTileFilters = REGION_TILE_FILTERS;
-  function drawTileSprite(c, type, dx, dy, size, variant, region) {
+  function drawTileSprite(c, type, dx, dy, size, variant, region, noFilter) {
     if (type < 0 || type > 18) return false;
     const count = tileVariantCount(type), v = ((variant | 0) % count + count) % count;
     const sourceVariant = v % 3, transform = TRANSFORMABLE_TILES.has(type) ? Math.floor(v / 3) : 0;
     c.save(); c.imageSmoothingEnabled = false;
     const regionFilter = REGION_TILE_FILTERS[region];
-    if (IMG_DRAW_OK) c.filter = SW.Visual && SW.Visual.isPixel()
-      ? (regionFilter || 'brightness(1.14) saturate(1.08)') : 'none';
+    if (IMG_DRAW_OK) c.filter = noFilter ? 'none' : (SW.Visual && SW.Visual.isPixel()
+      ? (regionFilter || 'brightness(1.14) saturate(1.08)') : 'none');
     const destX = Math.round(dx), destY = Math.round(dy), destSize = Math.ceil(size + 1);
     const drawCell = (img, sx, sy, cellSize) => {
       if (transform) {
@@ -328,10 +328,7 @@ SW.Render = (function () {
   function shadow(c, x, y, rx, ry) { c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
   function poly(c, pts, bx, by, u) { c.beginPath(); c.moveTo(bx + pts[0][0] * u, by + pts[0][1] * u); for (let i = 1; i < pts.length; i++) c.lineTo(bx + pts[i][0] * u, by + pts[i][1] * u); c.closePath(); c.fill(); }
 
-  // Phase 1.2: pixel-stepped terrain borders; active only in the Pixel profile.
-  const EDGE_COLORS=['#5f8c46','#355e36','#779653','#77777e','#3a80a8','#225886','#b49663','#825c3a','#d6c292','#969496','#3a3442','#967a56','#e8eef4','#4a3e3c','#e25c22','#e2be78','#b0aaa0','#a08a6e','#1a5277'];
-  // Wege sind kein Blend-Material: Sie behalten ihre eigene Kante, sonst entstehen Rechteck-Inseln im Gras.
-  const BLEND=new Set([T.GRASS,T.FOREST,T.BAMBOO,T.SAND,T.STONE,T.CAVE,T.DIRT,T.SNOW,T.ASH,T.LAVA,T.DUNE,T.ROCK]);
+  // Kachelkanten-Maske (N=1, O=2, S=4, W=8): oeffentliche Hilfe fuer Karten/Tests.
   function transitionMask(type,n,e,s,w){return(n!==type?1:0)|(e!==type?2:0)|(s!==type?4:0)|(w!==type?8:0);}
   R.transitionMask=transitionMask;
   // Region borders use hand-authored texture transitions; unsupported pairs keep the procedural fallback.
@@ -341,95 +338,152 @@ SW.Render = (function () {
     [T.GRASS, T.ROCK, 2],
     [T.DIRT, T.SNOW, 3]
   ];
-  function regionTransitionInfo(type, neighbor, axis) {
+  // Atlas-Spalten: 0 = erste links/zweite rechts, 1 = zweite links/erste rechts,
+  // 2 = erste oben/zweite unten, 3 = zweite oben/erste unten.
+  // Tabellenreihenfolge der Spalten: Richtung N, O, S, W.
+  const CELL_COL_FIRST = [3, 0, 2, 1], CELL_COL_SECOND = [2, 1, 3, 0];
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // N, O, S, W
+  function regionTransitionCell(type, neighbor, dir) {
     for (let i = 0; i < REGION_TRANSITION_PAIRS.length; i++) {
       const pair = REGION_TRANSITION_PAIRS[i];
-      if (type === pair[0] && neighbor === pair[1]) return { row: pair[2], col: axis === 'x' ? 0 : 2 };
-      if (type === pair[1] && neighbor === pair[0]) return { row: pair[2], col: axis === 'x' ? 1 : 3 };
+      if (type === pair[0] && neighbor === pair[1]) return { row: pair[2], col: CELL_COL_FIRST[dir] };
+      if (type === pair[1] && neighbor === pair[0]) return { row: pair[2], col: CELL_COL_SECOND[dir] };
     }
     return null;
   }
+  function regionTransitionInfo(type, neighbor, axis) { // alte Schnittstelle (x/y)
+    return regionTransitionCell(type, neighbor, axis === 'x' ? 1 : 2);
+  }
   R.regionTransitionInfo = regionTransitionInfo;
-  // Übergangskante: gestufte, unregelmäßige Linie statt gerader Kachelmitte.
-  // axis 'x' = senkrechte Kante bei px+from (rechte Seite bleibt stehen), axis 'y' = waagerechte Kante bei py+from (untere Seite bleibt).
-  function jaggedClip(c, px, py, size, axis, from, seedA, seedB) {
-    const n = 4, step = size / n, off = i => (W.h(seedA + i, seedB, 933) - .5) * step * 1.1;
-    c.beginPath();
-    if (axis === 'x') {
-      c.moveTo(px + size, py);
-      c.lineTo(px + from + off(0), py);
-      for (let i = 1; i <= n; i++) c.lineTo(px + from + off(i), py + size * i / n);
-      c.lineTo(px + size, py + size);
-    } else {
-      c.moveTo(px, py + size);
-      c.lineTo(px, py + from + off(0));
-      for (let i = 1; i <= n; i++) c.lineTo(px + size * i / n, py + from + off(i));
-      c.lineTo(px + size, py + size);
+  R.regionTransitionCell = regionTransitionCell;
+  // Region je Kachel: terrainRegionAt ist deterministisch. Der Cache spart die teure
+  // Nachbarsuche in jedem Frame (auch fuer die Kanten der Nachbarkacheln).
+  const regionMemo = new Map();
+  function tileRegion(x, y) {
+    const k = x * 65536 + y;
+    let r = regionMemo.get(k);
+    if (r === undefined) {
+      r = W.terrainRegionAt ? W.terrainRegionAt(x, y) : W.regionAt(x, y);
+      if (regionMemo.size > 50000) regionMemo.clear();
+      regionMemo.set(k, r);
     }
+    return r;
+  }
+  R.tileRegion = tileRegion;
+  function regionFilter(region, pixel) {
+    if (!pixel) return 'none';
+    return REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)';
+  }
+  // ---- Kantenbaender -----------------------------------------------------
+  // Ein Uebergang liegt in genau EINER Kachel: die Seite mit dem kleineren Rang
+  // zeichnet das Band. Die Zackenlinie haengt an der absoluten Weltkoordinate,
+  // darum treffen sich Baender benachbarter Kacheln ohne Sprung und ohne Luecke.
+  const EDGE_N = 6, EDGE_MIN = .17, EDGE_MAX = .38;
+  function edgeDepth(x, y, dir, k) {
+    const vert = dir === 1 || dir === 3;
+    const along = (vert ? y : x) * EDGE_N + k;
+    const across = (vert ? x : y) * 7 + dir * 31;
+    const a = W.h(along, across, 1207), b = W.h(along + 17, across + 5, 1211);
+    return EDGE_MIN + (EDGE_MAX - EDGE_MIN) * (a * .7 + b * .3);
+  }
+  // Clip-Pfad fuer die Bandflaeche einer Kachelkante. dir: 0 = N, 1 = O, 2 = S, 3 = W.
+  function edgePath(c, px, py, size, dir, x, y) {
+    const pt = k => {
+      const f = edgeDepth(x, y, dir, k) * size, t = size * k / EDGE_N;
+      if (dir === 1) return [px + size - f, py + t];
+      if (dir === 3) return [px + f, py + t];
+      if (dir === 2) return [px + t, py + size - f];
+      return [px + t, py + f];
+    };
+    c.beginPath();
+    if (dir === 1) c.moveTo(px + size, py);
+    else if (dir === 3) c.moveTo(px, py);
+    else if (dir === 2) c.moveTo(px, py + size);
+    else c.moveTo(px, py);
+    for (let k = 0; k <= EDGE_N; k++) { const q = pt(k); c.lineTo(q[0], q[1]); }
+    if (dir === 1) c.lineTo(px + size, py + size);
+    else if (dir === 3) c.lineTo(px, py + size);
+    else if (dir === 2) c.lineTo(px + size, py + size);
+    else c.lineTo(px + size, py);
     c.closePath(); c.clip();
   }
-  function drawRegionTransitionHalf(c, pair, axis, dx, dy, u, flip) {
+  // Nur eine Seite eines Paars zeichnet das Band, sonst liegen zwei Texturen uebereinander.
+  const rankOf = (type, region) => type * 256 + (region | 0);
+  function ownsEdge(type, region, nt, nreg) { return rankOf(type, region) < rankOf(nt, nreg); }
+  R.ownsEdge = ownsEdge;
+  // Eine Zelle des Atlasses. Der Aufrufer hat den Band-Clip schon gesetzt.
+  function drawRegionTransitionHalf(c, pair, axis, dx, dy, u, flip, region) {
     if (!artLoaded(ART.regionTransitions)) return false;
-    const px = Math.round(dx), py = Math.round(dy), size = Math.ceil(u + 1), half = Math.floor(size / 2);
+    const px = Math.round(dx), py = Math.round(dy), size = Math.ceil(u + 1);
     const sx = pair.col * 64, sy = pair.row * 64;
     c.save();
     c.imageSmoothingEnabled = false;
-    if (IMG_DRAW_OK) c.filter = SW.Visual && SW.Visual.isPixel() ? 'brightness(1.14) saturate(1.08)' : 'none';
-    jaggedClip(c, px, py, size, axis, half, Math.round(dx / Math.max(1, u)) * 31 + pair.row, Math.round(dy / Math.max(1, u)) * 17 + pair.col);
-    // Mirror only along the transition line; material sides stay in the same order.
-    if (flip && axis === 'x') {
-      c.translate(0, 2 * py + size); c.scale(1, -1);
-    } else if (flip && axis === 'y') {
-      c.translate(2 * px + size, 0); c.scale(-1, 1);
-    }
+    // 0.99.0: kein c.filter je Band. Der Filter (brightness/saturate) kostet im
+    // Software-Renderer mehr als das ganze Band und drueckte Pixel auf ~7 fps.
+    if (flip && axis === 'x') { c.translate(0, 2 * py + size); c.scale(1, -1); }
+    else if (flip && axis === 'y') { c.translate(2 * px + size, 0); c.scale(-1, 1); }
     c.drawImage(ART.regionTransitions, sx, sy, 64, 64, px, py, size, size);
     c.restore();
     return true;
   }
-  function paintTerrainTransitions(c,x0,x1,y0,y1,ox,oy,u){
-    if(!SW.Visual||!SW.Visual.isPixel()||!IMG_DRAW_OK)return;
-    const step=Math.max(2,Math.round(u/8)),base=Math.max(2,Math.round(u*.13));
-    const hasRegionAtlas = artLoaded(ART.regionTransitions);
-    c.save();c.imageSmoothingEnabled=false;
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-      const type=W.t(x,y),px=Math.round(x*u+ox),py=Math.round(y*u+oy),
-        ns=[W.t(x,y-1),W.t(x+1,y),W.t(x,y+1),W.t(x-1,y)],
-        mask=transitionMask(type,ns[0],ns[1],ns[2],ns[3]);
-      if(!mask)continue;
-      if(hasRegionAtlas){
-        const east=regionTransitionInfo(type,ns[1],'x');
-        const south=regionTransitionInfo(type,ns[2],'y');
-        const flip=W.h(x,y,927)>.5;
-        if(east)drawRegionTransitionHalf(c,east,'x',px,py,u,flip);
-        if(south)drawRegionTransitionHalf(c,south,'y',px,py,u,flip);
+  // Band einer Kante: Atlas-Textur fuer die vier gemalten Materialpaare, sonst die
+  // echte Nachbarkachel. Im Lite-Stil die Nachbarfarbe mit leichter Koernung.
+  function drawTransitionBand(c, x, y, px, py, size, dir, type, region, nt, nreg, hasAtlas) {
+    const pixel = !!(SW.Visual && SW.Visual.isPixel());
+    c.save();
+    if (pixel) {
+      // Pixel: das Atlasbild traegt die gezackte Materialgrenze selbst; ein flacher
+      // Rechteck-Clip begrenzt nur die Tiefe (billiger als ein Pfad je Kante).
+      const depth = Math.min(size, Math.ceil(size * EDGE_MAX) + 1);
+      const bx = Math.round(px), by = Math.round(py);
+      c.beginPath();
+      if (dir === 1) c.rect(bx + size - depth, by, depth, size);
+      else if (dir === 3) c.rect(bx, by, depth, size);
+      else if (dir === 2) c.rect(bx, by + size - depth, size, depth);
+      else c.rect(bx, by, size, depth);
+      c.clip();
+    } else {
+      // Lite: keine Atlaszelle, also die Zackenkante als Clip. Sonst bliebe dort
+      // eine gerade 50/50-Linie (Screenshot 0.99.0).
+      edgePath(c, Math.round(px), Math.round(py), size, dir, x, y);
+    }
+    if (pixel) {
+      const cell = hasAtlas ? regionTransitionCell(type, nt, dir) : null;
+      const axis = (dir === 1 || dir === 3) ? 'x' : 'y';
+      if (cell) drawRegionTransitionHalf(c, cell, axis, px, py, size - 1, false, nreg);
+      else drawTileSprite(c, nt, px, py, size - 1, 0, nreg, true);
+    } else {
+      c.fillStyle = (shades && shades[nt]) ? shades[nt][4] : '#777777';
+      c.fillRect(Math.round(px) - 1, Math.round(py) - 1, size + 2, size + 2);
+      // Koernung: ein paar Bloecke der eigenen Flaeche brechen das Band auf.
+      if (shades && shades[type]) for (let i = 0; i < 4; i++) {
+        const hx = W.h(x * 13 + i, y * 7 + dir, 1311), hy = W.h(x * 5 + dir, y * 11 + i, 1317);
+        const s2 = Math.max(1, Math.round(size / 10));
+        const qx = dir === 1 ? px + size * (.55 + hx * .3) : dir === 3 ? px + size * (.15 + hx * .3) : px + size * hx;
+        const qy = dir === 2 ? py + size * (.55 + hy * .3) : dir === 0 ? py + size * (.15 + hy * .3) : py + size * hy;
+        c.fillStyle = shades[type][4];
+        c.fillRect(Math.round(qx), Math.round(qy), s2, s2);
       }
-      const blend=[0,0,0,0],sz=Math.ceil(u+1),hf=Math.floor(sz/2);
-      for(let d=0;d<4;d++){const n=ns[d];
-        // 50/50: Kachel mit kleinerem Typ-Index zeigt zur Hälfte die Nachbartextur (nur eine Seite, sonst Tausch).
-        // Die Kante ist gestuft (jaggedClip), damit kein gerades Kachellineal sichtbar bleibt.
-        if(type>=n||!BLEND.has(type)||!BLEND.has(n)||regionTransitionInfo(type,n,d&1?'x':'y'))continue;
-        c.save();
-        // Nord- und Westkante spiegeln: der Clip haelt sonst die Sued-/Osthaelfte und die
-        // Nachbartextur landete um 180 Grad verdreht auf der falschen Seite.
-        if(d===3){c.translate(2*px+sz,0);c.scale(-1,1);} else if(d===0){c.translate(0,2*py+sz);c.scale(1,-1);}
-        jaggedClip(c,px,py,sz,d===0||d===2?'y':'x',hf,x*131+d*7,y*71+type*5+ns[d]*3);
-        drawTileSprite(c,n,px,py,u,0,W.terrainRegionAt?W.terrainRegionAt(x,y):W.regionAt(x,y));c.restore();blend[d]=1;
-      }
-      for(let edge=0;edge<4;edge++)if(mask&(1<<edge)){
-        const axis=(edge===1||edge===3)?'x':'y';
-        if(blend[edge])continue;
-        // Kein Farbstreifen an Wegen und zwischen zwei texturierten Landarten: die Streifen wirkten
-        // wie ein Kachellineal (dunkelgrüne Balken). Dort trägt der 50/50-Blend die Kante.
-        if(type===T.PATH||type===T.BRIDGE||ns[edge]===T.PATH||ns[edge]===T.BRIDGE)continue;
-        if(BLEND.has(type)&&BLEND.has(ns[edge]))continue;
-        if(hasRegionAtlas && regionTransitionInfo(type,ns[edge],axis))continue;
-        c.fillStyle=EDGE_COLORS[ns[edge]]||'#777777';const count=Math.ceil(u/step);
-        for(let n=0;n<count;n++){
-          const jitter=W.h(x*13+n,y*17+edge,912+type*19+ns[edge]),depth=Math.max(1,Math.round(base*(.72+jitter*.9))),a=n*step,len=Math.min(step+1,u-a+1);
-          if(edge===0)c.fillRect(px+a,py,len,depth);else if(edge===1)c.fillRect(px+u-depth,py+a,depth,len);else if(edge===2)c.fillRect(px+a,py+u-depth,len,depth);else c.fillRect(px,py+a,depth,len);
-        }
-        c.fillStyle='rgba(255,239,197,.20)';const hi=Math.max(1,Math.round(u/32));
-        for(let n=0;n<count;n+=2){const a=n*step,len=Math.min(step,u-a);if(edge===0)c.fillRect(px+a,py+base,len,hi);else if(edge===1)c.fillRect(px+u-base-hi,py+a,hi,len);else if(edge===2)c.fillRect(px+a,py+u-base-hi,len,hi);else c.fillRect(px+base,py+a,hi,len);}
+    }
+    c.restore();
+  }
+  // Uebergaenge fuer alle vier Richtungen und fuer Regionsgrenzen (gleiche Kachelart,
+  // andere Region). Laeuft im Pixel- und im Lite-Stil.
+  function paintTerrainTransitions(c, x0, x1, y0, y1, ox, oy, u) {
+    if (!SW.Visual || !IMG_DRAW_OK) return;
+    const size = Math.ceil(u + 1), hasAtlas = artLoaded(ART.regionTransitions);
+    c.save(); c.imageSmoothingEnabled = false;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const type = W.t(x, y), region = tileRegion(x, y);
+      for (let d = 0; d < 4; d++) {
+        const nt = W.t(x + DIRS[d][0], y + DIRS[d][1]);
+        // Wege und Waende tragen ihre eigene Kante (Wegband, Mauerwerk).
+        if (type === T.PATH || type === T.BRIDGE || nt === T.PATH || nt === T.BRIDGE) continue;
+        if (type === T.WALL || nt === T.WALL) continue;
+        const nreg = tileRegion(x + DIRS[d][0], y + DIRS[d][1]);
+        if (nt === type && nreg === region) continue;
+        if (!ownsEdge(type, region, nt, nreg)) continue;
+        drawTransitionBand(c, x, y, x * u + ox, y * u + oy, size, d, type, region, nt, nreg, hasAtlas);
       }
     }
     c.restore();
@@ -448,19 +502,17 @@ SW.Render = (function () {
   R.plainVariantAt = plainVariantAt;
   function paintPlainSeams(c, x, y, px, py, u, type, pv, region) {
     if (!IMG_DRAW_OK || !R.plainTiles || !artLoaded(ART.plain) || (type !== T.GRASS && type !== T.FOREST)) return;
-    const sz = Math.ceil(u + 1), hf = Math.floor(sz / 2), dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const sz = Math.ceil(u + 1), dirs = DIRS;
     // Gleicher Farbfilter wie die Grundkachel, sonst sind die Nahtstuecke dunkler.
-    const filter = SW.Visual && SW.Visual.isPixel() ? (REGION_TILE_FILTERS[region] || 'brightness(1.14) saturate(1.08)') : 'none';
     for (let d = 0; d < 4; d++) {
       const nx = x + dirs[d][0], ny = y + dirs[d][1];
       if (W.t(nx, ny) !== type) continue;
       const nv = plainVariantAt(nx, ny);
       if (nv === pv || pv < nv) continue; // nur eine Seite mischt, sonst doppelt
       c.save();
-      if (d === 3) { c.translate(2 * px + sz, 0); c.scale(-1, 1); }
-      else if (d === 0) { c.translate(0, 2 * py + sz); c.scale(1, -1); }
-      jaggedClip(c, px, py, sz, d === 0 || d === 2 ? 'y' : 'x', hf, x * 131 + d * 7, y * 71 + type * 5 + nv * 3 + pv);
-      c.imageSmoothingEnabled = false; if (IMG_DRAW_OK) c.filter = filter;
+      // Dieselbe weltfeste Zackenkante wie die Material- und Regionsbaender.
+      edgePath(c, Math.round(px), Math.round(py), sz, d, x, y);
+      c.imageSmoothingEnabled = false; if (IMG_DRAW_OK) c.filter = 'none';
       c.drawImage(ART.plain, (type * 3 + nv) * 64, 0, 64, 64, Math.round(px), Math.round(py), sz, sz);
       c.restore();
     }
@@ -662,7 +714,7 @@ SW.Render = (function () {
   function drawTerrain(c, x0, x1, y0, y1, ox, oy, u, time) {
     if (SW.Visual && SW.Visual.isPixel() && artLoaded(ART.tiles) && PATTERN_OK && IMG_DRAW_OK) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        const type = W.t(x, y), region = W.terrainRegionAt ? W.terrainRegionAt(x, y) : W.regionAt(x, y);
+        const type = W.t(x, y), region = tileRegion(x, y);
         // Wegkacheln zeigen den Boden darunter; die sichtbare Wegflaeche kommt als geschwungenes Band (drawRoadRibbon).
         const dt = type === T.PATH ? groundUnder(x, y) : type;
         // Ruhige Basis je Region, Variation nur in grossen Flecken (kein Kachel-Schachbrett).

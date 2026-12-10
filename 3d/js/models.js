@@ -468,7 +468,395 @@ SW.Models = (function () {
     return merge(L);
   }
 
+  // ---- Chinesischer Baustil (0.99.0) -----------------------------------
+  // Wiederverwendbare Bauteile fuer Doerfer, Tempel und Pagoden. Alle Gebaeude
+  // stehen auf 1x1 Grundflaeche mit Fuss bei y=0 und First bei y=1; die Welt
+  // skaliert sie mit sx/sz (Grundriss) und sy (Hoehe) auf ihre echte Groesse.
+  // Merkmale: dunkles Holz, helle Waende, geschwungene Ziegendaecher mit
+  // hochgezogenen Ecken, rote Akzente, Steinsockel, Gitterfenster.
+  const CN = {
+    timber: 0x3b2a1e, timber2: 0x4f3828, timber3: 0x2c1f16,
+    plaster: 0xe2d7bd, plaster2: 0xd4c6a8, paper: 0xece3ca,
+    tile: 0x4c505a, tile2: 0x3a3e47, tileEdge: 0x5c616b,
+    red: 0xa8322c, red2: 0x8c2723, gold: 0xc9a03c, gold2: 0xa8842c,
+    stone: 0x8b877c, stone2: 0x746f64, deck: 0x6b4f33, deck2: 0x57402a
+  };
+  // Geschwungenes Ziegeldach: gestapelte Lagen (Kurve) plus hochgezogene Ecken.
+  function cnRoof(L, y, w, d, h, o) {
+    o = o || {};
+    const n = o.tiers || 4, c1 = o.c1 || CN.tile, c2 = o.c2 || CN.tile2;
+    for (let i = 0; i < n; i++) {
+      const ww = w * (1 - .15 * i), dd = d * (1 - .15 * i), yy = y + h * (i / n);
+      L.push(part(box(ww, .04, dd), i % 2 ? c2 : c1, 0, yy + .02, 0));
+      if (i === 0) {
+        // Traufkante: dunkler Rand rundum, leicht ueberstehend.
+        L.push(part(box(ww + .03, .055, dd * .05), c2, 0, yy + .05, dd / 2));
+        L.push(part(box(ww + .03, .055, dd * .05), c2, 0, yy + .05, -dd / 2));
+        L.push(part(box(ww * .05, .055, dd + .03), c2, ww / 2, yy + .05, 0));
+        L.push(part(box(ww * .05, .055, dd + .03), c2, -ww / 2, yy + .05, 0));
+        // Hochgezogene Dachecken (der typische Schwung).
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+          L.push(part(box(ww * .34, .06, .1), CN.tileEdge, sx * ww * .41, yy + .10, sz * dd * .46, 0, sx * sz * Math.PI / 4, sx * .5));
+          L.push(part(box(ww * .14, .05, .08), CN.gold2, sx * ww * .57, yy + .16, sz * dd * .58, 0, sx * sz * Math.PI / 4, sx * .75));
+        }
+      }
+    }
+    // First, Firstenden und Spitze.
+    L.push(part(box(w * .62, .055, .09), c2, 0, y + h + .02, 0));
+    for (const sx of [-1, 1]) L.push(part(box(.16, .05, .08), CN.gold2, sx * w * .30, y + h + .055, 0, 0, 0, sx * .4));
+    L.push(part(cyl(.018, .045, .07, 6), CN.gold, 0, y + h + .09, 0));
+    if (o.wall) L.push(part(box(w * .96, .05, d * .96), CN.timber3, 0, y - .01, 0)); // dunkler Dachboden
+  }
+  // Wandkasten: helle Flaeche, dunkle Eckpfosten, Schwellen und Querbalken.
+  function cnWalls(L, hw, hd, y0, h, wallCol) {
+    L.push(part(box(hw * 2 - .06, h, hd * 2 - .06), wallCol || CN.plaster, 0, y0 + h / 2, 0));
+    L.push(part(box(hw * 2, .05, hd * 2), CN.timber, 0, y0 + .025, 0));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) L.push(part(box(.07, h + .02, .07), CN.timber, sx * (hw - .025), y0 + h / 2, sz * (hd - .025)));
+    for (const sx of [-1, 1]) L.push(part(box(.055, h + .02, .055), CN.timber, sx * hw * .46, y0 + h / 2, hd - .015));
+    L.push(part(box(hw * 2 + .02, .07, hd * 2 + .02), CN.timber2, 0, y0 + h + .015, 0));
+    L.push(part(box(hw * 2, .035, .045), CN.timber2, 0, y0 + h * .52, hd));
+    for (const sz of [-1, 1]) L.push(part(box(.045, .035, hd * 2), CN.timber2, hw, y0 + h * .52, 0));
+  }
+  // Gitterfenster: Papiermitte, dunkles Gitter, Holzrahmen.
+  function cnWindow(L, x, y, z, w, h, ry) {
+    ry = ry || 0;
+    L.push(part(box(w, h, .018), CN.paper, x, y, z, 0, ry, 0));
+    for (let i = 0; i <= 3; i++) L.push(part(box(.016, h, .026), CN.timber, x - w / 2 + w * i / 3, y, z + .012, 0, ry, 0));
+    for (let j = 0; j <= 2; j++) L.push(part(box(w, .016, .026), CN.timber, x, y - h / 2 + h * j / 2, z + .012, 0, ry, 0));
+    L.push(part(box(w + .04, .03, .05), CN.timber2, x, y + h / 2, z + .01, 0, ry, 0));
+    L.push(part(box(w + .04, .03, .05), CN.timber2, x, y - h / 2, z + .01, 0, ry, 0));
+  }
+  // Doppeltuer mit Goldbeschlaegen.
+  function cnDoor(L, x, y, z, w, h) {
+    L.push(part(box(w, h, .05), CN.timber3, x, y, z));
+    L.push(part(box(w / 2 - .012, h - .02, .025), CN.red2, x - w / 4, y, z + .03));
+    L.push(part(box(w / 2 - .012, h - .02, .025), CN.red2, x + w / 4, y, z + .03));
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++)
+      L.push(part(box(.022, .022, .02), CN.gold, x + sx * (.06 + i * .045), y + .04 + i * .07, z + .045));
+    L.push(part(box(w + .06, .05, .06), CN.timber2, x, y + h / 2, z + .01));
+    for (const sx of [-1, 1]) L.push(part(box(.03, h, .06), CN.timber2, x + sx * w / 2, y, z + .01));
+  }
+  function cnLanternSmall(L, x, y, z) {
+    L.push(part(cyl(.012, .012, .14, 4), CN.timber3, x, y, z));
+    L.push(part(ico(.09), 0xd8c48a, x, y - .12, z, 0, 0, 0, 1, 1.25, 1));
+    L.push(part(cyl(.025, .03, .03, 6), CN.timber3, x, y - .21, z));
+  }
+  function cnRailing(L, hw, hd, y, h) {
+    for (const sx of [-1, 1]) {
+      L.push(part(box(.035, h, .035), CN.red, sx * hw, y + h / 2, hd));
+      L.push(part(box(.035, h, .035), CN.red, sx * hw, y + h / 2, hd - .18));
+    }
+    L.push(part(box(hw * 2, .035, .05), CN.red2, 0, y + h, hd));
+    L.push(part(box(hw * 2, .025, .04), CN.red2, 0, y + h * .5, hd));
+  }
+
+  // Wohnhaus: Steinsockel, Gittertuer und -fenster, Veranda, grosses Ziegeldach.
+  function propHouseA(v) {
+    const L = [];
+    L.push(part(box(1.0, .12, 1.0), CN.stone, 0, .06, 0));
+    L.push(part(box(.94, .04, .94), CN.stone2, 0, .14, 0));
+    L.push(part(box(.56, .06, .2), CN.stone, 0, .15, .56));      // Stufe
+    L.push(part(box(.4, .05, .14), CN.stone2, 0, .10, .66));
+    cnWalls(L, .4, .36, .16, .42);
+    cnDoor(L, 0, .36, .365, .2, .26);
+    cnWindow(L, -.27, .40, .365, .14, .15);
+    cnWindow(L, .27, .40, .365, .14, .15);
+    // Veranda: vier dunkle Pfosten und Querbalken.
+    for (const sx of [-1, 1]) for (const sz of [.46, .48]) L.push(part(box(.055, .44, .055), CN.timber, sx * .43, .38, sz));
+    L.push(part(box(.92, .05, .05), CN.timber2, 0, .59, .47));
+    L.push(part(box(.92, .04, .12), CN.deck, 0, .16, .5));
+    cnLanternSmall(L, -.33, .55, .5);
+    cnRoof(L, .62, 1.12, 1.02, .34, { tiers: 4, wall: true });
+    L.push(part(box(.06, .02, .06), CN.gold, 0, 1.0, .52));      // Firstschmuck vorn
+    return merge(L);
+  }
+  // Grosses Wohnhaus mit Seitenfluegel (L-Grundriss).
+  function propHouseB(v) {
+    const L = [];
+    L.push(part(box(1.0, .1, 1.0), CN.stone, 0, .05, 0));
+    L.push(part(box(.86, .06, .84), CN.stone2, .1, .12, -.02));
+    cnWalls(L, .42, .34, .14, .44);
+    // Hauptfluegel
+    cnDoor(L, .12, .35, .345, .2, .27);
+    cnWindow(L, -.2, .39, .345, .13, .14);
+    cnWindow(L, .36, .39, .345, .11, .14);
+    // Seitenfluegel links, etwas tiefer und zurueckgesetzt.
+    cnWalls(L, .17, .24, .14, .33, CN.plaster2);
+    cnDoor(L, -.3, .30, -.02, .16, .22);
+    L.push(part(box(.12, .13, .02), CN.paper, -.36, .3, .245));
+    // Veranda mit Geländer vor dem Hauptfluegel.
+    L.push(part(box(.9, .05, .2), CN.deck, .08, .15, .47));
+    for (const sx of [-1, 1]) L.push(part(box(.05, .4, .05), CN.timber, .08 + sx * .34, .36, .5));
+    cnRailing(L, .34, .5, .18, .18);
+    cnRoof(L, .6, 1.08, .96, .32, { tiers: 4, wall: true });
+    cnRoof(L, .5, .5, .62, .2, { tiers: 3, c1: CN.tile2 });
+    cnLanternSmall(L, .44, .55, .5);
+    return merge(L);
+  }
+  // Grosse Halle: Steinsockel, rote Saeulen, offene Front, zwei Dachstufen.
+  function propHallBig(v) {
+    const L = [];
+    L.push(part(box(1.0, .14, 1.0), CN.stone, 0, .07, 0));
+    L.push(part(box(.94, .05, .94), CN.stone2, 0, .16, 0));
+    for (let i = 0; i < 3; i++) L.push(part(box(.62 - i * .06, .04, .1), CN.stone, 0, .18 + i * .04, .58 + i * .03));
+    cnWalls(L, .42, .3, .2, .38, CN.plaster2);
+    // Rote Saeulen ueber den Sockel, vorne und an den Seiten.
+    for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) L.push(part(cyl(.035, .045, .5, 8), CN.red, sx * .4, .45, sz * .42));
+    cnRailing(L, .4, .42, .2, .17);
+    cnDoor(L, 0, .38, .305, .22, .3);
+    cnWindow(L, -.27, .42, .305, .12, .14);
+    cnWindow(L, .27, .42, .305, .12, .14);
+    // Goldene Plakette ueber dem Eingang.
+    L.push(part(box(.26, .09, .03), CN.gold2, 0, .63, .32));
+    L.push(part(box(.2, .05, .01), CN.gold, 0, .63, .335));
+    cnRoof(L, .68, 1.16, 1.0, .2, { tiers: 3, wall: true });
+    cnRoof(L, .84, .78, .7, .16, { tiers: 3, c1: CN.tile2 });
+    cnLanternSmall(L, -.42, .6, .46);
+    cnLanternSmall(L, .42, .6, .46);
+    return merge(L);
+  }
+  // Tempel mit zwei Dachstufen, Seitenfluegeln und breiter Treppe.
+  function propTempleHall(v) {
+    const L = [];
+    L.push(part(box(1.0, .16, 1.0), CN.stone, 0, .08, 0));
+    L.push(part(box(.9, .05, .86), CN.stone2, 0, .18, 0));
+    for (let i = 0; i < 4; i++) L.push(part(box(.7 - i * .04, .035, .09), CN.stone2, 0, .2 + i * .035, .56 + i * .025));
+    cnWalls(L, .4, .3, .22, .36, CN.plaster);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) L.push(part(cyl(.04, .05, .46, 8), CN.red, sx * .4, .45, sz * .4));
+    cnDoor(L, 0, .38, .305, .24, .3);
+    cnWindow(L, -.27, .42, .305, .12, .14);
+    cnWindow(L, .27, .42, .305, .12, .14);
+    // Seitenfluegel.
+    for (const sx of [-1, 1]) {
+      cnWalls(L, .09, .22, .2, .28, CN.plaster2);
+      cnWindow(L, sx * .48, .37, .1, .1, .12, Math.PI / 2);
+    }
+    // Zwei Dachstufen mit roten Firsten.
+    cnRoof(L, .64, 1.18, 1.02, .2, { tiers: 3, wall: true });
+    cnRoof(L, .8, .74, .68, .18, { tiers: 3, c1: CN.tile2 });
+    for (const sx of [-1, 1]) L.push(part(box(.1, .05, .06), CN.gold, sx * .36, .67, .52));
+    cnLanternSmall(L, -.4, .58, .48);
+    cnLanternSmall(L, .4, .58, .48);
+    return merge(L);
+  }
+  // Pagode: fuenf achteckige Etagen mit Ziegeldach und goldener Spitze.
+  function propPagodaTower(v) {
+    const L = [];
+    L.push(part(cyl(.44, .5, .1, 8), CN.stone, 0, .05, 0));
+    L.push(part(cyl(.38, .42, .04, 8), CN.stone2, 0, .12, 0));
+    let y = .14;
+    for (let i = 0; i < 5; i++) {
+      const r = .30 - i * .045, h = .11;
+      L.push(part(cyl(r, r, h, 8), i % 2 ? CN.plaster : CN.plaster2, 0, y + h / 2, 0));
+      for (let k = 0; k < 8; k++) {
+        const a = k / 8 * 6.2832 + .39;
+        L.push(part(cyl(.014, .017, h, 5), CN.red, Math.cos(a) * r, y + h / 2, Math.sin(a) * r));
+      }
+      L.push(part(cyl(r + .01, r + .01, .025, 8), CN.timber2, 0, y + h, 0));
+      cnRoof(L, y + h + .01, (r + .12) * 2, (r + .12) * 2, .075, { tiers: 2, c1: CN.tile, c2: CN.tile2 });
+      y += h + .055;
+    }
+    L.push(part(cyl(.012, .04, .13, 6), CN.gold, 0, y + .02, 0));
+    L.push(part(ico(.022), CN.gold2, 0, y + .1, 0));
+    return merge(L);
+  }
+  // Lagerhaus: Steinsockel, helle Waende mit dunklem Fachwerk, grosse Tore.
+  function propWarehouse(v) {
+    const L = [];
+    L.push(part(box(1.0, .12, 1.0), CN.stone, 0, .06, 0));
+    L.push(part(box(.96, .04, .96), CN.stone2, 0, .14, 0));
+    cnWalls(L, .44, .36, .16, .46, CN.plaster2);
+    // Fachwerk: diagonale Streben an der Front.
+    for (const sx of [-1, 1]) {
+      L.push(part(box(.04, .3, .04), CN.timber, sx * .22, .42, .37, 0, 0, sx * .5));
+      L.push(part(box(.04, .3, .04), CN.timber, sx * .22, .42, .37, 0, 0, -sx * .5));
+    }
+    cnDoor(L, 0, .38, .375, .3, .34);
+    cnWindow(L, 0, .5, .375, .12, .1);
+    cnWindow(L, -.32, .44, .375, .1, .1);
+    cnWindow(L, .32, .44, .375, .1, .1);
+    cnRoof(L, .64, 1.1, 1.0, .3, { tiers: 3, wall: true });
+    // Fass und Kisten an der Seite.
+    L.push(part(cyl(.07, .08, .14, 8), CN.deck, .46, .21, .32));
+    L.push(part(box(.16, .14, .16), CN.deck2, .46, .21, .08));
+    L.push(part(box(.14, .1, .14), 0x8a6a3a, .46, .33, .1, 0, .3, 0));
+    return merge(L);
+  }
+  // Dorftor: Steinpfeiler, offene rote Torfluegel, Ziegeldach mit Plakette.
+  function propGateArch(v) {
+    const L = [];
+    for (const sx of [-1, 1]) {
+      L.push(part(box(.18, .56, .22), CN.stone, sx * .38, .28, 0));
+      L.push(part(box(.22, .05, .26), CN.stone2, sx * .38, .03, 0));
+      L.push(part(box(.1, .3, .1), CN.red, sx * .38, .2, .06));
+      L.push(part(box(.14, .1, .14), CN.timber3, sx * .38, .12, .06));
+    }
+    L.push(part(box(1.0, .08, .16), CN.timber, 0, .55, 0));
+    L.push(part(box(.96, .04, .12), CN.red2, 0, .6, 0));
+    cnRoof(L, .63, 1.14, .52, .17, { tiers: 3 });
+    // Plakette und Laternen.
+    L.push(part(box(.3, .11, .03), CN.gold2, 0, .5, .1));
+    L.push(part(box(.22, .05, .012), CN.timber3, 0, .5, .12));
+    for (const sx of [-1, 1]) {
+      L.push(part(box(.05, .06, .05), CN.timber2, sx * .2, .47, .11));
+      cnLanternSmall(L, sx * .2, .4, .11);
+    }
+    // Torfluegel seitlich offen.
+    for (const sx of [-1, 1]) L.push(part(box(.02, .3, .2), CN.red, sx * .2, .22, -.12, 0, sx * .5, 0));
+    return merge(L);
+  }
+  // Holzbruecke: gewoelbtes Deck, Geländer, steinerne Widerlager (Spanne laengs z).
+  function propBridgeWood(v) {
+    const L = [];
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10, z = -.5 + t, y = .1 + Math.sin(Math.PI * t) * .17;
+      L.push(part(box(.62, .035, .105), i % 2 ? CN.deck : CN.deck2, 0, y, z, -.32 * Math.cos(Math.PI * t), 0, 0));
+      for (const sx of [-1, 1]) L.push(part(box(.035, .22, .035), CN.timber, sx * .3, y + .1, z));
+    }
+    for (const sx of [-1, 1]) {
+      L.push(part(box(.04, .04, 1.0), CN.red2, sx * .3, .42, 0, 0, 0, 0));
+      L.push(part(box(.03, .03, 1.0), CN.timber, sx * .3, .27, 0));
+      L.push(part(box(.1, .16, .1), CN.stone, sx * .3, .08, -.48));
+      L.push(part(box(.1, .16, .1), CN.stone, sx * .3, .08, .48));
+    }
+    L.push(part(box(.72, .2, .08), CN.stone, 0, .1, -.53));
+    L.push(part(box(.72, .2, .08), CN.stone, 0, .1, .53));
+    return merge(L);
+  }
+  // Steinmauer mit Holzabdeckung und Ziegelband (1x1, wiederholbar).
+  function propFenceStone(v) {
+    const L = [];
+    L.push(part(box(1.0, .06, .16), CN.stone2, 0, .03, 0));
+    L.push(part(box(.98, .26, .12), CN.stone, 0, .19, 0));
+    for (let i = 0; i < 5; i++) L.push(part(box(.17, .2, .13), i % 2 ? CN.stone : CN.stone2, -.4 + i * .2, .2 + (i % 2) * .015, 0));
+    L.push(part(box(1.02, .05, .18), CN.timber, 0, .34, 0));
+    L.push(part(box(1.06, .05, .22), CN.tile2, 0, .39, 0));
+    for (const sx of [-1, 1]) L.push(part(box(.07, .5, .07), CN.timber2, sx * .47, .25, 0));
+    return merge(L);
+  }
+  // Hohe Steinlaterne (Dorfplatz, Tempelweg).
+  function propLanternStone(v) {
+    const L = [];
+    L.push(part(box(.4, .08, .4), CN.stone2, 0, .04, 0));
+    L.push(part(cyl(.18, .24, .1, 6), CN.stone, 0, .13, 0));
+    L.push(part(cyl(.09, .11, .34, 6), CN.stone, 0, .35, 0));
+    L.push(part(cyl(.16, .16, .05, 6), CN.stone2, 0, .54, 0));
+    L.push(part(box(.26, .2, .26), CN.stone, 0, .66, 0));
+    for (const d of [[.13, 0], [-.13, 0], [0, .13], [0, -.13]]) L.push(part(box(.03, .13, .03), CN.timber3, d[0], .66, d[1]));
+    L.push(part(box(.2, .14, .2), 0xd8c48a, 0, .66, 0, 0, 0, 0, 1, 1, 1));
+    L.push(part(box(.3, .04, .3), CN.stone2, 0, .78, 0));
+    L.push(part(cone(.26, .18, 4), CN.tile2, 0, .89, 0, 0, Math.PI / 4, 0));
+    L.push(part(ico(.04), CN.stone, 0, .99, 0));
+    return merge(L);
+  }
+  // Brunnen: Steinring, Wasser, Holzgalgen mit kleinem Ziegeldach, Eimer.
+  function propWellStone(v) {
+    const L = [];
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * 6.2832;
+      L.push(part(box(.16, .2, .12), i % 2 ? CN.stone : CN.stone2, Math.cos(a) * .3, .1, Math.sin(a) * .3, 0, -a, 0));
+    }
+    L.push(part(cyl(.27, .27, .03, 10), 0x3f5f5c, 0, .17, 0));
+    for (const sx of [-1, 1]) {
+      L.push(part(box(.05, .5, .05), CN.timber, sx * .3, .4, 0));
+      L.push(part(box(.06, .05, .12), CN.timber2, sx * .3, .15, 0));
+    }
+    L.push(part(cyl(.028, .028, .62, 6), CN.timber2, 0, .5, 0, 0, 0, Math.PI / 2));
+    L.push(part(box(.05, .16, .05), CN.timber3, .34, .48, 0, 0, 0, .4));     // Kurbel
+    L.push(part(cyl(.008, .008, .16, 4), 0x8a7a5a, 0, .5, .14));
+    L.push(part(cyl(.06, .05, .07, 8), CN.deck2, 0, .4, .14));
+    cnRoof(L, .66, .72, .38, .1, { tiers: 3 });
+    L.push(part(box(.2, .08, .2), 0x8a6a3a, .34, .2, .22, 0, .3, 0));       // Kiste
+    return merge(L);
+  }
+  // Marktstand: Theke, gestreiftes Sonnensegel, Kisten, Lampions.
+  function propMarketStall(v) {
+    const L = [];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) L.push(part(cyl(.03, .035, .62, 6), CN.timber, sx * .36, .31, sz * .3));
+    L.push(part(box(.84, .06, .16), CN.deck, 0, .62, .3));
+    L.push(part(box(.84, .05, .12), CN.deck2, 0, .62, -.3));
+    // Theke.
+    L.push(part(box(.9, .1, .4), CN.deck, 0, .3, .1));
+    L.push(part(box(.86, .2, .36), CN.deck2, 0, .15, .1));
+    // Gestreiftes Segel, leicht geneigt.
+    for (let i = 0; i < 8; i++) L.push(part(box(.11, .022, 1.15), i % 2 ? CN.red : CN.paper, -.39 + i * .111, .72 - Math.abs(i - 3.5) * .012, -.02, .06, 0, 0));
+    L.push(part(box(.86, .04, .04), CN.timber2, 0, .7, .55));
+    // Ware und Kisten.
+    L.push(part(box(.16, .14, .14), 0x8a6a3a, -.28, .38, .12));
+    L.push(part(box(.14, .1, .14), 0x8a6a3a, .26, .35, .1));
+    for (let i = 0; i < 3; i++) L.push(part(ico(.035), [0xd8983a, 0xb8482e, 0x8aa04a][i], -.06 + i * .08, .38, .13));
+    cnLanternSmall(L, -.36, .58, .32);
+    cnLanternSmall(L, .36, .58, .32);
+    L.push(part(box(.22, .12, .02), CN.paper, 0, .48, .32));               // Schild
+    return merge(L);
+  }
+  // Kleiner Wachturm: Steinsockel, offener Unterbau, Plattform, Waechterhalle.
+  function propWatchtowerSmall(v) {
+    const L = [];
+    L.push(part(box(.92, .12, .92), CN.stone, 0, .06, 0));
+    L.push(part(box(.86, .04, .86), CN.stone2, 0, .14, 0));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) L.push(part(cyl(.045, .055, .5, 8), CN.timber, sx * .32, .4, sz * .32));
+    L.push(part(box(.86, .05, .86), CN.deck, 0, .68, 0));
+    cnRailing(L, .38, .38, .7, .12);
+    cnWalls(L, .27, .24, .72, .26, CN.plaster2);
+    cnWindow(L, 0, .84, .245, .16, .1);
+    cnRoof(L, .98, .9, .8, .12, { tiers: 2 });
+    // Leiter an der Rueckseite.
+    for (const sx of [-1, 1]) L.push(part(box(.025, .56, .025), CN.timber2, sx * .1, .34, -.4));
+    for (let i = 0; i < 4; i++) L.push(part(box(.2, .02, .02), CN.timber2, 0, .14 + i * .14, -.4));
+    L.push(part(box(.06, .2, .04), 0x8f2723, .36, .88, .22));               // Fahne
+    return merge(L);
+  }
+  // Dekoration: Kistenstapel, Fass, Bank, Holzstapel.
+  function propCrateStack(v) {
+    const L = [];
+    for (let i = 0; i < 3; i++) {
+      const x = (i - 1) * .18, y = i === 2 ? .24 : .07;
+      L.push(part(box(.24, .2, .24), i % 2 ? 0x7a5a34 : 0x8a6a3a, x, y + .02, 0, 0, i * .3, 0));
+      L.push(part(box(.26, .02, .03), 0x5a4028, x, y + .1, .12));
+    }
+    L.push(part(box(.16, .1, .16), 0x6a4a2a, .22, .05, .2, 0, .5, 0));
+    return merge(L);
+  }
+  function propBarrel(v) {
+    const L = [], wood = 0x7a5a34, band = 0x4a4a50;
+    L.push(part(cyl(.16, .18, .34, 10), wood, 0, .17, 0));
+    L.push(part(cyl(.165, .165, .025, 10), band, 0, .08, 0));
+    L.push(part(cyl(.175, .175, .025, 10), band, 0, .26, 0));
+    L.push(part(cyl(.13, .13, .02, 10), 0x8a6a42, 0, .34, 0));
+    return merge(L);
+  }
+  function propBench(v) {
+    const L = [];
+    L.push(part(box(.72, .05, .18), CN.deck, 0, .24, 0));
+    L.push(part(box(.72, .05, .1), CN.deck2, 0, .4, -.07, -.2, 0, 0));
+    for (const sx of [-1, 1]) {
+      L.push(part(box(.05, .24, .14), CN.timber2, sx * .3, .12, 0));
+      L.push(part(box(.04, .3, .04), CN.timber2, sx * .3, .27, -.08, -.2, 0, 0));
+    }
+    return merge(L);
+  }
+  function propWoodpile(v) {
+    const L = [];
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) {
+      const x = (i - (3 - r) / 2) * .14;
+      L.push(part(cyl(.06, .06, .5, 7), r % 2 ? 0x6a4a2c : 0x7a5a36, x, .07 + r * .1, 0, Math.PI / 2, 0, 0));
+      L.push(part(cyl(.062, .062, .02, 7), 0x9a7a4a, x, .07 + r * .1, .25, Math.PI / 2, 0, 0));
+    }
+    L.push(part(box(.62, .04, .56), CN.tile2, 0, .36, 0));
+    for (const sx of [-1, 1]) L.push(part(box(.04, .3, .04), CN.timber2, sx * .28, .2, .24));
+    return merge(L);
+  }
+
+  const BUILDING_KINDS = { house_a: propHouseA, house_b: propHouseB, hall_big: propHallBig, temple_hall: propTempleHall,
+    pagoda_tower: propPagodaTower, warehouse: propWarehouse, gate_arch: propGateArch, bridge_wood: propBridgeWood,
+    fence_stone: propFenceStone, lantern_stone: propLanternStone, well_stone: propWellStone, market_stall: propMarketStall,
+    watchtower_small: propWatchtowerSmall };
+  const DECOR_KINDS = { crate_stack: propCrateStack, barrel: propBarrel, bench: propBench, woodpile: propWoodpile };
+
   function buildProp(kind, v) {
+    if (BUILDING_KINDS[kind]) return BUILDING_KINDS[kind](v);
+    if (DECOR_KINDS[kind]) return DECOR_KINDS[kind](v);
     if (kind === 'snowcap') return propSnowcap(v);
     if (kind === 'snowpatch') return propSnowpatch(v);
     if (kind === 'petal') return propPetal(v);
@@ -592,8 +980,42 @@ SW.Models = (function () {
       let g = buildProp(kind, v);
       if (TREE_H[kind]) g = fitHeight(g, TREE_H[kind]);
       cache[key] = g;
+      // Zentrale Asset-Verwaltung (3d/js/assets3d.js): Geometrie anmelden. Fehlt die
+      // Datei, bleibt alles wie vorher - models.js haengt nicht davon ab.
+      const A = window.SW && SW.Assets3D;
+      if (A && A.registerGeometry) A.registerGeometry('model/' + kind + '@v' + v, g, { kind: kind, v: v });
     }
     return cache[key];
+  };
+  // Kennliste fuer die Asset-Pruefung und fuer Aufrufer, die nur wissen wollen, ob
+  // eine Sorte lokal vorhanden ist (kein stiller Platzhalter).
+  const PROP_KINDS = ['snowcap', 'snowpatch', 'petal', 'blossom', 'grass', 'flower', 'birch', 'maple',
+    'pine', 'broad', 'sakura', 'dead', 'bamboo', 'rock', 'pillar', 'torii', 'lantern', 'paddy', 'canal',
+    'sekisho', 'teahouse', 'komainu', 'jizo', 'chozuya', 'matsuri', 'onsen', 'palisade',
+    'house', 'hut', 'hall', 'shrine', 'tent', 'cave'];
+  M.kinds = function () { return PROP_KINDS.concat(Object.keys(BUILDING_KINDS), Object.keys(DECOR_KINDS)); };
+  M.has = function (kind) { return M.kinds().indexOf(String(kind)) >= 0; };
+  // Baustil je Welt-Struktur: die Welt fragt nur diese Abbildung, damit neue Modelle
+  // ohne Aenderung an der Platzierungslogik greifen. v streut die Variante stabil.
+  // Hoehe je Baustil in Welteinheiten (Fuss bis First), passend zu SW.SCALE.house.
+  // Die Welt nimmt diesen Wert als sy, damit Tempel und Pagode hoeher sind als ein Haus.
+  const BUILDING_H = { house_a: 4.2, house_b: 4.8, hall_big: 5.4, temple_hall: 5.8, pagoda_tower: 7.6,
+    warehouse: 3.8, gate_arch: 4.6, bridge_wood: 1.6, fence_stone: 1.1, lantern_stone: 2.6, well_stone: 2.2,
+    market_stall: 2.6, watchtower_small: 6.2 };
+  M.buildingHeight = function (kind) {
+    const S = SW.SCALE && SW.SCALE.house;
+    return (S && S[kind]) || BUILDING_H[kind] || 3.8;
+  };
+  M.buildingKind = function (type, v) {
+    const t = String(type || 'house'), n = Math.abs((v || 0) | 0);
+    if (t === 'house') return n % 3 === 0 ? 'house_b' : 'house_a';
+    if (t === 'hut') return 'house_a';
+    if (t === 'hall') return 'hall_big';
+    if (t === 'shrine') return 'temple_hall';
+    if (t === 'warehouse') return 'warehouse';
+    if (t === 'tent') return 'tent';
+    if (t === 'cave') return 'cave';
+    return 'house_a';
   };
   // LOD-Zugriff (3d/js/lod3d.js): Grundgeometrie einer Art, dieselbe Instanz wie prop().
   // Die vereinfachte Stufe 1 entsteht dort aus genau dieser Geometrie; hier wird nichts gebaut.

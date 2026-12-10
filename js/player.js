@@ -12,7 +12,11 @@ SW.Player = (function () {
   // Boden in der 3D-Ansicht: zuerst die Jolt-Physikflaeche (3d/js/phys3d.js), sonst die
   // Welthoehe aus der Anzeige. Fehlt Jolt, ist das Ergebnis exakt wie vorher.
   function ground3D(V, x, y) {
-    const h = V.heightAt(x, y);
+    let h = V.heightAt(x, y);
+    // Offener Innenraum: die sichtbare Bodenplatte liegt ueber dem Gelaende (Hanglage).
+    // Ohne das steht die Figur im Haus bis zu einer halben Kachel unter dem Fussboden.
+    const rf = V.roomFloorAt ? V.roomFloorAt(x, y) : null;
+    if (typeof rf === 'number' && rf > h) h = rf;
     const P = SW.Phys3D;
     if (P && P.groundAt) {
       if (P.step) P.step();
@@ -20,9 +24,34 @@ SW.Player = (function () {
       // Turmboeden, Rampen und Treppenstufen kennt nur die Anzeige (heightAt); Jolt kennt
       // das Gelaende. Der hoehere Wert ist der Boden - sonst steht die Figur in der Pagode
       // auf dem Fels unter der Plattform oder sinkt unter die sichtbare Flaeche.
-      if (typeof g === 'number' && isFinite(g)) return Math.max(h, g);
+      if (typeof g === 'number' && isFinite(g)) h = Math.max(h, g);
+    }
+    // Zentrale 3D-Kollision: gemeldete Etagen, Plattformen und Bruecken tragen die Figur.
+    // Nur ausdrueckliche Bodenflaechen (Tag floor/platform/deck) kommen hier zurueck.
+    const C = C3();
+    if (C && C.ground) {
+      const g = C.ground(x, y, p.z === null ? h : Math.max(h, p.z), RAD);
+      if (typeof g === 'number' && isFinite(g) && g > h) h = g;
     }
     return h;
+  }
+  // Zentrales 3D-Kollisionssystem (3d/js/collide3d.js), nur im 3D-Stil aktiv.
+  // Fehlt die Datei, bleibt die bisherige Kachelkollision zustaendig.
+  const C3 = () => (SW.Collide3D && SW.World3D && SW.World3D.active && SW.World3D.active()) ? SW.Collide3D : null;
+  // NPC-Koerper blockieren nur im 3D-Stil; im 2D-Bild bleiben Figuren wie bisher begehbar
+  // (sonst waeren enge Dorfwege und Dialoge blockiert).
+  function npcBlocked(x, y, z) {
+    const S = SW.Shop;
+    if (!S || !Array.isArray(S.npcs)) return false;
+    const fy = z == null ? 0 : z;
+    for (let i = 0; i < S.npcs.length; i++) {
+      const n = S.npcs[i];
+      if (!n || n.hidden || n.dead) continue;
+      if (typeof n.z === 'number' && Math.abs(n.z - fy) > 1.3) continue; // andere Etage
+      const dx = x - n.x, dy = y - n.y, rr = RAD + (n.rad || .3);
+      if (dx * dx + dy * dy < rr * rr) return true;
+    }
+    return false;
   }
   // Springen (3D): Bogen kostet Ausdauer. In der Luft sind bis zu drei Spruenge moeglich
   // (Doppel-/Dreifachsprung); jeder weitere kostet mehr und ist etwas kuerzer.
@@ -66,6 +95,12 @@ SW.Player = (function () {
     if (TW && TW.wallHit && SW.World3D && SW.World3D.active && SW.World3D.active()) {
       const yh = (p.z === null ? 0 : p.z) + .8;
       if (TW.wallHit(x, y, yh)) return true;
+    }
+    // Gemeldete 3D-Koerper (Haeuser, Waende, Daecher, Zaeune, Tuerme) und NPC-Koerper.
+    const C = C3();
+    if (C && p.z !== null) {
+      if (C.block(x, y, p.z + .9, RAD)) return true;
+      if (npcBlocked(x, y, p.z)) return true;
     }
     return false;
   }
@@ -129,6 +164,9 @@ SW.Player = (function () {
     p.moving = m > .01;
     const V = V3();
     vertical(dt, V);
+    // Innenraum schon vor der Bewegung erkennen: nach Laden oder Teleport in ein Haus
+    // muss die Tuer/Aussenwand nicht erst durch einen Schritt freigeschaltet werden.
+    if (W.trackRooms) W.trackRooms(p.x, p.y);
     p.climbing = false;
     const sprintHeld = !!SW.Input.sprint;
     // Exhaustion lock: releasing the key/button and restoring at least 20% is required.
@@ -176,6 +214,16 @@ SW.Player = (function () {
       if (!blocked(p.x + sx, p.y)) p.x += sx;
       if (!blocked(p.x, p.y + sy)) p.y += sy;
       if (W.trackRooms) W.trackRooms(p.x, p.y);
+    }
+    // 3D: eine Ecke aus zwei Waenden kann trotz Schrittweise noch ueberlappen.
+    // Dann genau so weit herausschieben, dass die neue Stelle auch wirklich frei ist.
+    const CC = C3();
+    if (CC && p.z !== null) {
+      const r = CC.resolve(p.x, p.y, p.z + .9, RAD);
+      if (r && r.hit && isFinite(r.x) && isFinite(r.z) && !blocked(r.x, r.z)) {
+        p.x = r.x; p.y = r.z;
+        if (W.trackRooms) W.trackRooms(p.x, p.y);
+      }
     }
     if (Math.hypot(p.x - bx, p.y - by) < .001) {
       stuckT += dt;

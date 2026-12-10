@@ -6,18 +6,219 @@ SW.Shop = (function () {
   const S = { npcs: [], cur: null, tab: 'buy', RANGE: 2.3 };
   const it = id => D.itemMap[id];
 
-  function free(x, y) {
-    for (let r = 0; r < 40; r++) {
-      const n = r ? r * 8 : 1;
-      for (let a = 0; a < n; a++) {
-        const g = a / n * TAU, px = Math.floor(x + Math.cos(g) * r), py = Math.floor(y + Math.sin(g) * r);
-        if (!W.solid(px, py) && !W.solid(px + 1, py) && !W.solid(px, py + 1) && !W.solid(px - 1, py)) return { x: px + .5, y: py + .5 };
+  // ---- Standortpruefung (0.99.0) -----------------------------------------
+  // NPCs brauchen einen freien Platz mit Koerperbreite: keine Wand, kein Baum,
+  // kein Wasser, kein anderer NPC. W.solidAt ist die genaue 2D-Kollision.
+  const solidAt = (x, y) => (W.solidAt ? W.solidAt(x, y) : !!W.solid(Math.floor(x), Math.floor(y)));
+  function waterAt(x, y) {
+    const t = W.t(Math.floor(x), Math.floor(y)), T = W.T;
+    return t === T.WATER || t === T.DEEP || t === T.SEA || t === T.LAVA;
+  }
+  function npcClear(x, y, self) {
+    for (let i = 0; i < S.npcs.length; i++) {
+      const n = S.npcs[i];
+      if (n === self) continue;
+      if (Math.hypot(n.x - x, n.y - y) < 1.2) return false;
+    }
+    return true;
+  }
+  // Steht der Punkt im sichtbaren Gebaeudekoerper (Dachflaeche)? Dieselbe Form wie in
+  // js/world.js roomBody, damit niemand unter einem Dach "im Freien" steht.
+  function inHouseBody(x, y) {
+    for (let i = 0; i < W.S.length; i++) {
+      const s = W.S[i];
+      if (!s.solid || s.type === 'fence' || x < s.x || x >= s.x + s.w || y < s.y || y >= s.y + s.h) continue;
+      const bw = Math.min(s.w * .9, s.h * 1.18), bh = Math.min(s.h * .94, s.w * .9);
+      const x0 = s.x + s.w / 2 - bw / 2 + .12, x1 = s.x + s.w / 2 + bw / 2 - .12;
+      const y0 = s.y + s.h - bh * .62;
+      if (x >= x0 && x < x1 && y >= y0) {
+        // Tuerkanal unten bleibt begehbar.
+        if (s.door && x >= s.x + s.d0 && x < s.x + s.d1 + 1 && y > s.y + s.h - 1.7) continue;
+        return true;
       }
     }
-    return { x, y };
+    return false;
+  }
+  // Freier Standplatz fuer einen NPC (Kachelmitte, Radius .4).
+  function spotOk(x, y, self) {
+    if (x < 2 || y < 2 || x >= W.WIDTH - 2 || y >= W.HEIGHT - 2) return false;
+    if (waterAt(x, y) || W.o(Math.floor(x), Math.floor(y))) return false;
+    for (const o of [[0, 0], [-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]]) if (solidAt(x + o[0], y + o[1])) return false;
+    if (inHouseBody(x, y)) return false;
+    return npcClear(x, y, self);
+  }
+  S.spotOk = (x, y) => spotOk(x, y, null);
+  // Deterministische Ringsuche: erst nah am Wunschplatz, dann weiter aussen.
+  function free(x, y, self) {
+    const bx = Math.floor(x) + .5, by = Math.floor(y) + .5;
+    if (spotOk(bx, by, self)) return { x: bx, y: by };
+    for (let r = 1; r <= 40; r++) {
+      const n = Math.max(8, Math.round(r * 8));
+      for (let a = 0; a < n; a++) {
+        const g = a / n * TAU, px = bx + Math.round(Math.cos(g) * r) * 1, py = by + Math.round(Math.sin(g) * r);
+        if (spotOk(px, py, self)) return { x: px, y: py };
+      }
+    }
+    return { x: bx, y: by };
   }
   S.free = free;
-  D.npcs.forEach(n => { if (n.role === 'herb') return; const p = free(n.x, n.y); S.npcs.push({ id: n.id, role: n.role, amb: !!n.amb, q: !!n.q, night: !!n.night, gone: n.gone, kmin: n.kmin, rmin: n.rmin, x: p.x, y: p.y, robe: n.robe, hat: n.hat }); });
+  D.npcs.forEach(n => {
+    if (n.role === 'herb') return;
+    const npc = { id: n.id, role: n.role, amb: !!n.amb, q: !!n.q, night: !!n.night, gone: n.gone, kmin: n.kmin, rmin: n.rmin, x: 0, y: 0, robe: n.robe, hat: n.hat };
+    S.npcs.push(npc);
+    const p = free(n.x, n.y, npc);
+    npc.x = p.x; npc.y = p.y; npc.hx = p.x; npc.hy = p.y;
+  });
+
+  // ---- Wohnsitze und Tagesablauf (0.99.0) --------------------------------
+  // Jeder NPC mit Haus bekommt einen Innenplatz hinter der Tuer. Dieselben Werte
+  // benutzen 2D (render.js) und 3D (world3d.js): eine logische Position fuer beide.
+  // Nur Bewohner von Doerfern/Tempeln bekommen ein Haus. Einsiedler, Faenger und
+  // andere Questgeber in der Wildnis bleiben an ihrem Platz.
+  const HOUSED = /^(n_elder|n_watch|n_smith|n_weapon|n_armor|n_general|n_master|n_sage|n_climber|n_gardener|n_pv_|n_st_|n_sv_)/;
+  // Questgeber sind tagsueber draussen (sonst waeren Marker und Dialog hinter der
+  // Hauswand versteckt), nachts gehen sie wie alle anderen ins Haus.
+  const giver = {};
+  D.quests.forEach(q => { if (q.giver) giver[q.giver] = 1; });
+  function roomsNear(x, y, rad) {
+    const out = [];
+    for (let i = 0; i < W.S.length; i++) {
+      const s = W.S[i];
+      if (!s.door || s.type === 'cave' || s.type === 'fence') continue;
+      const d = Math.hypot(s.x + s.w / 2 - x, s.y + s.h / 2 - y);
+      if (d <= rad) out.push({ s, d });
+    }
+    out.sort((a, b) => a.d - b.d || a.s.y - b.s.y || a.s.x - b.s.x);
+    return out;
+  }
+  function roomFree(s, x, y, pad) {
+    if (x < s.x + .55 || x > s.x + s.w - .55 || y < s.y + .55 || y > s.y + s.h - .55) return false;
+    // Tuerkanal bleibt frei, damit der Spieler hinein und hinaus kommt.
+    if (x > s.x + s.d0 - .3 && x < s.x + s.d1 + 1.3 && y > s.y + s.h - 1.7) return false;
+    if (Array.isArray(s.roomItems)) for (let i = 0; i < s.roomItems.length; i++) {
+      const it = s.roomItems[i];
+      if (!it.solid) continue;
+      if (x > s.x + it.x - pad && x < s.x + it.x + it.w + pad && y > s.y + it.y - pad && y < s.y + it.y + it.h + pad) return false;
+    }
+    return true;
+  }
+  function insideSpot(s, seed) {
+    const cx = s.x + s.w / 2, cy = s.y + s.h * .48, a0 = (seed % 628) / 100;
+    if (roomFree(s, cx, cy, .4)) return { x: cx, y: cy };
+    for (let r = .5; r <= Math.max(1, s.w / 2); r += .5)
+      for (let a = 0; a < 10; a++) {
+        const g = a / 10 * TAU + a0, x = cx + Math.cos(g) * r, y = cy + Math.sin(g) * r * .8;
+        if (roomFree(s, x, y, .4)) return { x, y };
+      }
+    return { x: cx, y: cy };
+  }
+  function doorPoints(s) {
+    const dx = s.x + (s.d0 + s.d1 + 1) / 2;
+    return { x: dx, inside: { x: dx, y: s.y + s.h - 1.15 }, outside: { x: dx, y: s.y + s.h + .95 } };
+  }
+  function assignHome(n) {
+    if (n.home || !HOUSED.test(n.id)) return;
+    const hx = n.hx === undefined ? n.x : n.hx, hy = n.hy === undefined ? n.y : n.hy;
+    // Nur Haeuser in Gehnaehe: der Weg zur Tuer bleibt kurz und glaubwuerdig.
+    for (const c of roomsNear(hx, hy, 16)) {
+      const s = c.s, d = doorPoints(s), ip = insideSpot(s, n.id.length * 97 + s.x);
+      if (!spotOk(d.outside.x, d.outside.y, n)) continue;
+      if (Math.hypot(d.outside.x - hx, d.outside.y - hy) > 18) continue;
+      n.home = { s: s, door: d, inside: ip, outside: { x: hx, y: hy } };
+      n.in = false; n.path = null; n.pathInside = null; n.lastMode = null; n.stuck = 0;
+      return;
+    }
+  }
+  S.homed = function () { S.npcs.forEach(assignHome); return S.npcs.filter(n => !!n.home); };
+  S.homed();
+  // 06-09 innen, 09-12 draussen, 12-14 innen, 14-18 draussen, sonst innen.
+  const wantInside = (h, n) => (n && giver[n.id])
+    ? (h < 7 || h >= 19)
+    : (h < 6 || h < 9 || (h >= 12 && h < 14) || h >= 18);
+  // Gehen ohne Wand: draussen wird ein blockierter Schritt seitlich umgangen,
+  // innen laeuft der Weg durch den Tuerkanal (dort sind keine Hindernisse).
+  function stepFree(x, y) {
+    if (waterAt(x, y) || W.o(Math.floor(x), Math.floor(y))) return false;
+    return !solidAt(x, y) && !solidAt(x + .3, y) && !solidAt(x - .3, y) && !solidAt(x, y + .3) && !solidAt(x, y - .3);
+  }
+  function walk(n, tx, ty, step, through) {
+    const dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
+    if (d <= step || d < 1e-4) { n.x = tx; n.y = ty; return true; }
+    const nx = n.x + dx / d * step, ny = n.y + dy / d * step;
+    if (through || n.in || stepFree(nx, ny)) { n.x = nx; n.y = ny; return false; }
+    // Hindernis: seitlich ausweichen (links/rechts), sonst stehen bleiben.
+    const px = -dy / d * step, py = dx / d * step;
+    if (stepFree(n.x + px, n.y + py)) { n.x += px; n.y += py; }
+    else if (stepFree(n.x - px, n.y - py)) { n.x -= px; n.y -= py; }
+    return false;
+  }
+  S.route = function (n, inside) {
+    const h = n.home; if (!h) return;
+    n.path = inside ? [h.door.outside, h.door.inside, h.inside] : [h.door.inside, h.door.outside, h.outside];
+    n.pathInside = inside;
+    n.mode = inside ? 'in' : 'out';
+  };
+  let lastTick = 0;
+  S.tick = function (now) {
+    const t = (now === undefined ? (typeof performance !== 'undefined' ? performance.now() : Date.now()) : now) / 1000;
+    if (!lastTick) { lastTick = t; return; }
+    const dt = Math.min(.25, Math.max(0, t - lastTick)); lastTick = t;
+    if (SW.paused || dt <= 0 || !SW.Time) return;
+    const step = 1.1 * dt;
+    for (let i = 0; i < S.npcs.length; i++) {
+      const n = S.npcs[i];
+      if (!n.home) continue;
+      const inside = wantInside(SW.Time.h, n);
+      if (n.mode === undefined) { n.in = inside; n.mode = inside ? 'in' : 'out'; n.x = inside ? n.home.inside.x : n.home.outside.x; n.y = inside ? n.home.inside.y : n.home.outside.y; continue; }
+      if (inside !== (n.mode === 'in')) S.route(n, inside);
+      if (n.path && n.path.length) {
+        // Letzte zwei Wegpunkte liegen im Tuerkanal: dort nicht gegen die Wand pruefen.
+        const through = n.path.length <= 2 || n.in;
+        const target = n.path[0], d0 = Math.hypot(target.x - n.x, target.y - n.y);
+        const arrived = walk(n, target.x, target.y, step, through);
+        if (arrived) { n.path.shift(); n.stuck = 0; }
+        else {
+          // Festgefahren (Ecke, Hindernis ohne Fortschritt): nach 5 s zum Wegpunkt setzen.
+          const d1 = Math.hypot(target.x - n.x, target.y - n.y);
+          n.stuck = (d1 > d0 - step * .25) ? (n.stuck || 0) + dt : 0;
+          if (n.stuck > 5) { n.x = target.x; n.y = target.y; n.path.shift(); n.stuck = 0; }
+        }
+        if (!n.path.length) { n.in = n.pathInside; n.mode = n.pathInside ? 'in' : 'out'; n.path = null; n.stuck = 0; }
+      } else if (n.in) {
+        // Kleine Bewegung im Raum, bleibt vom Tuerkanal und den Moebeln weg.
+        const s = n.home.s, ox = Math.sin(t * .37 + n.id.length) * .5, oy = Math.cos(t * .29 + n.id.length) * .35;
+        if (roomFree(s, n.home.inside.x + ox, n.home.inside.y + oy, .3)) walk(n, n.home.inside.x + ox, n.home.inside.y + oy, step * .5);
+      }
+    }
+  };
+  // Pruefliste fuer Tests: kein NPC in Wand, Wasser, Baum oder in einem anderen NPC.
+  S.validate = function () {
+    const bad = [];
+    for (const n of S.npcs) {
+      if (n.path && n.path.length) continue;        // gerade unterwegs: Zwischenstand
+      const inside = !!(n.home && n.in);
+      if (inside) {
+        const s = n.home.s, m = .45;
+        if (n.x < s.x + m || n.x > s.x + s.w - m || n.y < s.y + m || n.y > s.y + s.h - m) bad.push({ id: n.id, x: n.x, y: n.y, why: 'room' });
+        else if (!s.entered && !roomFree(s, n.x, n.y, 0) && !(n.y > s.y + s.h - 1.7)) bad.push({ id: n.id, x: n.x, y: n.y, why: 'furniture' });
+      } else if (!spotOk(n.x, n.y, n)) bad.push({ id: n.id, x: n.x, y: n.y, why: 'spot' });
+    }
+    return bad;
+  };
+  // Startplaetze pruefen (ohne Bewegung): kein NPC in Gebaeude, Wand, Wasser oder Baum.
+  S.auditSpawns = function () {
+    const out = [];
+    for (const n of S.npcs) {
+      const hx = n.hx === undefined ? n.x : n.hx, hy = n.hy === undefined ? n.y : n.hy;
+      if (!spotOk(hx, hy, n)) out.push({ id: n.id, x: hx, y: hy, why: 'spot' });
+      for (let i = 0; i < W.S.length; i++) {
+        const s = W.S[i];
+        if (!s.solid || s.door) continue;
+        if (hx > s.x && hx < s.x + s.w && hy > s.y && hy < s.y + s.h) { out.push({ id: n.id, x: hx, y: hy, why: 'structure/' + s.type }); break; }
+      }
+    }
+    return out;
+  };
 
   // Karma wirkt auf Preise: guter Ruf = Rabatt, schlechter Ruf = Aufschlag; bei sehr schlechtem Ruf verweigern Kräuter- und Allgemeinhändler
   const KM = { revered: .8, honored: .9, neutral: 1, distrusted: 1.2, despised: 1.35 };
@@ -115,9 +316,16 @@ SW.Shop = (function () {
     return I.add(r.id, amount);
   };
   S.on = n => (!n.night || SW.Time.period() === 'night') && (n.kmin === undefined || SW.Karma.v >= n.kmin) && (n.rmin === undefined || !SW.Relations || SW.Relations.get(n.id) >= n.rmin) && !(n.gone && SW.Quests && SW.Quests.st[n.gone] === 'done'); // Nacht-NPCs nur nachts; gone = weg nach Quest
+  // Innen stehende NPCs sind nur erreichbar, wenn der Spieler im selben Raum ist
+  // (sonst liesse sich durch die Wand reden).
+  const reachable = function (n, p) {
+    if (!n.home || !n.in) return true;
+    const W2 = SW.World;
+    return !!(W2 && W2.roomInteriorActive && W2.roomInteriorActive(n.home.s, p.x, p.y));
+  };
   S.near = function (p) {
     let best = null, bd = S.RANGE;
-    S.npcs.forEach(n => { if (n.amb || !S.on(n)) return; const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < bd) { bd = d; best = n; } });
+    S.npcs.forEach(n => { if (n.amb || !S.on(n) || !reachable(n, p)) return; const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < bd) { bd = d; best = n; } });
     return best;
   };
 
@@ -286,6 +494,7 @@ SW.Shop = (function () {
   };
   // Interaktionsknopf: nur sichtbar, wenn ein NPC nah ist
   S.update = function (p) {
+    S.tick();
     if (!act) {
       act = el('button', '', T('talk')); act.id = 'act-btn'; act.style.display = 'none';
       act.addEventListener('click', () => {

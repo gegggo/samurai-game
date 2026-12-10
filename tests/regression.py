@@ -1900,8 +1900,10 @@ try:
         const f = SW.World3D.fxInfo();
         return { house: f.size.house, tree: f.size.tree, tower: f.size.tower, towers: SW.Towers.list.length };
       }""")
-      rec('Groessen (0.98): Tabelle SW.SCALE gilt - Haus 3,8 / Kiefer 9 Einheiten, Turm 27-41',
-          abs(r['house'] - 3.8) < .01 and abs(r['tree'] - 9.0) < .05 and 27 <= r['tower'] <= 45 and r['towers'] >= 20, json.dumps(r))
+      # 0.99.0: Haeuser sind deutlich groesser (Punkt 8 der Weltueberarbeitung). Die Hoehe
+      # kommt aus der Modellbibliothek (SW.Models.buildingHeight), nicht mehr aus 3,8.
+      rec('Groessen (0.99): grosses Haus 5,0-8,0 / Kiefer 9 Einheiten, Turm 27-45',
+          r['house'] >= 5.0 and r['house'] <= 8.0 and abs(r['tree'] - 9.0) < .05 and 27 <= r['tower'] <= 45 and r['towers'] >= 20, json.dumps(r))
       # 4 Nacht: dunkel und Mond sichtbar
       r = ev(pg, """async () => {
         SW.Time.h = 22; await new Promise(res => setTimeout(res, 1200));

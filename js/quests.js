@@ -7,6 +7,11 @@ SW.Quests = (function () {
   const get = id => D.quests.find(q => q.id === id) || null;
   Q.get = get;
   const npc = id => SW.Shop.npcs.find(n => n.id === id) || null;
+  // Auch fuer noch nicht gespawnte oder fehlende Questgeber: kein Absturz im Menue.
+  const giverRole = id => {
+    const n = npc(id) || (D.npcs || []).find(x => x.id === id);
+    return (n && n.role) || 'elder';
+  };
   const tone = n => {
     const score = SW.Karma.v * .5 + (SW.Relations ? SW.Relations.get(n && n.id) : 0);
     return score >= 30 ? 'pos' : score <= -30 ? 'neg' : 'neu';
@@ -167,8 +172,8 @@ SW.Quests = (function () {
     titleEl.textContent = T('npc_' + cur.role); body.innerHTML = '';
     if (view) { detail(view); return; }
     add(body, el('div', 'dlgtext', T('dl_' + cur.role + '_' + tone(cur))));
-    if (cur.id === 'n_elder' && SW.Village) SW.Village.dialog(body, render);
     if (cur.role === 'master') add(body, btn(T('master_scrolls'), '', () => { const master = cur; Q.close(); SW.Shop.openMaster(master); }));
+    // 0.99.0: Quest-Angebote stehen VOR den Dorfbauprojekten.
     const mine = D.quests.filter(q => q.giver === cur.id);
     let refused = false;
     mine.forEach(q => {
@@ -179,6 +184,8 @@ SW.Quests = (function () {
       else if (Q.storyOpen(q) && !Q.refuses(q.giver)) add(body, el('div', 'dim', T('qn_' + q.id) + ' – ' + T('q_locked') + ': ' + needText(q)));
     });
     if (refused) add(body, el('div', 'no', T('q_refuse')));
+    // Erst danach die Bauprojekte; village.js blendet gesperrte Projekte selbst aus.
+    if (cur.id === 'n_elder' && SW.Village) SW.Village.dialog(body, render);
   }
   Q.open = function (n, skipScene) {
     if (!n || SW.paused || SW.Combat.active) return false;
@@ -227,13 +234,13 @@ SW.Quests = (function () {
       const lay = el('div', 'qlay'), list = el('div', 'qlist'), det = el('div', 'qdet card');
       shown.forEach(q => {
         const s = Q.status(q.id), b = el('button', 'btn qrow' + (q.id === qsel ? ' on' : '') + (s === 'done' ? ' qdone' : ''));
-        add(b, el('b', '', (s === 'ready' ? '❢ ' : '') + T('qn_' + q.id)), el('div', 'qsub', T('qs_' + s) + ' · ' + T('npc_' + npc(q.giver).role)));
+        add(b, el('b', '', (s === 'ready' ? '❢ ' : '') + T('qn_' + q.id)), el('div', 'qsub', T('qs_' + s) + ' · ' + T('npc_' + giverRole(q.giver))));
         b.onclick = () => { qsel = q.id; SW.UI.refresh(); };
         add(list, b);
       });
       const q = get(qsel), s = Q.status(qsel);
       add(det, el('h3', '', T('qn_' + qsel)), el('div', 'chip', T('qs_' + s)), el('div', 'dlgtext', T('qd_' + qsel)));
-      add(det, el('div', '', T('q_goal') + ': ' + Q.objText(q)), el('div', 'dim', T('q_from') + ': ' + T('npc_' + npc(q.giver).role)));
+      add(det, el('div', '', T('q_goal') + ': ' + Q.objText(q)), el('div', 'dim', T('q_from') + ': ' + T('npc_' + giverRole(q.giver))));
       if (q.category === 'main') add(det, el('div', 'chip', T('q_story')));
       const rewards = q.choice ? q.choice.map(c => Q.rewText(c.rew)).filter(Boolean).join('  /  ') : Q.rewText(q.rew);
       if (rewards) add(det, el('div', 'ok', T('q_reward') + ': ' + rewards));

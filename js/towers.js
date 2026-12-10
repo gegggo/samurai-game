@@ -80,19 +80,38 @@ SW.Towers = (function () {
     if (w.o && w.o(x, y)) return false;                       // Baum/Fels in der Kachel
     return !(w.solid && w.solid(x, y));
   }
+  // Ebenheit ueber den ganzen Grundriss (Radius ~6 Kacheln), nicht nur +-2: sonst stand
+  // der Turm auf einer Kuppe und der Sockelrand lag in der Luft.
+  // Ebenheit ueber den ganzen Grundriss (drei Ringe bis 7 Kacheln). Ein Bergpfad mit
+  // 40 Hoeheneinheiten Unterschied haette sonst als "flach" gegolten und der Turm
+  // steckte zur Haelfte im Fels.
   function flat(x, y) {
-    if (!V.height) return true;
-    const h = V.height, a = h(x - 2, y), b = h(x + 2, y), c = h(x, y - 2), d = h(x, y + 2);
-    return Math.max(a, b, c, d) - Math.min(a, b, c, d) <= 2;
+    if (!V.height) return false;
+    const h = V.height;
+    let lo = h(x, y), hi = lo;
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * TAU;
+      for (const r of [2, 4, 6]) {
+        const q = h(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        if (q < lo) lo = q;
+        if (q > hi) hi = q;
+      }
+    }
+    // 5,5 Einheiten Spielraum: mehr waere ein Hang, den das Fundament nicht mehr abdeckt.
+    return hi - lo <= 5.5;
   }
   function free(x, y) {
     const w = W();
-    for (const t of V.list) if (Math.abs(t.x - x) < 7 && Math.abs(t.y - y) < 7) return false;
+    // Mindestabstand: Turmradius ~7 Kacheln. 7 war zu klein - der Turm stand mitten im
+    // Dorf in und zwischen den Haeusern. Jetzt bleibt ein ganzer Platz um ihn frei.
+    for (const t of V.list) if (Math.abs(t.x - x) < 16 && Math.abs(t.y - y) < 16) return false;
     if (w.S) for (const s of w.S) {
       const cx = s.x + (s.w || 1) / 2, cy = s.y + (s.h || 1) / 2;
-      if (Math.abs(cx - x) < 8 && Math.abs(cy - y) < 8) return false;
+      if (Math.abs(cx - x) < 9 + (s.w || 1) / 2 && Math.abs(cy - y) < 9 + (s.h || 1) / 2) return false;
     }
-    if (w.POI) for (const p of w.POI) if (Math.abs(p.x - x) < 7 && Math.abs(p.y - y) < 7) return false;
+    if (w.POI) for (const p of w.POI) if (Math.abs(p.x - x) < 10 && Math.abs(p.y - y) < 10) return false;
+    // Nicht auf Wegen: der Turm ist ein Ziel, keine Strasse.
+    if (w.roadDist && w.roadDist(x, y) < 7) return false;
     return true;
   }
   // Suchmuster: Ringe um die Regionsmitte, je Region deterministisch verdreht.
@@ -113,7 +132,7 @@ SW.Towers = (function () {
   }
   function place(i) {
     const w = W();
-    if (!w || !w.CEN || !w.CEN[i]) return null;
+    if (!w || !w.CEN || !w.CEN[i] || !V.height) return null;   // ohne Gelaende keine Platzierung
     for (const p of candidates(i)) {
       if (!walkable(p[0], p[1])) continue;
       if (!flat(p[0], p[1])) continue;
@@ -121,7 +140,19 @@ SW.Towers = (function () {
       // Stil je Region fest (China in den westlichen/fremden Regionen, sonst Japan).
       const style = hash(i, 3, 9) > .62 ? 'china' : 'japan';
       // Tuer zeigt zur Regionsmitte: local +z wird per yaw zur Mitte gedreht.
-      const yaw = Math.atan2(w.CEN[i][0] - p[0] - .5, w.CEN[i][1] - p[1] - .5);
+      let yaw = Math.atan2(w.CEN[i][0] - p[0] - .5, w.CEN[i][1] - p[1] - .5);
+      // Liegt die Mitte hoeher als die Umgebung, zeigt die Tuer in den Hang. Dann dreht
+      // sich der Eingang zur tiefsten Seite - sonst liegt die Schwelle im Boden.
+      if (V.height) {
+        const hc = V.height(p[0] + .5, p[1] + .5);
+        let best = null, bh = hc - .25;
+        for (let k = 0; k < 8; k++) {
+          const a = k / 8 * TAU;
+          const q = V.height(p[0] + .5 + Math.sin(a) * 6, p[1] + .5 + Math.cos(a) * 6);
+          if (q < bh) { bh = q; best = a; }
+        }
+        if (best !== null) yaw = best;
+      }
       return { id: idx(i), region: i, x: p[0] + .5, y: p[1] + .5, h: HEIGHT[i] || 28, name: nameOf(i), yaw, style, stories: STYLE[style].stories };
     }
     return null;
@@ -131,6 +162,10 @@ SW.Towers = (function () {
   // Eine Region je Aufruf; Timeslice nur als Obergrenze fuer sehr grosse Suchen.
   V.step = function (ms) {
     if (!W() || scanning) return V;
+    // Ohne Gelaendehoehe koennte weder flat() noch baseOf() rechnen: der Turm landete
+    // dann auf einer Bergschulter und war zur Haelfte im Fels. Erst platzieren, wenn
+    // world3d die Hoehe gesetzt hat (ensureTowers macht das vor dem Bau).
+    if (!V.height) return V;
     const budget = Math.max(4, ms || 8), t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
     while (qi < REGIONS.length) {
       const i = REGIONS[qi++];
@@ -178,11 +213,26 @@ SW.Towers = (function () {
   function scaleOf(t) { return (t.h || 28) / NATIVE; }
   // Aussenradius eines Turms in Kacheln (Tests, Karte). Aendert sich mit R0.
   V.radiusOf = t => R0 * scaleOf(t);
+  // Fuss des Turms: die TIEFSTE Stelle unter dem Grundriss, nicht die Mitte. Auf einer Kuppe
+  // stand der Sockel sonst in der Luft, weil die Platzierung Hoehenunterschiede bis 2 zulaesst.
+  // Zusaetzlich sinkt der Sockel um SINK Einheiten ein; das Fundament reicht weit darunter.
+  const SINK = .6;
   function baseOf(t) {
     if (t.base != null) return t.base;
-    t.base = V.height ? V.height(t.x, t.y) : 0;
-    t.rad = (R0 + 1.1) * scaleOf(t);
-    t.floorY = t.base + FL0 * scaleOf(t);
+    const s = scaleOf(t), rad = (R0 + .8) * s;
+    let h = V.height ? V.height(t.x, t.y) : 0;
+    if (V.height) {
+      // Ring plus Mitte: 12 Punkte decken den ganzen Steinsockel ab.
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * TAU, r = i % 2 ? rad * .55 : rad;
+        const q = V.height(t.x + Math.cos(a) * r, t.y + Math.sin(a) * r);
+        if (q < h) h = q;
+      }
+    }
+    t.groundH = h;                       // Gelaende unter dem Turm (Tests, Karte)
+    t.base = h - SINK * s;
+    t.rad = rad;
+    t.floorY = t.base + FL0 * s;
     return t.base;
   }
   // Turm unter (x,z) suchen (grob ueber die Platzierungsliste).
@@ -306,6 +356,9 @@ SW.Towers = (function () {
     const cone = (c, r, h, x, y, z, n, ry, rx, rz) => add(c, { k: 'cone', r, h, x, y, z, n: n || 8, ry, rx, rz });
     const N = st.stories;
 
+    // Fundament: tief in den Boden, damit an Haengen kein Spalt unter dem Sockel bleibt
+    // (baseOf setzt den Fuss auf die tiefste Stelle ringsum).
+    cyl(st.base, 6.0, 6.2, 5.6, 0, -2.5, 0, 10);
     // Steinsockel mit Stufe zur Tuer (+z).
     cyl(st.base, 5.2, 5.7, .6, 0, .3, 0, 10);
     cyl(st.base, 4.6, 4.9, .34, 0, .77, 0, 10);
