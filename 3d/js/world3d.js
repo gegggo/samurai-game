@@ -503,7 +503,9 @@ SW.World3D = (function () {
   function treeKind(x, y, t) {
     const T = W().T, reg = W().regionAt(x, y);
     if (reg === 17) return 'sakura';
-    if (t === T.BAMBOO) return 'bamboo';
+    // 0.99.1: Bambus nicht mehr als 3D-Modell. Die duennen dunklen Halme standen
+    // wie schwarze Lichtsaeulen im Wald. Die Kachel bleibt, dort waechst jetzt Laub.
+    if (t === T.BAMBOO) return 'broad';
     if (t === T.ASH || t === T.LAVA) return 'dead';
     if (t === T.SNOW) return 'pine';
     if (reg === 3 || reg === 9) return W().h(x, y, 12) > .45 ? 'maple' : 'pine'; // Westwaelder: roter Ahorn
@@ -739,19 +741,23 @@ SW.World3D = (function () {
         }
         if (o === Wd.O.TREE) {
           const k = treeKind(x, y, Wd.t(x, y)), s = .82 + h * .5, syv = .85 + Wd.h(x, y, 9) * .55;
-          // 0.99: keine 3-4-fachen "Riesenbaeume" mehr. Einzelne Baeume standen dadurch
-          // turmhoch neben normalen und wirkten wie Fehler. Jetzt schwankt die Hoehe nur
-          // leicht um die Artgroesse aus SW.SCALE (max. +12 %).
+          // 0.99.1: Baeume sind 2-3x so hoch wie die Spielfigur (1,7 Einheiten), also
+          // 3,4-5,1 Einheiten. Vorher waren die Modelle 7-14 Einheiten hoch und wirkten
+          // neben dem Spieler wie tuermhohe schwarze Saeulen ("Lichtstrahlen").
           const big = Wd.h(x, y, 61) < .08 ? 1.12 : 1;
-          lists[k].push({ x: xf, y: y0h - .05, z: zf, r: h * 6.28, sx: s * big, sy: syv * big, sz: s * big, d: near2(x, y) });
+          const mh = SW.Models.propHeight ? SW.Models.propHeight(k, Math.floor(h * 6.99)) : 8.5;
+          const want = (4.0 + Wd.h(x, y, 9) * 1.4) * big;      // Zielhoehe in Welt-Einheiten
+          const f = Math.max(.18, Math.min(1.2, want / Math.max(.5, mh * syv)));
+          lists[k].push({ x: xf, y: y0h - .05, z: zf, r: h * 6.28, sx: s * f, sy: syv * f, sz: s * f, d: near2(x, y) });
           const giant = big; // Blueten und Schatten rechnen mit derselben Groesse
           // Fruehling: feste rosa Blueten am Baumkopf (nicht nur Wetterpartikel).
-          const th = (SW.Models.propHeight ? SW.Models.propHeight(k, Math.floor(h * 6.99)) : 2.4) * syv * giant;
+          const th = want;
           if (spring && h > .42) lists.blossom.push({ x: xf, y: y0h + th * .52, z: zf, r: h * 6.28, sx: s * giant * .8, sy: s * giant * .6, sz: s * giant * .8, d: near2(x, y) });
           // Fruehling: Bluetenteppich auf dem Boden unterm Baum.
           if (spring && h > .35) lists.petal.push({ x: xf + (Wd.h(x, y, 31) - .5) * 1.2, y: heightAt(xf, zf) + .03, z: zf + (Wd.h(x, y, 37) - .5) * 1.2, r: h * 6.28, sx: 1 + h * .9, sy: 1, sz: 1 + h * .9, d: near2(x, y) + .3, n: [sf.nx, sf.ny, sf.nz] });
         } else if (o === Wd.O.BAMBOO) {
-          lists.bamboo.push({ x: xf, y: y0h - .05, z: zf, r: h * 6.28, d: near2(x, y) });
+          // 0.99.1: Bambusgroves als normales Laub zeichnen (keine duennen Halme).
+          lists.broad.push({ x: xf, y: y0h - .05, z: zf, r: h * 6.28, sx: .9, sy: .9, sz: .9, d: near2(x, y) });
         } else if (o === Wd.O.BOULDER) {
           const rsy = .7 + Wd.h(x, y, 5) * .6;
           lists.rock.push({ x: xf, y: y0h, z: zf, r: h * 6.28, sx: .8 + h * .7, sy: rsy, sz: .8 + h * .7, d: near2(x, y), n: [sf.nx * .6, sf.ny, sf.nz * .6] });
@@ -875,7 +881,7 @@ SW.World3D = (function () {
       const tx = new T.CanvasTexture(c); tx.needsUpdate = true;
       m = qmMat[kind] = new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false });
     }
-    const sp = new T.Sprite(m); sp.scale.set(.6, .6, .6); return sp;
+    const sp = new T.Sprite(m); sp.scale.set(.48, .48, .48); return sp;
   }
   function updateThings(t) {
     if (!SW.Player) return;
@@ -914,7 +920,7 @@ SW.World3D = (function () {
         put('npc' + v, () => SW.Models.figure('npc', { v }), e.x, e.y, ny, (W().h(Math.floor(e.x), Math.floor(e.y), 6) || 0) * 6.28);
         // Questmarker ueber dem Kopf (2D: js/render.js). Innen nur, wenn der Raum offen ist.
         const mk = SW.Quests && SW.Quests.mark ? SW.Quests.mark(e.id) : 0;
-        if (mk && (!e.in || rf !== null)) put('qmark' + mk, () => questMarker(mk), e.x, e.y, ny + 2.2, 0);
+        if (mk && (!e.in || rf !== null)) put('qmark' + mk, () => questMarker(mk), e.x, e.y, ny + 2.0, 0);
       }
       if (Sh && Sh.list) for (const e of Sh.list) if (near(e.x, e.y)) put('shrine', () => SW.Models.thing('shrine'), e.x, e.y, H(e.x, e.y), 0);
       if (Se) {
@@ -1557,11 +1563,11 @@ SW.World3D = (function () {
     for (const m of roomMats) { if (m && m.dispose) m.dispose(); }
     roomGrp = null; roomMats = []; roomId = ''; roomLight = null;
   }
-  function roomMaterial(color) {
+  function roomMaterial(color, glow) {
     const T = window.THREE;
-    // Kleine Eigenhelligkeit: Innenraeume liegen im Schatten des Dachs und waren sonst
-    // fast schwarz. Das ist keine Lichtsaeule, nur ein Mindestlicht auf der Flaeche.
-    const m = new T.MeshLambertMaterial({ color: color, emissive: 0x241d16, emissiveIntensity: .3, side: T.DoubleSide });
+    // 0.99.1: Eigenhelligkeit kommt aus der eigenen Farbe, nicht aus einem festen
+    // dunklen Braun. Vorher waren Moebel, Decke und Fenster fast schwarz.
+    const m = new T.MeshLambertMaterial({ color: color, emissive: new T.Color(glow != null ? glow : color).multiplyScalar(glow != null ? 1 : .3), side: T.DoubleSide });
     roomMats.push(m); return m;
   }
   function buildInterior(s) {
@@ -1581,7 +1587,7 @@ SW.World3D = (function () {
     const stone = /temple|hall|shrine|warehouse/.test(kind);
     const wall = roomMaterial(stone ? 0x9a9384 : 0xe0d3b8);
     const floorM = roomMaterial(stone ? 0x807a6c : 0x9a7a52);
-    const beam = roomMaterial(0x4a3524), paper = roomMaterial(0xefe6c8);
+    const beam = roomMaterial(0x6a4a30), paper = roomMaterial(0xefe6c8, 0xb0a68c);
     const g = new T.Group(); g.name = 'interior';
     // Boden ueber der Modellplatte (sonst liegt die dunkle Sockelflaeche im Bild).
     const fy = by + .1;
@@ -1602,7 +1608,9 @@ SW.World3D = (function () {
     for (const sd of [-1, 1]) for (const o of [-.24, .24]) {
       const x = cx + sd * (bw / 2 - t - .02), z = cz + o * bd;
       const p = new T.Mesh(new T.BoxGeometry(.05, wh * .4, bd * .14), paper); p.position.set(x, by + wh * .58, z); g.add(p);
-      const f = new T.Mesh(new T.BoxGeometry(.07, wh * .48, bd * .17), beam); f.position.set(x - sd * .01, by + wh * .58, z); g.add(f);
+      // 0.99.1: Rahmen duenn AUSSEN auf das Papier legen. Vorher war der Rahmen ein
+      // massiver Kasten und deckte das Fenster ganz ab (schwarze Rechtecke).
+      const f = new T.Mesh(new T.BoxGeometry(.02, wh * .46, bd * .16), beam); f.position.set(x + sd * .045, by + wh * .58, z); g.add(f);
       // Fensterkreuz wie in der 2D-Ansicht.
       const cr = new T.Mesh(new T.BoxGeometry(.08, wh * .42, .05), beam); cr.position.set(x - sd * .01, by + wh * .58, z); g.add(cr);
     }
@@ -1621,11 +1629,11 @@ SW.World3D = (function () {
       if (!it || !(it.w > 0) || !(it.h > 0)) continue;
       const x = s.x + it.x + it.w / 2, z = s.y + it.y + it.h / 2;
       if (it.kind === 'rug' || it.kind === 'runner') {
-        const m = new T.Mesh(new T.BoxGeometry(Math.max(.3, it.w * .8), .03, Math.max(.3, it.h * .8)), roomMaterial(0x8a4a3a));
+        const m = new T.Mesh(new T.BoxGeometry(Math.max(.3, it.w * .8), .03, Math.max(.3, it.h * .8)), roomMaterial(0x9a5a46));
         m.position.set(x, fy + .07, z); g.add(m); continue;
       }
       const hh = it.solid ? .6 : .4;
-      const m = new T.Mesh(new T.BoxGeometry(Math.max(.2, it.w * .7), hh, Math.max(.2, it.h * .7)), beam);
+      const m = new T.Mesh(new T.BoxGeometry(Math.max(.2, it.w * .7), hh, Math.max(.2, it.h * .7)), roomMaterial(0x7a5334));
       m.position.set(x, fy + .06 + hh / 2, z); g.add(m);
     }
     // Warmes Licht im Raum: nachts heller, am Tag schwach (das Dach nimmt der Sonne das Licht).

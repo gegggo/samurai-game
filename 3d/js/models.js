@@ -78,7 +78,7 @@ SW.Models = (function () {
   function torus(r, t, seg) { return new (G().TorusGeometry)(r, t, 5, seg || 12); }
   const mesh = list => new (G().Mesh)(merge(list), M.material());
 
-  const WOOD = 0x4a3626, BARK = 0x584431, STONE = 0x76736b, PLASTER = 0xd9d0b6;
+  const WOOD = 0x54402e, BARK = 0x614b37, STONE = 0x76736b, PLASTER = 0xd9d0b6;
   const IRON = 0x53555f, GOLD = 0xc9a03c, PAPER = 0xe9e2ce, SKIN = 0xd8b48a, BLADE = 0xdfe4ea;
 
   // ---- Objekte (S3) -----------------------------------------------------
@@ -477,7 +477,7 @@ SW.Models = (function () {
   const CN = {
     timber: 0x3b2a1e, timber2: 0x4f3828, timber3: 0x2c1f16,
     plaster: 0xe2d7bd, plaster2: 0xd4c6a8, paper: 0xece3ca,
-    tile: 0x4c505a, tile2: 0x3a3e47, tileEdge: 0x5c616b,
+    tile: 0x5a6070, tile2: 0x474d5a, tileEdge: 0x6a7182,
     red: 0xa8322c, red2: 0x8c2723, gold: 0xc9a03c, gold2: 0xa8842c,
     stone: 0x8b877c, stone2: 0x746f64, deck: 0x6b4f33, deck2: 0x57402a
   };
@@ -485,20 +485,22 @@ SW.Models = (function () {
   function cnRoof(L, y, w, d, h, o) {
     o = o || {};
     const n = o.tiers || 4, c1 = o.c1 || CN.tile, c2 = o.c2 || CN.tile2;
+    // 0.99.1: Die Dachlagen ueberlappen sich jetzt. Vorher waren es duenne Platten
+    // mit Luecken; bei sy 5-8 wirkten sie wie schwebende schwarze Scheiben.
+    const step = h / n, th = Math.max(.055, step * 1.55);
     for (let i = 0; i < n; i++) {
-      const ww = w * (1 - .15 * i), dd = d * (1 - .15 * i), yy = y + h * (i / n);
-      L.push(part(box(ww, .04, dd), i % 2 ? c2 : c1, 0, yy + .02, 0));
+      const ww = w * (1 - .15 * i), dd = d * (1 - .15 * i), yy = y + step * i;
+      L.push(part(box(ww, th, dd), i % 2 ? c2 : c1, 0, yy + th / 2, 0));
       if (i === 0) {
         // Traufkante: dunkler Rand rundum, leicht ueberstehend.
-        L.push(part(box(ww + .03, .055, dd * .05), c2, 0, yy + .05, dd / 2));
-        L.push(part(box(ww + .03, .055, dd * .05), c2, 0, yy + .05, -dd / 2));
-        L.push(part(box(ww * .05, .055, dd + .03), c2, ww / 2, yy + .05, 0));
-        L.push(part(box(ww * .05, .055, dd + .03), c2, -ww / 2, yy + .05, 0));
-        // Hochgezogene Dachecken (der typische Schwung).
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-          L.push(part(box(ww * .34, .06, .1), CN.tileEdge, sx * ww * .41, yy + .10, sz * dd * .46, 0, sx * sz * Math.PI / 4, sx * .5));
-          L.push(part(box(ww * .14, .05, .08), CN.gold2, sx * ww * .57, yy + .16, sz * dd * .58, 0, sx * sz * Math.PI / 4, sx * .75));
-        }
+        L.push(part(box(ww + .03, th, dd * .05), c2, 0, yy + th / 2, dd / 2));
+        L.push(part(box(ww + .03, th, dd * .05), c2, 0, yy + th / 2, -dd / 2));
+        L.push(part(box(ww * .05, th, dd + .03), c2, ww / 2, yy + th / 2, 0));
+        L.push(part(box(ww * .05, th, dd + .03), c2, -ww / 2, yy + th / 2, 0));
+        // Leicht hochgezogene Dachecken. Kurz und flach halten: bei sy 5-8 wird
+        // jedes senkrechte Teil sonst zu einem riesigen Horn ueber dem Dach.
+        for (const sx of [-1, 1]) for (const sz of [-1, 1])
+          L.push(part(box(ww * .2, th * .55, .1), CN.tileEdge, sx * ww * .44, yy + th * .72, sz * dd * .48, 0, sx * sz * Math.PI / 4, sx * .22));
       }
     }
     // First, Firstenden und Spitze.

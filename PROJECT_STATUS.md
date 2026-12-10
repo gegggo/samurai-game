@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 09.12.2026, Version **0.99.0** (`js/config.js`), Welt 8000×5200.
+Stand: 10.12.2026, Version **0.99.1** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -42,11 +42,11 @@ Stand: 09.12.2026, Version **0.99.0** (`js/config.js`), Welt 8000×5200.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.0. Alle Script-Tags in `index.html` tragen `?v=0.99.0`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.1. Alle Script-Tags in `index.html` tragen `?v=0.99.1`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
-| `js/config.js` | Version 0.99.0 |
+| `js/config.js` | Version 0.99.1 |
 | `js/world.js` | 3D-Kollisionsflaeche des Hauses, Tuerkanal, Raumzustand |
 | `js/player.js` | 3D: zentrale Kollision, NPC-Koerper, Innenraumboden |
 | `js/shops.js` | NPC-Standortpruefung, Wohnsitze, Tagesablauf, `auditSpawns`/`validate` |
@@ -103,6 +103,8 @@ Stand 0.99.0. Alle Script-Tags in `index.html` tragen `?v=0.99.0`; der Service W
 | `tests/exploit_regression.py` | PASS |
 | `node --check` alle geaenderten JS-Dateien | OK |
 | `python3 -m py_compile` Testdateien | OK |
+
+**Nachkontrolle 0.99.1 (10.12.2026):** `world099_regression.py` 24/24, `regression.py 8` 16/16, `house_entry_regression.py`, `room_tiles_regression.py` und `visual_assets_smoke.py` alle exit 0. Sichtpruefung: Wald bei Tag/Nacht, Dorf, Innenraum (headless, kein iPhone).
 
 **Was `world099_regression.py` prueft:** 39 NPC-Startplaetze frei, alle Questgeber vorhanden, 17 Wohnsitze, nachts 17/17 im Haus, kein NPC in Wand/Moebel, Tuerkanal frei; Dorfaeeltester (gesperrte Projekte unsichtbar, Quests vor Projekten, gebautes Projekt "abgeschlossen"); Sichtweite nur im 3D-Stil; 962 Kollisionskoerper, Waende blockieren, Tuer offen, Dach blockiert; Spieler laeuft nicht durch die Aussenwand; 29 Tuerme ohne Spalt; kein Riesenbaum; keine Laser-Effekte; Innenraum-Bodenplatte und Spieler darauf; 16 Modellarten und Asset-Pipeline; Uebergangszellen in alle vier Richtungen; keine Laufzeitfehler.
 
@@ -173,6 +175,15 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.1 – Baumgroesse, Lichtsaeulen-Reste, Daecher und Innenraumlicht (10.12.2026)
+- **Baeume:** 2-3x Spielerfigur (4,0-5,4 Einheiten bei 1,72 Figur). Vorher 7-14 Einheiten; nahe Staemme wirkten wie tuermhohe schwarze Saeulen ("Lichtstrahlen").
+- **Bambus:** kein 3D-Modell mehr. Die fuenf duennen dunklen Halme je Busch sahen wie Lichtstrahlen aus. Bambuskacheln tragen jetzt Laub; Kollision und Karte unveraendert.
+- **Daecher:** Dachlagen ueberlappen sich (keine schwebenden Platten mehr). Die grossen Golduntilien an den Ecken sind entfernt; nur kleine, flache Ecken bleiben. Dachfarben heller.
+- **Innenraum:** Fensterpapier war vom massiven Holzrahmen verdeckt (schwarze Rechtecke) - Rahmen sitzt jetzt hinter dem Papier. Moebel, Decke und Fenster haben Eigenlicht aus ihrer Farbe statt fast schwarz zu sein.
+- **Rinde:** heller (0x614b37), Staemme stehen nicht mehr als schwarze Balken im Bild.
+- **Questmarker:** kleiner (0,48) und 2,0 Einheiten ueber dem Kopf.
+- **Version:** 0.99.1 in `js/config.js`, `index.html` und Cache-Name.
 
 World 0.99.0 – Weltueberarbeitung, Innenraeume, 3D-Kollision, chinesische Modelle (09.12.2026)
 - **NPCs/Quests:** `js/shops.js` prueft Standorte (Wand, Wasser, Baum, Hauskoerper, 1,2 Kachel Abstand), 17 NPCs haben ein Wohnhaus mit Tuerweg und Tagesablauf; `auditSpawns()`/`validate()` fuer Tests. `js/quests.js` zeigt Questangebote vor den Bauprojekten; `js/village.js` blendet gesperrte Projekte aus und markiert gebaute als abgeschlossen. Questmarker in 3D als Sprite ueber dem Kopf.
