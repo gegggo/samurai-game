@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 10.12.2026, Version **0.99.2** (`js/config.js`), Welt 8000×5200.
+Stand: 10.12.2026, Version **0.99.3** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -103,6 +103,8 @@ Stand 0.99.2. Alle Script-Tags in `index.html` tragen `?v=0.99.2`; der Service W
 | `tests/exploit_regression.py` | PASS |
 | `node --check` alle geaenderten JS-Dateien | OK |
 | `python3 -m py_compile` Testdateien | OK |
+
+**Nachkontrolle 0.99.3 (10.12.2026):** `world099_regression.py` 24/24, `regression.py 8` 16/16, `house_entry_regression.py`, `room_tiles_regression.py` und `dialog_regression.py` exit 0. Sichtpruefung: Regen (kleine Tropfen statt Balken), Haus, Hoehle und Halle mit sichtbarer Spielfigur (headless).
 
 **Nachkontrolle 0.99.2 (10.12.2026):** `world099_regression.py` 24/24, `regression.py 8` 16/16 (Kamera-Grenzen auf -0,62 bis 1,35 angepasst), `house_entry_regression.py`, `room_tiles_regression.py` und `dialog_regression.py` exit 0. Sichtpruefung: Haus, Hoehle, Halle, Kamera hoch/runter (headless).
 

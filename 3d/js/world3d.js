@@ -1298,8 +1298,9 @@ SW.World3D = (function () {
     }
     // Partikel: Hieb/Schuss vorn am Spieler, Paraden-Ring am Koerper, Staub beim Landen.
     // Nur Anzeige - die Effekte lesen Spielwerte, sie schreiben keine.
-    const Fx = SW.Fx3D;
-    if (Fx && Fx.ready()) {
+    // 0.99.3: Effekseer im 3D-Bild abgeschaltet. Auf iPhone-GPUs konnten die
+    // Effekte als breite Lichtbalken erscheinen; die eigenen Partikel reichen.
+    if (P) {
       const gy = heightAt(px, py), a = (P && P.fa) || face;
       const rot = Math.atan2(Math.cos(a), Math.sin(a)); // Kartenwinkel -> Drehung um die Hochachse
       const ranged = !!(P && P.pm && P.pm.m && P.pm.m.ranged);
@@ -1317,7 +1318,6 @@ SW.World3D = (function () {
       }
       fxPm = P && P.pm ? P.pm : null;
       if (P && P.spark > 0 && fxSpark <= 0) {
-        Fx.play('parry', px, gy + 1.0, py);
         emit('spark', px, gy + 1.0, py, { n: 16, up: 2.6 });
         emit('glow', px, gy + 1.0, py, { n: 6 });
       }
@@ -1326,7 +1326,6 @@ SW.World3D = (function () {
       if (P && P.hurt > .2 && fxHurt <= .2) emit('spark', px, gy + 1.0, py, { n: 6, color: 0xff6a5a, up: 1.6 });
       fxHurt = P ? P.hurt : 0;
       const lf = (SW.Player && SW.Player.landFx) || 0;
-      if (lf > .08 && fxLand <= .08) Fx.play('land', px, gy + .12, py);
       fxLand = lf;
     }
   }
@@ -1794,9 +1793,9 @@ SW.World3D = (function () {
     // im 3D-Bild hinter der Aussenwand und der Spieler sieht nur Dunkelheit.
     updateRoom();
     const inRoom = !!roomGrp;
-    // Im Innenraum nimmt die Figur die halbe Sicht: in der Naehe unsichtbar, sonst steht der
-    // Hut vor der Kamera. Das Modell bleibt in der Szene (Position und 2D-Bild unveraendert).
-    if (player) player.visible = !inRoom;
+    // 0.99.3: Die Figur bleibt auch im Haus sichtbar. Vorher war der Innenraum nur eine
+    // Kameraansicht ohne Spieler; jetzt laeuft die Figur wirklich durch die Tuer.
+    if (player) player.visible = true;
     // Kamera auf einer Kugel um den Spieler: camOff dreht, camPitch kippt nach oben/unten.
     // Steht ein Hang im Ruecken, rueckt der Boom naeher heran, statt die Kamera nach oben zu
     // schieben: sonst wird aus jedem flachen Blick im Tal ein Blick von oben.
@@ -1804,7 +1803,7 @@ SW.World3D = (function () {
     // und die naechste Wand.
     const pitchUse = inRoom ? Math.max(-.12, Math.min(.5, camPitch)) : camPitch;
     const cp = Math.cos(pitchUse), spp = Math.sin(pitchUse);
-    const boom = inRoom ? 1.9 : BACK;
+    const boom = inRoom ? 3.2 : BACK;
     // Sprunghoehe weich nachziehen (exp-Lerp, dt*8): kein Ruck beim Abspringen oder Landen.
     // Der Kamera-Sonde bleibt die Fusshoehe - sie prueft Boden, nicht den Sprungbogen.
     camJumpY += ((p.jumpY || 0) - camJumpY) * (1 - Math.exp(-dt * 8));
@@ -1827,9 +1826,6 @@ SW.World3D = (function () {
     // Betreten hinter der Tuer im Mauerwerk (braune/rote Vollflaeche im Bild).
     let roomBase = null;
     if (inRoom && roomGrp && roomGrp.userData.room) {
-      const rs = roomGrp.userData.room, mg = .95;
-      cxw = Math.max(rs.x + mg, Math.min(rs.x + rs.w - mg, cxw));
-      czw = Math.max(rs.y + mg, Math.min(rs.y + rs.h - mg, czw));
       const ceil = roomGrp.userData.ceilY || (camYp + 2);
       // 0.99.2: Kamera auf die INNEN-Bodenplatte beziehen. Am Hang liegt die Platte
       // hoeher als die Fuesse an der Tuer; sonst schaute die Kamera unter dem Teppich durch.
@@ -1869,7 +1865,6 @@ SW.World3D = (function () {
     const wantFov = FOV + (p.sprinting ? 3.5 : 0);
     if (Math.abs(cam.fov - wantFov) > .03) { cam.fov += (wantFov - cam.fov) * (1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
     rd.render(scene, cam);
-    if (SW.Fx3D) SW.Fx3D.frame(dt, cam); // Partikel-Ebene (#fx3d) ueber dem Boden, unter dem HUD
     // Detailstufe: anhaltend langsam -> Aufloesung senken (einmal), nie wieder hoch.
     if (dt > .045) slow++; else slow = Math.max(0, slow - 2);
     if (slow > 60 && dprCap > .85) { dprCap = .85; rd.setPixelRatio(.85); slow = 0; }
@@ -1890,7 +1885,7 @@ SW.World3D = (function () {
     if (cv.style.display !== 'block') { cv.style.display = 'block'; resize(); }
     const perf = SW.View3D && SW.View3D.perf;
     if (perf && !perf.visible()) perf.show(); // FPS-Box oben rechts
-    if (SW.Fx3D) SW.Fx3D.show(); // Partikel-Canvas einblenden (laedt Effekseer beim ersten 3D-Bild)
+    if (SW.Fx3D) SW.Fx3D.hide(); // 0.99.3: Effekseer bleibt im 3D-Bild aus
     if (SW.Particles3D && !SW.Particles3D.ready && scene) SW.Particles3D.ensure(scene, window.THREE);
     if (SW.Phys3D && SW.Phys3D.debrisAttach && scene) SW.Phys3D.debrisAttach(scene); // Truemmer-Mesh nachholen
     registerColliders();

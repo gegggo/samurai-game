@@ -151,12 +151,12 @@ SW.Weather = (function () {
   }
   // Art -> Anzahl, Farbe, Groesse, Streifen?
   const SYS = {
-    rain: { n: 620, color: 0xa8c4e0, size: .34, streak: true, op: .55 },
-    snow: { n: 520, color: 0xffffff, size: .22, streak: false, op: .85 },
-    ash: { n: 420, color: 0xb0a49a, size: .2, streak: false, op: .6 },
-    petals: { n: 460, color: 0xffb9cd, size: .26, streak: false, op: .9 },
-    storm: { n: 900, color: 0x9ab8d8, size: .3, streak: true, op: .5 },
-    fog: { n: 180, color: 0xd8dfe4, size: .8, streak: false, op: .16 }
+    rain: { n: 620, color: 0xa8c4e0, size: 12, streak: true, op: .55 },
+    snow: { n: 520, color: 0xffffff, size: 5, streak: false, op: .85 },
+    ash: { n: 420, color: 0xb0a49a, size: 4, streak: false, op: .6 },
+    petals: { n: 460, color: 0xffb9cd, size: 5, streak: false, op: .9 },
+    storm: { n: 900, color: 0x9ab8d8, size: 10, streak: true, op: .5 },
+    fog: { n: 180, color: 0xd8dfe4, size: 30, streak: false, op: .16 }
   };
   const KINDS3 = ['rain', 'storm', 'snow', 'ash', 'petals', 'fog'];
   V.attach = function (scene, THREE) {
@@ -178,7 +178,7 @@ SW.Weather = (function () {
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       const m = new THREE.PointsMaterial({
         color: cfg.color, size: cfg.size, map: dotTexture(THREE, cfg.streak),
-        transparent: true, opacity: cfg.op, depthWrite: false, sizeAttenuation: true
+        transparent: true, opacity: cfg.op, depthWrite: false, sizeAttenuation: false
       });
       const p = new THREE.Points(g, m);
       p.frustumCulled = false; p.visible = false;
