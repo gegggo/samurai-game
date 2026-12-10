@@ -1,11 +1,11 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 10.12.2026, Version **0.99.7** (`js/config.js`), Welt 8000×5200.
+Stand: 10.12.2026, Version **0.99.8** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Laufende Teilaufgabe (0.99.7):** HUD mit Herzen und Ausdauer-Ring, Pergament-UI, Inhalt fuer alle Regionen, 3D-Karte standardmaessig ganze Welt, Engines-Tab entfernt. Vorher: World 0.99.0 – grosse 2D-/3D-Weltueberarbeitung (16 Punkte: NPCs und Quests, Innenraeume, 3D-Kollision, chinesische Modelle, Turm, Baeume, Lichtsaeulen, groessere Haeuser, Weltdetails, Sichtweite, 2D-Uebergaenge, Code-Audit, Innenraumsystem, zentrale Kollision, Asset-Pipeline, Geraetetests).
+- **Laufende Teilaufgabe (0.99.8):** eigener GLB-Lader fuer eigene 3D-Modelle, lokal und ohne CDN. Vorher (0.99.7): HUD mit Herzen und Ausdauer-Ring, Pergament-UI, Inhalt fuer alle Regionen, 3D-Karte standardmaessig ganze Welt, Engines-Tab entfernt. Davor: World 0.99.0 – grosse 2D-/3D-Weltueberarbeitung (16 Punkte: NPCs und Quests, Innenraeume, 3D-Kollision, chinesische Modelle, Turm, Baeume, Lichtsaeulen, groessere Haeuser, Weltdetails, Sichtweite, 2D-Uebergaenge, Code-Audit, Innenraumsystem, zentrale Kollision, Asset-Pipeline, Geraetetests).
 - **Bearbeitungsstand:** implementiert. Volle Regression (Chromium headless 852x393, Cloud-VM, SwiftShader) siehe Abschnitt 6. iPhone/Safari weiter offen.
 - **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft.
 
@@ -36,13 +36,13 @@ Stand: 10.12.2026, Version **0.99.7** (`js/config.js`), Welt 8000×5200.
 ## 3. Noch offene Funktionen
 
 - **iPhone-/Safari-Test** (2D, Lite, 3D, Touch, fps, Speicher) – offen, kein Geraet verfuegbar. Headless-Chromium ersetzt das nicht.
-- **Echte GLB-Modelle:** Die Asset-Pipeline (`SW.Assets3D`) kann GLB laden, aber im Repo liegt kein `GLTFLoader` und keine GLB-Gebaeude. Die Haeuser sind deshalb weiter prozedural (detailliert, wiederverwendbar) – GLB-Dateien koennen spaeter ohne Codeumbau ergaenzt werden.
+- **Eigene GLB-Modelle:** Lader und Einbau sind fertig (`3d/js/glb3d.js`, `SW.Assets3D.preloadGLB`, `3d/assets/models/`). Getestet mit `torii.glb`. Noch offen: Figuren (`player`, `npc`, Gegner) bleiben prozedural, weil sie Lauf- und Kampfpose brauchen; Draco/Meshopt und Skelett-Animation werden nicht gelesen.
 - **Balance-Feinschliff** – offen.
 - **Schmale Wege / weicher Bodenuebergang** – geplant, nicht umgesetzt.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.2. Alle Script-Tags in `index.html` tragen `?v=0.99.2`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.8. Alle Script-Tags in `index.html` tragen `?v=0.99.8`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
@@ -58,7 +58,11 @@ Stand 0.99.2. Alle Script-Tags in `index.html` tragen `?v=0.99.2`; der Service W
 | `3d/loader.js` | laedt `assets3d.js` und `collide3d.js` mit |
 | `3d/js/world3d.js` | Modelle, Kollisionen, Innenraeume, Questmarker, Details, kein Laser |
 | `3d/js/models.js` | chinesische Modellbibliothek (16 neue Sorten) |
-| `3d/js/assets3d.js` | **neu**: zentrale Asset-Pipeline `SW.Assets3D` |
+| `3d/js/assets3d.js` | zentrale Asset-Pipeline `SW.Assets3D`, GLB-Vorladen |
+| `3d/js/glb3d.js` | **neu 0.99.8**: eigener GLB-Leser `SW.GLB3D` ohne GLTFLoader |
+| `3d/assets/models/models.json` | **neu 0.99.8**: Liste der eigenen Modelle je Sorte |
+| `3d/assets/models/torii.glb` | Beispielmodell (124 Dreiecke, 2 Materialien) |
+| `tools/verify_glb0998.py` | **neu**: Pruefung des GLB-Laders (13 Pruefungen) |
 | `3d/js/collide3d.js` | **neu**: zentrale 3D-Kollision `SW.Collide3D` |
 | `3d/js/lod3d.js` | LOD-Cache und Freigabe |
 | `3d/js/fx3d.js` | Laser-Effekte entfernt (Lichtsaeulen) |
@@ -148,7 +152,7 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 - `tests/props_regression.py` erwartet `/home/claude/props.png` und ist nicht in der CI; Aussagekraft null.
 
 **Fehlende Funktionen**
-- Echte GLB-Gebaeude: Pipeline und Fallback stehen, aber es gibt keinen lokalen `GLTFLoader` und keine GLB-Dateien im Repo.
+- Eigene GLB-Modelle (0.99.8): eigener Leser und Fallback stehen, Beispiel `torii.glb` liegt bei. Grenzen: hoechstens 40 Klone je Sorte, keine Animation, kein Skelett, kein Draco/Meshopt; Figuren bleiben prozedural.
 - Mehrere Raeume/Stockwerke je Gebaeude: das Innenraumsystem ist ein Raum je Gebaeude (wiederverwendbar, aber nicht unterteilt).
 - NPC-Navigation ist ein Wegpunkt-System (Tuer, Innenplatz, Aussenplatz), kein freies Pathfinding.
 
@@ -179,6 +183,26 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.8 – Eigene GLB-Modelle, lokal ohne CDN (10.12.2026)
+
+- **Neu: `3d/js/glb3d.js`.** Eigener GLB-Leser (glTF 2.0) ohne `GLTFLoader` und ohne neue
+  Abhaengigkeit. Liest Positionen, Normalen, UVs, Vertexfarben, Indizes, Knoten (TRS/Matrix),
+  PBR-Grundfarbe, eingebettete PNG/JPEG-Texturen, Alpha-Maske und doppelseitige Flaechen.
+  Draco und Meshopt werden mit Grund im Log abgelehnt; das Spiel nimmt dann das prozedurale
+  Modell.
+- **Dateien ersetzen Modelle:** `3d/assets/models/<sorte>.glb`, Liste in
+  `3d/assets/models/models.json` (Felder `file`, `height`, `scale`, `rotate`). Das Modell
+  kommt auf die Hoehe des prozeduralen Modells, mittig, Fuss auf y=0. Standard `torii`
+  liegt als Beispiel bei.
+- **Welt:** je Sorte bis 40 Klone (jedes Mesh ein Draw-Call); mehr Objekte bleiben
+  instanziert. Im Raum werden Klone mit ausgeblendet und beim Verlassen wieder gezeigt.
+- **Laden:** `preloadGLB` im 3D-Start mit 9 s Zeitlimit. Fehlt eine Datei, startet die Welt
+  trotzdem. `SW.World3D.glbDebug()` meldet geladene Modelle und Klone.
+- **Geprueft:** `tools/verify_glb0998.py` (GLB geladen, 124 Dreiecke, 5 Meshes,
+  2 Materialien, Fuss auf y=0, Hoehe = prozedural, 2 Klone in der Welt, keine JS-Fehler).
+  Sichtpruefung `artifacts/g0998-view.png` (Modell allein) und `g0998-glb.png` (Welt).
+  NICHT geprueft: iPhone, grosse Modelle, Texturen aus einer echten GLB-Datei.
 
 World 0.99.7 – Herzen und Ausdauer-Ring, Pergament, Inhalt in allen Regionen, Karte max (10.12.2026)
 - **HUD oben links:** Leben als 10 Herzen (jedes Herz = 10 % des maximalen Lebens, halbe Herzen moeglich). Ausdauer als ein Ring mit fuenf Farbstufen: gruen, hellgruen, gelb, orange, rot. Die alte Balkenanzeige und die Balken im Weltkampf sind entfernt. Minikarte und Koordinaten sitzen kleiner darunter (92 px, 84 px auf schmalen Bildschirmen).
@@ -248,7 +272,7 @@ World 0.99.0 – Weltueberarbeitung, Innenraeume, 3D-Kollision, chinesische Mode
 - **Sichtweite:** nur im 3D-Stil sichtbar; gespeicherter Wert bleibt.
 - **Asset-Pipeline:** neu `3d/js/assets3d.js` (`SW.Assets3D`): Registrierung, Varianten, fehlende Assets mit `console.warn`, GLB-Hook mit Fallback, Freigabe, `debug()`.
 - **Tests:** neu `tests/world099_regression.py` (24 Pruefungen: NPC-Standorte/Wohnsitze, Dialogreihenfolge, Sichtweite, Kollision, Turm, Baeume, Laser, Innenraum, Modelle, Uebergaenge). `tests/regression.py` Hausgroesse auf die Modellbibliothek umgestellt. Sichtpruefung `tools/shot_099.py` → `artifacts/099-*.png`.
-- **Offen:** iPhone/Safari und echte GPU (fps, Speicher), GLB-Dateien, mehrere Raeume je Haus.
+- **Offen:** iPhone/Safari und echte GPU (fps, Speicher), GLB fuer Figuren, mehrere Raeume je Haus.
 
 World 0.98.0 – Sprung 2D, Skalen-Tabelle, Ladebildschirm, UI, Cache ohne ?v= (09.12.2026)
 - **Sprung 2D:** `js/player.js` hat eigene 2D-Werte (`JUMP2D`: hopV 6,6, Kosten 8, `maxJumps` 1). Höhe 6,6²/44 = **0,99 Kachel** (40 px). Der 3D-Sprung bleibt exakt (hopV 10,2/9,0, GRAV 22, drei Sprünge). `SW.Player.jumpValues()` meldet die Werte des laufenden Stils (Test, Diagnose).

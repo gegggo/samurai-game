@@ -9,7 +9,7 @@
   // Kein ?v= mehr (0.98.0): der Service Worker benennt seinen Cache nach der Version in
   // js/config.js. Der Abfrageteil des eigenen Skript-Tags (Q) wird weiter angehaengt.
   // 0.99.0: assets3d.js vor models.js (zentrale Asset-Pipeline), collide3d.js vor world3d.js/player (Kollision).
-  const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/assets3d.js', 'js/models.js', 'js/lod3d.js',
+  const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/glb3d.js', 'js/assets3d.js', 'js/models.js', 'js/lod3d.js',
     'js/collide3d.js', 'js/scene.js', 'js/world3d.js', 'js/fx3d.js', 'js/nav3d.js', 'js/phys3d.js', 'js/particles3d.js']; // 0.98.0: placeholders.js nur noch Rueckfall fuer die Boss-Figur (scene.js nimmt SW.Models.figure)
   let pending = null, ready = false;
 
@@ -30,6 +30,11 @@
     if (pending) return pending;
     if (!webgl()) { V.error = 'nogl'; return Promise.reject('nogl'); }
     pending = FILES.reduce((q, f) => q.then(() => script(BASE + f + Q)), Promise.resolve())
+      .then(() => {
+        // 0.99.8: eigene GLB-Modelle vor dem ersten Weltaufbau holen. Zeitlimit in
+        // preloadGLB; fehlt eine Datei, bleibt das prozedurale Modell.
+        if (SW.Assets3D && SW.Assets3D.preloadGLB) return SW.Assets3D.preloadGLB({ ms: 9000 });
+      })
       .then(() => {
         if (!V.init) throw 'load:scene';
         V.init(); ready = true; pending = null; V.error = null;

@@ -415,6 +415,10 @@ SW.World3D = (function () {
   // als LOD_DIST Kacheln weg ist. Dort steht die vereinfachte Geometrie aus 3d/js/lod3d.js;
   // ist meshopt (noch) nicht da, nimmt die Ferngruppe die volle - das Bild bleibt gleich.
   const farInsts = new Map(), propMeta = new Map(), LOD_DIST = 30;
+  // Eigene GLB-Modelle (0.99.8): je Sorte ein Klon je Objekt, hoechstens GLB_CAP.
+  // Ein GLB-Mesh kostet einen eigenen Draw-Call - darum bleibt der Rest instanziert.
+  const GLB_CAP = 40, glbLists = new Map();
+  let glbGrp = null;
   let lodPending = false; // Ferngruppen warten auf den Simplifier; danach einmal nachziehen
 
   // ---- Wind in Blaettern und Gras -------------------------------------
@@ -445,6 +449,14 @@ SW.World3D = (function () {
   const tintC = { c: null };
 
   function pushProp(key, geomKey, item, vs) {
+    // Eigene Datei fuer diese Sorte? Dann Klon statt Instanz (max. GLB_CAP je Sorte,
+    // die naechsten Objekte kommen zuerst, weil die Listen nach Naehe sortiert sind).
+    const A3 = window.SW && SW.Assets3D;
+    if (A3 && A3.glb && A3.glb(geomKey)) {
+      let l = glbLists.get(key);
+      if (!l) glbLists.set(key, l = []);
+      if (l.length < GLB_CAP) { l.push(item); return; }
+    }
     bucket(key).push(item);
     if (!insts.has(key)) {
       const T = window.THREE, geo = SW.Models.prop(geomKey, { v: vs || 0 });
@@ -516,10 +528,30 @@ SW.World3D = (function () {
       else if (farInsts.has(key)) { const o = farInsts.get(key); if (o.count) { o.count = 0; } }
     }
     for (const b of buckets.values()) b.length = 0;
+    flushGlb();
     // Nach einem Chunk-Neuaufbau das offene Haus erneut ausblenden.
     if (roomGrp && roomGrp.userData && roomGrp.userData.room) hideOuter(roomGrp.userData.room);
     // Erst beim ersten weiten Objekt laden: der Simplifier ist ein eigenes WASM.
     if (farInsts.size && SW.Lod3D && !SW.Lod3D.ready()) { lodPending = true; if (SW.Lod3D.load) SW.Lod3D.load(); }
+  }
+  // GLB-Klone neu setzen: alte weg, neue aus den gesammelten Posen. clone(true) teilt
+  // Geometrie und Material mit dem Prototyp - kein neuer Grafikspeicher je Objekt.
+  function flushGlb() {
+    if (!glbGrp) return;
+    for (let i = glbGrp.children.length - 1; i >= 0; i--) glbGrp.remove(glbGrp.children[i]);
+    const A3 = window.SW && SW.Assets3D;
+    for (const [key, list] of glbLists) {
+      const proto = A3 && A3.glb ? A3.glb(key) : null;
+      if (proto) for (const it of list) {
+        const o = proto.clone(true), ps = proto.scale;
+        o.position.set(it.x, it.y, it.z);
+        // Grundskala des GLB (Fit auf Welthoehe) bleibt, die Welt-Skalierung kommt dazu.
+        o.scale.set((it.sx || 1) * ps.x, (it.sy || 1) * ps.y, (it.sz || 1) * ps.z);
+        o.rotation.set(0, (it.r || 0) + proto.rotation.y, 0);
+        glbGrp.add(o);
+      }
+      list.length = 0;
+    }
   }
   // Sobald meshopt fertig ist, bekommen die Ferngruppen ihre vereinfachte Geometrie.
   function refreshFar() {
@@ -1177,6 +1209,7 @@ SW.World3D = (function () {
     chunkGrp = new T.Group(); scene.add(chunkGrp);
     waterGrp = new T.Group(); scene.add(waterGrp);
     propGrp = new T.Group(); scene.add(propGrp);
+    glbGrp = new T.Group(); glbGrp.name = 'glb'; propGrp.add(glbGrp);
     thingGrp = new T.Group(); scene.add(thingGrp);
 
     dummy.o = new T.Object3D();
@@ -1573,6 +1606,11 @@ SW.World3D = (function () {
     restoreOuter();
     if (!s) return;
     const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+    // Eigene GLB-Klone im Raum ebenfalls ausblenden (sonst steht die Aussenwand im Bild).
+    if (glbGrp) for (const o of glbGrp.children) {
+      o.visible = !(o.position.x > s.x - .3 && o.position.x < s.x + s.w + .3
+        && o.position.z > s.y - .3 && o.position.z < s.y + s.h + .3);
+    }
     // 0.99.2: Auch die Ferngruppe ausblenden. Stand das Gebaeude beim Betreten noch
     // in farInsts, blieb die rote Aussenwand im Innenraumbild stehen.
     for (const [key, m] of [...insts, ...farInsts]) {
@@ -1594,6 +1632,8 @@ SW.World3D = (function () {
     }
   }
   function restoreOuter() {
+    // Eigene GLB-Klone wieder zeigen (hideOuter hatte sie ausgeblendet).
+    if (glbGrp) for (const o of glbGrp.children) o.visible = true;
     for (const h of outerHidden) {
       if (h.m && h.m.instanceMatrix) { h.m.instanceMatrix.array.set(h.save, h.o); h.m.instanceMatrix.needsUpdate = true; }
     }
@@ -2004,6 +2044,13 @@ SW.World3D = (function () {
   };
   // Wo teilt flushProps nah/fern? (Tests, Debug: Abstand des Splits und der Bezugspunkt)
   V.lodDebug = function () { return { px: px, py: py, player: SW.Player ? [SW.Player.x, SW.Player.y] : null, dist: LOD_DIST, pending: lodPending }; };
+  // Eigene Modelle (Tests, Debug): was geladen wurde und wie viele Klone stehen.
+  V.glbDebug = function () {
+    const out = SW.Assets3D && SW.Assets3D.glbInfo ? SW.Assets3D.glbInfo() : { loaded: [] };
+    out.clones = glbGrp ? glbGrp.children.length : 0;
+    out.cap = GLB_CAP;
+    return out;
+  };
   // Kleine Diagnose fuer Tests: sind Tuerme, Sprung-Effekte und Wetter wirklich in der Szene?
   V.sceneDebug = function () {
     let meshes = 0; if (towerGrp) towerGrp.traverse(o => { if (o.isMesh) meshes++; });

@@ -11,7 +11,9 @@ Pixel zurück.
   README.md               Zweck, Schnittstelle, Regeln
   loader.js               lädt Three.js + Module erst bei Stil „3D“ (ohne ?v=, Cache über js/config.js)
   js/scene.js             aktiver Renderer: Arena, Kamera, Boss, Waffe, Treffersektor
+  js/glb3d.js             eigener GLB-Leser (glTF 2.0), lokal, ohne GLTFLoader (0.99.8)
   js/models.js            Modelle aus Primitiven: Bäume, Häuser, Figuren, Truhen, Schrein (S3/S4)
+  assets/models/          eigene Modelle als .glb + models.json + README
   js/world3d.js           offene Welt 3D (S2–S6): Terrain, Objekte, Figuren, Wasser, Tag/Nacht
   js/placeholders.js      Kapsel-Figuren: nur noch Rückfall, wenn `SW.Models.figure` fehlt
   js/perf-overlay.js      FPS/Frame/draw/tri/heap (P4, an während 3D läuft)
@@ -80,9 +82,10 @@ Regression Teil 10 prüft sie.
 (reines Rust/WASM-Build-Tool, **GPL-3.0**). Sculta läuft **nur beim Bauen**, nie im
 Spiel: ausgeliefert wird allein die `.glb`. Quelle: `assets/models/torii.sculta`
 (`npx -y sculta-3d eval --strict --scene --out torii.glb torii.sculta`). Ergebnis:
-**68 Dreiecke, 5,5 KB, zwei Materialien** (Holz rot, Kranz dunkel) – weit unter dem
-Budget von 2.000 Dreiecken. Laden im Spiel über `GLTFLoader` mit Rückfall auf
-`SW.Models` ist noch **nicht** verdrahtet (der Loader liegt nicht in `vendor/`).
+**124 Dreiecke, 5,5 KB, zwei Materialien** (Holz rot, Kranz dunkel) – weit unter dem
+Budget von 2.000 Dreiecken. Seit 0.99.8 lädt `3d/js/glb3d.js` die Datei ohne
+`GLTFLoader`; `models.json` nennt sie als `torii`. Fehlt sie, bleibt das prozedurale
+Torii. Anleitung: `3d/assets/models/README.md`.
 
 ## Aufbau
 
@@ -141,6 +144,9 @@ Regeln:
 
 Neue Objekte: in `js/models.js` einen Zweig in `buildProp`/`buildHouse` ergänzen und in
 `world3d.js` (`buildProps` bzw. `updateThings`) eintragen. Figuren: `M.figure(kind)`.
+Alternativ eine eigene `.glb` nach `3d/assets/models/` legen und in `models.json`
+eintragen – dann ersetzt sie das prozedurale Modell dieser Sorte (max. 40 Klone,
+Figuren bleiben vorerst prozedural).
 
 ## Modell-Plan A → B → C
 
@@ -200,7 +206,12 @@ Frame ≤ 16,7 ms, Spitzen beim Chunk-Laden ≤ 27 ms. Jede Stufe einzeln messen
   (`js/phys3d.js`, `js/player.js`) und meshopt-LOD für ferne Objekte (`js/lod3d.js`,
   `world3d.js` ab 30 Kacheln). Alles optional: fehlt WASM oder eine Datei, bleibt das alte
   Verhalten.
-- **Offen:** iPhone-Messung nach dem Umbau (fps, Wärme), echte Modelle, Wetter.
+- **Eigene Modelle (0.99.8):** `3d/js/glb3d.js` liest GLB ohne `GLTFLoader`, sortenweise
+  über `3d/assets/models/models.json`. `SW.Assets3D.preloadGLB()` lädt vor dem Weltaufbau
+  (9 s Zeitlimit), `SW.World3D.glbDebug()` meldet Stand und Klone. Gerüstet für Positionen,
+  Normalen, UVs, Vertexfarben, Indizes, Knoten, Grundfarbe und eingebettete Texturen;
+  keine Animation, kein Skelett, kein Draco/Meshopt.
+- **Offen:** iPhone-Messung nach dem Umbau (fps, Wärme), Wetter, GLB für Figuren.
 - Testeinstieg Arena: `index.html?demo3d=1`. Welt: Einstellungen → Grafikstil → 3D.
 
 ## Rückbau
