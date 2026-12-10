@@ -19,6 +19,19 @@ SW.UI = (function () {
   }
   const U = { disc: new Set(), seen: new Set(), sel: null, pins: [], pin: null, view: { z: 1, x: WW / 2, y: HH / 2 } };
   let cmp, posEl, seasonEl, seasonK = '', posK = '', cmpK = -1, mini, mc, ov, oc, ov2, oc2, ovRow = 0, reg = -1, banner, bt = 0, menu, panel, mapC, mapT = 0, mt = 0, tab = 'map', open = false;
+  // 0.99.4: Symbol statt Text auf den Aktionsknoepfen (Schriftrollen-Stil).
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const ICONS = { jump: 'M12 20V5M6 11l6-6 6 6', sprint: 'M5 6l6 6-6 6M12 6l6 6-6 6', climb: 'M9 21V3M15 21V3M9 8h6M9 13h6M9 18h6' };
+  function setIcon(btn, key, label) {
+    btn.textContent = '';
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2.2'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', ICONS[key]); svg.appendChild(p);
+    btn.appendChild(svg);
+    btn.setAttribute('aria-label', label); btn.title = label;
+  }
 
   U.init = function () {
     cmp = $('compass');
@@ -33,16 +46,16 @@ SW.UI = (function () {
     $('menu-btn').onclick = () => toggle(true);
     $('menu-close').onclick = () => toggle(false);
     const stamina = document.createElement('div'); stamina.id = 'world-stamina'; const label = document.createElement('span'); label.id = 'world-stamina-label'; label.textContent = SW.t('hud_ki'); stamina.appendChild(label); const fill = document.createElement('i'); fill.id = 'world-stamina-fill'; stamina.appendChild(fill); document.body.appendChild(stamina);
-    const sprint = document.createElement('button'); sprint.id = 'world-sprint'; sprint.className = 'world-sprint'; sprint.textContent = SW.t('sprint');
+    const sprint = document.createElement('button'); sprint.id = 'world-sprint'; sprint.className = 'world-sprint'; setIcon(sprint, 'sprint', SW.t('sprint'));
     const sprintDown = e => { e.preventDefault(); SW.Input.sprintHeld = true; sprint.classList.add('on'); };
     const sprintUp = e => { e.preventDefault(); SW.Input.sprintHeld = false; sprint.classList.remove('on'); };
     sprint.addEventListener('pointerdown', sprintDown); sprint.addEventListener('pointerup', sprintUp); sprint.addEventListener('pointercancel', sprintUp); sprint.addEventListener('pointerleave', sprintUp);
     sprint.addEventListener('contextmenu', e => e.preventDefault()); document.body.appendChild(sprint);
     // 3D: Springen und Klettern (nur sichtbar, wenn die 3D-Welt laeuft)
-    const jump = document.createElement('button'); jump.id = 'world-jump'; jump.className = 'world-aux world-jump'; jump.textContent = SW.t('jump');
+    const jump = document.createElement('button'); jump.id = 'world-jump'; jump.className = 'world-aux world-jump'; setIcon(jump, 'jump', SW.t('jump'));
     jump.addEventListener('pointerdown', e => { e.preventDefault(); if (SW.Player && SW.Player.jump) SW.Player.jump(); });
     jump.addEventListener('contextmenu', e => e.preventDefault()); jump.style.display = 'none'; document.body.appendChild(jump);
-    const climb = document.createElement('button'); climb.id = 'world-climb'; climb.className = 'world-aux world-climb'; climb.textContent = SW.t('climb');
+    const climb = document.createElement('button'); climb.id = 'world-climb'; climb.className = 'world-aux world-climb'; setIcon(climb, 'climb', SW.t('climb'));
     const cDown = e => { e.preventDefault(); SW.Input.climbHeld = true; climb.classList.add('on'); };
     const cUp = e => { e.preventDefault(); SW.Input.climbHeld = false; climb.classList.remove('on'); };
     climb.addEventListener('pointerdown', cDown); climb.addEventListener('pointerup', cUp); climb.addEventListener('pointercancel', cUp); climb.addEventListener('pointerleave', cUp);
@@ -70,8 +83,8 @@ SW.UI = (function () {
   }
   // Sprachwechsel: Tab-Beschriftungen neu setzen
   U.relabel = function () {
-    const sb = $('world-sprint'); if (sb) sb.textContent = SW.t('sprint'); const sl = $('world-stamina-label'); if (sl) sl.textContent = SW.t('hud_ki');
-    const jb = $('world-jump'); if (jb) jb.textContent = SW.t('jump'); const cb = $('world-climb'); if (cb) cb.textContent = SW.t('climb');
+    const sb = $('world-sprint'); if (sb) setIcon(sb, 'sprint', SW.t('sprint')); const sl = $('world-stamina-label'); if (sl) sl.textContent = SW.t('hud_ki');
+    const jb = $('world-jump'); if (jb) setIcon(jb, 'jump', SW.t('jump')); const cb = $('world-climb'); if (cb) setIcon(cb, 'climb', SW.t('climb'));
     rebuildTabs();
   };
   // Nach Tabwechsel/Screenshot: iOS kann Offscreen-Canvas leeren -> Übersichtsbild neu aufbauen

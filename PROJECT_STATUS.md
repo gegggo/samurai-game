@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 10.12.2026, Version **0.99.3** (`js/config.js`), Welt 8000×5200.
+Stand: 10.12.2026, Version **0.99.4** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -179,6 +179,20 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.4 – Schriftrollen-UI und Symbol-Knoepfe (10.12.2026)
+- **Springen:** runder Knopf mit Pfeil-Symbol statt Text. Sprint (Doppelpfeil) und Klettern (Leiter) haben dieselbe runde Papierform; aria-label und Titel bleiben fuer Screenreader.
+- **HUD:** Minimap-Ring, Kompass, Koordinaten, Jahreszeit, Banner und Ausdauer-Leiste in warmem Washi-Papier mit Tusche-Schrift und Goldkante. Lage und Groesse bleiben, Touch-Ziele weiter mindestens 44 px.
+- **Menue:** Papierflaeche statt dunklem Glas, Tabs als Papierstreifen, aktiver Tab als rotes Siegel; Ueberschriften, Karten, Chips, Skill-Knoten, Eingabefelder und Knoepfe auf Papier abgestimmt. Karten-Tab bleibt dunkel, damit die Karte lesbar ist.
+- **Dialog, Shop, Menue-Dialoge:** gleiche Papierflaeche, Tusche-Text, rote Siegel-Farbe fuer Namen und Hinweise.
+- **Getestet:** `world099_regression.py` 24/24 und `regression.py 8` 16/16 (inkl. 3D: Sprungknopf sichtbar, Klettern weg; Stilwechsel ohne Fehler), `node --check js/ui.js`. Sichtpruefung headless: HUD-Knoepfe (Pfeil, Doppelpfeil, Leiter), Papierflaechen, Menue-Tabs. **Einschraenkung:** Der Headless-Browser der VM hat keine Schriften, alle Textboxen sind 0 px hoch. Schriftart, Groesse und Textfarbe auf dem Papier sind daher nicht im Bild geprueft - nur Flaechen und Symbole.
+- **Version:** 0.99.4 in `js/config.js`, `index.html` und Cache-Name.
+
+World 0.99.3 – Lichtbalken, Effekseer und sichtbare Figur im Raum (10.12.2026)
+- **Lichtbalken:** Wetterpunkte hatten `sizeAttenuation:true`; Tropfen nahe der Kamera wurden zu riesigen senkrechten Balken. Jetzt feste Pixelgroesse (`sizeAttenuation:false`).
+- **Effekseer:** im 3D-Bild abgeschaltet (`SW.Fx3D.hide()`); Ring und Sprite aus `particles3d.js` bleiben.
+- **Innenraum:** Spielfigur bleibt sichtbar; Kamera steht mit Abstand 3,2 vor dem Eingang und schaut in den Raum.
+- **Version:** 0.99.3 in `js/config.js`, `index.html` und Cache-Name.
 
 World 0.99.2 – Kamera nach oben/unten, Innenraeume je Gebaeudetyp (10.12.2026)
 - **Kamera:** Neigung von -0,62 bis +1,35 rad (vorher -0,22 bis 1,30). Ziehen auf der rechten Bildhaelfte oder PageUp/PageDown. Bei negativer Neigung wandert der Blickpunkt ueber den Kopf, damit der Himmel sichtbar wird. Im Raum ist die Neigung auf -0,12 bis 0,5 begrenzt.
