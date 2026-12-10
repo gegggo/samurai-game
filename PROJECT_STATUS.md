@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 10.12.2026, Version **0.99.5** (`js/config.js`), Welt 8000×5200.
+Stand: 10.12.2026, Version **0.99.6** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -24,7 +24,7 @@ Stand: 10.12.2026, Version **0.99.5** (`js/config.js`), Welt 8000×5200.
 **Spielsysteme**
 - Spieler, Touch- und Tastatursteuerung, Kamera/Zoom, Kampf in der Welt, Boss-Arena als Pseudo-3D (`js/arena3d.js`, Simulation und Ansicht getrennt) – implementiert, Arena im Browser gespielt.
 - Dialoge: 196 Szenen, DE/EN, Porträt, Karma-/Beziehungswirkung, Tagebuch – implementiert; `dialog_regression` im CI.
-- Quests: 54 inkl. Hauptquest mit offenem Ende; Karma und Yin-Yang; Skilltree 108 Skills in 7 Zweigen (SVG-Symbole) – implementiert; Skilltree-Sicht geprüft, Skilltree-Regression im CI.
+- Quests: 58 inkl. Hauptquest mit offenem Ende; Karma und Yin-Yang; Skilltree 108 Skills in 7 Zweigen (SVG-Symbole) – implementiert; Skilltree-Sicht geprüft, Skilltree-Regression im CI.
 - Inventar (61 Items), Crafting, Shops/Schmied, Sammeln, Baumfällen, Schreine + fünf Siegel, Prüfungen, Dorfbau-Projekte, Inschriften – implementiert; Teil-Regressionen im CI.
 - PWA/Offline (Service Worker, Manifest), Audio, Sprachumschaltung – implementiert; Offline-Vorladen nicht neu geprüft.
 - Musik je Region: acht Stimmungen (Dorf, Wald, Bambus, Schrein, Gipfel, Wasser, Ruinen, Höhle), Wechsel am Taktende mit kurzem Lautstärke-Dip – im Node-Harness geprüft, Klang nicht gehört.
@@ -179,6 +179,14 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.6 – Schwarze Knoepfe, Inhalt fuer Salzwind und Glutfall (10.12.2026)
+- **Spiel-Knoepfe:** Sprint, Springen, Klettern, Menue und Aktionsknopf sind schwarz; Symbole und Menue-Zeichen grau. Aktive Knoepfe bleiben schwarz mit hellerem Grau. Die Ausdauer-Leiste ist dunkel abgestimmt. Groesse und Touch-Flaeche bleiben.
+- **Inhalt Region 30 Salzwind-Kueste:** Questgeber Salzwaechter (`n_saltwarden`) mit zwei Quests (Raeuberanfuehrer besiegen, 6 Holz fuer den Schreinzaun), zwei Dorfbewohner, zwei Truhen (180 Muenzen, 1 Essenz), drei Gegnerpunkte. Fuenf Schreine wie in jeder Region (1 fester + 4 erzeugte).
+- **Inhalt Region 31 Glutfall-Kueste:** Questgeber Glutwaechter (`n_emberwarden`) mit zwei Quests (gepanzerter Ronin, 5 Stein fuer die Schrein-Treppe), zwei Dorfbewohner, zwei Truhen (180 Muenzen, 1 Essenz), drei Gegnerpunkte. Fuenf Schreine (1 fester + 4 erzeugte).
+- **Texte:** EN/DE fuer beide NPCs, ihre drei Dialoglagen und alle acht Quests (Name, Beschreibung, Ziel, Abschluss).
+- **Getestet:** `tools/validate_data.py` 0 Fehler (48 NPCs, 58 Quests, 68 Truhen, 237 Gegnerpunkte), `world099_regression.py` 24/24, `regression.py 8` 16/16. Eigener Inhaltstest: je Region 3 NPCs, 2 Truhen, 3 Gegnerpunkte und 5 Schreine; `saltwind1` laeuft von avail ueber active und ready bis done. Sichtpruefung `shots/0996-hud.png`: Knoepfe schwarz, Symbole grau. **Einschraenkung:** Headless-Browser, kein iPhone/Safari; Schriften fehlen in der VM.
+- **Version:** 0.99.6 in `js/config.js`, `index.html` und Cache-Name.
 
 World 0.99.5 – Durchsichtige Knoepfe, echte Schriftrolle, zwei neue Regionen (10.12.2026)
 - **Spiel-Knoepfe:** Springen, Sprint, Klettern, Menue und Aktionsknopf nutzen Papier mit 62-70 % Deckkraft; die Welt scheint durch. Symbol und Rand bleiben kraeftig.

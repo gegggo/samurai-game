@@ -742,30 +742,40 @@ body.combat #cb-lock { display: block; }
 :root {
   --paper-fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .34 0 0 0 0 .24 0 0 0 0 .12 0 0 0 .38 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
 }
-/* Spiel-Knöpfe: Papier zu 68 %, die Welt scheint durch. Symbol und Rand bleiben kräftig. */
+/* Spiel-Knöpfe 0.99.6: schwarz, Symbole grau. Die Welt bleibt hinter dem Knopf sichtbar. */
 .world-sprint, .world-aux {
-  background: radial-gradient(circle at 35% 26%, rgba(250, 241, 222, .78), rgba(230, 211, 172, .68) 58%, rgba(203, 177, 132, .62));
-  border-color: rgba(96, 72, 38, .8);
-  color: rgba(40, 29, 16, .94);
-  box-shadow: 0 2px 9px rgba(0, 0, 0, .34), inset 0 0 0 1px rgba(255, 250, 236, .3);
+  background: radial-gradient(circle at 35% 26%, #26262a, #101013 62%, #060608);
+  border-color: rgba(160, 160, 160, .55);
+  color: #9b9b9b;
+  box-shadow: 0 2px 9px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .07);
 }
 .world-sprint.on, .world-aux.on {
-  background: radial-gradient(circle at 35% 26%, rgba(196, 87, 63, .82), rgba(140, 42, 30, .78) 68%, rgba(109, 31, 23, .74));
-  border-color: rgba(224, 189, 122, .9);
-  color: #fff6e4;
+  background: radial-gradient(circle at 35% 26%, #303034, #131316 68%, #08080a);
+  border-color: rgba(210, 210, 210, .8);
+  color: #d2d2d2;
+}
+.world-sprint.exhausted, .world-sprint.exhausted.on {
+  background: #0a0a0b;
+  border-color: rgba(120, 120, 120, .3);
+  color: #5f5f5f;
 }
 #menu-btn {
-  background: radial-gradient(circle at 35% 26%, rgba(250, 241, 222, .8), rgba(230, 211, 172, .7) 66%, rgba(203, 177, 132, .64));
-  border-color: rgba(96, 72, 38, .82);
+  background: radial-gradient(circle at 35% 26%, #26262a, #101013 66%, #070709);
+  border-color: rgba(160, 160, 160, .55);
+  color: #a6a6a6;
 }
+#menu-btn:active { background: #1e1e21; }
 #act-btn {
-  background: radial-gradient(circle at 35% 26%, rgba(250, 241, 222, .78), rgba(230, 211, 172, .7) 64%, rgba(203, 177, 132, .64));
-  border-color: rgba(150, 112, 52, .9);
+  background: radial-gradient(circle at 35% 26%, #26262a, #111114 64%, #070709);
+  border-color: rgba(160, 160, 160, .6);
+  color: #ababab;
 }
+#act-btn:active { background: #202023; }
 #world-stamina {
-  background-image: linear-gradient(180deg, rgba(247, 236, 212, .82), rgba(230, 211, 172, .74) 70%, rgba(210, 185, 140, .7));
-  border-color: rgba(96, 72, 38, .75);
+  background-image: linear-gradient(180deg, #202024, #121215 70%, #0b0b0d);
+  border-color: rgba(160, 160, 160, .45);
 }
+#world-stamina-label { color: #a0a0a0; }
 /* Menü-Papier: Faser, Stockflecken, dunkle Ränder, leichte Wölbung. */
 #menu-panel {
   padding: 26px 18px 30px;

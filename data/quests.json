@@ -978,6 +978,76 @@
       },
       "ed": "lite",
       "tier": 3
+    },
+    {
+      "giver": "n_saltwarden",
+      "id": "saltwind1",
+      "obj": {
+        "type": "kill",
+        "spot": "e_saltwindq"
+      },
+      "rew": {
+        "coins": 180,
+        "xp": 150,
+        "karma": 5
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_saltwarden",
+      "id": "saltwind2",
+      "req": {
+        "done": "saltwind1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "wood",
+        "n": 6
+      },
+      "rew": {
+        "coins": 100,
+        "xp": 110,
+        "ess": 1,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_emberwarden",
+      "id": "emberfall1",
+      "obj": {
+        "type": "kill",
+        "spot": "e_emberfallq"
+      },
+      "rew": {
+        "coins": 190,
+        "xp": 160,
+        "karma": 5
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "giver": "n_emberwarden",
+      "id": "emberfall2",
+      "req": {
+        "done": "emberfall1"
+      },
+      "obj": {
+        "type": "have",
+        "item": "stone",
+        "n": 5
+      },
+      "rew": {
+        "coins": 110,
+        "xp": 115,
+        "ess": 1,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
     }
   ]
 }
