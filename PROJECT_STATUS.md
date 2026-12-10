@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 10.12.2026, Version **0.99.1** (`js/config.js`), Welt 8000×5200.
+Stand: 10.12.2026, Version **0.99.2** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -42,11 +42,11 @@ Stand: 10.12.2026, Version **0.99.1** (`js/config.js`), Welt 8000×5200.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.1. Alle Script-Tags in `index.html` tragen `?v=0.99.1`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.2. Alle Script-Tags in `index.html` tragen `?v=0.99.2`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
-| `js/config.js` | Version 0.99.1 |
+| `js/config.js` | Version 0.99.2 |
 | `js/world.js` | 3D-Kollisionsflaeche des Hauses, Tuerkanal, Raumzustand |
 | `js/player.js` | 3D: zentrale Kollision, NPC-Koerper, Innenraumboden |
 | `js/shops.js` | NPC-Standortpruefung, Wohnsitze, Tagesablauf, `auditSpawns`/`validate` |
@@ -103,6 +103,8 @@ Stand 0.99.1. Alle Script-Tags in `index.html` tragen `?v=0.99.1`; der Service W
 | `tests/exploit_regression.py` | PASS |
 | `node --check` alle geaenderten JS-Dateien | OK |
 | `python3 -m py_compile` Testdateien | OK |
+
+**Nachkontrolle 0.99.2 (10.12.2026):** `world099_regression.py` 24/24, `regression.py 8` 16/16 (Kamera-Grenzen auf -0,62 bis 1,35 angepasst), `house_entry_regression.py`, `room_tiles_regression.py` und `dialog_regression.py` exit 0. Sichtpruefung: Haus, Hoehle, Halle, Kamera hoch/runter (headless).
 
 **Nachkontrolle 0.99.1 (10.12.2026):** `world099_regression.py` 24/24, `regression.py 8` 16/16, `house_entry_regression.py`, `room_tiles_regression.py` und `visual_assets_smoke.py` alle exit 0. Sichtpruefung: Wald bei Tag/Nacht, Dorf, Innenraum (headless, kein iPhone).
 
@@ -175,6 +177,14 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.2 – Kamera nach oben/unten, Innenraeume je Gebaeudetyp (10.12.2026)
+- **Kamera:** Neigung von -0,62 bis +1,35 rad (vorher -0,22 bis 1,30). Ziehen auf der rechten Bildhaelfte oder PageUp/PageDown. Bei negativer Neigung wandert der Blickpunkt ueber den Kopf, damit der Himmel sichtbar wird. Im Raum ist die Neigung auf -0,12 bis 0,5 begrenzt.
+- **Innenraeume:** Hoehle = Felswaende/-boden, kein Fenster; Zelt/Stoff analog; Halle/Schrein = Stein; Haus/Huette = Lehm. Fensterpapier jetzt sichtbar (Rahmen dahinter).
+- **Moebel:** eigene Formen je Art - Bett mit Kissen/Decke, Tisch, Bank, Schrank mit Tueren, Kiste, Fass, Topf, Laterne mit Licht, Altar mit Kerzen, Weihrauch, Schriftrolle/Bild an der Rueckwand.
+- **Kamera im Raum:** bleibt innerhalb der Waende und auf der Innen-Bodenplatte; Aussenhuelle und Requisiten im Raum werden ausgeblendet (auch in der Ferngruppe). Vorher stand die Kamera in der roten Aussenwand.
+- **Bugfix:** `const camYp` -> `let` (Laufzeitfehler beim Betreten).
+- **Version:** 0.99.2 in `js/config.js`, `index.html` und Cache-Name.
 
 World 0.99.1 – Baumgroesse, Lichtsaeulen-Reste, Daecher und Innenraumlicht (10.12.2026)
 - **Baeume:** 2-3x Spielerfigur (4,0-5,4 Einheiten bei 1,72 Figur). Vorher 7-14 Einheiten; nahe Staemme wirkten wie tuermhohe schwarze Saeulen ("Lichtstrahlen").

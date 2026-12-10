@@ -18,7 +18,7 @@ SW.World3D = (function () {
   } catch (e) { /* Einstellung optional */ }
   // Spieler ist jetzt 0,75-mal so gross (models.js): Kamera rueckt mit, sonst wirkt er winzig.
   const EYE = 4.2, BACK = 5.0, LOOK = 2.3, CH = .95, FOV = 58; // CH = Kamerahoehe ueber den Fuessen
-  const PITCH = [.5, -.22, 1.3];           // Kamera-Neigung: Standard, flachster und steilster Blick
+  const PITCH = [.5, -.62, 1.35];          // Kamera-Neigung: Standard, flachster (Blick nach oben) und steilster Blick
   const CAM_PROBE = [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4], [2.8, 0], [0, 2.8]];
   const PROP_LIM = 420, HOUSE_LIM = 90, THING_R = 70;
   // Platz je Sorte. Gezeichnet wird nach Naehe zum Spieler, damit keine Kollisionsflaeche
@@ -35,7 +35,7 @@ SW.World3D = (function () {
   let fxPm = null, fxSpark = 0, fxLand = 0, fxHurt = 0;
   let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
   let px = 0, py = 0, face = 0, lastPx = 0, lastPy = 0, moving = 0, walkPhase = 0;
-  let camOff = 0, camPitch = PITCH[0], dragId = -1, dragX = 0, dragY = 0, keys = {};
+  let camOff = 0, camPitch = PITCH[0], dragId = -1, dragX = 0, dragY = 0, dragYaw = true, keys = {};
   let skyT = 0, dprCap = 1, slow = 0, fast = 0, lastDt = .016, camJumpY = 0;
   // 0.95: Schatten, Wind in den Blaettern und ein Mond bei Nacht.
   let sunDirV = null, moon = null, moonMat = null, nightAmt = 0;
@@ -485,6 +485,8 @@ SW.World3D = (function () {
       else if (farInsts.has(key)) { const o = farInsts.get(key); if (o.count) { o.count = 0; } }
     }
     for (const b of buckets.values()) b.length = 0;
+    // Nach einem Chunk-Neuaufbau das offene Haus erneut ausblenden.
+    if (roomGrp && roomGrp.userData && roomGrp.userData.room) hideOuter(roomGrp.userData.room);
     // Erst beim ersten weiten Objekt laden: der Simplifier ist ein eigenes WASM.
     if (farInsts.size && SW.Lod3D && !SW.Lod3D.ready()) { lodPending = true; if (SW.Lod3D.load) SW.Lod3D.load(); }
   }
@@ -1198,15 +1200,21 @@ SW.World3D = (function () {
     if (el && !el.__w3bind) {
       el.__w3bind = true;
       el.addEventListener('pointerdown', e => {
-        if (!V.active() || SW.paused || e.clientX < window.innerWidth * .55) return;
+        if (!V.active() || SW.paused) return;
+        // 0.99.2: Senkrecht drehen geht ueberall ausser im Joystick-Bereich (unten links).
+        // Waagerecht drehen bleibt auf der rechten Haelfte, damit der Joystick frei bleibt.
+        const right = e.clientX >= window.innerWidth * .55;
+        const top = e.clientY <= window.innerHeight * .5;
+        if (!right && !top) return;
+        dragYaw = right;
         dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY;
         try { el.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
       });
       el.addEventListener('pointermove', e => {
         if (dragId !== e.pointerId) return;
-        camOff = wrap(camOff - (e.clientX - dragX) * .007);
+        if (dragYaw) camOff = wrap(camOff - (e.clientX - dragX) * .007);
         // Senkrecht ziehen kippt die Kamera: nach unten = von oben schauen, nach oben = flacher.
-        camPitch = clamp(camPitch + (e.clientY - dragY) * .005, PITCH[1], PITCH[2]);
+        camPitch = clamp(camPitch + (e.clientY - dragY) * .006, PITCH[1], PITCH[2]);
         dragX = e.clientX; dragY = e.clientY;
       });
       const end = e => { if (dragId === e.pointerId) dragId = -1; };
@@ -1535,12 +1543,18 @@ SW.World3D = (function () {
     restoreOuter();
     if (!s) return;
     const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
-    for (const [key, m] of insts) {
+    // 0.99.2: Auch die Ferngruppe ausblenden. Stand das Gebaeude beim Betreten noch
+    // in farInsts, blieb die rote Aussenwand im Innenraumbild stehen.
+    for (const [key, m] of [...insts, ...farInsts]) {
       if (!m || !m.instanceMatrix) continue;
       const a = m.instanceMatrix.array;
       for (let i = 0; i < m.count; i++) {
         const o = i * 16;
-        if (Math.abs(a[o + 12] - cx) > .02 || Math.abs(a[o + 14] - cz) > .02) continue;
+        // Alles ausblenden, was im Raum steht: das Gebaeude selbst UND Requisiten,
+        // die in die Innenflaeche ragen (rote Pfosten, Baeume, Laternen).
+        const ix = a[o + 12], iz = a[o + 14];
+        const inside = ix > s.x - .3 && ix < s.x + s.w + .3 && iz > s.y - .3 && iz < s.y + s.h + .3;
+        if (!inside && (Math.abs(ix - cx) > .02 || Math.abs(iz - cz) > .02)) continue;
         outerHidden.push({ m: m, o: o, save: a.slice(o, o + 16) });
         a[o] = a[o + 1] = a[o + 2] = 0;
         a[o + 4] = a[o + 5] = a[o + 6] = 0;
@@ -1585,9 +1599,13 @@ SW.World3D = (function () {
     const bw = Math.max(1, s.w * .96 - .12), bd = Math.max(1, s.h * .96 - .12);
     const wh = Math.min(Math.max(2.1, spec.sy * .5), 3.6);       // Wand knapp unter dem Dach
     const stone = /temple|hall|shrine|warehouse/.test(kind);
-    const wall = roomMaterial(stone ? 0x9a9384 : 0xe0d3b8);
-    const floorM = roomMaterial(stone ? 0x807a6c : 0x9a7a52);
-    const beam = roomMaterial(0x6a4a30), paper = roomMaterial(0xefe6c8, 0xb0a68c);
+    const isCave = kind === 'cave', isTent = kind === 'tent';
+    // 0.99.2: Jeder Raumtyp hat eigene Waende. Hoehle = Fels, Zelt = Stoff,
+    // Halle/Schrein = Stein, Haus/Huette = helle Lehmwand.
+    const wall = roomMaterial(isCave ? 0x6f665a : isTent ? 0xc9b48a : stone ? 0x9a9384 : 0xe0d3b8);
+    const floorM = roomMaterial(isCave ? 0x5b5348 : isTent ? 0x8a6a44 : stone ? 0x807a6c : 0x9a7a52);
+    const beam = roomMaterial(isCave ? 0x5a5248 : isTent ? 0x8a6a44 : 0x6a4a30);
+    const paper = roomMaterial(0xefe6c8, 0xb0a68c);
     const g = new T.Group(); g.name = 'interior';
     // Boden ueber der Modellplatte (sonst liegt die dunkle Sockelflaeche im Bild).
     const fy = by + .1;
@@ -1604,8 +1622,9 @@ SW.World3D = (function () {
     const lw = Math.max(0, gap0 - (cx - bw / 2)), rw = Math.max(0, (cx + bw / 2) - gap1);
     if (lw > .02) { const m = new T.Mesh(new T.BoxGeometry(lw, wh, t), wall); m.position.set(cx - bw / 2 + lw / 2, by + wh / 2, frontZ); g.add(m); }
     if (rw > .02) { const m = new T.Mesh(new T.BoxGeometry(rw, wh, t), wall); m.position.set(gap1 + rw / 2, by + wh / 2, frontZ); g.add(m); }
-    // Fenster mit Papier und Holzrahmen an beiden Laengswaenden.
-    for (const sd of [-1, 1]) for (const o of [-.24, .24]) {
+    // Fenster mit Papier und Holzrahmen an beiden Laengswaenden. Hoehle und Zelt
+    // haben keine Fenster (Fels bzw. Stoff).
+    if (!isCave && !isTent) for (const sd of [-1, 1]) for (const o of [-.24, .24]) {
       const x = cx + sd * (bw / 2 - t - .02), z = cz + o * bd;
       const p = new T.Mesh(new T.BoxGeometry(.05, wh * .4, bd * .14), paper); p.position.set(x, by + wh * .58, z); g.add(p);
       // 0.99.1: Rahmen duenn AUSSEN auf das Papier legen. Vorher war der Rahmen ein
@@ -1623,18 +1642,78 @@ SW.World3D = (function () {
     lint.position.set((gap0 + gap1) / 2, by + wh - .11, frontZ); g.add(lint);
     const sill = new T.Mesh(new T.BoxGeometry(gap1 - gap0, .1, t + .2), floorM);
     sill.position.set((gap0 + gap1) / 2, by + .05, frontZ); g.add(sill);
-    // Moebel: feste Stuecke als Kisten in der Groesse aus js/world.js, Teppiche flach.
+    // Moebel: eigene Formen je Art statt brauner Kisten (0.99.2).
     const items = Array.isArray(s.roomItems) ? s.roomItems : [];
+    const wood = roomMaterial(0x7a5334), dark = roomMaterial(0x5a3f28);
+    const pale = roomMaterial(0xe8dcc0, 0x8a8272), cloth = roomMaterial(0x9a4a3e);
+    const stoneM = roomMaterial(0x8a8578), glowM = new T.MeshBasicMaterial({ color: 0xffd08a });
+    roomMats.push(glowM);
+    const boxAt = (mat, w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); return m; };
+    const cylAt = (mat, r, h, x, y, z) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, h, 10), mat); m.position.set(x, y, z); g.add(m); return m; };
     for (const it of items) {
       if (!it || !(it.w > 0) || !(it.h > 0)) continue;
       const x = s.x + it.x + it.w / 2, z = s.y + it.y + it.h / 2;
-      if (it.kind === 'rug' || it.kind === 'runner') {
-        const m = new T.Mesh(new T.BoxGeometry(Math.max(.3, it.w * .8), .03, Math.max(.3, it.h * .8)), roomMaterial(0x9a5a46));
-        m.position.set(x, fy + .07, z); g.add(m); continue;
+      const w = Math.max(.2, it.w * .7), d = Math.max(.2, it.h * .7);
+      switch (it.kind) {
+        case 'rug': case 'runner':
+          boxAt(roomMaterial(0x9a5a46), Math.max(.3, it.w * .8), .03, Math.max(.3, it.h * .8), x, fy + .07, z); break;
+        case 'bed': case 'bedroll': {
+          const bw = Math.max(.7, w * 1.15), bd = Math.max(.5, d * 1.2);
+          boxAt(dark, bw, .16, bd, x, fy + .14, z);
+          boxAt(pale, bw * .92, .12, bd * .9, x, fy + .27, z);
+          boxAt(cloth, bw * .92, .07, bd * .55, x, fy + .35, z + bd * .18);
+          boxAt(pale, bw * .5, .1, bd * .22, x, fy + .37, z - bd * .32);
+          break;
+        }
+        case 'table': {
+          boxAt(wood, w, .07, d, x, fy + .58, z);
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) boxAt(dark, .06, .55, .06, x + sx * (w / 2 - .06), fy + .3, z + sz * (d / 2 - .06));
+          break;
+        }
+        case 'bench':
+          boxAt(wood, w, .07, d, x, fy + .42, z);
+          for (const sx of [-1, 1]) boxAt(dark, .06, .4, d * .8, x + sx * (w / 2 - .08), fy + .22, z);
+          break;
+        case 'cabinet':
+          boxAt(wood, w, .95, d, x, fy + .54, z);
+          for (const sx of [-1, 1]) boxAt(dark, w * .42, .8, .03, x + sx * w * .23, fy + .56, z + d / 2 + .01);
+          for (const sx of [-1, 1]) boxAt(glowM, .03, .05, .03, x + sx * .05, fy + .56, z + d / 2 + .04);
+          break;
+        case 'crate':
+          boxAt(wood, w, .55, d, x, fy + .34, z);
+          boxAt(dark, w * 1.02, .05, d * .18, x, fy + .34, z + d / 2 + .01);
+          boxAt(dark, w * .18, .05, d * 1.02, x, fy + .34, z);
+          break;
+        case 'barrel':
+          cylAt(wood, Math.max(.16, w * .42), .62, x, fy + .37, z);
+          for (const yy of [.2, .55]) cylAt(dark, Math.max(.17, w * .44), .04, x, fy + yy, z);
+          break;
+        case 'pot':
+          cylAt(roomMaterial(0x8a5a3a), Math.max(.12, w * .34), .38, x, fy + .25, z);
+          break;
+        case 'lantern':
+          boxAt(dark, .07, .9, .07, x, fy + .51, z);
+          boxAt(glowM, .18, .2, .18, x, fy + 1.0, z);
+          break;
+        case 'altar':
+          boxAt(stoneM, w, .12, d, x, fy + .62, z);
+          for (const sx of [-1, 1]) boxAt(stoneM, .12, .56, d * .8, x + sx * (w / 2 - .1), fy + .34, z);
+          boxAt(glowM, .05, .12, .05, x - w * .2, fy + .74, z);
+          boxAt(glowM, .05, .12, .05, x + w * .2, fy + .74, z);
+          break;
+        case 'incense': case 'offering':
+          boxAt(wood, w, .06, d, x, fy + .5, z);
+          for (const sx of [-1, 1]) boxAt(dark, .05, .48, .05, x + sx * (w / 2 - .06), fy + .26, z);
+          cylAt(roomMaterial(0x6a6258), Math.max(.08, w * .2), .12, x, fy + .59, z);
+          break;
+        case 'scroll': case 'painting':
+          boxAt(pale, Math.max(.4, it.w * .9), Math.max(.3, it.h * .9), .03, x, fy + 1.25, cz - bd / 2 + t + .03);
+          boxAt(dark, Math.max(.44, it.w * .94), .04, .05, x, fy + 1.25 + Math.max(.15, it.h * .45), cz - bd / 2 + t + .04);
+          break;
+        case 'window': break; // Fenster sitzen schon in der Wand
+        default:
+          boxAt(wood, w, it.solid ? .6 : .4, d, x, fy + .06 + (it.solid ? .3 : .2), z);
       }
-      const hh = it.solid ? .6 : .4;
-      const m = new T.Mesh(new T.BoxGeometry(Math.max(.2, it.w * .7), hh, Math.max(.2, it.h * .7)), roomMaterial(0x7a5334));
-      m.position.set(x, fy + .06 + hh / 2, z); g.add(m);
     }
     // Warmes Licht im Raum: nachts heller, am Tag schwach (das Dach nimmt der Sonne das Licht).
     roomLight = new T.PointLight(0xffc27a, nightAmt > .35 ? 2.2 : 1.5, Math.max(12, bw * 2.2), 2);
@@ -1644,6 +1723,7 @@ SW.World3D = (function () {
     lamp.position.set(cx, by + wh * .88, cz); g.add(lamp); roomMats.push(lamp.material);
     g.userData.room = s;
     g.userData.floorY = fy;   // Bodenhoehe des offenen Innenraums (Spieler/NPC/Marker)
+    g.userData.ceilY = by + wh; // Decke: Kamera bleibt darunter
     scene.add(g); roomGrp = g; roomId = s.x + ',' + s.y + ',' + s.w;
     hideOuter(s);
   }
@@ -1722,7 +1802,7 @@ SW.World3D = (function () {
     // schieben: sonst wird aus jedem flachen Blick im Tal ein Blick von oben.
     // Im Raum fast waagerecht schauen: die Standardneigung (0,5) zeigte nur den Boden
     // und die naechste Wand.
-    const pitchUse = inRoom ? .08 : camPitch;
+    const pitchUse = inRoom ? Math.max(-.12, Math.min(.5, camPitch)) : camPitch;
     const cp = Math.cos(pitchUse), spp = Math.sin(pitchUse);
     const boom = inRoom ? 1.9 : BACK;
     // Sprunghoehe weich nachziehen (exp-Lerp, dt*8): kein Ruck beim Abspringen oder Landen.
@@ -1730,7 +1810,7 @@ SW.World3D = (function () {
     camJumpY += ((p.jumpY || 0) - camJumpY) * (1 - Math.exp(-dt * 8));
     const gy = feet + camJumpY;
     const TW = SW.Towers;
-    const camYp = gy + CH + spp * boom;
+    let camYp = gy + CH + spp * boom;
     let dist = boom, cxw = px, czw = py, camH = feet;
     for (let i = 0; i < 7; i++) {
       cxw = px + Math.sin(camOff) * cp * dist;
@@ -1743,10 +1823,26 @@ SW.World3D = (function () {
       if (camYp >= camH + 1 || dist < 1.8) break;
       dist *= .78;
     }
+    // 0.99.2: Im Raum bleibt die Kamera INNERHALB der Waende. Vorher stand sie beim
+    // Betreten hinter der Tuer im Mauerwerk (braune/rote Vollflaeche im Bild).
+    let roomBase = null;
+    if (inRoom && roomGrp && roomGrp.userData.room) {
+      const rs = roomGrp.userData.room, mg = .95;
+      cxw = Math.max(rs.x + mg, Math.min(rs.x + rs.w - mg, cxw));
+      czw = Math.max(rs.y + mg, Math.min(rs.y + rs.h - mg, czw));
+      const ceil = roomGrp.userData.ceilY || (camYp + 2);
+      // 0.99.2: Kamera auf die INNEN-Bodenplatte beziehen. Am Hang liegt die Platte
+      // hoeher als die Fuesse an der Tuer; sonst schaute die Kamera unter dem Teppich durch.
+      roomBase = typeof roomGrp.userData.floorY === 'number' ? roomGrp.userData.floorY : feet;
+      camYp = Math.max(roomBase + 1.45, Math.min(camYp, ceil - .28));
+    }
     cam.position.set(cxw, Math.max(camYp, camH + 1, feet + .7), czw);
     // Blickpunkt wandert mit der Neigung: flach = weit voraus, steil = naeher am Spieler.
     const look = LOOK * (.5 + cp * .5);
-    cam.lookAt(px - Math.sin(camOff) * look, gy + CH, py - Math.cos(camOff) * look);
+    // 0.99.2: Nach oben schauen. Bei negativer Neigung liegt die Kamera tief; der
+    // Blickpunkt wandert dann ueber den Kopf, sonst blieb der Himmel unsichtbar.
+    const lookY = (roomBase != null ? roomBase : gy) + CH + Math.max(0, -spp) * boom * 1.25;
+    cam.lookAt(px - Math.sin(camOff) * look, lookY, py - Math.cos(camOff) * look);
     if (lodPending && SW.Lod3D && SW.Lod3D.ready()) refreshFar();
     recycle(); updateThings(t);
     updateTowers(dt, t); updateFx(dt);

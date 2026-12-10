@@ -1528,7 +1528,7 @@ try:
         return { p0: Math.round(p0 * 100) / 100, p1: Math.round(p1 * 100) / 100, p2: Math.round(p2 * 100) / 100 };
       }""")
       rec('Kamera: Neigung laesst sich heben und senken und bleibt in den Grenzen',
-          r['p1'] > r['p0'] + .3 and r['p2'] < r['p0'] - .3 and r['p2'] >= -.25, json.dumps(r))
+          r['p1'] > r['p0'] + .3 and r['p2'] < r['p0'] - .3 and -.7 <= r['p2'] <= -.45, json.dumps(r))
       # 4c Ebenen gewellt (Taeler sichtbar), Baum blockt nur am Stamm
       r = ev(pg, """() => {
         const V = SW.World3D, W = SW.World, c = W.CEN[19], hs = [];
