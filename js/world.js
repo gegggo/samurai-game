@@ -275,6 +275,8 @@ SW.World = (function () {
     if (reg === 27) return d < 16 ? T.STONE : d > 300 && f > .72 ? T.ROCK : f > .58 ? T.FOREST : f > .42 ? T.DIRT : T.GRASS; // Amber Downs: goldene Huegel mit Feldern und Waldstuecken
     if (reg === 28) return d < 16 ? T.STONE : d > 320 && f > .78 ? T.ROCK : f > .68 ? T.FOREST : f > .48 ? T.GRASS : T.DIRT; // Petalfall Terrace: Bluetenwiese ueber dem Sakura-Wald
     if (reg === 29) return d < 16 ? T.STONE : d > 280 && f > .66 ? T.SNOW : f > .60 ? T.ROCK : f > .46 ? T.FOREST : T.GRASS; // Tidefall Cove: kalte Bucht unter dem Frostwall
+    if (reg === 30) return d < 16 ? T.STONE : d > 300 && f > .72 ? T.ROCK : f > .58 ? T.SAND : f > .40 ? T.GRASS : T.SAND; // Saltwind Shore: flache Sandbucht mit Grassstreifen
+    if (reg === 31) return d < 16 ? T.STONE : d > 320 && f > .74 ? T.ROCK : f > .60 ? T.SAND : f > .44 ? T.GRASS : T.DIRT; // Emberfall Coast: warme Sand- und Lehmkueste
     return T.GRASS; // 16 Karst
   }
   // Gelände einer Landkachel je Region (procedural)

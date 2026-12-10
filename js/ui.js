@@ -218,7 +218,7 @@ SW.UI = (function () {
 
   // Flächenfarbe je Region (Index = W.regionAt)
   const SEACOL = [18, 57, 79]; // Meer/unkartiert auf der Karte statt Schwarz
-  const RCOL = [[143, 160, 95], [74, 122, 58], [138, 130, 112], [58, 100, 56], [64, 112, 96], [126, 118, 108], [118, 106, 92], [140, 100, 60], [88, 78, 98], [44, 84, 56], [128, 126, 120], [88, 112, 70], [225, 232, 238], [118, 62, 42], [214, 176, 98], [205, 190, 140], [140, 124, 108], [214, 150, 176], [132, 112, 104], [76, 104, 116], [105, 112, 126], [73, 105, 84], [175, 196, 211], [175, 154, 112], [82, 132, 94], [204, 182, 126], [176, 140, 86], [214, 170, 186], [150, 168, 182]];
+  const RCOL = [[143, 160, 95], [74, 122, 58], [138, 130, 112], [58, 100, 56], [64, 112, 96], [126, 118, 108], [118, 106, 92], [140, 100, 60], [88, 78, 98], [44, 84, 56], [128, 126, 120], [88, 112, 70], [225, 232, 238], [118, 62, 42], [214, 176, 98], [205, 190, 140], [140, 124, 108], [214, 150, 176], [132, 112, 104], [76, 104, 116], [105, 112, 126], [73, 105, 84], [175, 196, 211], [175, 154, 112], [82, 132, 94], [204, 182, 126], [176, 140, 86], [214, 170, 186], [150, 168, 182], [150, 170, 150], [206, 190, 146], [196, 150, 104]];
   // Übersichtsbild der Welt, schrittweise erzeugt (blockiert den Start nicht)
   function stepOverview() {
     if (ovRow >= OSH) return;
@@ -400,9 +400,9 @@ SW.UI = (function () {
     c.fillStyle = '#e0452f'; c.strokeStyle = '#fff'; c.lineWidth = 2 * d; c.beginPath(); c.arc(X(p.x), Y(p.y), 5 * d, 0, 6.2832); c.fill(); c.stroke();
     // eigene Position als Koordinaten (Kacheln, Weltmaß CFG.W x CFG.H)
     const pt = 'X ' + Math.floor(p.x) + ' · Y ' + Math.floor(p.y); c.font = (13 * d) + 'px sans-serif'; c.textAlign = 'left';
-    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(8 * d, 8 * d, c.measureText(pt).width + 12 * d, 22 * d); c.fillStyle = '#fff'; c.fillText(pt, 14 * d, 24 * d); c.textAlign = 'center';
-    // Legende unten links
-    c.font = (11 * d) + 'px sans-serif'; c.textAlign = 'left'; let lx = 12 * d; const ly = hh - 14 * d;
+    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(16 * d, 22 * d, c.measureText(pt).width + 12 * d, 22 * d); c.fillStyle = '#fff'; c.fillText(pt, 22 * d, 38 * d); c.textAlign = 'center';
+    // Legende unten links (ueber dem Holzstab und dem Papierrand)
+    c.font = (11 * d) + 'px sans-serif'; c.textAlign = 'left'; let lx = 20 * d; const ly = hh - 30 * d;
     [['v', 'leg_village'], ['t', 'leg_temple'], ['c', 'leg_camp'], ['n', 'leg_place']].forEach(e => {
       const t = SW.t(e[1]), w = c.measureText(t).width; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(lx - 4 * d, ly - 11 * d, 28 * d + w, 22 * d);
       poiIcon(c, e[0], lx + 7 * d, ly, 7 * d, true, d); c.fillStyle = '#fff'; c.fillText(t, lx + 20 * d, ly + 4 * d); lx += 36 * d + w;

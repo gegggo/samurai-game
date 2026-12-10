@@ -165,7 +165,8 @@ try:
       r = ev(pg, """() => {
         const W = SW.World, out = [];
         [[26, 'Sunset Reach', 'Abendrot-Küste'], [27, 'Amber Downs', 'Bernstein-Hügel'],
-         [28, 'Petalfall Terrace', 'Blütenfall-Terrasse'], [29, 'Tidefall Cove', 'Gezeitenbucht']].forEach(function (e) {
+         [28, 'Petalfall Terrace', 'Blütenfall-Terrasse'], [29, 'Tidefall Cove', 'Gezeitenbucht'],
+         [30, 'Saltwind Shore', 'Salzwind-Küste'], [31, 'Emberfall Coast', 'Glutfall-Küste']].forEach(function (e) {
           const c = W.CEN[e[0]];
           if (!c) { out.push({ reg: e[0], missing: 'center' }); return; }
           const t = W.terrain(c[0], c[1]);
@@ -174,7 +175,7 @@ try:
         });
         return out;
       }""")
-      rec('Karte: vier Aussenlappen 26-29 mit Zentrum auf begehbarem Land und EN/DE-Namen',
+      rec('Karte: Aussenlappen 26-31 mit Zentrum auf begehbarem Land und EN/DE-Namen',
           all(x.get('region') == x['reg'] and not x['sea'] and not x['solid'] and x['en'] == x['want'] and x['de'] == x['wantDe'] for x in r), json.dumps(r))
       frontier_check = ev(pg, """() => {
         const D=SW.Data,W=SW.World, regs=[20,21,22,23,24,25];
@@ -481,8 +482,8 @@ try:
       pg = start(b, errs)  # eigener Teil: frische Seite
       # 11b Phase 0.34: fuenf Schreine je Region, grosse Miniwelt-Pruefungen
       r = ev(pg, """() => {
-        const D=SW.Data, W=SW.World, T=SW.Trials, counts=Array(30).fill(0);
-        D.shrines.forEach(s => { const reg=W.regionAt(s.x,s.y); if (reg>=0 && reg<30) counts[reg]++; });
+        const D=SW.Data, W=SW.World, T=SW.Trials, counts=Array(32).fill(0);
+        D.shrines.forEach(s => { const reg=W.regionAt(s.x,s.y); if (reg>=0 && reg<32) counts[reg]++; });
         const generated=D.shrines.filter(s=>s.generated), info=D.shrines.map(s=>T.info(s.id));
         let min=Infinity;
         for(let i=0;i<generated.length;i++) for(let j=0;j<i;j++)
@@ -492,7 +493,7 @@ try:
           can:D.shrines.every(x=>T.can(x.id))};
       }""")
       rec('Phase 0.34: jede Region hat fuenf Schreine; alle Schreine besitzen eine 25x17-Miniwelt-Pruefung',
-          sum(1 for n in r['counts'] if n == 5) == 27 and sum(1 for n in r['counts'] if 3 <= n < 5) == 3 and all(3 <= n <= 5 for n in r['counts']) and r['total'] == sum(r['counts']) and r['generated'] == r['total'] - 37 and r['min'] >= 220 and r['rooms'] and r['can'], json.dumps(r))
+          sum(1 for n in r['counts'] if n == 5) == 29 and sum(1 for n in r['counts'] if 3 <= n < 5) == 3 and all(3 <= n <= 5 for n in r['counts']) and r['total'] == sum(r['counts']) and r['generated'] == r['total'] - 39 and r['min'] >= 220 and r['rooms'] and r['can'], json.dumps(r))
       rec('Phase 0.35: Schreinräume besitzen mindestens 16 unterschiedliche Grundrisse', r['layouts'] >= 16, 'unique layouts=%s' % r['layouts'])
       # Phase 0.36: Bodenschalter muessen durch Betreten aktiviert werden und die Altartuer oeffnen.
       r = ev(pg, """() => { const D=SW.Data,T=SW.Trials,id=D.shrines.find(s=>T.info(s.id).kind==='switches')?.id;

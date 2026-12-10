@@ -12,21 +12,21 @@
 //   SW.Towers.wallHit(x, z, y) -> boolean     (Waende, Decken, Mast, Geländer)
 SW.Towers = (function () {
   const V = { list: [], ready: false, height: null };
-  const REGIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
+  const REGIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31];
   const NAMES = ['Hinode Watch', 'Bamboo Lookout', 'Shrine Watch', 'Western Watch', 'Lakeside Watch', 'Iron Watch',
     'Ruin Watch', 'Bandit Watch', 'Cave Watch', 'Grove Watch', 'Garden Watch', 'Marsh Watch', 'Frost Watch',
     'Ember Watch', 'Dune Watch', 'Coast Watch', 'Spire Watch', 'Sakura Watch', 'Fortress Watch', 'Vale Watch',
     'Dragonwall Spire', 'Spirit Watch', 'Frostwall Spire', 'Cloudsteppe Spire', 'Jade Watch', 'Basin Watch',
-    'Sunset Spire', 'Amber Spur', 'Petal Watch', 'Tidewatch'];
+    'Sunset Spire', 'Amber Spur', 'Petal Watch', 'Tidewatch', 'Saltwind Watch', 'Emberfall Watch'];
   const NAMES_DE = ['Wachturm von Hinode', 'Bambusspäher', 'Schreinturm', 'Westwacht', 'Seeuferwacht', 'Eisenwacht',
     'Ruinenturm', 'Lagerwacht', 'Höhlenwacht', 'Hainwacht', 'Gartenwacht', 'Marschwacht', 'Frostwacht',
     'Glutwacht', 'Dünenwacht', 'Küstenwacht', 'Turmspitze', 'Sakura-Wacht', 'Festungswacht', 'Klammwacht',
     'Drachenwallspitze', 'Geisterwacht', 'Frostwallspitze', 'Wolkensteppen-Turm', 'Jadewacht', 'Beckenturm',
-    'Abendrotspitze', 'Bernsteinwarte', 'Blütenwacht', 'Gezeitenwacht'];
+    'Abendrotspitze', 'Bernsteinwarte', 'Blütenwacht', 'Gezeitenwacht', 'Salzwindwacht', 'Glutfallwacht'];
   // 27 bis 41 Einheiten (0.96.0: rund 1,22-mal hoeher), fest je Region: hoch genug, um
   // von Weitem die Landschaft zu gliedern.
   const HEIGHT = [32, 29, 37, 31, 28, 33, 32, 27, 31, 29, 28, 27, 39, 34, 33, 32, 41, 29, 37, 34, 41, 37, 40, 38, 35, 34,
-    37, 32, 35, 33];
+    37, 32, 35, 33, 34, 36];
 
   // ---- Bauform ----------------------------------------------------------
   // Alle Masse in Baueinheiten; der Turm wird gleichmaessig auf HEIGHT skaliert.

@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 10.12.2026, Version **0.99.4** (`js/config.js`), Welt 8000×5200.
+Stand: 10.12.2026, Version **0.99.5** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
@@ -179,6 +179,14 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.5 – Durchsichtige Knoepfe, echte Schriftrolle, zwei neue Regionen (10.12.2026)
+- **Spiel-Knoepfe:** Springen, Sprint, Klettern, Menue und Aktionsknopf nutzen Papier mit 62-70 % Deckkraft; die Welt scheint durch. Symbol und Rand bleiben kraeftig.
+- **Schriftrolle:** Papierfaser (SVG-Rauschen, lokal), Stockflecken, dunkle gewoelbte Raender, Holzstaebe oben und unten, roter Pinselstrich unter Ueberschriften, rotes Siegel am aktiven Tab. Karte bekommt Papierrand und weiche Oval-Vignette. Dialog, Shop und Menue-Dialoge teilen die Faser.
+- **Neue Regionen:** 30 Saltwind Shore / Salzwind-Kueste (Mitte 1850,4350; fuellt die Bucht zwischen Tidefall Cove und Dragonwall), 31 Emberfall Coast / Glutfall-Kueste (Mitte 5600,3850; fuellt die Bucht ueber Amber Downs). Beide mit Land, Strasse, Turm, Schrein und Kartenfarbe; keine Insel, keine eingeschlossene Wasserluecke.
+- **Karte:** Landmasse reicht jetzt weiter nach unten und rechts, Umriss naeher am Oval (Oval-Score 0.9774); Kartenansicht rahmt sie mit Papier und Vignette.
+- **Getestet:** `regression.py 8` 16/16 (Karte, eine Landmasse, keine Wasserluecken, Ovalrahmen), `world099_regression.py` 24/24 (31 Tuerme), `tools/validate_data.py` 0 Fehler. Sichtpruefung headless: Knoepfe durchsichtig, Papierfaser und Holzstaebe sichtbar, neue Lappen haengen am Land. **Einschraenkung:** VM-Browser hat keine Schriften; Text auf dem Papier ist im Bild nicht sichtbar.
+- **Version:** 0.99.5 in `js/config.js`, `index.html` und Cache-Name.
 
 World 0.99.4 – Schriftrollen-UI und Symbol-Knoepfe (10.12.2026)
 - **Springen:** runder Knopf mit Pfeil-Symbol statt Text. Sprint (Doppelpfeil) und Klettern (Leiter) haben dieselbe runde Papierform; aria-label und Titel bleiben fuer Screenreader.

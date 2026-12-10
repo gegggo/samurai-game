@@ -16,7 +16,7 @@ if len(a) != 8: sys.exit(__doc__)
 RID, REG, EN, DE = a[0], int(a[1]), a[2], a[3]; CX, CY, RX, RY = map(int, a[4:8])
 if not re.fullmatch(r'[a-z0-9]+', RID) or REG < 20 or tier not in (1, 2, 3): sys.exit('ID klein/alphanumerisch, REG >= 20, tier 1-3')
 if os.path.exists('js/layout-%s.js' % RID): sys.exit('js/layout-%s.js existiert schon' % RID)
-CELL, WW, HH = 8, 8000, 4000
+CELL, WW, HH = 8, 8000, 5200
 LAND = REG + 1
 X0, Y0 = max(0, (CX - int(RX * 1.2) - 40) // CELL * CELL), max(0, (CY - int(RY * 1.2) - 40) // CELL * CELL)
 X1, Y1 = min(WW, -(-(CX + int(RX * 1.2) + 40) // CELL) * CELL), min(HH, -(-(CY + int(RY * 1.2) + 40) // CELL) * CELL)
@@ -26,15 +26,22 @@ def island(x, y):
     return ((x - CX) / (RX * w)) ** 2 + ((y - CY) / (RY * w)) ** 2 < 1
 
 def load(path):
-    t = open(path).read(); seg = json.loads(t[t.index('Object.assign(') + 14:t.index(', { rows:')]); g = {}
+    # Nicht jede Layout-Datei ist reines JSON (mist-transition nutzt JS-Literale).
+    # Fuer x0/y0/cell genuegt ein Regex auf den Kopf; die rows sind ueberall gleich.
+    t = open(path).read(); head = t[t.index('Object.assign(') + 14:t.index(', { rows:')]
+    def num(key):
+        m = re.search(r'[\'"]?' + key + r'[\'"]?\s*:\s*(-?\d+)', head)
+        return int(m.group(1)) if m else 0
+    x0, y0, cell = num('x0'), num('y0'), num('cell') or 8
+    g = {}
     for y, row in enumerate(t[t.index("rows: '") + 7:t.rindex("'")].split('|')):
         x = 0
         for token in row.split(','):
             v, _, n = token.partition('*'); n = int(n or 1); value = int(v, 36)
             if value:
-                for k in range(n): g[(seg['x0'] + (x + k) * seg['cell'], seg['y0'] + y * seg['cell'])] = value
+                for k in range(n): g[(x0 + (x + k) * cell, y0 + y * cell)] = value
             x += n
-    return seg['cell'], g
+    return cell, g
 
 # Bestehende Land- und Seetiles sammeln. Sie duerfen nicht ueberschrieben werden.
 existing, occupied = {}, set()
@@ -92,7 +99,7 @@ w = json.load(open('data/world.json'))
 if any(s['id'] == RID for k in ('spots', 'shrines', 'chests', 'npcs') for s in w[k]): sys.exit('ID %s in data/world.json schon vergeben' % RID)
 w['shrines'].append({"id": RID, "x": CX + .5, "y": CY + .5, "ed": "lite", "tier": tier}); json.dump(w, open('data/world.json', 'w'), indent=1, ensure_ascii=False)
 index_path = 'index.html' if os.path.exists('index.html') else 'root/index.html'
-h = open(index_path).read(); v = re.search(r'\?v=(\d+)', h).group(1)
+h = open(index_path).read(); v = re.search(r'\?v=([\d.]+)', h).group(1)
 h = re.sub(r'(<script src="js/layout[^\n]*\n)(?!<script src="js/layout)', lambda m: m.group(1) + '<script src="js/layout-%s.js?v=%s" defer></script>\n' % (RID, v), h, 1)
 h = re.sub(r'(<script src="js/lang-de\.js[^\n]*\n)', lambda m: m.group(1) + '<script src="js/region-%s.js?v=%s" defer></script>\n' % (RID, v), h, 1)
 open(index_path, 'w').write(h)
