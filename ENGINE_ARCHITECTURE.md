@@ -101,7 +101,7 @@ Phase 1 bleibt als Analyse unveraendert. Dieser Abschnitt beschreibt, was von Ph
 - `forceContextLoss()` kann in manchen Browsern eine Konsolenwarnung erzeugen. Der Canvas wird entfernt; ein echter GPU-Speichertest auf dem iPhone fehlt.
 - Kein iPhone-/Safari-Test, keine echte GPU, keine Touch-Pruefung auf Geraet.
 
-**Naechster Schritt:** Phase 2 ist in 0.99.15 von den Fassaden aus Phase 3–5 umgeben. Offen bleiben die gemeinsame 3D-Uhr und die ECS-Migration.
+**Naechster Schritt:** Phase 2 ist in 0.99.15 von den Fassaden aus Phase 3–5 umgeben. Die gemeinsame 2D/3D-Uhr ist umgesetzt; offen bleiben die ECS-Migration und die Arena-RAF.
 
 ---
 

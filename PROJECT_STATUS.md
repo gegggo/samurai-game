@@ -52,7 +52,7 @@ Stand 0.99.15. Alle Script-Tags in `index.html` tragen `?v=0.99.15`; der Service
 | `js/engine/systems.js` | **neu 0.99.14**: Systemregister, Update/ Render je System abgesichert |
 | `js/engine/pause.js` | **neu 0.99.14**: Pausen-Stapel, `SW.paused` als Getter/Setter |
 | `js/engine/loop.js` | **neu 0.99.14**: eine RAF-Schleife, Uhr, `start/stop/restart`, Metriken |
-| `js/main.js` | **0.99.14**: Engine-Start, `step` als System, Loader-Pause; **0.99.15**: Renderer/Perf/Scenes |
+| `js/main.js` | **0.99.14**: Engine-Start, `step` als System, Loader-Pause; **0.99.15**: Renderer/Perf/Scenes, `World3D.tick` in der Hauptuhr |
 | `js/ui.js` | **0.99.14**: Menue nutzt `pause('menu')`/`resume('menu')` |
 | `js/combat.js` | **0.99.14**: Kampf nutzt `pause('combat')`/`resume('combat')` |
 | `js/dialog.js` | **0.99.14**: Dialog nutzt `pause('dialog')`/`resume('dialog')` |
@@ -62,7 +62,7 @@ Stand 0.99.15. Alle Script-Tags in `index.html` tragen `?v=0.99.15`; der Service
 | `js/inscriptions.js` | **0.99.14**: Inschriften nutzen `pause('inscription')`/`resume('inscription')` |
 | `js/arena3d.js` | **0.99.14**: setzt `SW.paused` nicht mehr zwangsweise auf false |
 | `3d/loader.js` | **0.99.14**: Pflichtmodule nach dem Laden pruefen (`World3D.dispose`, Modelle, Kollision) |
-| `3d/js/world3d.js` | **0.99.14**: `dispose()`; **0.99.15**: WebGL-Kontextverlust und Wiederaufbau |
+| `3d/js/world3d.js` | **0.99.14**: `dispose()`; **0.99.15**: Hauptuhr (`tick`), WebGL-Kontextverlust und Wiederaufbau |
 | `3d/js/particles3d.js` | **0.99.14**: `dispose()` fuer Punkte und Textur |
 | `3d/js/phys3d.js` | **0.99.14**: `debrisDetach()` fuer Truemmer-Mesh |
 | `js/weather.js` | **0.99.14**: `detach()` gibt Gruppe und Materialien frei |
