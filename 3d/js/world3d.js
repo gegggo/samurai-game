@@ -368,10 +368,26 @@ SW.World3D = (function () {
     g.setAttribute('color', new T.BufferAttribute(j0.col, 3));
     g.setAttribute('uv', new T.BufferAttribute(j0.uv, 2));
     g.setIndex(j0.idx); g.computeVertexNormals();
-    mapMesh = new T.Mesh(g, matTerrain);
+    mapMesh = new T.Mesh(g, mapTerrainMaterial(T));
     mapMesh.frustumCulled = false; mapMesh.visible = mapMode; mapMesh.matrixAutoUpdate = false;
     scene.add(mapMesh);
     mapJob = null;
+  }
+  function mapTerrainMaterial(T) {
+    if (mapMat) return mapMat;
+    mapMat = matTerrain.clone();
+    mapCut = { value: new T.Vector3(0, 0, 40) };
+    mapMat.onBeforeCompile = sh => {
+      sh.uniforms.uMapCut = mapCut;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vMapXZ;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMapXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uMapCut;\nvarying vec2 vMapXZ;')
+        .replace('void main() {', 'void main() {\n  if (distance(vMapXZ, uMapCut.xy) < uMapCut.z) discard;');
+    };
+    mapMat.customProgramCacheKey = () => 'mapcut';
+    return mapMat;
   }
   function applyDist() {
     if (!scene) return;
@@ -1196,6 +1212,10 @@ SW.World3D = (function () {
     return tx;
   }
   let matTerrain, matSkirt;
+  // Ganze-Karte-Flaeche: eigener Werkstoff mit einem Loch um den Spieler. Die grobe
+  // Karte (48 Kacheln Abstand) liegt in Taelern oft ueber dem genauen Boden und
+  // verdeckte dort Spieler und Haeuser. Bis 40 Kacheln zeichnen die Chunks.
+  let mapMat = null, mapCut = null;
   // Weiche Wolkenscheibe: ein paar verwaschene Kreise auf transparentem Grund.
   function cloudTexture(T) {
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -1962,6 +1982,8 @@ SW.World3D = (function () {
       buildProps(cxp * CS - sp, cxp * CS + sp + CS - 1, cyp * CS - sp, cyp * CS + sp + CS - 1);
     } else if (chunkLeft > 0) ensureChunks(cxp, cyp);
     if (mapMode) stepMapBuild();
+    // Loch in der groben Karte mit dem Spieler mitfuehren (feiner Boden bleibt sichtbar).
+    if (mapCut) { mapCut.value.x = px; mapCut.value.y = py; }
     // Spieler: Fuesse auf der gefallenen Hoehe (p.z), Sprungbogen darueber.
     const feet = p.z === null ? heightAt(px, py) : p.z;
     player.position.set(px, feet + (p.jumpY || 0) + moving * Math.abs(Math.sin(walkPhase)) * .045, py);
@@ -2194,7 +2216,9 @@ SW.World3D = (function () {
   // Sichtweite: Chunk-Radius 3–8 (7x7 ... 17x17) oder 'map' (ganze Welt als grobe Flaeche).
   V.STEPS = STEPS;
   V.dist = function () { return mapMode ? 'map' : VIEW; };
-  V.mapDebug = function () { return { job: !!mapJob, row: mapJob ? mapJob.row : -1, rows: mapJob ? mapJob.ny : -1, built: !!mapMesh, visible: !!(mapMesh && mapMesh.visible), step: MAP_STEP }; };
+  V.mapDebug = function () { return { job: !!mapJob, row: mapJob ? mapJob.row : -1, rows: mapJob ? mapJob.ny : -1, built: !!mapMesh, visible: !!(mapMesh && mapMesh.visible), step: MAP_STEP, cut: mapCut ? mapCut.value.z : 0 }; };
+  // Nur fuer Tests: Radius des Lochs in der groben Karte (0 = kein Loch).
+  V.setMapCut = function (r) { if (mapCut) mapCut.value.z = Math.max(0, +r || 0); return mapCut ? mapCut.value.z : -1; };
   V.setDist = function (v) {
     if (v === 'map') mapMode = true;
     else if (STEPS.indexOf(+v) >= 0) { VIEW = +v; mapMode = false; }
