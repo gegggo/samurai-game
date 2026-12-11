@@ -2056,6 +2056,13 @@ SW.World3D = (function () {
   };
   // Wo teilt flushProps nah/fern? (Tests, Debug: Abstand des Splits und der Bezugspunkt)
   V.lodDebug = function () { return { px: px, py: py, player: SW.Player ? [SW.Player.x, SW.Player.y] : null, dist: LOD_DIST, pending: lodPending }; };
+  // Spaet geladene GLBs: naechster Frame baut die sichtbaren Chunks neu und
+  // meldet die Collider nach. Nur ein Neubau, keine dauerhafte Last.
+  V.refreshGlb = function () {
+    if (!V.ready) return false;
+    lastCx = lastCy = 1e9;
+    return true;
+  };
   // Eigene Modelle (Tests, Debug): was geladen wurde und wie viele Klone stehen.
   V.glbDebug = function () {
     const out = SW.Assets3D && SW.Assets3D.glbInfo ? SW.Assets3D.glbInfo() : { loaded: [] };

@@ -182,6 +182,11 @@ SW.Assets3D = (function () {
     glbJob = Promise.race([jobs, new Promise(r => setTimeout(r, (opt && opt.ms) || 9000))])
       .catch(() => null)
       .then(() => { if (glbFound.length) warn('GLB geladen: ' + glbFound.length + ' (' + glbFound.join(', ') + ')'); return A; });
+    // Kam eine Datei erst nach dem Zeitlimit, stand die Welt schon. Dann die
+    // naechsten Chunks neu bauen, damit GLB-Klone und Collider nicht fehlen.
+    jobs.then(() => {
+      if (window.SW && SW.World3D && SW.World3D.refreshGlb) SW.World3D.refreshGlb();
+    }).catch(() => {});
     return glbJob;
   };
   // Fertiges Modell einer Sorte oder null. clone() teilt Geometrie/Material.

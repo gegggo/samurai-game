@@ -6,7 +6,7 @@ Stand: 11.12.2026, Version **0.99.9** (`js/config.js`), Welt 8000×5200.
 ## 1. Aktuelle Phase und Teilaufgabe
 
 - **Laufende Teilaufgabe (0.99.9):** Collider aus Editor-GLBs lesen. Neue Datei `3d/js/glbcollide3d.js` meldet `COL_box_*` und `COL_mesh_*` bei `SW.Collide3D` an; Mesh-Collider sind als Dreiecke in X/Z umgesetzt. Die 2D-Box bleibt als Fallback. Vorher (0.99.8): eigener GLB-Lader fuer eigene 3D-Modelle, lokal und ohne CDN. Davor: World 0.99.0 – grosse 2D-/3D-Weltueberarbeitung.
-- **Bearbeitungsstand:** implementiert. Volle Regression (Chromium headless 852x393, Cloud-VM, SwiftShader) siehe Abschnitt 6. iPhone/Safari weiter offen.
+- **Bearbeitungsstand:** implementiert; Integrationstest mit einem vollständigen Editor-Gebäude, Box-/Mesh-Collidern, Meshy-Trennung und normaler Welt am 11.12.2026 durchgeführt (Abschnitt 6). iPhone/Safari weiter offen.
 - **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft.
 
 ## 2. Fertige Funktionen
@@ -36,7 +36,7 @@ Stand: 11.12.2026, Version **0.99.9** (`js/config.js`), Welt 8000×5200.
 ## 3. Noch offene Funktionen
 
 - **iPhone-/Safari-Test** (2D, Lite, 3D, Touch, fps, Speicher) – offen, kein Geraet verfuegbar. Headless-Chromium ersetzt das nicht.
-- **Eigene GLB-Modelle:** Lader und Einbau sind fertig (`3d/js/glb3d.js`, `SW.Assets3D.preloadGLB`, `3d/assets/models/`). Getestet mit `torii.glb`. Noch offen: Figuren (`player`, `npc`, Gegner) bleiben prozedural, weil sie Lauf- und Kampfpose brauchen; Draco/Meshopt und Skelett-Animation werden nicht gelesen.
+- **Eigene GLB-Modelle:** Lader und Einbau sind fertig (`3d/js/glb3d.js`, `SW.Assets3D.preloadGLB`, `3d/assets/models/`). Getestet mit `torii.glb` und einem vollständigen Editor-Haus inklusive 6 Collidern. Nachladen nach dem 9-s-Zeitlimit baut die sichtbaren Chunks jetzt einmal neu (`refreshGlb`). Noch offen: Figuren (`player`, `npc`, Gegner) bleiben prozedural, weil sie Lauf- und Kampfpose brauchen; Draco/Meshopt und Skelett-Animation werden nicht gelesen.
 - **Balance-Feinschliff** – offen.
 - **Schmale Wege / weicher Bodenuebergang** – geplant, nicht umgesetzt.
 
@@ -46,7 +46,7 @@ Stand 0.99.9. Alle Script-Tags in `index.html` tragen `?v=0.99.9`; der Service W
 
 | Pfad | Zweck |
 |---|---|
-| `js/config.js` | Version 0.99.2 |
+| `js/config.js` | Version 0.99.9 |
 | `js/world.js` | 3D-Kollisionsflaeche des Hauses, Tuerkanal, Raumzustand |
 | `js/player.js` | 3D: zentrale Kollision, NPC-Koerper, Innenraumboden |
 | `js/shops.js` | NPC-Standortpruefung, Wohnsitze, Tagesablauf, `auditSpawns`/`validate` |
@@ -56,9 +56,9 @@ Stand 0.99.9. Alle Script-Tags in `index.html` tragen `?v=0.99.9`; der Service W
 | `js/menus.js` | Sichtweite nur im 3D-Stil |
 | `js/towers.js` | Turmsockel aus der tiefsten Gelaendestelle, Fundament |
 | `3d/loader.js` | laedt `assets3d.js` und `collide3d.js` mit |
-| `3d/js/world3d.js` | Modelle, Kollisionen, Innenraeume, Questmarker, Details, kein Laser |
+| `3d/js/world3d.js` | Modelle, Kollisionen, Innenraeume, Questmarker, Details, kein Laser; `refreshGlb` |
 | `3d/js/models.js` | chinesische Modellbibliothek (16 neue Sorten) |
-| `3d/js/assets3d.js` | zentrale Asset-Pipeline `SW.Assets3D`, GLB-Vorladen |
+| `3d/js/assets3d.js` | zentrale Asset-Pipeline `SW.Assets3D`, GLB-Vorladen, Nachlade-Refresh |
 | `3d/js/glb3d.js` | **neu 0.99.8**: eigener GLB-Leser `SW.GLB3D` ohne GLTFLoader |
 | `3d/assets/models/models.json` | **neu 0.99.8**: Liste der eigenen Modelle je Sorte |
 | `3d/assets/models/torii.glb` | Beispielmodell (124 Dreiecke, 2 Materialien) |
@@ -71,6 +71,8 @@ Stand 0.99.9. Alle Script-Tags in `index.html` tragen `?v=0.99.9`; der Service W
 | `tools/build_region_transitions.py` | `--svg`-Modus, korrigierte Zellgeometrie |
 | `tools/shot_099.py` | **neu**: Sichtpruefung, schreibt `artifacts/099-*.png` |
 | `tests/world099_regression.py` | **neu**: 24 Pruefungen fuer 0.99.0 |
+| `editor/js/tools/separate.js` | Vertex-Wiederverwendung beim Trennen (Meshy-Speicher) |
+| `editor/sw.js` | Cache `werkstatt-0.1.6` |
 | `tests/regression.py` | Hausgroesse an die neue Modellbibliothek angepasst |
 | `sw.js` | neue 3D-Dateien in der Vorabliste |
 
@@ -114,6 +116,34 @@ Stand 0.99.9. Alle Script-Tags in `index.html` tragen `?v=0.99.9`; der Service W
 **Nachkontrolle 0.99.2 (10.12.2026):** `world099_regression.py` 24/24, `regression.py 8` 16/16 (Kamera-Grenzen auf -0,62 bis 1,35 angepasst), `house_entry_regression.py`, `room_tiles_regression.py` und `dialog_regression.py` exit 0. Sichtpruefung: Haus, Hoehle, Halle, Kamera hoch/runter (headless).
 
 **Nachkontrolle 0.99.1 (10.12.2026):** `world099_regression.py` 24/24, `regression.py 8` 16/16, `house_entry_regression.py`, `room_tiles_regression.py` und `visual_assets_smoke.py` alle exit 0. Sichtpruefung: Wald bei Tag/Nacht, Dorf, Innenraum (headless, kein iPhone).
+
+**Integrationstest 0.99.9 (11.12.2026, Chromium-Vorschau, Cloud-VM, SwiftShader)**
+
+Getestet wurde ein vollständiges Editor-Haus (Fundament, Boden, drei Wände, Türrahmen, Dach) als `test-house.glb` im echten Spiellevel. Das Haus hatte 22 Meshes, 32 Knoten, 732 Dreiecke, 5 Materialien und 6 Collider (4 Box, 2 Mesh); Export/Reimport: **8/8**. Mit drei Klonen in der Welt: **18 GLB-Collider** (`glb:12`, `glb-floor:6`), **980 Collider** gesamt (vorher 962).
+
+| Pruefung | Ergebnis |
+|---|---|
+| Boden begehbar | Boden oben `1.8876424`, Gelaende `1.5151678`; `snapGround()` = `1.8876424`; Schwelle `1.664758` |
+| Tuer | Spieler passiert die Tuer; Hoehe steigt `1.35 → 1.65 → 1.89`; im Raum bis `y=1164.38` |
+| Waende | Seite stoppt bei `x=896.95`; kein Durchlauf durch Aussenwand |
+| Dach und Bauteile | Dach-Collider vorhanden; 22 benannte Meshes im GLB erhalten |
+| 2D-Fallback | nach `GLBCollide3D.clear('glb')`: 962 Collider (`world:587`, `world-roof:375`), Waende blocken, Tuer frei; 2D-Boden `null` |
+| Normale Welt | 962 Collider, keine GLB-Tags; 2D-Wand blockt, 2D-Tuer frei; keine JS-Fehler |
+| Performance normal | 91–100 Draw-Calls, 249.688–256.022 Dreiecke, ca. 51–65 MB JS-Heap |
+| Meshy-Pflanze | 43.546 Dreiecke, 41.704 Vertices, 13 lose Teile; Trennen 13 Teile, Hoehe 2 Teile; Export jeweils **8/8** |
+| Gebaeude-Trennung | Hoehe: 11 Teile, 21 Meshes, 516 Dreiecke, **8/8**; Material: 2 Teile, **8/8** |
+
+**Beim Integrationstest gefunden und behoben**
+- `extractTriangles` in `editor/js/tools/separate.js` kopierte jeden Quell-Vertex bei jedem Dreieck. Nach dem Trennen der Meshy-Pflanze waren es 130.638 statt 41.704 Vertices (3×). Jetzt wird jeder Quell-Vertex einmal kopiert; danach exakt 41.704 Vertices, Export 8/8.
+- Mesh-Collider hielten den Spieler an internen Dreieckskanten der AABB fest; der Ausgang wird jetzt aus der AABB geschoben. Begehbare Collider mit `blocks:'none'` blockieren nicht mehr.
+- Wird eine GLB-Datei erst nach dem 9-s-Zeitlimit fertig, baut `refreshGlb` die sichtbaren Chunks einmal neu; sonst fehlten Klone und Collider bis zur naechsten Spielerbewegung.
+- Keine neuen Funktionen; die 2D-Box bleibt zusätzlich als Fallback für Gebäude ohne GLB-Klon.
+
+**Grenzen des Tests**
+- Im Custom-Haus stoppt der Spieler nach dem Türdurchgang bei `y=1164.38` an der bestehenden 2D-Innenraum-/Möbellogik, nicht an der Außenwand. Der Innenraum bleibt der prozedurale Raum des Spiels; das Editor-GLB liefert Außenhülle, Boden und Collider.
+- Ein Haus auf starkem Gefälle braucht ein Fundament bzw. einen angehobenen Boden. Das Testhaus hat ein Fundament; eine automatische Geländeanpassung für beliebige GLBs gibt es nicht.
+- Die Meshy-Pflanze ist kein Gebäude (1 Material, keine Wand/Dach-Gruppen). Wand/Dach/Boden-Trennung wurde am Editor-Haus separat geprüft.
+- Kein echtes iPhone/Safari, keine echte GPU; der Headless-FPS-Wert (1 fps, 0×0-Canvas) ist kein Performance-Nachweis. Die Python-Regressionen liefen in dieser Shell nicht erneut, weil das Playwright-Modul fehlt; die Kernpunkte wurden im Vorschau-Browser geprüft.
 
 **Was `world099_regression.py` prueft:** 39 NPC-Startplaetze frei, alle Questgeber vorhanden, 17 Wohnsitze, nachts 17/17 im Haus, kein NPC in Wand/Moebel, Tuerkanal frei; Dorfaeeltester (gesperrte Projekte unsichtbar, Quests vor Projekten, gebautes Projekt "abgeschlossen"); Sichtweite nur im 3D-Stil; 962 Kollisionskoerper, Waende blockieren, Tuer offen, Dach blockiert; Spieler laeuft nicht durch die Aussenwand; 29 Tuerme ohne Spalt; kein Riesenbaum; keine Laser-Effekte; Innenraum-Bodenplatte und Spieler darauf; 16 Modellarten und Asset-Pipeline; Uebergangszellen in alle vier Richtungen; keine Laufzeitfehler.
 
@@ -166,7 +196,8 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 
 - iPhone/Safari seit 0.62 nicht bestaetigt; Headless-Chromium mit SwiftShader ist kein Geraetetest.
 - 3D lief in der VM ohne GPU; Bild, Hoehen, Kollision und Logik sind geprueft, fps nicht.
-- Die Welt ist mit ~163k Dreiecken im Blick und 962 Kollisionskoerpern schwerer geworden; auf alten Handys kann die Bildrate sinken.
+- Die Welt ist mit ~250k Dreiecken im Blick und 962 Kollisionskoerpern schwerer geworden; auf alten Handys kann die Bildrate sinken.
+- Eigene GLB-Häuser auf starkem Gefälle brauchen ein Fundament; die Platzierung hebt den Boden nicht automatisch an. Der Innenraum bleibt die 2D-Raumlogik des Spiels.
 - Statusdatei heisst `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei.
 
 ## 9. Naechster Schritt
@@ -198,14 +229,20 @@ World 0.99.9 – Collider aus Editor-GLBs (11.12.2026)
   Steckt der Spieler in einem Mesh, wird er aus dessen AABB geschoben; interne
   Dreieckskanten koennen ihn so nicht festhalten.
 - **Welt:** `World3D.flushGlb()` meldet Collider je GLB-Klon an; die 2D-Box bleibt als
-  Fallback fuer Gebaeude ohne Klon. `World3D.colliderDebug()` zeigt GLB-Tags.
+  Fallback fuer Gebaeude ohne Klon. `World3D.colliderDebug()` zeigt GLB-Tags. Kommt ein
+  GLB erst nach dem 9-s-Ladezeitlimit, baut `World3D.refreshGlb()` die sichtbaren Chunks
+  einmal neu, damit Klone und Collider nicht bis zur naechsten Bewegung fehlen.
 - **Geprueft:** Editor-GLB mit Box- und Mesh-Collider (2 Collider, Mesh-Boden traegt,
   Box blockt, Clear entfernt beide). Blockierendes Mesh: blockt, Ausgang aus der AABB.
-  Begehbares Mesh mit `blocks:'none'`: traegt, blockt nicht. Drei GLB-Haeuser in der
-  Welt: `glb:3`, `glb-floor:3`, 968 Collider, keine JS-Fehler. `models.json` danach
-  zurueckgesetzt; normale Welt: 962 Collider, keine GLB-Tags.
+  Begehbares Mesh mit `blocks:'none'`: traegt, blockt nicht. Vollstaendiges Editor-Haus
+  (732 Dreiecke, 22 Meshes, 6 Collider, Export 8/8): drei Klone, `glb:12`, `glb-floor:6`,
+  980 Collider; Boden traegt, Tuer passierbar, Seitenwand blockt. `models.json` danach
+  zurueckgesetzt; normale Welt: 962 Collider, keine GLB-Tags, keine JS-Fehler.
+- **Meshy:** Pflanze mit 43.546 Dreiecken, 13 losen Teilen; Trennen 13 Teile, Hoehe
+  2 Teile, Export jeweils 8/8. Vertex-Speicherfehler behoben (130.638 → 41.704 Vertices).
 - **Grenzen:** Mesh-Collider sind 2,5D; grosse Meshes (> 2.000 Dreiecke) werden zur AABB.
-  Kein Test auf echtem iPhone.
+  Kein Test auf echtem iPhone; kein echtes Meshy-Gebaeude. Im Custom-Haus stoppt der
+  Spieler nach dem Tuerdurchgang an der bestehenden 2D-Innenraum-/Moebellogik.
 
 World 0.99.8 – Eigene GLB-Modelle, lokal ohne CDN (10.12.2026)
 
