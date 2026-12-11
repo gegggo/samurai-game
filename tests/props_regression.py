@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Phase 0.63h: Truhen-Sprites (5 Seltenheiten x zu/offen), Lagerfeuer-Frames, Höhleneingang: Manifest vollständig, Truhe zeichnet, keine JS-Fehler."""
-import subprocess, sys, time
+import os, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 server = subprocess.Popen([sys.executable, "-m", "http.server", "8129"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
@@ -21,7 +21,7 @@ try:
         print(r)
         # Truhe vor Spieler setzen und offen/zu zeichnen
         page.evaluate("() => { const c = SW.Inv.chests[0], p = SW.Player.p || SW.Player; }")
-        page.wait_for_timeout(800); page.screenshot(path="/home/claude/props.png")
+        page.wait_for_timeout(800); page.screenshot(path=os.path.join(tempfile.gettempdir(), "props.png"))
         ok = not r["miss"] and r["rarOk"] and r["cave"] == 1 and not errs
         print("errors:", errs); print("PASS" if ok else "FAIL"); b.close(); sys.exit(0 if ok else 1)
 finally: server.terminate()
