@@ -1,5 +1,62 @@
 # Samurai Wanderer – Weg zur eigenen Engine
 
+## Phase 3–5: Fassaden, Szenen und Stabilisierung – umgesetzt (Stand 0.99.15, 11.12.2026)
+
+**Branch:** `engine/phase2-core` · **Spielversion:** 0.99.15 · **Keine neuen Bibliotheken.**
+
+Phase 3, 4 und der technische Teil von Phase 5 sind auf demselben Branch aufgebaut. Die vorhandenen Systeme bleiben die Ausfuehrung; die neuen Dateien sind duenne Fassaden und ein ECS-Grundgeruest. Es wurden keine Spielobjekte migriert.
+
+### Neue Module
+
+| Modul | Datei | Aufgabe | Anbindung |
+|---|---|---|---|
+| Qualitaet | `js/engine/quality.js` | Stufe `low/mid/high`, DPR-Grenze, Schatten, Budget fuer Draw/Tri/Heap | `Engine.init` erkennt die Stufe; `main.resize` nutzt `dprCap` |
+| Szenen | `js/engine/scenes.js` | `title`, `world`, `interior`, `combat`, `arena` mit Wechsel-Listenern | Titel, Loader, Innenraum, Kampf und Arena setzen den Zustand |
+| Weltabfrage | `js/engine/worldquery.js` | `heightAt`, `roomFloorAt`, `solidAt`, `regionAt`, `groundAt`, `navPath` | `player.js` nutzt `active3D` und `groundAt` |
+| Physik | `js/engine/physics.js` | Fassade vor Jolt, Collide3D und Kachelkollision | `player.ground3D` fragt `Physics.groundAt` |
+| Renderer | `js/engine/renderer.js` | `resize`, `draw`, `pixelPass`, `setMode`, `stats`, `dispose` | `main.js` zeichnet ueber `Renderer`; `World3D.tick` laeuft in der Hauptschleife |
+| Eingabe | `js/engine/inputmap.js` | Aktionen auf Tasten abbilden; `down`, `vec`, `snapshot` | `Input.keyDown` als einzige Tastenquelle |
+| Assets | `js/engine/assets.js` | `load`, `preload`, `release`, `disposeUnused`, `stats` | Fassade vor `Assets3D`; keine zweite Kopie |
+| Audio | `js/engine/audio.js` | `play`, `setVolume`, `setSfx`, `setMusic`, `mood`, `stats` | Fassade vor `SW.Audio` |
+| Animation | `js/engine/animation.js` | benannte Clips, Uhr, Ende/Listener | als Engine-System `animation` registriert |
+| Performance | `js/engine/performance.js` | FPS, Frame-Zeit, Worst, Heap, Budget | `main.step` speist `Perf.frame`; `Engine.health` liest mit |
+| ECS | `js/engine/ecs.js` | Entities, Komponenten, Query, Systeme, Destroy | Grundlage fuer Phase 6; **keine Migration** |
+
+### Verhalten
+
+- **Renderer:** `main.js` ruft nur noch `SW.Renderer.resize`, `draw` und `pixelPass`. Die Fassade leitet an `SW.Render` weiter. Der 3D-Canvas bleibt bei `World3D`.
+- **Welt und Physik:** `player.ground3D` nutzt `SW.Physics.groundAt`; darunter liegen `WorldQuery`, Jolt, `Collide3D` und die sichtbare Hoehe. Faellt Jolt aus, bleibt die Hoehe aus `World3D` gueltig. Die Reihenfolge ist dieselbe wie vorher.
+- **Szenen:** `Title` setzt `title`, `Loader.switchTo` setzt `world`, ein offener Innenraum `interior`, Kampf `combat`, Arena `arena`. Ein `disposeRoom` setzt nur dann auf `world` zurueck, wenn die Szene wirklich `interior` war.
+- **Qualitaet:** Die Stufe wird beim Start erkannt. `dprCap` begrenzt die Canvas-Aufloesung; die 3D-Ansicht behaelt ihre eigene Stufe und Schattenregel. Es gibt keine automatische Umschaltung waehrend des Spiels.
+- **Eine Uhr fuer 2D und 3D:** `World3D.drawFrame` ist die reine Bildarbeit. Laeuft `SW.Engine`, ruft `main.step` nach dem Zeichnen `World3D.tick(now)`; es gibt keine zweite Welt-RAF. Nur wenn die Engine nicht laeuft, startet `World3D.show` die eigene RAF als Fallback. Die Arena behaelt ihre eigene Schleife.
+- **Kontextverlust:** `World3D` hoert auf `webglcontextlost` und `webglcontextrestored`. Verlust stoppt die Welt und setzt `ready=false`; Wiederherstellung disposed die alte Ansicht und baut sie neu auf. Die alten Context-Listener werden beim Dispose entfernt, damit `forceContextLoss()` nicht den neuen Aufbau abwuergt.
+- **ECS:** `SW.ECS` kann Entities und Komponenten halten und Systeme ticken. Spieler, NPCs, Gegner und Objekte bleiben in ihren bestehenden Modulen. Eine Migration ist Phase 6.
+
+### Tests (headless Chromium, 852×393, SwiftShader)
+
+| Test | Ergebnis |
+|---|---|
+| `tests/engine_layers.py` (neu) | **14/14** – alle Fassaden, Szene, Query, Physik, Input, Assets, Audio, Animation, ECS, Perf |
+| `tests/context_loss.py` (neu) | **5/5** – Kontextverlust, Canvas, Wiederaufbau, 962 Collider, keine Fehler |
+| `tests/world099_regression.py` | **26/26** – 3D, Kollisionen, Karte, Innenraum |
+| `tests/style_switch.py` | **8/8** – 3D → Dispose → 3D, 962 Collider |
+| `tests/regression.py` Teil 8 | **16/16** – 3D, Stilwechsel, Kamera, Klettern |
+| `tests/regression.py` Teil 1 | **38/38** – Speichern/Laden, Quests, Inschriften, Karte, UI |
+| `node --check` | alle geaenderten JS-Dateien OK |
+
+### Offen und Risiken
+
+- **Keine vollstaendige ECS-Migration.** Das Grundgeruest ist da; die Umstellung von Spieler, NPCs, Gegnern und Objekten bleibt Phase 6 (E1–E7).
+- **Die Arena hat weiter eine eigene RAF-Schleife.** Die Welt laeuft in der Hauptuhr; die Arena (`arena3d.js`) ist ein getrennter Modus und bleibt vorerst eigen.
+- **Audio, Assets und Animation sind Fassaden.** Die vorhandenen Aufrufe in den Spielmodulen wurden nicht alle umgestellt; das ist Absicht, um Regressionen zu vermeiden.
+- **Keine echte Mobile-Messung.** Qualitaetsstufe, DPR und Budget sind gesetzt, aber nicht auf iPhone 14 Pro oder Android gemessen.
+- **Chunk-Streaming** bleibt beim vorhandenen Budget (`CAP`, `mapCut`, `chunkLeft`). Es gibt noch keinen adaptiven Abbau bei Ueberschreitung.
+- **Fuenf Stilwechsel mit Heap-Messung** fehlen weiterhin; ein Wechsel 3D → 2D → 3D ist getestet.
+
+**Naechster Schritt:** Review und Merge. Danach Phase 6 (ECS-Migration), beginnend mit statischen Objekten; die Arena-RAF kann spaeter folgen.
+
+---
+
 ## Phase 2: Engine-Kern – umgesetzt (Stand 0.99.14, 11.12.2026)
 
 **Branch:** `engine/phase2-core` · **Spielversion:** 0.99.14 · **Kein ECS, keine neuen Bibliotheken.**
@@ -19,7 +76,7 @@ Phase 1 bleibt als Analyse unveraendert. Dieser Abschnitt beschreibt, was von Ph
 | 3D-Pruefung | `3d/loader.js` | Nach dem Laden werden `World3D.show`, `World3D.dispose`, `Models.prop`, `Collide3D.addBox` und `Assets3D.preloadGLB` geprueft. Fehlt eines, faellt der Stil auf Pixel zurueck. |
 | Stilwechsel | `js/main.js` (`Loader.switchTo`) | Beim Verlassen von 3D ruft `SW.Engine.dispose('World3D')`. Ein erneuter Wechsel baut die Welt ueber `setup()` wieder auf. |
 
-**Bewusst nicht in Phase 2:** ECS, Renderer-Fassade, Weltabfrage, Szenenmanager, Audio-Fassade, Quality-Profil und die Zusammenlegung der 3D-RAF mit der Hauptuhr. Das ist Phase 3 bzw. spaeter. `js/menus.js` musste nicht angefasst werden, weil der Stilwechsel in `js/main.js` liegt. Eine eigene `errors.js` war nicht noetig; die Fehlergrenze sitzt in `core.js`/`systems.js`.
+**Bewusst nicht in Phase 2:** ECS, Renderer-Fassade, Weltabfrage, Szenenmanager, Audio-Fassade, Quality-Profil und die Zusammenlegung der 3D-RAF mit der Hauptuhr. Das ist Phase 3 bzw. spaeter. **In 0.99.15 sind die Fassaden, das ECS-Grundgeruest und die gemeinsame Uhr fuer 2D/3D dazugekommen; die Arena-RAF bleibt offen.** `js/menus.js` musste nicht angefasst werden, weil der Stilwechsel in `js/main.js` liegt. Eine eigene `errors.js` war nicht noetig; die Fehlergrenze sitzt in `core.js`/`systems.js`.
 
 ### Tests (headless Chromium, 852×393, SwiftShader, kein Geraetetest)
 
@@ -38,13 +95,13 @@ Phase 1 bleibt als Analyse unveraendert. Dieser Abschnitt beschreibt, was von Ph
 
 ### Offene Punkte und Risiken
 
-- Die 3D-Ansicht hat weiter eine eigene RAF-Schleife. Zwei Uhren bleiben bis Phase 3; die Hauptschleife ist davon nicht betroffen.
+- Die 3D-Welt hatte in Phase 2 eine eigene RAF-Schleife. In 0.99.15 treibt die Hauptschleife sie ueber `World3D.tick`; die Arena behaelt ihre eigene Schleife.
 - Fuenf Stilwechsel mit Heap-Messung wurden nicht gelaufen. Ein Wechsel 3D → 2D → 3D ist getestet; ein dauerhaftes Speicherwachstum ist damit nicht bewiesen.
 - `World3D.dispose()` gibt geteilte Modellgeometrie absichtlich nicht frei. Das ist richtig fuer den Cache, bedeutet aber, dass der Modell-Cache selbst weiter waechst, wenn neue GLBs nachgeladen werden.
 - `forceContextLoss()` kann in manchen Browsern eine Konsolenwarnung erzeugen. Der Canvas wird entfernt; ein echter GPU-Speichertest auf dem iPhone fehlt.
 - Kein iPhone-/Safari-Test, keine echte GPU, keine Touch-Pruefung auf Geraet.
 
-**Naechster Schritt:** Review und Merge von Phase 2. Danach Phase 3 mit Renderer-Fassade, Weltabfrage und Anbindung der 3D-Schleife an die Hauptuhr.
+**Naechster Schritt:** Phase 2 ist in 0.99.15 von den Fassaden aus Phase 3–5 umgeben. Offen bleiben die gemeinsame 3D-Uhr und die ECS-Migration.
 
 ---
 
@@ -567,7 +624,7 @@ Jede Phase hat ein Ziel, kleine Schritte, Tests und eine Abbruchbedingung. Keine
 
 ### Phase 2 – Engine-Kern
 
-**Status (11.12.2026): umgesetzt in 0.99.14.** Abweichungen vom Plan: vier Dateien statt fuenf (`errors.js` entfiel), `menus.js` blieb unberuehrt (Dispose sitzt in `main.js`/`Loader.switchTo`), die 3D-RAF bleibt bis Phase 3 bestehen. Details und Testergebnisse stehen am Anfang dieses Dokuments.
+**Status (11.12.2026): umgesetzt in 0.99.14.** Abweichungen vom Plan: vier Dateien statt fuenf (`errors.js` entfiel), `menus.js` blieb unberuehrt (Dispose sitzt in `main.js`/`Loader.switchTo`). In 0.99.15 treibt die Hauptschleife die 3D-Welt ueber `World3D.tick`; nur die Arena hat noch eine eigene RAF. Details und Testergebnisse stehen am Anfang dieses Dokuments.
 
 **Ziel:** Ein Besitzer für Start, Schleife, Pause, Systeme und Fehler. Ein Dispose für die 3D-Ansicht.
 

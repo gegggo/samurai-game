@@ -1259,6 +1259,18 @@ SW.World3D = (function () {
     cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none;touch-action:none';
     document.body.insertBefore(cv, document.body.firstChild); // unter #game (HUD bleibt oben)
     rd = new T.WebGLRenderer({ canvas: cv, antialias: tier === 'high', alpha: false, powerPreference: 'high-performance' });
+    // Kontextverlust (iOS-Speicherdruck): Schleife anhalten, Canvas beim Wiederaufbau neu setzen.
+    V._onContextLost = e => {
+      e.preventDefault(); V.contextLost = true; V.ready = false;
+      if (raf) cancelAnimationFrame(raf); raf = 0;
+      if (SW.Engine) SW.Engine.error('world3d.contextlost', 'WebGL-Kontext verloren');
+    };
+    V._onContextRestored = () => {
+      V.contextLost = false;
+      setTimeout(() => { try { V.dispose(); } catch (e) { /* schon weg */ } V.ready = false; V.show(); }, 0);
+    };
+    cv.addEventListener('webglcontextlost', V._onContextLost, false);
+    cv.addEventListener('webglcontextrestored', V._onContextRestored, false);
     rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     rd.setClearColor(0x9fb4c8, 1);
     // Weiches Tonemapping: Sonne/Himmel brennen nicht aus, Farben bleiben satt.
@@ -1788,6 +1800,7 @@ SW.World3D = (function () {
     roomGrp.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
     for (const m of roomMats) { if (m && m.dispose) m.dispose(); }
     roomGrp = null; roomMats = []; roomId = ''; roomLight = null;
+    if (SW.Scenes && SW.Scenes.is && SW.Scenes.is('interior')) SW.Scenes.set('world');
   }
   function roomMaterial(color, glow) {
     const T = window.THREE;
@@ -1944,6 +1957,7 @@ SW.World3D = (function () {
     g.userData.floorY = fy;   // Bodenhoehe des offenen Innenraums (Spieler/NPC/Marker)
     g.userData.ceilY = by + wh; // Decke: Kamera bleibt darunter
     scene.add(g); roomGrp = g; roomId = s.x + ',' + s.y + ',' + s.w;
+    if (SW.Scenes) SW.Scenes.set('interior', { id: roomId });
     hideOuter(s);
   }
   // Boden des offenen Innenraums (null: kein Raum offen oder Punkt davor). js/player.js
@@ -1978,9 +1992,10 @@ SW.World3D = (function () {
   }
 
   // ---- Bild ------------------------------------------------------------
-  function frame(now) {
-    if (!V.active()) { V.hide(); return; } // Kampf/Menue: 3D-Welt aus, Arena bzw. 2D uebernimmt
-    raf = requestAnimationFrame(frame);
+  // drawFrame ist die reine Bildarbeit. Sie laeuft entweder in der eigenen RAF
+  // (Fallback) oder aus der Hauptschleife ueber V.tick(). Keine zweite Schleife.
+  function drawFrame(now) {
+    if (!V.active()) { V.hide(); return false; } // Kampf/Menue: 3D-Welt aus, Arena bzw. 2D uebernimmt
     // Skript-Reihenfolge: das Partikelmodul kann beim Aufbau noch gefehlt haben -> hier nachholen.
     if (SW.Particles3D && !SW.Particles3D.ready && scene) SW.Particles3D.ensure(scene, window.THREE);
     const t = now / 1000, dt = last ? Math.min(.1, t - last) : 0; last = t;
@@ -2099,15 +2114,27 @@ SW.World3D = (function () {
     if (slow > 60 && dprCap > .85) { dprCap = .85; rd.setPixelRatio(.85); slow = 0; }
     const perf = SW.View3D && SW.View3D.perf;
     if (perf) perf.sample(dt, rd.info.render);
+    return true;
   }
+  function frame(now) {
+    if (!V.active()) { V.hide(); return; }
+    raf = requestAnimationFrame(frame);
+    drawFrame(now);
+  }
+  // Wird von js/main.js aufgerufen, wenn die Engine laeuft. Dann gibt es keine 3D-RAF.
+  V.tick = function (now) {
+    if (!V.ready) return false;
+    return drawFrame(now || performance.now());
+  };
 
   // ---- Oeffentlich ------------------------------------------------------
   V.active = function () {
-    return !!(SW.Visual && SW.Visual.isThree && SW.Visual.isThree() && !(SW.Combat && SW.Combat.active) && !(SW.Trials && SW.Trials.active));
+    return !V.contextLost && !!(SW.Visual && SW.Visual.isThree && SW.Visual.isThree() && !(SW.Combat && SW.Combat.active) && !(SW.Trials && SW.Trials.active));
   };
   V.show = function () {
     // Erster Aufbau: px/py standen noch auf 0, sonst gilt jedes Objekt als "fern" (LOD).
     if (SW.Player && lastCx === 1e9) { px = SW.Player.x; py = SW.Player.y; }
+    if (!V.ready) V.contextLost = false;
     if (!V.ready && !setup()) return false;
     if (mapMode) startMapBuild();
     applyDist();
@@ -2118,7 +2145,9 @@ SW.World3D = (function () {
     if (SW.Particles3D && !SW.Particles3D.ready && scene) SW.Particles3D.ensure(scene, window.THREE);
     if (SW.Phys3D && SW.Phys3D.debrisAttach && scene) SW.Phys3D.debrisAttach(scene); // Truemmer-Mesh nachholen
     registerColliders();
-    if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+    // Laeuft die Engine, treibt sie das Bild ueber V.tick(); sonst eigene RAF als Fallback.
+    const driven = !!(SW.Engine && SW.Engine.state === 'running');
+    if (!raf && !driven) { last = 0; raf = requestAnimationFrame(frame); }
     return true;
   };
   V.hide = function () {
@@ -2336,6 +2365,11 @@ SW.World3D = (function () {
       if (mapMat) { if (mapMat.map) mapMat.map.dispose(); mapMat.dispose(); mapMat = null; }
       mapCut = null;
 
+      if (cv) {
+        if (V._onContextLost) cv.removeEventListener('webglcontextlost', V._onContextLost);
+        if (V._onContextRestored) cv.removeEventListener('webglcontextrestored', V._onContextRestored);
+      }
+      V._onContextLost = V._onContextRestored = null;
       if (rd) {
         try { rd.dispose(); } catch (e) { /* Renderer schon weg */ }
         try { if (rd.forceContextLoss) rd.forceContextLoss(); } catch (e) { /* optional */ }
@@ -2359,7 +2393,7 @@ SW.World3D = (function () {
     camOff = 0; camPitch = PITCH[0]; dragId = -1; keys = {};
     skyT = 0; nightAmt = 0; slow = 0; fast = 0; lastDt = .016; camJumpY = 0;
     lastCx = lastCy = 1e9; chunkLeft = 0; last = 0; colliderSig = '';
-    V.ready = false; V.error = null; V.colliders = 0; V._resizeBound = false;
+    V.ready = false; V.error = null; V.colliders = 0; V._resizeBound = false; V.contextLost = false;
     V._disposedAt = Date.now();
     return had;
   };

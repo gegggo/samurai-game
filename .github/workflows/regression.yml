@@ -75,6 +75,14 @@ jobs:
       - name: Verify 3D world
         run: python tests/world099_regression.py
 
+      - name: Verify engine layers and context loss
+        run: |
+          python tests/engine_contract.py
+          python tests/pause_stack.py
+          python tests/style_switch.py
+          python tests/engine_layers.py
+          python tests/context_loss.py
+
       - name: Verify decoration and props
         run: |
           python tests/decor_regression.py

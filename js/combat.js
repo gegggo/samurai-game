@@ -166,7 +166,7 @@ SW.Combat = (function () {
       const b = $('cb-s' + i), id = SW.Skills.slots[i], on = !!(id && ps.slots[i]);
       if (b) { b.style.display = on ? '' : 'none'; b.textContent = on ? T('sk_' + id) : ''; }
     });
-    K.active = true; if (SW.Engine && SW.Engine.pause) SW.Engine.pause('combat'); SW.Input.reset();
+    K.active = true; if (SW.Scenes) SW.Scenes.set('combat'); if (SW.Engine && SW.Engine.pause) SW.Engine.pause('combat'); SW.Input.reset();
     document.body.classList.add('combat');
   };
 
@@ -174,7 +174,7 @@ SW.Combat = (function () {
     const won = S.state === 'win';
     if (!won && S.spot.amb) S.spot.dead = true; // Spieler besiegt: Angreifer ist fertig, wird beim nächsten check entfernt
     if (!won) { const P = SW.Player; P.x = W.spawn.x; P.y = W.spawn.y; SW.cam.x = P.x; SW.cam.y = P.y; }
-    S = null; K.active = false; if (SW.Engine && SW.Engine.resume) SW.Engine.resume('combat'); held.block = held.breath = false;
+    S = null; K.active = false; if (SW.Scenes) SW.Scenes.set('world'); if (SW.Engine && SW.Engine.resume) SW.Engine.resume('combat'); held.block = held.breath = false;
     SW.Input.reset(); document.body.classList.remove('combat');
     SW.Save.save();
   }

@@ -1,13 +1,13 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 11.12.2026, Version **0.99.14** (`js/config.js`), Welt 8000×5200.
+Stand: 11.12.2026, Version **0.99.15** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Laufende Teilaufgabe (0.99.14):** Phase 2 der Engine-Architektur auf Branch `engine/phase2-core`: zentraler Lebenszyklus, eine Hauptschleife, Pausen-Stapel mit Gruenden, Systemregister mit Fehlergrenze, 3D-Dispose und Modulpruefung. Kein ECS, keine neuen Bibliotheken.
+- **Laufende Teilaufgabe (0.99.15):** Engine-Phasen 3–5 auf Branch `engine/phase2-core`: Renderer-, Welt-, Physik-, Szenen-, Qualitaets-, Asset-, Audio-, Animations- und Performance-Fassade, eine Hauptuhr fuer 2D und 3D, WebGL-Kontextverlust und ein ECS-Grundgeruest. Keine neuen Bibliotheken, keine Migration der Spielobjekte.
 - **Bearbeitungsstand:** implementiert und am 11.12.2026 headless geprueft (Abschnitt 6); iPhone/Safari und echte GPU weiter offen. PR und Review stehen aus.
-- **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft.
+- **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft. Vollstaendige ECS-Migration und gemeinsame 3D-Uhr bleiben offen.
 
 ## 2. Fertige Funktionen
 
@@ -43,16 +43,16 @@ Stand: 11.12.2026, Version **0.99.14** (`js/config.js`), Welt 8000×5200.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.14. Alle Script-Tags in `index.html` tragen `?v=0.99.14`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.15. Alle Script-Tags in `index.html` tragen `?v=0.99.15`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
-| `js/config.js` | Version 0.99.14 |
+| `js/config.js` | Version 0.99.15 |
 | `js/engine/core.js` | **neu 0.99.14**: Lebenszyklus, Startpruefung, zentrale Fehler, `dispose` |
 | `js/engine/systems.js` | **neu 0.99.14**: Systemregister, Update/ Render je System abgesichert |
 | `js/engine/pause.js` | **neu 0.99.14**: Pausen-Stapel, `SW.paused` als Getter/Setter |
 | `js/engine/loop.js` | **neu 0.99.14**: eine RAF-Schleife, Uhr, `start/stop/restart`, Metriken |
-| `js/main.js` | **0.99.14**: Engine-Start, `step` als System, Loader-Pause, Dispose beim Stilwechsel |
+| `js/main.js` | **0.99.14**: Engine-Start, `step` als System, Loader-Pause; **0.99.15**: Renderer/Perf/Scenes |
 | `js/ui.js` | **0.99.14**: Menue nutzt `pause('menu')`/`resume('menu')` |
 | `js/combat.js` | **0.99.14**: Kampf nutzt `pause('combat')`/`resume('combat')` |
 | `js/dialog.js` | **0.99.14**: Dialog nutzt `pause('dialog')`/`resume('dialog')` |
@@ -62,13 +62,26 @@ Stand 0.99.14. Alle Script-Tags in `index.html` tragen `?v=0.99.14`; der Service
 | `js/inscriptions.js` | **0.99.14**: Inschriften nutzen `pause('inscription')`/`resume('inscription')` |
 | `js/arena3d.js` | **0.99.14**: setzt `SW.paused` nicht mehr zwangsweise auf false |
 | `3d/loader.js` | **0.99.14**: Pflichtmodule nach dem Laden pruefen (`World3D.dispose`, Modelle, Kollision) |
-| `3d/js/world3d.js` | **0.99.14**: `dispose()` gibt Renderer, Canvas, Chunks, Karte, Himmel, Partikel und Zuhoerer frei |
+| `3d/js/world3d.js` | **0.99.14**: `dispose()`; **0.99.15**: WebGL-Kontextverlust und Wiederaufbau |
 | `3d/js/particles3d.js` | **0.99.14**: `dispose()` fuer Punkte und Textur |
 | `3d/js/phys3d.js` | **0.99.14**: `debrisDetach()` fuer Truemmer-Mesh |
 | `js/weather.js` | **0.99.14**: `detach()` gibt Gruppe und Materialien frei |
 | `tests/engine_contract.py` | **neu 0.99.14**: Lebenszyklus, Schleife, Pausen-Stapel |
 | `tests/pause_stack.py` | **neu 0.99.14**: Menue und Shop pausieren mit Grund |
 | `tests/style_switch.py` | **neu 0.99.14**: 3D aus, Canvas weg, 3D wieder auf |
+| `js/engine/quality.js` | **neu 0.99.15**: Stufe, DPR-Grenze, Budget |
+| `js/engine/scenes.js` | **neu 0.99.15**: Szene `title/world/interior/combat/arena` |
+| `js/engine/worldquery.js` | **neu 0.99.15**: Hoehe, Boden, Kollision, Region, Nav |
+| `js/engine/physics.js` | **neu 0.99.15**: Fassade vor Jolt und Collide3D |
+| `js/engine/renderer.js` | **neu 0.99.15**: Fassade vor Render2D/World3D |
+| `js/engine/inputmap.js` | **neu 0.99.15**: Aktionen auf Tasten |
+| `js/engine/assets.js` | **neu 0.99.15**: Fassade vor Assets3D |
+| `js/engine/audio.js` | **neu 0.99.15**: Fassade vor Audio |
+| `js/engine/animation.js` | **neu 0.99.15**: Clips und Uhr |
+| `js/engine/performance.js` | **neu 0.99.15**: FPS, Frame-Zeit, Budget |
+| `js/engine/ecs.js` | **neu 0.99.15**: Entities, Komponenten, Systeme (keine Migration) |
+| `tests/engine_layers.py` | **neu 0.99.15**: 14 Pruefungen fuer die Fassaden |
+| `tests/context_loss.py` | **neu 0.99.15**: WebGL-Kontextverlust und Wiederaufbau |
 | `css/main.css` | **0.99.13**: Zelda-UI, 65-%-Knoepfe, Kartenrahmen, HUD-Ausblendung |
 | `js/ui.js` | **0.99.13**: Kartenfit, X-Knopf, Kartentitel, HUD-Klasse |
 | `3d/js/world3d.js` | **0.99.13**: Baseplate 100, Chunk-Ring fuer "Ganze Karte" |
@@ -166,6 +179,19 @@ Getestet wurde ein vollständiges Editor-Haus (Fundament, Boden, drei Wände, T�
 - Wird eine GLB-Datei erst nach dem 9-s-Zeitlimit fertig, baut `refreshGlb` die sichtbaren Chunks einmal neu; sonst fehlten Klone und Collider bis zur naechsten Spielerbewegung.
 - Keine neuen Funktionen; die 2D-Box bleibt zusätzlich als Fallback für Gebäude ohne GLB-Klon.
 
+**Nachtest 0.99.15 – Engine-Fassaden und Kontextverlust (11.12.2026, Chromium headless 852x393, Cloud-VM, SwiftShader, kein Geraetetest)**
+
+| Pruefung | Ergebnis |
+|---|---|
+| `tests/engine_layers.py` (neu) | **14/14**: Qualitaet, Szenen, Renderer, WorldQuery, Physics, InputMap, Assets, AudioBus, Animation, ECS, Perf, Engine.health |
+| `tests/context_loss.py` (neu) | **5/5**: `WEBGL_lose_context` stoppt die Welt, Restore baut neu auf, 962 Collider |
+| `tests/world099_regression.py` | **26/26** (3D, Innenraum, Karte, keine JS-Fehler) |
+| `tests/style_switch.py` | **8/8** (3D aus, Dispose, 3D wieder auf) |
+| `tests/regression.py` Teil 8 | **16/16** (3D, Kamera, Klettern, 2D/2,5D) |
+| `tests/regression.py` Teil 1 | **38/38** (Speichern/Laden, Quests, Inschriften, Karte, UI) |
+| `node --check` alle geaenderten JS-Dateien | OK |
+| Offen | ECS-Migration, gemeinsame 3D-Uhr, iPhone/GPU, fuenf Stilwechsel mit Heap-Messung |
+
 **Nachtest 0.99.14 – Engine-Kern (11.12.2026, Chromium headless 852x393, Cloud-VM, SwiftShader, kein Geraetetest)**
 
 | Pruefung | Ergebnis |
@@ -180,7 +206,7 @@ Getestet wurde ein vollständiges Editor-Haus (Fundament, Boden, drei Wände, T�
 | `tests/dialog_regression.py` | **18/18** (Szene pausiert, Ende oeffnet Menue, keine JS-Fehler) |
 | `tests/shop_ui_regression.py` | **9/9** (Shop, unterbrochener Stilwechsel) |
 | `node --check` alle geaenderten JS-Dateien | OK |
-| Offen | 3D hat weiter eine eigene RAF-Schleife (Phase 3); fuenf Stilwechsel mit Heap-Messung nicht gelaufen; iPhone/GPU nicht geprueft. |
+| Offen | 3D hatte hier noch eine eigene RAF (in 0.99.15 geloest); fuenf Stilwechsel mit Heap-Messung nicht gelaufen; iPhone/GPU nicht geprueft. |
 
 **Nachtest 0.99.13 – UI, Karte, Baseplate (11.12.2026, Chromium headless 852x393, kein Geraetetest)**
 
@@ -301,9 +327,10 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 
 ## 9. Naechster Schritt
 
-1. PR fuer Phase 2 (`engine/phase2-core`) pruefen und mergen; danach Freigabe fuer Phase 3 (Renderer-Fassade, Weltabfrage, 3D an die Hauptuhr).
-2. iPhone/Safari-Test nach `tests/world099_regression.py`-Liste auf echter Hardware (2D, Lite, 3D, Touch, Tueren, Innenraeume, Sichtweite, Speichern/Laden) und fps/Ladezeit hier eintragen.
-3. Danach Release-Tag setzen.
+1. PR (`engine/phase2-core`) pruefen und mergen.
+2. Danach Phase 6: ECS-Migration in kleinen Schritten (E1–E7), beginnend mit statischen Objekten; die Arena-RAF kann spaeter an die Hauptuhr.
+3. iPhone/Safari-Test nach `tests/world099_regression.py`-Liste auf echter Hardware (2D, Lite, 3D, Touch, Tueren, Innenraeume, Sichtweite, Speichern/Laden) und fps/Ladezeit hier eintragen.
+4. Danach Release-Tag setzen.
 
 ## 10. Fortsetzungshinweise
 
@@ -316,6 +343,31 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.15 – Engine-Fassaden, Szenen, Kontextverlust und ECS-Grundlage (11.12.2026)
+
+- **Fassaden:** `SW.Renderer`, `SW.WorldQuery`, `SW.Physics`, `SW.Scenes`, `SW.Quality`,
+  `SW.InputMap`, `SW.Assets`, `SW.AudioBus`, `SW.Animation`, `SW.Perf` und `SW.ECS`.
+  Sie leiten an die vorhandenen Systeme weiter; es gibt keine zweite Welt, Physik oder
+  Audio-Engine.
+- **Anbindung:** `main.js` zeichnet ueber `SW.Renderer` und speist `SW.Perf`; `player.js`
+  fragt `SW.Physics.groundAt` (Jolt, Collide3D, Hoehe in gleicher Reihenfolge); Titel,
+  Loader, Innenraum, Kampf und Arena setzen `SW.Scenes`; `main.resize` nutzt die
+  DPR-Grenze aus `SW.Quality`.
+- **Hauptuhr:** `World3D.drawFrame` ist die reine Bildarbeit; `main.step` ruft nach dem
+  Zeichnen `World3D.tick(now)`. Die eigene 3D-RAF startet nur, wenn die Engine nicht
+  laeuft (Fallback). Die Arena behaelt ihre Schleife.
+- **Kontextverlust:** `World3D` stoppt bei `webglcontextlost` und baut bei
+  `webglcontextrestored` neu auf. Die alten Context-Listener werden vor
+  `forceContextLoss()` entfernt; der neue Aufbau wird nicht mehr abgewuergt.
+- **ECS:** `SW.ECS` kann Entities, Komponenten, Queries und Systeme. Spieler, NPCs,
+  Gegner und Objekte bleiben unveraendert; die Migration ist Phase 6.
+- **Version:** `js/config.js` und alle `?v=` in `index.html` auf 0.99.15.
+- **Geprueft:** `engine_layers` **14/14**, `context_loss` **5/5**, `world099` **26/26**,
+  `style_switch` **8/8**, `regression.py` Teil 8 **16/16**, Teil 1 **38/38**,
+  `node --check` OK. Kein iPhone-/GPU-Test.
+- **Offen:** vollstaendige ECS-Migration, Arena-Uhr, adaptive Chunk-Reduktion,
+  iPhone-Messung.
 
 World 0.99.14 – Engine-Kern, Pausen-Stapel, 3D-Dispose (11.12.2026)
 
@@ -332,7 +384,7 @@ World 0.99.14 – Engine-Kern, Pausen-Stapel, 3D-Dispose (11.12.2026)
   Modellgeometrie bleibt im Cache. `3d/loader.js` prueft nach dem Laden die
   Pflichtmodule; ein zweiter 3D-Start baut die Welt wieder auf (962 Collider).
 - **Nicht geaendert:** kein ECS, keine neuen Bibliotheken, keine Spielregeln, keine
-  Dateiverschiebung. Die 3D-Ansicht hat weiter ihre eigene RAF-Schleife (Phase 3).
+  Dateiverschiebung. Die 3D-Welt laeuft in der Hauptuhr; die Arena hat ihre eigene RAF.
 - **Geprueft:** `engine_contract` **15/15**, `pause_stack` **8/8**, `style_switch`
   **8/8**, `world099_regression` **26/26**, `regression.py` Teil 1 **38/38** und
   Teil 6 **33/33**, Teil 8 **16/16**, `dialog_regression` **18/18**,

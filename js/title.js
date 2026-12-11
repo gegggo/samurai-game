@@ -8,7 +8,7 @@ SW.Title = (function () {
   const date = ts => { if (!ts) return '–'; const d = new Date(ts); return d.toLocaleDateString(loc()) + ' ' + d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }); };
   const dur = s => Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ' h';
   const label = s => s.main ? T('slot_main') : s.backup ? T('slot_backup') : T('slot_rp', s.n);
-  const close = () => { S.hold = false; root.classList.remove('open'); document.body.classList.remove('title-open'); if (SW.Engine && SW.Engine.resume) SW.Engine.resume('title'); SW.Input.reset(); };
+  const close = () => { S.hold = false; root.classList.remove('open'); document.body.classList.remove('title-open'); if (SW.Scenes) SW.Scenes.set('world'); if (SW.Engine && SW.Engine.resume) SW.Engine.resume('title'); SW.Input.reset(); };
   const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (m, k) => o[k]);
   const row = (...c) => add(el('div', 'row'), ...c);
   function lang() { return row(...['en', 'de'].map(l => btn(T('lang_' + l), SW.lang === l ? 'on' : '', () => { SW.setLang(l); SW.UI.relabel(); main(); }))); }
@@ -37,7 +37,7 @@ SW.Title = (function () {
   }
   X.show = function () {
     if (!root) { root = el('div'); root.id = 'title'; body = el('div', 'pn'); add(root, body); document.body.appendChild(root); }
-    S.hold = true; if (SW.Engine && SW.Engine.pause) SW.Engine.pause('title'); root.classList.add('open'); document.body.classList.add('title-open'); main();
+    S.hold = true; if (SW.Scenes) SW.Scenes.set('title'); if (SW.Engine && SW.Engine.pause) SW.Engine.pause('title'); root.classList.add('open'); document.body.classList.add('title-open'); main();
   };
   return X;
 })();

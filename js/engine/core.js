@@ -4,7 +4,7 @@
 // und Systeme kommen aus den Nachbardateien. Klassisches Skript, kein Modul.
 (function () {
   const E = SW.Engine = SW.Engine || {};
-  E.version = '0.2.0';
+  E.version = '0.3.0';
   E.state = 'boot';                 // boot | ready | running | stopped
   E.startedAt = 0;
   E.errors = [];
@@ -46,6 +46,8 @@
     if (Array.isArray(opts.optional3d)) E.optional3d = opts.optional3d.slice();
     if (typeof opts.onError === 'function') E.hooks.onError = opts.onError;
     E.check();
+    if (SW.Quality && SW.Quality.detect) SW.Quality.detect();
+    if (SW.Scenes) SW.Scenes.set('boot');
     E.state = 'ready';
     return E;
   };
@@ -73,7 +75,14 @@
       paused: !!(E.isPaused && E.isPaused()),
       reasons: E.pauseReasons ? E.pauseReasons() : [],
       systems: E.list ? E.list() : [],
-      clock: E.clock ? { dt: E.clock.dt, time: E.clock.time, frames: E.clock.frames, fps: E.clock.fps } : null
+      clock: E.clock ? { dt: E.clock.dt, time: E.clock.time, frames: E.clock.frames, fps: E.clock.fps } : null,
+      quality: SW.Quality ? SW.Quality.profile() : null,
+      scene: SW.Scenes ? SW.Scenes.current() : null,
+      perf: SW.Perf ? SW.Perf.snapshot() : null,
+      assets: SW.Assets ? SW.Assets.stats() : null,
+      physics: SW.Physics ? SW.Physics.debug() : null,
+      audio: SW.AudioBus ? SW.AudioBus.stats() : null,
+      ecs: SW.ECS ? SW.ECS.stats() : null
     };
   };
 })();
