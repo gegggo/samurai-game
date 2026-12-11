@@ -30,7 +30,7 @@ Im Asset-ZIP liegen 2433 Dateien mit insgesamt 43,412,356 Byte (ca. 41.40 MiB), 
 | `assets/images/sprites/` | Sprite-Bilder, nach Unterordnern wie `s11/` organisiert; dazugehörige Sprite-Metadaten | 2.377 PNG + 1 JSON |
 | `assets/images/ui/` | Benutzeroberfläche, u. a. Ladebild | 1 JPG |
 | `assets/images/world/` | Welt-/Atlasgrafiken für Props, Figuren, Tiles, Wasser/Klippen, Übergänge, Pickups und Biome | 7 PNG + 1 SVG |
-| `pickup.png` | Einzelgrafik im Projektstamm; Pfad muss beim Zusammenführen im Stamm bleiben | 1 PNG |
+| `pickup.png` | Einzelgrafik im Projektstamm; Pfad muss beim Zusammenführen im Stamm bleiben. Im Repo liegt nur der Test-Screenshot unter `extra/exports/` | 1 PNG |
 
 ## Exakte Ordner im Asset-ZIP
 

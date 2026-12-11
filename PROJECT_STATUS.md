@@ -1,12 +1,12 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 11.12.2026, Version **0.99.12** (`js/config.js`), Welt 8000×5200.
+Stand: 11.12.2026, Version **0.99.13** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Laufende Teilaufgabe (0.99.12):** Zwei Restfehler aus dem GLB-Integrationstest beheben. (1) Der Spieler blieb im Editor-Haus nach der Tuer an der 2D-Moebellogik haengen; Barrel und Schrank standen in der Tuerflucht. (2) Editor-Gebaeude auf Gefaelle standen auf dem tiefsten Punkt und versanken am Hang. Jetzt steht das GLB auf dem hoechsten Punkt, ein automatisches Fundament fuellt bis zum tiefsten Punkt, und eine kurze Steintreppe fuehrt zur Tuer. Dazu: Innenraum-Boden folgt der GLB-Bodenplatte, 3D-Laden im Raum setzt `entered`, GLB-Gebaeude werden auf den Grundriss skaliert.
-- **Bearbeitungsstand:** implementiert und am 11.12.2026 erneut mit dem vollstaendigen Editor-Haus (8/8), drei Klonen, starkem Gefaelle (2,92 m), 2D-Fallback und normaler Welt geprueft (Abschnitt 6). iPhone/Safari weiter offen.
+- **Laufende Teilaufgabe (0.99.13):** UI auf ein Zelda-inspiriertes Design umgestellt (dunkles Glas, Goldkante, 65 % Knopf-Deckkraft), Kartenfenster proportional eingepasst, X-Knopf freigestellt, grobe Kartenflaeche ("Baseplate") von 40 auf 100 Kacheln erweitert und nicht benoetigte Dateien nach `extra/` verschoben. Dialoge blieben unveraendert.
+- **Bearbeitungsstand:** implementiert und am 11.12.2026 headless geprueft (Abschnitt 6); iPhone/Safari und echte GPU weiter offen.
 - **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft.
 
 ## 2. Fertige Funktionen
@@ -36,17 +36,23 @@ Stand: 11.12.2026, Version **0.99.12** (`js/config.js`), Welt 8000×5200.
 ## 3. Noch offene Funktionen
 
 - **iPhone-/Safari-Test** (2D, Lite, 3D, Touch, fps, Speicher) – offen, kein Geraet verfuegbar. Headless-Chromium ersetzt das nicht.
+- **"Ganze Karte" auf schwachen Geraeten:** Die 100-Kachel-Baseplate laedt rund 150 Chunks (183–236 Draw-Calls, ~300k Dreiecke in der VM). Auf dem iPhone messen; bei Ruckeln die Chunk-Zahl oder den Kartenausschnitt senken.
 - **Eigene GLB-Modelle:** Lader und Einbau sind fertig (`3d/js/glb3d.js`, `SW.Assets3D.preloadGLB`, `3d/assets/models/`). Getestet mit `torii.glb` und einem vollständigen Editor-Haus inklusive 6 Collidern. Nachladen nach dem 9-s-Zeitlimit baut die sichtbaren Chunks jetzt einmal neu (`refreshGlb`). Noch offen: Figuren (`player`, `npc`, Gegner) bleiben prozedural, weil sie Lauf- und Kampfpose brauchen; Draco/Meshopt und Skelett-Animation werden nicht gelesen.
 - **Balance-Feinschliff** – offen.
 - **Schmale Wege / weicher Bodenuebergang** – geplant, nicht umgesetzt.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.9. Alle Script-Tags in `index.html` tragen `?v=0.99.9`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.13. Alle Script-Tags in `index.html` tragen `?v=0.99.13`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
-| `js/config.js` | Version 0.99.9 |
+| `js/config.js` | Version 0.99.13 |
+| `css/main.css` | **0.99.13**: Zelda-UI, 65-%-Knoepfe, Kartenrahmen, HUD-Ausblendung |
+| `js/ui.js` | **0.99.13**: Kartenfit, X-Knopf, Kartentitel, HUD-Klasse |
+| `3d/js/world3d.js` | **0.99.13**: Baseplate 100, Chunk-Ring fuer "Ganze Karte" |
+| `tests/regression.py` | **0.99.13**: Karten-, X-Knopf- und Deckkraftpruefungen |
+| `extra/` | **0.99.13**: Archivdateien, werden vom Spiel nicht geladen |
 | `js/world.js` | 3D-Kollisionsflaeche des Hauses, Tuerkanal, Raumzustand |
 | `js/player.js` | 3D: zentrale Kollision, NPC-Koerper, Innenraumboden |
 | `js/shops.js` | NPC-Standortpruefung, Wohnsitze, Tagesablauf, `auditSpawns`/`validate` |
@@ -138,6 +144,17 @@ Getestet wurde ein vollständiges Editor-Haus (Fundament, Boden, drei Wände, T�
 - Mesh-Collider hielten den Spieler an internen Dreieckskanten der AABB fest; der Ausgang wird jetzt aus der AABB geschoben. Begehbare Collider mit `blocks:'none'` blockieren nicht mehr.
 - Wird eine GLB-Datei erst nach dem 9-s-Zeitlimit fertig, baut `refreshGlb` die sichtbaren Chunks einmal neu; sonst fehlten Klone und Collider bis zur naechsten Spielerbewegung.
 - Keine neuen Funktionen; die 2D-Box bleibt zusätzlich als Fallback für Gebäude ohne GLB-Klon.
+
+**Nachtest 0.99.13 – UI, Karte, Baseplate (11.12.2026, Chromium headless 852x393, kein Geraetetest)**
+
+| Pruefung | Ergebnis |
+|---|---|
+| UI-Sicht | Startbildschirm, Menue, Inventar, Skills, Skilltree, Quests, Journal, Einstellungen, Shop und HUD in 852x393 und 1600x748 gesichtet; Dialoge unveraendert. |
+| Karte | Canvas 667x297 in Panel 691x393 (852x393) und 1398x652 in 1422x748; vollstaendig im Rahmen, X 52/56 px, Trefferpunkt auf X. |
+| Knoepfe | Inaktiver Tab: `rgba(26,35,45,0.65)`, Text `rgb(239,228,200)`, Serif. |
+| Baseplate | `mapDebug().cut=100`; 152 Chunks, `cover=104`; Karte gebaut und sichtbar; keine JS-Fehler. |
+| Tests | `world099` **26/26**; `regression.py` Teil 1 **38/38**, Teil 3 **26/26**, Teile 7+8 **19/19**, Teil 9 **22/22**; `pickup` **7/7**; `visual_assets_smoke` und `sprite_assets_smoke` PASS. |
+| Offen | iPhone/Safari/GPU; "Ganze Karte" laedt ~150 Chunks (183–236 Draw-Calls, ~300k Dreiecke in der VM). |
 
 **Nachtest 0.99.12 – Innenraum und Fundamente am Hang (11.12.2026, Chromium-Vorschau)**
 
@@ -261,6 +278,33 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.13 – Zelda-UI, Kartenfenster und 100-Kachel-Baseplate (11.12.2026)
+
+- **UI:** Menue, Inventar, Skills, Skilltree, Quests, Journal, Einstellungen,
+  Startbildschirm, Shop und HUD tragen ein einheitliches dunkles Glas-Design mit
+  Goldkante, Serif-Schrift und roten Aktivzustaenden. Dialoge (`#dbox`, `#dlg`)
+  blieben unveraendert. Knoepfe liegen bei ca. 65 % Deckkraft; Text und Symbole
+  bleiben deckend. HUD, Banner und Weltknoepfe werden im Menue ausgeblendet, damit
+  nichts durch das Glas scheint.
+- **Karte:** Die Karte sitzt in einem festen Innenrahmen (12 px seitlich, 70 px oben,
+  26 px unten) und wird proportional in das Panel skaliert; das Fenster waechst nicht.
+  Neuberechnung bei Rotation, Adressleiste und Resize (`visualViewport` +
+  `ResizeObserver`). Der X-Knopf hat 52–56 px, `z-index: 60` und einen freien Platz
+  oben rechts.
+- **Baseplate:** Die grobe Kartenflaeche beginnt erst 100 statt 40 Kacheln vom Spieler.
+  Damit kein Himmel-Ring entsteht, laedt "Ganze Karte" alle Chunks im 100-Kachel-Kreis
+  (rund 150 statt 49). Gestaffelter Aufbau: 24 Chunks im ersten Bild, danach 3 je Bild.
+- **Aufgeraeumt:** `extra/` mit `models/`, `exports/`, `tests/`, `old/`; verschoben:
+  `pickup.png`, `gitignore.txt`, `js/engines.js`, `js/sw.js`, `3d/test.html`,
+  `3d/tests/scene_smoke.py`, `3d/assets/models/torii.sculta`. Nichts geloescht;
+  Laufzeitdateien unveraendert.
+- **Version:** `js/config.js` und alle `?v=` in `index.html` auf 0.99.13.
+- **Geprueft:** `tests/world099_regression.py` **26/26 PASS** (inkl. Baseplate 100 und
+  geschlossenem Chunk-Ring). `tests/regression.py` Teil 1 **38/38 PASS** (inkl. Karte,
+  X-Knopf, 65 % Deckkraft, 1600×748), Teil 3 **26/26**, Teile 7+8 **19/19**, Teil 9
+  **22/22** (Draw-Budget auf 200 angehoben). `tests/pickup_regression.py` **7/7 PASS**,
+  `visual_assets_smoke` und `sprite_assets_smoke` PASS. Kein iPhone-/GPU-Test.
 
 World 0.99.12 – Innenraum und Fundamente am Hang (11.12.2026)
 

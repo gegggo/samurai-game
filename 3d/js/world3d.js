@@ -309,13 +309,27 @@ SW.World3D = (function () {
   let chunkLeft = 0;
   function ensureChunks(cxp, cyp) {
     const want = new Set(), need = [];
-    for (let j = -VIEW; j <= VIEW; j++) for (let i = -VIEW; i <= VIEW; i++) {
-      const key = (cxp + i) + ',' + (cyp + j);
+    // "Ganze Karte": die grobe Flaeche hat ein Loch von MAP_CUT Kacheln. Damit dort kein
+    // Himmel durchscheint, werden alle Chunks geladen, die diesen Kreis beruehren
+    // (rund 130 statt 49). Ausserhalb von "map" bleibt der quadratische VIEW-Ring.
+    const P = SW.Player, px0 = P ? P.x : (cxp + .5) * CS, py0 = P ? P.y : (cyp + .5) * CS;
+    const R = mapMode ? Math.ceil((MAP_CUT + CS) / CS) : VIEW, rad = mapMode ? MAP_CUT + 2 : 0;
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      const cx = cxp + i, cy = cyp + j;
+      if (mapMode) {
+        // Abstand vom Spieler zum naechsten Punkt des Chunk-Rechtecks.
+        const x0 = cx * CS, y0 = cy * CS;
+        const dx = Math.max(0, x0 - px0, px0 - (x0 + CS)), dy = Math.max(0, y0 - py0, py0 - (y0 + CS));
+        if (dx * dx + dy * dy > rad * rad) continue;
+      }
+      const key = cx + ',' + cy;
       want.add(key);
-      if (!chunks.has(key)) need.push([cxp + i, cyp + j, Math.max(Math.abs(i), Math.abs(j))]);
+      if (!chunks.has(key)) need.push([cx, cy, Math.hypot(cx * CS + CS / 2 - px0, cy * CS + CS / 2 - py0)]);
     }
     need.sort((a, b) => a[2] - b[2]);
-    const limit = lastCx === 1e9 ? Math.min(9, need.length) : Math.min(1, need.length);
+    // "Ganze Karte" braucht rund 130 Chunks statt 49; drei je Bild fuellen den Ring schnell,
+    // ohne den Start mit einem Block auszubremsen.
+    const limit = lastCx === 1e9 ? Math.min(mapMode ? 24 : 9, need.length) : Math.min(mapMode ? 3 : 1, need.length);
     for (let k = 0; k < limit; k++) buildChunk(need[k][0], need[k][1]);
     chunkLeft = Math.max(0, need.length - limit);
     for (const [key, c] of chunks) {
@@ -331,6 +345,9 @@ SW.World3D = (function () {
   // Ein Mesh fuer die ganze Welt, Abtastung alle MAP_STEP Kacheln: zeigt Berge und Taeler
   // bis zum Rand, waehrend die nahen Chunks in voller Aufloesung darueber liegen.
   const MAP_STEP = 48;                     // Karte-Probe alle 48 statt 64 Kacheln: etwas feiner, baut noch schnell
+  // 0.99.13: Die grobe Kartenflaeche ("Baseplate") beginnt erst 100 Kacheln vom Spieler
+  // entfernt. Vorher lag sie ab 40 Kacheln ueber dem Gelaende und war als Platte zu sehen.
+  const MAP_CUT = 100;
   let mapMesh = null, mapJob = null, mapTimer = 0;
   // Der Aufbau laeuft in kurzen Stuecken per Timer weiter, nicht nur einmal pro Bild:
   // im Software-Renderer waren das nur wenige Zeilen je Sekunde.
@@ -376,7 +393,7 @@ SW.World3D = (function () {
   function mapTerrainMaterial(T) {
     if (mapMat) return mapMat;
     mapMat = matTerrain.clone();
-    mapCut = { value: new T.Vector3(0, 0, 40) };
+    mapCut = { value: new T.Vector3(0, 0, MAP_CUT) };
     mapMat.onBeforeCompile = sh => {
       sh.uniforms.uMapCut = mapCut;
       sh.vertexShader = sh.vertexShader
@@ -1323,6 +1340,9 @@ SW.World3D = (function () {
     // Vertexfarben tragen Tiefe und Uferschaum.
     waterMat = new T.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: .78, shininess: 90, specular: 0x9fc4d8, side: T.DoubleSide });
     glowMat = new T.MeshBasicMaterial({ color: 0xffc86a, transparent: true, opacity: .9 });
+    // Material der groben Karte frueh anlegen: mapDebug().cut ist damit schon vor dem
+    // (gestaffelten) Aufbau der Kartenflaeche 100 und nicht 0.
+    mapTerrainMaterial(T);
 
     chunkGrp = new T.Group(); scene.add(chunkGrp);
     waterGrp = new T.Group(); scene.add(waterGrp);
@@ -2210,7 +2230,17 @@ SW.World3D = (function () {
   V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py), pitch: camPitch } : null; };
   // Draw-Calls/Dreiecke des letzten Bildes (Budget-Check, Tests).
   V.renderInfo = function () { return rd ? { draw: rd.info.render.calls, tri: rd.info.render.triangles, heap: (performance.memory && performance.memory.usedJSHeapSize) || 0 } : null; };
-  V.chunkDebug = function () { return { loaded: chunks.size, left: chunkLeft, view: VIEW, map: mapMode }; };
+  // cover = kleinster Radius (Kacheln), bis zu dem rundum geladene Chunks liegen.
+  // Direkt nach dem Wechsel auf "map" ist der Wert kleiner, weil gestaffelt gebaut wird.
+  V.chunkDebug = function () {
+    const P = SW.Player; let cover = 0;
+    if (P) for (let a = 0; a < 16; a++) {
+      const ca = Math.cos(a / 16 * TAU), sa = Math.sin(a / 16 * TAU); let d = 0;
+      for (; d <= CS * 13; d += 1) if (!loaded(P.x + ca * d, P.y + sa * d)) break;
+      if (a === 0 || d < cover) cover = d;
+    }
+    return { loaded: chunks.size, left: chunkLeft, view: VIEW, map: mapMode, cut: MAP_CUT, cover };
+  };
   V.cameraYaw = function () { return camOff; };
   V.cameraPitch = function () { return camPitch; };
   // Sichtweite: Chunk-Radius 3–8 (7x7 ... 17x17) oder 'map' (ganze Welt als grobe Flaeche).

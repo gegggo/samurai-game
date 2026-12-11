@@ -119,6 +119,25 @@ try:
           return { mode: SW.Visual.mode, draw: SW.World3D.renderInfo() };
         }""")
         rec('3D-Modus startet ohne Fehler', 'err' not in r and r.get('mode') == '3d', r)
+
+        # 4b Baseplate: die grobe Kartenflaeche beginnt erst 100 Kacheln vom Spieler.
+        # Vorher lag sie ab 40 Kacheln ueber dem Gelaende. Der feine Boden muss das Loch
+        # rundum decken, sonst zeigt der Ring Himmel („Loch“ statt Boden).
+        r = pg.evaluate("""async () => {
+          const V = SW.World3D;
+          V.setDist('map');
+          const t0 = performance.now();
+          let c = V.chunkDebug();
+          while (performance.now() - t0 < 90000 && (c.left > 0 || c.cover < c.cut)) {
+            await new Promise(res => setTimeout(res, 250));
+            c = V.chunkDebug();
+          }
+          return { map: V.mapDebug(), chunks: c };
+        }""")
+        rec('3D-Karte: grobe Flaeche beginnt erst bei 100 Kacheln',
+            r['map']['cut'] == 100 and r['chunks']['cut'] == 100, r['map'])
+        rec('3D-Karte: feiner Boden deckt das 100-Kachel-Loch rundum (kein Himmel-Ring)',
+            r['chunks']['left'] == 0 and r['chunks']['cover'] >= 100, r['chunks'])
         t3d = settings_text()
         rec('Sichtweite: im 3D-Modus sichtbar', dist_label in t3d, {'label': dist_label, 'text': t3d[:160]})
 

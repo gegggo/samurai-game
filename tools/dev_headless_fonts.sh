@@ -5,7 +5,7 @@
 # Screenshots zeigen dann nur Kaesten ohne Beschriftung.
 #
 # Aufruf (setzt FONTCONFIG_FILE/FONTCONFIG_PATH fuer den Befehl):
-#   tools/dev_headless_fonts.sh /tmp/venv/bin/python 3d/tests/scene_smoke.py
+#   tools/dev_headless_fonts.sh /tmp/venv/bin/python tests/world099_regression.py
 #
 # Voraussetzung: curl, python3 (entpackt das Zip), Chromium/Playwright.
 set -euo pipefail

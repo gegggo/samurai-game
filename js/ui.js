@@ -18,7 +18,11 @@ SW.UI = (function () {
     });
   }
   const U = { disc: new Set(), seen: new Set(), sel: null, pins: [], pin: null, view: { z: 1, x: WW / 2, y: HH / 2 } };
-  let cmp, posEl, seasonEl, seasonK = '', posK = '', cmpK = -1, mini, mc, ov, oc, ov2, oc2, ovRow = 0, reg = -1, banner, bt = 0, menu, panel, mapC, mapT = 0, mt = 0, tab = 'map', open = false;
+  let cmp, posEl, seasonEl, seasonK = '', posK = '', cmpK = -1, mini, mc, ov, oc, ov2, oc2, ovRow = 0, reg = -1, banner, bt = 0, menu, panel, mapC, mapT = 0, mt = 0, tab = 'map', open = false, menuClose = null;
+  // Karte sitzt innerhalb des Rahmens: oben Platz fuer Holzstab und Schliessen-Knopf,
+  // unten Platz fuer den zweiten Stab. Die Karte wird dafuer kleiner skaliert,
+  // das Fenster selbst waechst nicht.
+  const MAP_PAD = { x: 12, top: 70, bottom: 26 };
   // 0.99.4: Symbol statt Text auf den Aktionsknoepfen (Schriftrollen-Stil).
   const SVGNS = 'http://www.w3.org/2000/svg';
   const ICONS = { jump: 'M12 20V5M6 11l6-6 6 6', sprint: 'M5 6l6 6-6 6M12 6l6 6-6 6', climb: 'M9 21V3M15 21V3M9 8h6M9 13h6M9 18h6' };
@@ -38,6 +42,8 @@ SW.UI = (function () {
     posEl = document.createElement('div'); posEl.id = 'pos'; document.body.appendChild(posEl); // Koordinaten unter der Minikarte
     seasonEl = document.createElement('div'); seasonEl.id = 'season'; document.body.appendChild(seasonEl); // Jahreszeit + Tageszeit darunter
     mini = $('mini'); mc = mini.getContext('2d'); banner = $('banner'); menu = $('menu'); panel = $('menu-panel');
+    menuClose = $('menu-close');
+    if (menuClose) { menuClose.style.zIndex = '60'; menuClose.style.pointerEvents = 'auto'; } // ueber Karte, Rahmen und Holzstaeben
     ov = document.createElement('canvas'); ov.width = OSW; ov.height = OSH; oc = ov.getContext('2d');
     oc.fillStyle = '#000'; oc.fillRect(0, 0, OSW, OSH);
     ov2 = document.createElement('canvas'); ov2.width = OSW; ov2.height = OSH; oc2 = ov2.getContext('2d');
@@ -70,12 +76,48 @@ SW.UI = (function () {
     climb.addEventListener('contextmenu', e => e.preventDefault()); climb.style.display = 'none'; document.body.appendChild(climb);
     resizeMini();
     window.addEventListener('resize', resizeMini);
-    window.addEventListener('resize', () => { if (open && tab === 'map' && mapC) { sizeMap(); drawMap(); } });
+    window.addEventListener('resize', () => { fitMenu(); mapLater(); });
+    // iOS: die sichtbare Flaeche (visualViewport) ist kleiner als das Layout-Fenster,
+    // wenn die Adressleiste eingeblendet wird. Menue und Karte folgen der sichtbaren Flaeche.
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => { fitMenu(); mapLater(); });
+      window.visualViewport.addEventListener('scroll', () => { fitMenu(); mapLater(); });
+    }
+    // Panel-Groesse kann sich nach dem ersten Zeichnen noch aendern (Rotation, Adressleiste).
+    if (window.ResizeObserver) {
+      let queued = false;
+      new ResizeObserver(() => {
+        if (queued || !open || tab !== 'map' || !mapC) return;
+        queued = true;
+        requestAnimationFrame(() => { queued = false; mapLater(true); });
+      }).observe(panel);
+    }
   };
+  function fitMenu() {
+    if (!menu) return;
+    const vv = window.visualViewport;
+    // Nur die Karte laeuft ohne CSS-Zoom. Andere Tabs behalten zoom .85 und damit inset 0.
+    if (!vv || !menu.classList.contains('maptab')) {
+      menu.style.left = ''; menu.style.top = ''; menu.style.width = ''; menu.style.height = '';
+      if (menuClose) menuClose.style.zoom = ''; // andere Tabs: 48 px * CSS-Zoom .85
+      return;
+    }
+    if (menuClose) menuClose.style.zoom = '1'; // Karte: volles 48-px-Touch-Ziel
+    menu.style.left = (vv.offsetLeft || 0) + 'px';
+    menu.style.top = (vv.offsetTop || 0) + 'px';
+    menu.style.width = vv.width + 'px';
+    menu.style.height = vv.height + 'px';
+  }
+  function mapLater(now) {
+    if (!open || tab !== 'map' || !mapC) return;
+    if (now) { sizeMap(); drawMap(); return; }
+    requestAnimationFrame(() => { if (open && tab === 'map' && mapC) { sizeMap(); drawMap(); } });
+  }
   function resizeMini() { const d = SW.dpr || 1; mini.width = mini.height = Math.round(mini.clientWidth * d) || 104; }
   function toggle(on) {
     open = on; SW.paused = on; menu.classList.toggle('open', on);
-    if (on) { SW.Input.reset(); selectTab(tab); }
+    document.body.classList.toggle('menu-open', on); // HUD und Weltknopf nicht durch das Glas zeigen
+    if (on) { fitMenu(); SW.Input.reset(); selectTab(tab); }
   }
   function selectTab(k) {
     tab = k;
@@ -83,9 +125,12 @@ SW.UI = (function () {
     panel.innerHTML = '';
     panel.scrollTop = 0;
     menu.classList.toggle('maptab', k === 'map'); // Karte füllt das Panel neben der Tab-Spalte
+    fitMenu();
     if (k === 'map') {
+      const title = document.createElement('div'); title.className = 'map-title'; title.textContent = SW.t('tab_map'); title.setAttribute('aria-hidden', 'true'); panel.appendChild(title); // Kopffeld ueber der Karte
       mapC = document.createElement('canvas'); mapC.id = 'world-map'; panel.appendChild(mapC);
       U.view.z = 0; U.view.x = WW / 2; U.view.y = HH / 2; sizeMap(); mapEvents(); drawMap();
+      mapLater(); // Layout nach dem Einhaengen erneut messen (iOS, Rotation)
     }
     else if (SW.Menus && SW.Menus[k]) SW.Menus[k](panel);
   }
@@ -243,7 +288,22 @@ SW.UI = (function () {
   }
   // Menü neu aufbauen (Scrollposition bleibt)
   U.refresh = function () { const y = panel.scrollTop; selectTab(tab); panel.scrollTop = y; };
-  function sizeMap() { const d = SW.dpr || 1, w = Math.max(1, panel.clientWidth), h = Math.max(1, panel.clientHeight); mapC.style.width = w + 'px'; mapC.style.height = h + 'px'; mapC.width = Math.round(w * d); mapC.height = Math.round(h * d); clampView(); }
+  function sizeMap() {
+    if (!mapC || !panel) return;
+    const d = SW.dpr || 1;
+    const w = Math.max(80, panel.clientWidth - MAP_PAD.x * 2);
+    const h = Math.max(60, panel.clientHeight - MAP_PAD.top - MAP_PAD.bottom);
+    // Feste Innenflaeche: Karte bleibt vollstaendig im Rahmen, auch unter den Holzstaeben.
+    mapC.style.position = 'absolute';
+    mapC.style.left = MAP_PAD.x + 'px';
+    mapC.style.top = MAP_PAD.top + 'px';
+    mapC.style.width = w + 'px';
+    mapC.style.height = h + 'px';
+    const pw = Math.round(w * d), ph = Math.round(h * d);
+    if (mapC.width !== pw) mapC.width = pw; // Breite setzen leert das Canvas: nur bei echter Aenderung
+    if (mapC.height !== ph) mapC.height = ph;
+    clampView();
+  }
   function showBanner(txt) { banner.textContent = txt; banner.style.opacity = 1; bt = 2.8; }
   U.banner = showBanner;
   const XP_REGION = 10, XP_POI = 15; // Erkundungs-XP (Platzhalter)

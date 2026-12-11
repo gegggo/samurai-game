@@ -958,3 +958,348 @@ body.combat #hud-vitals, body.trial #hud-vitals { display: none; }
 }
 .world-sprint.exhausted, .world-sprint.exhausted.on { border-color: rgba(120, 120, 120, .3); color: #5f5f5f; }
 .world-sprint:active, .world-aux:active, #act-btn:active, #menu-btn:active { transform: scale(.955); background: #151518; }
+
+/* =====================================================================
+   0.99.13: Zelda-inspiriertes UI
+   Dunkles Glas mit warmem Gold, Tusche-Schrift, klare duenne Rahmen.
+   Diese Regeln stehen am Dateiende und ueberschreiben nur Farben, Rahmen,
+   Schatten, Schriften und die Deckkraft der Knoepfe. Groessen, Aufbau und
+   alle Funktionen bleiben unveraendert. Dialoge (#dbox, #dlg) bleiben alt.
+   ===================================================================== */
+:root {
+  --zelda-gold: #d8b56a;
+  --zelda-gold-hi: #f0d492;
+  --zelda-gold-dim: rgba(216, 181, 106, .34);
+  --zelda-line: rgba(216, 181, 106, .45);
+  --zelda-ink: #efe4c8;
+  --zelda-soft: #bdb198;
+  --zelda-panel: rgba(13, 19, 26, .74);
+  --zelda-panel-deep: rgba(7, 11, 16, .84);
+  --zelda-btn: rgba(26, 35, 45, .65);
+  --zelda-btn-hi: rgba(42, 54, 67, .72);
+  --zelda-red: #8e2b21;
+  --zelda-red-hi: #b3402f;
+  --zelda-serif: "Hiragino Mincho ProN", "Yu Mincho", Georgia, "Times New Roman", serif;
+}
+
+/* ---- Rahmen des Menues: dunkles Glas statt Papier ---- */
+#menu {
+  background:
+    radial-gradient(120% 90% at 50% -12%, rgba(34, 47, 60, .58) 0%, rgba(8, 12, 17, .74) 56%, rgba(3, 5, 8, .84) 100%),
+    repeating-linear-gradient(90deg, rgba(216, 181, 106, .022) 0 1px, transparent 1px 5px);
+  color: var(--zelda-ink);
+  font-family: var(--zelda-serif);
+}
+#menu::before, #menu::after {
+  height: 2px; border-radius: 0;
+  background: linear-gradient(90deg, transparent, var(--zelda-gold-dim) 10%, var(--zelda-gold) 50%, var(--zelda-gold-dim) 90%, transparent);
+  box-shadow: 0 0 9px rgba(216, 181, 106, .28);
+}
+#menu::before { top: 5px; }
+#menu::after { bottom: 5px; }
+#menu-tabs {
+  background: linear-gradient(180deg, rgba(18, 25, 33, .84), rgba(6, 10, 14, .9));
+  border-right: 1px solid var(--zelda-line);
+  box-shadow: inset -14px 0 24px -18px rgba(0, 0, 0, .9);
+}
+#menu-tabs button {
+  border: 1px solid rgba(216, 181, 106, .3);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(40, 52, 65, .65), rgba(9, 14, 19, .65));
+  color: var(--zelda-ink);
+  font-family: var(--zelda-serif);
+  letter-spacing: .03em;
+  box-shadow: inset 0 1px 0 rgba(255, 244, 214, .06);
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+#menu-tabs button:hover {
+  border-color: rgba(216, 181, 106, .68);
+  background: linear-gradient(180deg, rgba(52, 66, 82, .72), rgba(12, 18, 24, .72));
+}
+#menu-tabs button.on {
+  background: linear-gradient(180deg, var(--zelda-red-hi), var(--zelda-red) 62%, #5c1a13);
+  border-color: var(--zelda-gold-hi);
+  color: #fbf1da;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), inset 0 0 18px rgba(255, 196, 110, .17);
+}
+#menu-tabs button.on::after {
+  width: 10px; height: 10px; flex: 0 0 10px; margin-left: 8px;
+  border: 1px solid var(--zelda-gold-hi); border-radius: 1px;
+  background: linear-gradient(135deg, #f0d492, #a8762c);
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px rgba(232, 200, 126, .45);
+}
+#menu-panel {
+  color: var(--zelda-ink);
+  font-family: var(--zelda-serif);
+  background: linear-gradient(180deg, rgba(19, 27, 35, .76), rgba(7, 11, 16, .8));
+  border: 1px solid var(--zelda-line);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 244, 214, .035),
+    inset 0 0 70px rgba(0, 0, 0, .48),
+    0 10px 34px rgba(0, 0, 0, .65);
+}
+#menu-panel h2, #menu-panel h3, #menu-panel h4 {
+  color: var(--zelda-gold-hi);
+  border-bottom: 0;
+  padding-bottom: 7px;
+  background: linear-gradient(90deg, var(--zelda-gold) 0 26px, rgba(216, 181, 106, .26) 26px 100%) left bottom / 100% 1px no-repeat;
+  letter-spacing: .045em;
+}
+/* Im Menue bleibt nur das Menue sichtbar; HUD, Banner und Weltknoepfe wuerden sonst
+   durch das halbtransparente Glas scheinen und mit Titeln und X kollidieren. */
+body.menu-open #mini, body.menu-open #compass, body.menu-open #pos, body.menu-open #season,
+body.menu-open #hud-vitals, body.menu-open #banner, body.menu-open #act-btn,
+body.menu-open .world-sprint, body.menu-open .world-aux, body.menu-open #menu-btn,
+body.title-open #mini, body.title-open #compass, body.title-open #pos, body.title-open #season,
+body.title-open #hud-vitals, body.title-open #banner, body.title-open #act-btn,
+body.title-open .world-sprint, body.title-open .world-aux, body.title-open #menu-btn { display: none !important; }
+/* Seiten oben beginnen, nicht in der Mitte: kurze Tabs (Skills, Journal) wirkten sonst leer. */
+#menu-panel > .pn, #menu-panel > .sk-wrap { margin-top: 0; margin-bottom: 0; }
+#menu-panel .pn > b { display: block; margin: 14px 0 6px; color: var(--zelda-gold-hi); font: 700 15px var(--zelda-serif); letter-spacing: .03em; }
+#menu-panel h2 { font-size: 21px; }
+#menu-panel h3 { font-size: 18px; }
+#menu-panel h4 { font-size: 14px; }
+
+/* Knoepfe: ca. 65 % Deckkraft, die Welt bleibt leicht sichtbar. */
+#menu-panel button, #menu-panel .btn, #menu-tabs button, .qrow, #travel-bar .btn {
+  border: 1px solid rgba(216, 181, 106, .38);
+  background: linear-gradient(180deg, var(--zelda-btn-hi), var(--zelda-btn));
+  color: var(--zelda-ink);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 220, .06), 0 1px 3px rgba(0, 0, 0, .35);
+}
+#menu-panel button:not(:disabled):hover, #menu-panel .btn:not(:disabled):hover, #menu-tabs button:not(:disabled):hover, .qrow:hover {
+  border-color: rgba(240, 212, 146, .72);
+  background: linear-gradient(180deg, rgba(54, 68, 83, .76), rgba(14, 21, 28, .72));
+  color: #fffbef;
+}
+#menu-panel .btn.pri, #menu-panel button.on, #menu-panel .btn.on, #menu-panel .node.sel,
+#menu-panel .slotbar.pri, #menu-panel .cell.sel {
+  background: linear-gradient(180deg, var(--zelda-red-hi), var(--zelda-red) 64%, #5c1a13);
+  border-color: var(--zelda-gold-hi);
+  color: #fbf1da;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .45), inset 0 0 12px rgba(255, 196, 110, .16);
+}
+#menu-panel button:disabled, #menu-panel .btn:disabled { opacity: .42; }
+#menu-panel input, #menu-panel select, #menu-panel textarea,
+#menu-panel .jsearch, #menu-panel .skill-search, #menu-panel .skill-filter, #menu-panel .shop-quantity {
+  background: rgba(5, 9, 13, .62);
+  border: 1px solid rgba(216, 181, 106, .42);
+  color: var(--zelda-ink);
+  border-radius: 3px;
+}
+#menu-panel input:focus, #menu-panel select:focus, #menu-panel textarea:focus,
+#menu-panel .jsearch:focus, #menu-panel .skill-search:focus, #menu-panel .skill-filter:focus {
+  outline: 2px solid rgba(216, 181, 106, .55);
+  outline-offset: 1px;
+}
+#menu-panel ::placeholder { color: rgba(239, 228, 200, .55); }
+
+/* Karten, Felder und Chips */
+#menu-panel .card, #menu-panel .row.card, #menu-panel .sk-tile,
+#menu-panel .skill-detail, #menu-panel .skill-viewport, #menu-panel .skill-pop {
+  background: rgba(20, 29, 38, .62);
+  border: 1px solid rgba(216, 181, 106, .28);
+  border-radius: 3px;
+  color: var(--zelda-ink);
+}
+#menu-panel .skill-viewport { background: rgba(4, 8, 11, .6); }
+#menu-panel .skill-pop { background: rgba(9, 14, 19, .96); box-shadow: 0 6px 24px rgba(0, 0, 0, .6); }
+#menu-panel .chip {
+  background: rgba(216, 181, 106, .1);
+  color: #eadfc4;
+  border-radius: 9px;
+}
+#menu-panel .dim { color: var(--zelda-soft); opacity: .92; }
+#menu-panel .ok, #menu-panel .ok * { color: #9ed5a2; }
+#menu-panel .no, #menu-panel .no * { color: #e88a76; }
+#menu-panel .bar { background: rgba(0, 0, 0, .55); border: 1px solid rgba(216, 181, 106, .4); }
+#menu-panel .dur { background: rgba(0, 0, 0, .55); }
+#menu-panel .skill-line { border-left-color: rgba(216, 181, 106, .5); }
+#menu-panel .skill-branch-tree, #menu-panel .skill-node { color: var(--zelda-ink); }
+#menu-panel .skill-node {
+  background: linear-gradient(180deg, rgba(36, 47, 59, .72), rgba(11, 17, 23, .72));
+  border: 1px solid rgba(216, 181, 106, .3);
+  border-radius: 3px;
+}
+#menu-panel .skill-node.av { border-color: var(--zelda-gold-hi); color: #f6e6bf; background: rgba(78, 60, 25, .55); }
+#menu-panel .skill-node.done { border-color: #7fa877; color: #cfe6c9; background: rgba(34, 64, 40, .55); }
+#menu-panel .skill-node.sel { outline: 2px solid var(--zelda-gold-hi); outline-offset: 1px; }
+#menu-panel .skill-node:not(:last-child)::after { border-top-color: rgba(216, 181, 106, .45); }
+#menu-panel .skill-glyph { background: rgba(216, 181, 106, .14); color: var(--zelda-gold-hi); }
+#menu-panel .skill-node.done .skill-glyph { color: #a9d6a9; background: rgba(111, 191, 115, .16); }
+#menu-panel .skill-node.av .skill-glyph { color: #f6dfa4; background: rgba(240, 212, 146, .16); }
+#menu-panel .node {
+  background: linear-gradient(180deg, rgba(36, 47, 59, .7), rgba(11, 17, 23, .72));
+  border: 1px solid rgba(216, 181, 106, .3);
+  color: var(--zelda-ink);
+}
+#menu-panel .node.av { border-color: var(--zelda-gold-hi); }
+#menu-panel .node.done { border-color: #7fa877; background: rgba(34, 64, 40, .55); }
+#menu-panel .item-icon-large { border-color: rgba(216, 181, 106, .35); background: rgba(0, 0, 0, .26); }
+#menu-panel .sk-info-trigger { color: var(--zelda-ink); }
+#menu-panel .sk-info-icon { color: var(--zelda-gold-hi); }
+#menu-panel .sk-info-trigger:focus-visible { outline-color: var(--zelda-gold-hi); }
+#menu-panel .eng-row, #menu-panel .row.stat, #menu-panel .row.cand { border-bottom-color: rgba(216, 181, 106, .18); border-top-color: rgba(216, 181, 106, .18); }
+/* Skill-Info liegt am Body, nicht im Panel: dieselben Farben global. */
+.skill-info-backdrop { background: rgba(2, 5, 8, .72); }
+.skill-info-popup { background: rgba(10, 15, 21, .98); border: 1px solid var(--zelda-line); color: var(--zelda-ink); box-shadow: 0 8px 30px rgba(0, 0, 0, .7); }
+.skill-info-close { background: var(--zelda-btn); border-color: var(--zelda-line); color: var(--zelda-ink); }
+.skill-info-desc { color: var(--zelda-ink); }
+#menu-panel details { border-bottom: 1px solid rgba(216, 181, 106, .16); padding: 3px 0; }
+#menu-panel summary { color: var(--zelda-gold-hi); cursor: pointer; }
+#menu-panel .btn.sq { font-size: 20px; }
+
+/* Inventar: dunkle Felder, Seltenheitsfarben bleiben aussen vor */
+.cell { background: linear-gradient(180deg, rgba(33, 44, 56, .62), rgba(9, 14, 19, .66)); color: var(--zelda-ink); border-radius: 3px; }
+.cell.sel { background: linear-gradient(180deg, var(--zelda-red-hi), var(--zelda-red) 64%, #5c1a13); color: #fbf1da; }
+.cell small { color: var(--zelda-soft); }
+
+/* Karte: dunkler Rahmen mit Goldkante, Titel im freien Kopffeld */
+#menu.maptab #menu-panel {
+  background: #070b10; background-image: none;
+  border: 0; border-radius: 0; box-shadow: none;
+}
+#menu.maptab #menu-panel::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 0;
+  background: radial-gradient(76% 76% at 50% 50%, rgba(3, 6, 9, 0) 64%, rgba(3, 6, 9, .34) 86%, rgba(3, 6, 9, .66) 100%);
+  box-shadow:
+    inset 0 0 0 8px #0a1016,
+    inset 0 0 0 10px var(--zelda-gold),
+    inset 0 0 0 11px #4a3a1d,
+    inset 0 0 50px rgba(0, 0, 0, .55);
+}
+.map-title {
+  position: absolute; left: 26px; top: 15px; z-index: 3; pointer-events: none;
+  color: #ecd9a8; font: 700 18px/1 var(--zelda-serif); letter-spacing: .22em; text-transform: uppercase;
+  text-shadow: 0 2px 7px rgba(0, 0, 0, .85);
+}
+.map-title::after {
+  content: ""; position: absolute; left: 1px; bottom: -7px; width: 58px; height: 1px;
+  background: linear-gradient(90deg, var(--zelda-gold), rgba(216, 181, 106, 0));
+}
+#menu-close {
+  z-index: 60; width: 56px; height: 56px; min-width: 44px; min-height: 44px;
+  border: 1.5px solid var(--zelda-gold); border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, rgba(47, 60, 74, .74), rgba(7, 11, 16, .72));
+  color: var(--zelda-gold-hi); font-size: 22px; line-height: 1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .55), inset 0 0 0 2px rgba(255, 246, 220, .05);
+}
+#menu-close:hover { border-color: var(--zelda-gold-hi);   background: radial-gradient(circle at 35% 28%, rgba(60, 74, 90, .78), rgba(10, 15, 21, .76)); }
+#menu-close:active { background: radial-gradient(circle at 35% 28%, #a8493a, #5c1a13); color: #fff3dc; }
+#travel-bar {
+  color: var(--zelda-ink);
+  background: linear-gradient(180deg, rgba(26, 36, 46, .8), rgba(7, 11, 16, .82));
+  border: 1px solid var(--zelda-line); border-radius: 3px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .6);
+}
+#travel-bar .btn, #menu-panel #travel-bar .btn {
+  background: linear-gradient(180deg, var(--zelda-red-hi), var(--zelda-red) 64%, #5c1a13);
+  border-color: var(--zelda-gold-hi); color: #fbf1da;
+}
+
+/* Startbildschirm */
+#title {
+  background: radial-gradient(120% 100% at 50% 0%, rgba(33, 47, 61, .62) 0%, rgba(5, 9, 13, .9) 62%, rgba(2, 4, 6, .95) 100%);
+  color: var(--zelda-ink); font-family: var(--zelda-serif);
+}
+#title h1 {
+  color: var(--zelda-gold-hi);
+  font-family: var(--zelda-serif);
+  letter-spacing: .14em;
+  text-shadow: 0 0 20px rgba(216, 181, 106, .22), 0 3px 10px rgba(0, 0, 0, .8);
+}
+#title .pn {
+  padding: 22px 26px;
+  border: 1px solid var(--zelda-line); border-radius: 4px;
+  background: linear-gradient(180deg, rgba(18, 26, 34, .76), rgba(6, 10, 14, .8));
+  box-shadow: inset 0 0 0 1px rgba(255, 244, 214, .04), 0 12px 36px rgba(0, 0, 0, .65);
+}
+#title .btn {
+  border: 1px solid rgba(216, 181, 106, .4);
+  background: linear-gradient(180deg, var(--zelda-btn-hi), var(--zelda-btn));
+  color: var(--zelda-ink); border-radius: 3px;
+}
+#title .btn.on, #title .btn.pri { background: linear-gradient(180deg, var(--zelda-red-hi), var(--zelda-red) 64%, #5c1a13); border-color: var(--zelda-gold-hi); color: #fbf1da; }
+#title .card { background: rgba(22, 31, 40, .62); border-color: rgba(216, 181, 106, .28); }
+#title .dim { color: var(--zelda-soft); }
+
+/* Shop: gleiches Glas, Dialoge bleiben unveraendert */
+#shop {
+  color: var(--zelda-ink);
+  font-family: var(--zelda-serif);
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(26, 38, 50, .86) 0%, rgba(5, 9, 13, .95) 62%, rgba(2, 4, 6, .97) 100%),
+    repeating-linear-gradient(90deg, rgba(216, 181, 106, .02) 0 1px, transparent 1px 5px);
+}
+/* Shop ist kein Menue-Tab: HUD und Weltknoepfe wuerden sonst durch den Kopf scheinen. */
+body:has(#shop.open) #mini, body:has(#shop.open) #compass, body:has(#shop.open) #pos,
+body:has(#shop.open) #season, body:has(#shop.open) #hud-vitals, body:has(#shop.open) #banner,
+body:has(#shop.open) #act-btn, body:has(#shop.open) .world-sprint, body:has(#shop.open) .world-aux,
+body:has(#shop.open) #menu-btn { display: none !important; }
+#shop .shop-h { border-bottom: 1px solid rgba(216, 181, 106, .32); padding-bottom: 10px; margin-bottom: 8px; }
+#shop .shop-h h3, #shop .shop-h h3, #shop h3, .shop-h h3 { color: var(--zelda-gold-hi); }
+#shop .btn, #shop button {
+  border: 1px solid rgba(216, 181, 106, .4);
+  background: linear-gradient(180deg, var(--zelda-btn-hi), var(--zelda-btn));
+  color: var(--zelda-ink); border-radius: 3px;
+}
+#shop .btn:hover, #shop button:hover { border-color: rgba(240, 212, 146, .72); }
+#shop .btn.pri, #shop .btn.on { background: linear-gradient(180deg, var(--zelda-red-hi), var(--zelda-red) 64%, #5c1a13); border-color: var(--zelda-gold-hi); color: #fbf1da; }
+#shop .chip { background: rgba(216, 181, 106, .1); color: #eadfc4; }
+#shop .card, #shop .row.card { background: rgba(20, 29, 38, .62); border-color: rgba(216, 181, 106, .28); }
+#shop .dim { color: var(--zelda-soft); }
+#shop .ok { color: #9ed5a2; }
+#shop .no { color: #e88a76; }
+#shop .shop-quantity { background: rgba(5, 9, 13, .62); border: 1px solid rgba(216, 181, 106, .42); color: var(--zelda-ink); }
+#shop .shop-item-glyph { color: var(--zelda-ink); border-color: rgba(216, 181, 106, .3); background: rgba(0, 0, 0, .28); }
+#shop .shop-item-icon { background: rgba(0, 0, 0, .28); }
+
+/* HUD: dunkles Glas mit Goldkante, gleiche Groessen */
+#compass, #pos, #season, #banner {
+  color: var(--zelda-ink);
+  background: linear-gradient(180deg, rgba(24, 33, 43, .74), rgba(7, 11, 16, .74));
+  border: 1px solid rgba(216, 181, 106, .5);
+  border-radius: 3px;
+  box-shadow: 0 2px 9px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 244, 214, .05);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
+}
+#season { color: #d7cbb0; }
+#mini {
+  border: 2px solid var(--zelda-gold);
+  box-shadow: 0 0 0 2px #2c2110, 0 3px 12px rgba(0, 0, 0, .72), inset 0 0 0 1px rgba(0, 0, 0, .55);
+}
+#menu-btn, .world-sprint, .world-aux, #act-btn {
+  background:
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 34% 24%, rgba(41, 53, 66, .72) 0%, rgba(13, 19, 25, .66) 52%, rgba(5, 8, 11, .7) 88%);
+  border: 2px solid rgba(216, 181, 106, .62);
+  color: #e9ddc2;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .45), 0 6px 15px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 246, 220, .14), inset 0 -2px 7px rgba(0, 0, 0, .62);
+}
+#menu-btn { color: #e9ddc2; }
+#act-btn { border-color: var(--zelda-gold); color: var(--zelda-gold-hi); }
+.world-sprint.on, .world-aux.on {
+  background: radial-gradient(circle at 34% 24%, #b34a3a 0%, #8e2b21 52%, #52170f 82%);
+  border-color: var(--zelda-gold-hi);
+  color: #fff4dd;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .45), 0 0 12px rgba(216, 181, 106, .24), inset 0 1px 0 rgba(255, 226, 174, .22), inset 0 -2px 7px rgba(0, 0, 0, .55);
+}
+.world-sprint.exhausted, .world-sprint.exhausted.on { border-color: rgba(160, 150, 130, .3); color: #77736a; }
+#hud-vitals .ring-bg { stroke: rgba(10, 8, 6, .78); }
+#hud-vitals .hrt .hb { stroke: #c8a656; }
+
+/* Kleine Displays: weniger Rand, gleiche Touch-Ziele */
+@media (max-height: 430px) and (orientation: landscape) {
+  #menu-panel { padding: 20px 14px 22px; }
+  #menu-panel h2 { font-size: 19px; }
+  #menu-panel h3 { font-size: 16px; }
+  #menu-panel h4 { font-size: 13px; }
+  .pn { font-size: 14px; }
+  #title .pn { padding: 16px 18px; }
+  #title h1 { font-size: 28px; }
+  #menu-close { width: 52px; height: 52px; }
+  .map-title { font-size: 15px; top: 16px; letter-spacing: .18em; }
+}
