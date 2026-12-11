@@ -6,7 +6,7 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.12 (liest Editor-C
 
 - **Phase 1–10:** Grundfassung fertig.
 - **Phase 11:** Performance und mobile Darstellung geprüft, **kein echtes iPhone**.
-- **Phase 12:** Meshy-Werkzeuge erweitert; das Spiel liest Collider aus exportierten GLBs (0.99.12). Geprüft mit einem vollständigen Haus (6 Collider, 8/8) und drei Klonen in der Welt. Nachtest 0.99.12: Türflucht frei, Laden im Raum ohne Festsitzen, Fundament und 5 Stufen auf 2,92 m Gefälle, 2D-Fallback und normale Welt unverändert.
+- **Phase 12:** Meshy-Werkzeuge erweitert; das Spiel liest Collider aus exportierten GLBs (0.99.12). Geprüft mit einem vollständigen Haus (6 Collider, 8/8) und drei Klonen in der Welt. Nachtest 0.99.12: Türflucht frei, Laden im Raum ohne Festsitzen, Fundament und 5 Stufen auf 2,92 m Gefälle, 2D-Fallback und normale Welt unverändert. `house_entry_regression.py` **12/12 PASS**; drei Modelle (6×6, 4×4, 9×6) exakt auf `house_b`, `house_a`/Hütte und `hall_big` skaliert.
 - **Arbeitsbranch:** `freebuff/26b95f73f07daf1ac964b3e5` (nicht `main`).
 
 ## 2. Fertige Funktionen
@@ -112,6 +112,9 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.12 (liest Editor-C
 | Spiel: Fundament am Gefälle | Gelände `4.89..7.81` (2,92 m); Fundament unten `4.81`, oben `7.73`; 5 Stufen `6.47..8.43`; Spieler läuft bis `y=4433.67` ins Haus |
 | Spiel: normale Welt | 962 Collider, keine GLB-Tags, keine Fundamente/Stufen, keine JS-Fehler |
 | Spiel: GLB-Skalierung | Wände `x=897.26/902.74` statt `895.46/904.54`; Grundriss 5,84 × 4,88 |
+| Spiel: `house_entry_regression.py` | **12/12 PASS**, Exit 0 (Playwright 1.66, Chromium 160); inkl. Türflucht 2,6 m und Möbel solid |
+| Spiel: drei GLB-Modelle (6×6, 4×4, 9×6) | `house_b` 5,76 × 6,48 × 4,80; `house_a`/Hütte 3,84 × 5,67 × 3,84; `hall_big` 8,64 × 6,48 × 5,76; Abweichung je 0 |
+| Spiel: Türen der drei Gebäude | `house_b` ab 1,2 m, Hütte ab 4,5 m (vor der Treppe), Halle ab 1,5 m begehbar |
 | Meshy-Pflanze: 43.546 Dreiecke | 41.704 Vertices, 13 lose Teile; Trennen 13 Teile, Höhe 2 Teile, Export jeweils **8/8** |
 | Meshy: Vertex-Speicher | vor dem Fix 130.638 Vertices (3×), danach 41.704 |
 | Haus: Trennung nach Höhe + Material | Höhe 11 Teile (21 Meshes, 516 Dreiecke), **8/8**; Material 2 Teile, **8/8** |
@@ -139,7 +142,8 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.12 (liest Editor-C
 - **Automatische Trennung:** Heuristik, keine Garantie. Ebenenschnitt lässt Flächen offen.
 - **Materialvergleich:** über Namen; gleichnamige Materialien können den Bericht verfälschen.
 - **Collider:** Das Spiel liest Box- und Mesh-Collider aus GLBs. Mesh-Collider sind 2,5D: Dreiecke in X/Z, eine Höhenspanne. Über 2.000 Dreiecke wird die AABB-Box genutzt. Die 2D-Box bleibt als Fallback.
-- **Fundamente:** Nur Editor-GLBs bekommen das automatische Fundament und die Trittstufen. Prozedurale Häuser behalten ihre Platzierung. Über 4,4 m Gefälle (8 Stufen) fehlt eine Treppe; Fundament und Stufen sind graue Steinblöcke, kein Editor-Bauteil.
+- **Fundamente:** Nur Editor-GLBs bekommen das automatische Fundament und die Trittstufen. Prozedurale Häuser behalten ihre Platzierung. Über 4,4 m Gefälle (8 Stufen) fehlt eine Treppe; Fundament und Stufen sind graue Steinblöcke, kein Editor-Bauteil. Die Treppe reicht 2,6 m vor die Tür; der Anlauf muss außerhalb der Stufen beginnen.
+- **Gedrehte Box-Collider:** Das Spiel liest die Box achsenparallel; die Kollision folgt einer 90°-Drehung nicht. Die sichtbare Wand und die Skalierung sind korrekt. Für gedrehte Wände Mesh-Collider verwenden.
 - **Autosave:** nicht umgesetzt. Die Bibliothek ist dauerhaft, die Szene nicht.
 - **Instancing:** nicht umgesetzt; Duplikate teilen Geometrie und Material.
 - **Große Meshy-Modelle:** Pflanze mit 43.546 Dreiecken getestet; größere Gebäude und echte Meshy-Gebäude weiter offen. Das Modell hat keine Wand/Dach/Materialgruppen; Gebäudetrennung wurde am Editor-Haus geprüft.

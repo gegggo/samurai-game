@@ -162,15 +162,33 @@ Dasselbe Testhaus wurde im Editor neu gebaut (Fundament, Boden, drei Wände, Tü
 - `3d/js/world3d.js`: Bis zu 8 Trittstufen (0,55 m je Stufe, max. 4,4 m) vor der Tuer, wenn das Fundament hoeher als das Vorland ist.
 - `3d/js/world3d.js`: GLB-Gebaeude werden auf den Strukturgrundriss skaliert (nicht mehr doppelt). Der Innenraum uebernimmt die GLB-Bodenplatte und wird nach spaetem GLB-Laden einmal neu gebaut.
 - `3d/js/world3d.js`: Die 2D-Fallback-Daecher liegen auf der angehobenen GLB-Basis; die Fallback-Waende reichen weiter bis zum tiefsten Punkt.
-- `tests/house_entry_regression.py` prueft jetzt die Tuerflucht auf den ersten 2,6 m an beiden Raendern und dass die Moebel weiterhin solide sind. Der Lauf in dieser Shell war nicht moeglich (Playwright-Modul fehlt); die Pruefung wurde im Vorschau-Browser nachgestellt.
+- `tests/house_entry_regression.py` prueft jetzt die Tuerflucht auf den ersten 2,6 m an beiden Raendern und dass die Moebel weiterhin solide sind. Der Test laeuft jetzt mit Playwright 1.66 und Chromium 160: **12/12 PASS**, Exit 0. Dafuer waren die Chromium-Systemlibs aus `tests/chromium_deps.sh`, ein Fontconfig mit den Cache-Fonts und `HOME` mit `ms-playwright` noetig.
+
+**Nachtest 0.99.12 – mehrere Gebäude (11.12.2026, Chromium-Vorschau)**
+
+Drei verschiedene Editor-Modelle, je 516 Dreiecke, 14 Meshes, 8 Collider, rund 74,9 KB, Export ok:
+
+| Struktur | Modell | Soll (B × H × T) | Gemessene Modell-AABB | Abweichung |
+|---|---|---|---|---|
+| `house_b`, 6 × 5 | 6 × 6 | 5,76 × 6,48 × 4,80 | 5,76 × 6,48 × 4,80 | 0 / 0 / 0 |
+| `house_a` (Hütte), 4 × 4 | 4 × 4 | 3,84 × 5,67 × 3,84 | 3,84 × 5,67 × 3,84 | 0 / 0 / 0 |
+| `hall_big`, 9 × 6 | 9 × 6 | 8,64 × 6,48 × 5,76 | 8,64 × 6,48 × 5,76 | 0 / 0 / 0 |
+
+Die AABB wurde aus dem Klon in der Szene gemessen, nicht aus dem Collider. Die Skalierung passt also bei drei verschiedenen natürlichen Modellgrößen exakt auf den jeweiligen Grundriss und die Strukturhöhe. Die alte Formel hätte Breite und Tiefe verdoppelt.
+
+Tueren: `house_b` begehbar (Start 1,2 m vor der Tuer), Hütte begehbar (Start 4,5 m vor der Tuer, also vor der Treppe), Halle begehbar (Start 1,5 m). Ein Start 4 m vor der Halle lag in einem Camp-Hindernis; das ist kein Fehler der Halle.
+
+**Gefundene Grenze der Testmodelle:** Die gedrehten Seitenwaende hatten **Box-Collider**. Deren Kollisionsboxen liegen im GLB achsenparallel (lang in X) und folgen der 90°-Drehung nicht; die sichtbare Wand und die Skalierung sind korrekt. Für gedrehte Waende sind **Mesh-Collider** noetig (so gebaut wie beim alten Testhaus). Das ist eine Collider-Grenze, keine Skalierungsabweichung.
 
 **Grenzen des Tests**
 - Die automatische Anhebung und das Fundament gelten fuer Editor-GLBs. Prozedurale Haeuser behalten ihre bisherige Platzierung (tiefster Punkt) und ihren 2D-Innenraum; sie wurden nicht umgebaut.
 - Stufen sind auf 8 begrenzt (4,4 m). Steilere Klippen brauchen eine manuelle Treppe; das Testhaus am starken Gefaelle (2,92 m) ist erreichbar.
+- Die Treppe reicht 5 × 0,52 m = 2,6 m vor die Tuer. Wer naeher als 2,6 m vor der Tuer startet, steht im Bereich der Stufen; der Anlauf muss von ausserhalb der Treppe kommen. Die Huette auf der steilen Boeschung ist von 4,5 m vor der Tuer begehbar.
 - Fundament und Stufen sind ein grauer Steinblock, kein im Editor gestaltetes Bauteil. Die Breite ist der Tuerdurchgang + 0,3 m.
 - Die GLB-Skalierung passt Breite und Tiefe getrennt an den Grundriss an; bei stark abweichenden Modellproportionen kann das Modell leicht verzerrt wirken.
+- Gedrehte **Box-Collider** in GLBs werden im Spiel achsenparallel gelesen; die Kollision folgt der Drehung nicht. Für gedrehte Waende Mesh-Collider verwenden. Die Skalierung des sichtbaren Modells ist davon nicht betroffen.
 - Die Meshy-Pflanze ist kein Gebäude (1 Material, keine Wand/Dach-Gruppen). Wand/Dach/Boden-Trennung wurde am Editor-Haus separat geprüft.
-- Kein echtes iPhone/Safari, keine echte GPU; der Headless-FPS-Wert (1 fps, 0×0-Canvas) ist kein Performance-Nachweis. Die Python-Regressionen liefen in dieser Shell nicht erneut, weil das Playwright-Modul fehlt; die Kernpunkte wurden im Vorschau-Browser geprüft.
+- Kein echtes iPhone/Safari, keine echte GPU; der Headless-FPS-Wert (1 fps, 0×0-Canvas) ist kein Performance-Nachweis. `house_entry_regression.py` lief 12/12; die übrigen Python-Regressionen wurden in dieser Shell nicht erneut ausgeführt.
 
 **Was `world099_regression.py` prueft:** 39 NPC-Startplaetze frei, alle Questgeber vorhanden, 17 Wohnsitze, nachts 17/17 im Haus, kein NPC in Wand/Moebel, Tuerkanal frei; Dorfaeeltester (gesperrte Projekte unsichtbar, Quests vor Projekten, gebautes Projekt "abgeschlossen"); Sichtweite nur im 3D-Stil; 962 Kollisionskoerper, Waende blockieren, Tuer offen, Dach blockiert; Spieler laeuft nicht durch die Aussenwand; 29 Tuerme ohne Spalt; kein Riesenbaum; keine Laser-Effekte; Innenraum-Bodenplatte und Spieler darauf; 16 Modellarten und Asset-Pipeline; Uebergangszellen in alle vier Richtungen; keine Laufzeitfehler.
 
@@ -270,6 +288,11 @@ World 0.99.12 – Innenraum und Fundamente am Hang (11.12.2026)
   Export 8/8. Drei Klone: 989 Collider (`glb:15`, `glb-floor:3`, `foundation-stair:9`).
   Tuer beidseitig passierbar, Laden im Raum frei, starkes Gefaelle 4,89..7,81 m mit
   5 Stufen begehbar. Normale Welt 962 Collider, keine JS-Fehler. Kein iPhone/GPU-Test.
+- **Nachtest:** `house_entry_regression.py` **12/12 PASS** (Playwright 1.66, Chromium 160).
+  Drei Editor-Modelle (6×6, 4×4, 9×6) auf `house_b`, `house_a` und `hall_big`: die
+  Modell-AABB ist exakt 5,76 × 6,48 × 4,80 / 3,84 × 5,67 × 3,84 / 8,64 × 6,48 × 5,76,
+  Abweichung 0. Tueren von Haus, Huette und Halle begehbar. Testmodelle danach geloescht,
+  `models.json` zurueckgesetzt.
 
 World 0.99.9 – Collider aus Editor-GLBs (11.12.2026)
 
