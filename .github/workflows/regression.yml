@@ -19,7 +19,7 @@ jobs:
   browser-regression:
     name: Python and Chromium regression tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
 
     steps:
       - name: Check out repository
@@ -39,27 +39,15 @@ jobs:
         run: python -m playwright install --with-deps chromium
 
       - name: Check Python syntax
+        run: python -m py_compile tests/*.py tools/*.py
+
+      - name: Regenerate data bundle and check for stale file
         run: |
-          python -m py_compile tests/regression.py
-          python -m py_compile tests/exploit_regression.py
-          python -m py_compile tests/presentation_phase29.py
-          python -m py_compile tests/visual_assets_smoke.py
-          python -m py_compile tests/room_tiles_regression.py
-          python -m py_compile tests/house_entry_regression.py
-          python -m py_compile tests/dialog_regression.py
-          python -m py_compile tests/chop_regression.py
-          python -m py_compile tests/pickup_regression.py
-          python -m py_compile tests/shop_ui_regression.py
-          python -m py_compile tests/sprite_assets_smoke.py
-          python -m py_compile tests/decor_regression.py
-          python -m py_compile tests/spritemix_regression.py
-          python -m py_compile tests/props_regression.py
-          python -m py_compile tools/build_pickups.py
-          python -m py_compile tools/build_world_sheets.py
-          python -m py_compile tools/build_region_transitions.py
-          python -m py_compile tools/build_extra_world_tiles.py
-          python -m py_compile tools/make_region_layout.py
-          python -m py_compile tools/layout_specs.py
+          python tools/build_data_bundle.py
+          git diff --exit-code -- data/bundle.js
+
+      - name: Verify skilltree data
+        run: python tests/skilltree_phase24.py
 
       - name: Regenerate and verify pickup sprites
         run: |
@@ -80,6 +68,17 @@ jobs:
 
       - name: Verify house entry and exterior collision
         run: python tests/house_entry_regression.py
+
+      - name: Verify cave entry
+        run: python tests/cave_entry_regression.py
+
+      - name: Verify 3D world
+        run: python tests/world099_regression.py
+
+      - name: Verify decoration and props
+        run: |
+          python tests/decor_regression.py
+          python tests/props_regression.py
 
       - name: Verify dialog system and ninja waves
         run: python tests/dialog_regression.py

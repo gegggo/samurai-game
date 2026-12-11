@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bodenobjekte (Stein, Eisen, Muenze, Beeren): Platzierung, Aufheben, Speichern, Heilen ausserhalb des Kampfs."""
-import subprocess, sys, time
+import os, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 
 server = subprocess.Popen([sys.executable, "-m", "http.server", "8127"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -44,7 +44,7 @@ try:
           return out;
         }""")
         page.wait_for_timeout(400)
-        page.screenshot(path="pickup.png")
+        page.screenshot(path=os.path.join(tempfile.gettempdir(), "pickup.png"))
         browser.close()
         checks = {"all 4 kinds placed": r["kinds"], "on walkable ground": r["walkable"],
                   "pick up each kind once": all(r["take"]), "save keeps taken": r["dumped"] and r["persist"],

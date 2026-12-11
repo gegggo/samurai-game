@@ -10,7 +10,7 @@
   // js/config.js. Der Abfrageteil des eigenen Skript-Tags (Q) wird weiter angehaengt.
   // 0.99.0: assets3d.js vor models.js (zentrale Asset-Pipeline), collide3d.js vor world3d.js/player (Kollision).
   const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/glb3d.js', 'js/assets3d.js', 'js/models.js', 'js/lod3d.js',
-    'js/collide3d.js', 'js/scene.js', 'js/world3d.js', 'js/fx3d.js', 'js/nav3d.js', 'js/phys3d.js', 'js/particles3d.js']; // 0.98.0: placeholders.js nur noch Rueckfall fuer die Boss-Figur (scene.js nimmt SW.Models.figure)
+    'js/collide3d.js', 'js/glbcollide3d.js', 'js/scene.js', 'js/world3d.js', 'js/fx3d.js', 'js/nav3d.js', 'js/phys3d.js', 'js/particles3d.js']; // 0.98.0: placeholders.js nur noch Rueckfall fuer die Boss-Figur (scene.js nimmt SW.Models.figure)
   let pending = null, ready = false;
 
   function webgl() {

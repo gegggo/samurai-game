@@ -1,12 +1,12 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 10.12.2026, Version **0.99.8** (`js/config.js`), Welt 8000×5200.
+Stand: 11.12.2026, Version **0.99.13** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Laufende Teilaufgabe (0.99.8):** eigener GLB-Lader fuer eigene 3D-Modelle, lokal und ohne CDN. Vorher (0.99.7): HUD mit Herzen und Ausdauer-Ring, Pergament-UI, Inhalt fuer alle Regionen, 3D-Karte standardmaessig ganze Welt, Engines-Tab entfernt. Davor: World 0.99.0 – grosse 2D-/3D-Weltueberarbeitung (16 Punkte: NPCs und Quests, Innenraeume, 3D-Kollision, chinesische Modelle, Turm, Baeume, Lichtsaeulen, groessere Haeuser, Weltdetails, Sichtweite, 2D-Uebergaenge, Code-Audit, Innenraumsystem, zentrale Kollision, Asset-Pipeline, Geraetetests).
-- **Bearbeitungsstand:** implementiert. Volle Regression (Chromium headless 852x393, Cloud-VM, SwiftShader) siehe Abschnitt 6. iPhone/Safari weiter offen.
+- **Laufende Teilaufgabe (0.99.13):** UI auf ein Zelda-inspiriertes Design umgestellt (dunkles Glas, Goldkante, 65 % Knopf-Deckkraft), Kartenfenster proportional eingepasst, X-Knopf freigestellt, grobe Kartenflaeche ("Baseplate") von 40 auf 100 Kacheln erweitert und nicht benoetigte Dateien nach `extra/` verschoben. Dialoge blieben unveraendert.
+- **Bearbeitungsstand:** implementiert und am 11.12.2026 headless geprueft (Abschnitt 6); iPhone/Safari und echte GPU weiter offen.
 - **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft.
 
 ## 2. Fertige Funktionen
@@ -36,17 +36,23 @@ Stand: 10.12.2026, Version **0.99.8** (`js/config.js`), Welt 8000×5200.
 ## 3. Noch offene Funktionen
 
 - **iPhone-/Safari-Test** (2D, Lite, 3D, Touch, fps, Speicher) – offen, kein Geraet verfuegbar. Headless-Chromium ersetzt das nicht.
-- **Eigene GLB-Modelle:** Lader und Einbau sind fertig (`3d/js/glb3d.js`, `SW.Assets3D.preloadGLB`, `3d/assets/models/`). Getestet mit `torii.glb`. Noch offen: Figuren (`player`, `npc`, Gegner) bleiben prozedural, weil sie Lauf- und Kampfpose brauchen; Draco/Meshopt und Skelett-Animation werden nicht gelesen.
+- **"Ganze Karte" auf schwachen Geraeten:** Die 100-Kachel-Baseplate laedt rund 150 Chunks (183–236 Draw-Calls, ~300k Dreiecke in der VM). Auf dem iPhone messen; bei Ruckeln die Chunk-Zahl oder den Kartenausschnitt senken.
+- **Eigene GLB-Modelle:** Lader und Einbau sind fertig (`3d/js/glb3d.js`, `SW.Assets3D.preloadGLB`, `3d/assets/models/`). Getestet mit `torii.glb` und einem vollständigen Editor-Haus inklusive 6 Collidern. Nachladen nach dem 9-s-Zeitlimit baut die sichtbaren Chunks jetzt einmal neu (`refreshGlb`). Noch offen: Figuren (`player`, `npc`, Gegner) bleiben prozedural, weil sie Lauf- und Kampfpose brauchen; Draco/Meshopt und Skelett-Animation werden nicht gelesen.
 - **Balance-Feinschliff** – offen.
 - **Schmale Wege / weicher Bodenuebergang** – geplant, nicht umgesetzt.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.8. Alle Script-Tags in `index.html` tragen `?v=0.99.8`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.13. Alle Script-Tags in `index.html` tragen `?v=0.99.13`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
-| `js/config.js` | Version 0.99.2 |
+| `js/config.js` | Version 0.99.13 |
+| `css/main.css` | **0.99.13**: Zelda-UI, 65-%-Knoepfe, Kartenrahmen, HUD-Ausblendung |
+| `js/ui.js` | **0.99.13**: Kartenfit, X-Knopf, Kartentitel, HUD-Klasse |
+| `3d/js/world3d.js` | **0.99.13**: Baseplate 100, Chunk-Ring fuer "Ganze Karte" |
+| `tests/regression.py` | **0.99.13**: Karten-, X-Knopf- und Deckkraftpruefungen |
+| `extra/` | **0.99.13**: Archivdateien, werden vom Spiel nicht geladen |
 | `js/world.js` | 3D-Kollisionsflaeche des Hauses, Tuerkanal, Raumzustand |
 | `js/player.js` | 3D: zentrale Kollision, NPC-Koerper, Innenraumboden |
 | `js/shops.js` | NPC-Standortpruefung, Wohnsitze, Tagesablauf, `auditSpawns`/`validate` |
@@ -56,20 +62,23 @@ Stand 0.99.8. Alle Script-Tags in `index.html` tragen `?v=0.99.8`; der Service W
 | `js/menus.js` | Sichtweite nur im 3D-Stil |
 | `js/towers.js` | Turmsockel aus der tiefsten Gelaendestelle, Fundament |
 | `3d/loader.js` | laedt `assets3d.js` und `collide3d.js` mit |
-| `3d/js/world3d.js` | Modelle, Kollisionen, Innenraeume, Questmarker, Details, kein Laser |
+| `3d/js/world3d.js` | Modelle, Kollisionen, Innenraeume, Questmarker, Details, kein Laser; `refreshGlb` |
 | `3d/js/models.js` | chinesische Modellbibliothek (16 neue Sorten) |
-| `3d/js/assets3d.js` | zentrale Asset-Pipeline `SW.Assets3D`, GLB-Vorladen |
+| `3d/js/assets3d.js` | zentrale Asset-Pipeline `SW.Assets3D`, GLB-Vorladen, Nachlade-Refresh |
 | `3d/js/glb3d.js` | **neu 0.99.8**: eigener GLB-Leser `SW.GLB3D` ohne GLTFLoader |
 | `3d/assets/models/models.json` | **neu 0.99.8**: Liste der eigenen Modelle je Sorte |
 | `3d/assets/models/torii.glb` | Beispielmodell (124 Dreiecke, 2 Materialien) |
 | `tools/verify_glb0998.py` | **neu**: Pruefung des GLB-Laders (13 Pruefungen) |
-| `3d/js/collide3d.js` | **neu**: zentrale 3D-Kollision `SW.Collide3D` |
+| `3d/js/collide3d.js` | **neu 0.99.9**: zentrale 3D-Kollision `SW.Collide3D`, jetzt mit Mesh-Collidern |
+| `3d/js/glbcollide3d.js` | **neu 0.99.9**: liest `COL_*` und Extras aus GLBs |
 | `3d/js/lod3d.js` | LOD-Cache und Freigabe |
 | `3d/js/fx3d.js` | Laser-Effekte entfernt (Lichtsaeulen) |
 | `assets/images/world/world-region-transitions.svg` | neu erzeugter Uebergangsatlas (256x256, 16 Zellen) |
 | `tools/build_region_transitions.py` | `--svg`-Modus, korrigierte Zellgeometrie |
 | `tools/shot_099.py` | **neu**: Sichtpruefung, schreibt `artifacts/099-*.png` |
 | `tests/world099_regression.py` | **neu**: 24 Pruefungen fuer 0.99.0 |
+| `editor/js/tools/separate.js` | Vertex-Wiederverwendung beim Trennen (Meshy-Speicher) |
+| `editor/sw.js` | Cache `werkstatt-0.1.6` |
 | `tests/regression.py` | Hausgroesse an die neue Modellbibliothek angepasst |
 | `sw.js` | neue 3D-Dateien in der Vorabliste |
 
@@ -114,6 +123,90 @@ Stand 0.99.8. Alle Script-Tags in `index.html` tragen `?v=0.99.8`; der Service W
 
 **Nachkontrolle 0.99.1 (10.12.2026):** `world099_regression.py` 24/24, `regression.py 8` 16/16, `house_entry_regression.py`, `room_tiles_regression.py` und `visual_assets_smoke.py` alle exit 0. Sichtpruefung: Wald bei Tag/Nacht, Dorf, Innenraum (headless, kein iPhone).
 
+**Integrationstest 0.99.9 (11.12.2026, Chromium-Vorschau, Cloud-VM, SwiftShader)**
+
+Getestet wurde ein vollständiges Editor-Haus (Fundament, Boden, drei Wände, Türrahmen, Dach) als `test-house.glb` im echten Spiellevel. Das Haus hatte 22 Meshes, 32 Knoten, 732 Dreiecke, 5 Materialien und 6 Collider (4 Box, 2 Mesh); Export/Reimport: **8/8**. Mit drei Klonen in der Welt: **18 GLB-Collider** (`glb:12`, `glb-floor:6`), **980 Collider** gesamt (vorher 962).
+
+| Pruefung | Ergebnis |
+|---|---|
+| Boden begehbar | Boden oben `1.8876424`, Gelaende `1.5151678`; `snapGround()` = `1.8876424`; Schwelle `1.664758` |
+| Tuer | Spieler passiert die Tuer; Hoehe steigt `1.35 → 1.65 → 1.89`; im Raum bis `y=1164.38` |
+| Waende | Seite stoppt bei `x=896.95`; kein Durchlauf durch Aussenwand |
+| Dach und Bauteile | Dach-Collider vorhanden; 22 benannte Meshes im GLB erhalten |
+| 2D-Fallback | nach `GLBCollide3D.clear('glb')`: 962 Collider (`world:587`, `world-roof:375`), Waende blocken, Tuer frei; 2D-Boden `null` |
+| Normale Welt | 962 Collider, keine GLB-Tags; 2D-Wand blockt, 2D-Tuer frei; keine JS-Fehler |
+| Performance normal | 91–100 Draw-Calls, 249.688–256.022 Dreiecke, ca. 51–65 MB JS-Heap |
+| Meshy-Pflanze | 43.546 Dreiecke, 41.704 Vertices, 13 lose Teile; Trennen 13 Teile, Hoehe 2 Teile; Export jeweils **8/8** |
+| Gebaeude-Trennung | Hoehe: 11 Teile, 21 Meshes, 516 Dreiecke, **8/8**; Material: 2 Teile, **8/8** |
+
+**Beim Integrationstest gefunden und behoben**
+- `extractTriangles` in `editor/js/tools/separate.js` kopierte jeden Quell-Vertex bei jedem Dreieck. Nach dem Trennen der Meshy-Pflanze waren es 130.638 statt 41.704 Vertices (3×). Jetzt wird jeder Quell-Vertex einmal kopiert; danach exakt 41.704 Vertices, Export 8/8.
+- Mesh-Collider hielten den Spieler an internen Dreieckskanten der AABB fest; der Ausgang wird jetzt aus der AABB geschoben. Begehbare Collider mit `blocks:'none'` blockieren nicht mehr.
+- Wird eine GLB-Datei erst nach dem 9-s-Zeitlimit fertig, baut `refreshGlb` die sichtbaren Chunks einmal neu; sonst fehlten Klone und Collider bis zur naechsten Spielerbewegung.
+- Keine neuen Funktionen; die 2D-Box bleibt zusätzlich als Fallback für Gebäude ohne GLB-Klon.
+
+**Nachtest 0.99.13 – UI, Karte, Baseplate (11.12.2026, Chromium headless 852x393, kein Geraetetest)**
+
+| Pruefung | Ergebnis |
+|---|---|
+| UI-Sicht | Startbildschirm, Menue, Inventar, Skills, Skilltree, Quests, Journal, Einstellungen, Shop und HUD in 852x393 und 1600x748 gesichtet; Dialoge unveraendert. |
+| Karte | Canvas 667x297 in Panel 691x393 (852x393) und 1398x652 in 1422x748; vollstaendig im Rahmen, X 52/56 px, Trefferpunkt auf X. |
+| Knoepfe | Inaktiver Tab: `rgba(26,35,45,0.65)`, Text `rgb(239,228,200)`, Serif. |
+| Baseplate | `mapDebug().cut=100`; 152 Chunks, `cover=104`; Karte gebaut und sichtbar; keine JS-Fehler. |
+| Tests | `world099` **26/26**; `regression.py` Teil 1 **38/38**, Teil 3 **26/26**, Teile 7+8 **19/19**, Teil 9 **22/22**, Teil 10 **14/14**; `pickup` **7/7**; `visual_assets_smoke` und `sprite_assets_smoke` PASS. |
+| Offen | iPhone/Safari/GPU; "Ganze Karte" laedt ~150 Chunks (183–236 Draw-Calls, ~300k Dreiecke in der VM). |
+
+**Nachtest 0.99.12 – Innenraum und Fundamente am Hang (11.12.2026, Chromium-Vorschau)**
+
+Dasselbe Testhaus wurde im Editor neu gebaut (Fundament, Boden, drei Wände, Türrahmen, Dach): 32 Knoten, 22 Meshes, 732 Dreiecke, 5 Materialien, 6 Collider, 74.924 Byte; Export/Reimport **8/8**. Danach `house_b` auf das GLB gemappt, drei Klone in der Welt.
+
+| Pruefung | Ergebnis |
+|---|---|
+| Tuer, alter Stopp | Weg frei. Beide Tuerraender laufen hinein: links bis `y=1163.28` (Bett, normale Moebelkollision), rechts bis `y=1161.62` (Rueckwand); Mitte bis `y=1161.67`. Kein Stopp mehr bei `y=1164.38`. |
+| Moebelkollision | Barrel (`x=897.5, z=1164.4`) und Schrank (`x=901.65, z=1164.4`) blocken weiter; Mittelgang `x=900` frei. Seitenwand stoppt aussen bei `x=896.83`. |
+| Laden im Raum | Spieler in der Raummitte, `entered=false`, 3D: `trackRooms()` setzt `entered=true`, `solidAt=false` – kein Festsitzen. |
+| GLB-Boden und Innenraum | GLB-Bodenplatte `2.28`; Innenraum-Boden und Moebel folgen (`roomFloorAt=2.38`). |
+| Fundamente | 3 Klone, 18 GLB-Collider (`glb:15`, `glb-floor:3`), 9 Trittstufen; 989 Collider gesamt (`world:587`, `world-roof:375`). |
+| Starkes Gefaelle | Haus bei `x=5089, y=4433`: Gelaende `4.89..7.81` (2,92 m). Fundament 5,84 × 2,92 × 4,88, unten `4.81`, oben `7.73`; 5 Stufen `6.47..8.43`. Spieler laeuft von `z=6.04` ueber die Stufen auf `z=8.43` und bis `y=4433.67`; `entered=true`. |
+| 2D-Fallback | `GLBCollide3D.clear('glb')` + Stufen entfernt: 962 Collider (`world:587`, `world-roof:375`), 2D-Boden `null`, Wand blockt, Tuer frei. |
+| Normale Welt | 962 Collider, keine GLB-Tags, keine Fundamente/Stufen, keine JS-Fehler; Innenraum begehbar, Moebel blocken. |
+| Skalierung | GLB-Gebaeude werden jetzt genau auf Grundriss und Hoehe der Struktur skaliert (vorher Breite/Tiefe doppelt). Waende bei `x=897.26/902.74` statt `895.46/904.54`. |
+
+**Behoben in 0.99.12**
+- `js/world.js`: Barrel und Schrank im Standardhaus stehen an der Seitenwand (`x=0.22` bzw. `s.w-1.66`), nicht mehr in der Tuerflucht. Moebelkollisionen bleiben.
+- `js/world.js`: `trackRoom()` setzt `entered` im 3D-Stil, sobald der Spieler im Raumrechteck steht. Nach Laden/Teleport sitzt er nicht mehr im vollen 3D-Grundriss fest.
+- `3d/js/world3d.js`: GLB-Gebaeude stehen auf dem hoechsten Gelaendepunkt unter dem Modell; ein automatisches Fundament fuellt bis zum tiefsten Punkt. Kein Schweben, kein versunkenes Fundament.
+- `3d/js/world3d.js`: Bis zu 8 Trittstufen (0,55 m je Stufe, max. 4,4 m) vor der Tuer, wenn das Fundament hoeher als das Vorland ist.
+- `3d/js/world3d.js`: GLB-Gebaeude werden auf den Strukturgrundriss skaliert (nicht mehr doppelt). Der Innenraum uebernimmt die GLB-Bodenplatte und wird nach spaetem GLB-Laden einmal neu gebaut.
+- `3d/js/world3d.js`: Die 2D-Fallback-Daecher liegen auf der angehobenen GLB-Basis; die Fallback-Waende reichen weiter bis zum tiefsten Punkt.
+- `tests/house_entry_regression.py` prueft jetzt die Tuerflucht auf den ersten 2,6 m an beiden Raendern und dass die Moebel weiterhin solide sind. Der Test laeuft jetzt mit Playwright 1.66 und Chromium 160: **12/12 PASS**, Exit 0. Dafuer waren die Chromium-Systemlibs aus `tests/chromium_deps.sh`, ein Fontconfig mit den Cache-Fonts und `HOME` mit `ms-playwright` noetig.
+
+**Nachtest 0.99.12 – mehrere Gebäude (11.12.2026, Chromium-Vorschau)**
+
+Drei verschiedene Editor-Modelle, je 516 Dreiecke, 14 Meshes, 8 Collider, rund 74,9 KB, Export ok:
+
+| Struktur | Modell | Soll (B × H × T) | Gemessene Modell-AABB | Abweichung |
+|---|---|---|---|---|
+| `house_b`, 6 × 5 | 6 × 6 | 5,76 × 6,48 × 4,80 | 5,76 × 6,48 × 4,80 | 0 / 0 / 0 |
+| `house_a` (Hütte), 4 × 4 | 4 × 4 | 3,84 × 5,67 × 3,84 | 3,84 × 5,67 × 3,84 | 0 / 0 / 0 |
+| `hall_big`, 9 × 6 | 9 × 6 | 8,64 × 6,48 × 5,76 | 8,64 × 6,48 × 5,76 | 0 / 0 / 0 |
+
+Die AABB wurde aus dem Klon in der Szene gemessen, nicht aus dem Collider. Die Skalierung passt also bei drei verschiedenen natürlichen Modellgrößen exakt auf den jeweiligen Grundriss und die Strukturhöhe. Die alte Formel hätte Breite und Tiefe verdoppelt.
+
+Tueren: `house_b` begehbar (Start 1,2 m vor der Tuer), Hütte begehbar (Start 4,5 m vor der Tuer, also vor der Treppe), Halle begehbar (Start 1,5 m). Ein Start 4 m vor der Halle lag in einem Camp-Hindernis; das ist kein Fehler der Halle.
+
+**Gefundene Grenze der Testmodelle:** Die gedrehten Seitenwaende hatten **Box-Collider**. Deren Kollisionsboxen liegen im GLB achsenparallel (lang in X) und folgen der 90°-Drehung nicht; die sichtbare Wand und die Skalierung sind korrekt. Für gedrehte Waende sind **Mesh-Collider** noetig (so gebaut wie beim alten Testhaus). Das ist eine Collider-Grenze, keine Skalierungsabweichung.
+
+**Grenzen des Tests**
+- Die automatische Anhebung und das Fundament gelten fuer Editor-GLBs. Prozedurale Haeuser behalten ihre bisherige Platzierung (tiefster Punkt) und ihren 2D-Innenraum; sie wurden nicht umgebaut.
+- Stufen sind auf 8 begrenzt (4,4 m). Steilere Klippen brauchen eine manuelle Treppe; das Testhaus am starken Gefaelle (2,92 m) ist erreichbar.
+- Die Treppe reicht 5 × 0,52 m = 2,6 m vor die Tuer. Wer naeher als 2,6 m vor der Tuer startet, steht im Bereich der Stufen; der Anlauf muss von ausserhalb der Treppe kommen. Die Huette auf der steilen Boeschung ist von 4,5 m vor der Tuer begehbar.
+- Fundament und Stufen sind ein grauer Steinblock, kein im Editor gestaltetes Bauteil. Die Breite ist der Tuerdurchgang + 0,3 m.
+- Die GLB-Skalierung passt Breite und Tiefe getrennt an den Grundriss an; bei stark abweichenden Modellproportionen kann das Modell leicht verzerrt wirken.
+- Gedrehte **Box-Collider** in GLBs werden im Spiel achsenparallel gelesen; die Kollision folgt der Drehung nicht. Für gedrehte Waende Mesh-Collider verwenden. Die Skalierung des sichtbaren Modells ist davon nicht betroffen.
+- Die Meshy-Pflanze ist kein Gebäude (1 Material, keine Wand/Dach-Gruppen). Wand/Dach/Boden-Trennung wurde am Editor-Haus separat geprüft.
+- Kein echtes iPhone/Safari, keine echte GPU; der Headless-FPS-Wert (1 fps, 0×0-Canvas) ist kein Performance-Nachweis. `house_entry_regression.py` lief 12/12; die übrigen Python-Regressionen wurden in dieser Shell nicht erneut ausgeführt.
+
 **Was `world099_regression.py` prueft:** 39 NPC-Startplaetze frei, alle Questgeber vorhanden, 17 Wohnsitze, nachts 17/17 im Haus, kein NPC in Wand/Moebel, Tuerkanal frei; Dorfaeeltester (gesperrte Projekte unsichtbar, Quests vor Projekten, gebautes Projekt "abgeschlossen"); Sichtweite nur im 3D-Stil; 962 Kollisionskoerper, Waende blockieren, Tuer offen, Dach blockiert; Spieler laeuft nicht durch die Aussenwand; 29 Tuerme ohne Spalt; kein Riesenbaum; keine Laser-Effekte; Innenraum-Bodenplatte und Spieler darauf; 16 Modellarten und Asset-Pipeline; Uebergangszellen in alle vier Richtungen; keine Laufzeitfehler.
 
 **Beim Testlauf gefunden und behoben**
@@ -153,6 +246,7 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 
 **Fehlende Funktionen**
 - Eigene GLB-Modelle (0.99.8): eigener Leser und Fallback stehen, Beispiel `torii.glb` liegt bei. Grenzen: hoechstens 40 Klone je Sorte, keine Animation, kein Skelett, kein Draco/Meshopt; Figuren bleiben prozedural.
+- GLB-Collider (0.99.9): Box und Mesh werden gelesen; begehbare Mesh-Boeden tragen den Spieler. Grenzen: Mesh-Collider sind 2,5D (eine Hoehenspanne), ueber 2.000 Dreiecke wird die AABB-Box genutzt. Die 2D-Box bleibt als Fallback, damit Gebaeude ueber dem GLB-Klon-Limit nicht durchlaessig werden.
 - Mehrere Raeume/Stockwerke je Gebaeude: das Innenraumsystem ist ein Raum je Gebaeude (wiederverwendbar, aber nicht unterteilt).
 - NPC-Navigation ist ein Wegpunkt-System (Tuer, Innenplatz, Aussenplatz), kein freies Pathfinding.
 
@@ -164,7 +258,8 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 
 - iPhone/Safari seit 0.62 nicht bestaetigt; Headless-Chromium mit SwiftShader ist kein Geraetetest.
 - 3D lief in der VM ohne GPU; Bild, Hoehen, Kollision und Logik sind geprueft, fps nicht.
-- Die Welt ist mit ~163k Dreiecken im Blick und 962 Kollisionskoerpern schwerer geworden; auf alten Handys kann die Bildrate sinken.
+- Die Welt ist mit ~250k Dreiecken im Blick und 962 Kollisionskoerpern schwerer geworden; auf alten Handys kann die Bildrate sinken.
+- Eigene GLB-Häuser bekommen seit 0.99.12 ein automatisches Fundament und bis zu 8 Trittstufen. Prozedurale Häuser behalten die bisherige Platzierung. Bei Klippen über 4,4 m fehlt eine Treppe, und die Stufen sind nicht im Editor gestaltbar.
 - Statusdatei heisst `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei.
 
 ## 9. Naechster Schritt
@@ -183,6 +278,93 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.13 – Zelda-UI, Kartenfenster und 100-Kachel-Baseplate (11.12.2026)
+
+- **UI:** Menue, Inventar, Skills, Skilltree, Quests, Journal, Einstellungen,
+  Startbildschirm, Shop und HUD tragen ein einheitliches dunkles Glas-Design mit
+  Goldkante, Serif-Schrift und roten Aktivzustaenden. Dialoge (`#dbox`, `#dlg`)
+  blieben unveraendert. Knoepfe liegen bei ca. 65 % Deckkraft; Text und Symbole
+  bleiben deckend. HUD, Banner und Weltknoepfe werden im Menue ausgeblendet, damit
+  nichts durch das Glas scheint.
+- **Karte:** Die Karte sitzt in einem festen Innenrahmen (12 px seitlich, 70 px oben,
+  26 px unten) und wird proportional in das Panel skaliert; das Fenster waechst nicht.
+  Neuberechnung bei Rotation, Adressleiste und Resize (`visualViewport` +
+  `ResizeObserver`). Der X-Knopf hat 52–56 px, `z-index: 60` und einen freien Platz
+  oben rechts.
+- **Baseplate:** Die grobe Kartenflaeche beginnt erst 100 statt 40 Kacheln vom Spieler.
+  Damit kein Himmel-Ring entsteht, laedt "Ganze Karte" alle Chunks im 100-Kachel-Kreis
+  (rund 150 statt 49). Gestaffelter Aufbau: 24 Chunks im ersten Bild, danach 3 je Bild.
+- **Aufgeraeumt:** `extra/` mit `models/`, `exports/`, `tests/`, `old/`; verschoben:
+  `pickup.png`, `gitignore.txt`, `js/engines.js`, `js/sw.js`, `3d/test.html`,
+  `3d/tests/scene_smoke.py`, `3d/assets/models/torii.sculta`. Nichts geloescht;
+  Laufzeitdateien unveraendert.
+- **Version:** `js/config.js` und alle `?v=` in `index.html` auf 0.99.13.
+- **Geprueft:** `tests/world099_regression.py` **26/26 PASS** (inkl. Baseplate 100 und
+  geschlossenem Chunk-Ring). `tests/regression.py` Teil 1 **38/38 PASS** (inkl. Karte,
+  X-Knopf, 65 % Deckkraft, 1600×748), Teil 3 **26/26**, Teile 7+8 **19/19**, Teil 9
+  **22/22** (Draw-Budget 200), Teil 10 **14/14** (Draw-Budget 250).
+  `tests/pickup_regression.py` **7/7 PASS**,
+  `visual_assets_smoke` und `sprite_assets_smoke` PASS. Kein iPhone-/GPU-Test.
+
+World 0.99.12 – Innenraum und Fundamente am Hang (11.12.2026)
+
+- **Tuerflucht:** Im Standardhaus stehen Barrel und Schrank jetzt an der Seitenwand
+  (`x=0.22` bzw. `sw-1.66`). Vorher lagen sie in der Tuerflucht; der Spieler blieb nach
+  dem Durchgang bei `y=1164.38` an ihrer Flanke haengen. Die Kollisionen der Moebel
+  bleiben erhalten.
+- **Laden im Raum (3D):** `trackRoom()` setzt `entered`, sobald der Spieler im
+  Raumrechteck steht. Nach Laden oder Teleport in ein Haus ist der volle
+  3D-Grundriss nicht mehr solide; der Spieler sitzt nicht fest.
+- **Fundament am Hang:** `3d/js/world3d.js` legt Editor-Gebaeude auf den hoechsten
+  Gelaendepunkt unter dem Modell. Ein Steinblock fuellt bis zum tiefsten Punkt, damit
+  nichts schwebt und keine Wand im Hang versinkt. Bis zu 8 Trittstufen (0,55 m je
+  Stufe) fuehren vor der Tuer vom Vorland zum Boden.
+- **GLB-Boden:** Der offene Innenraum und die Moebel uebernehmen die GLB-Bodenplatte,
+  wenn sie hoeher liegt. Wird das GLB erst nach dem Betreten geladen, baut `updateRoom()`
+  den Innenraum einmal neu.
+- **Skalierung:** GLB-Gebaeude werden genau auf Grundriss und Hoehe der Struktur
+  skaliert. Die vorherige Formel multiplizierte Breite und Tiefe ein zweites Mal
+  (9,1 m statt 5,8 m); jetzt stehen die Waende auf dem 2D-Grundriss.
+- **2D-Fallback:** Die Welt-Daecher liegen auf der angehobenen GLB-Basis, die Waende
+  reichen bis zum tiefsten Punkt. Nach `GLBCollide3D.clear('glb')` bleiben 962 Collider,
+  Wand blockt, Tuer frei.
+- **Geprueft:** Editor-Haus neu gebaut: 732 Dreiecke, 22 Meshes, 6 Collider, 74.924 Byte,
+  Export 8/8. Drei Klone: 989 Collider (`glb:15`, `glb-floor:3`, `foundation-stair:9`).
+  Tuer beidseitig passierbar, Laden im Raum frei, starkes Gefaelle 4,89..7,81 m mit
+  5 Stufen begehbar. Normale Welt 962 Collider, keine JS-Fehler. Kein iPhone/GPU-Test.
+- **Nachtest:** `house_entry_regression.py` **12/12 PASS** (Playwright 1.66, Chromium 160).
+  Drei Editor-Modelle (6×6, 4×4, 9×6) auf `house_b`, `house_a` und `hall_big`: die
+  Modell-AABB ist exakt 5,76 × 6,48 × 4,80 / 3,84 × 5,67 × 3,84 / 8,64 × 6,48 × 5,76,
+  Abweichung 0. Tueren von Haus, Huette und Halle begehbar. Testmodelle danach geloescht,
+  `models.json` zurueckgesetzt.
+
+World 0.99.9 – Collider aus Editor-GLBs (11.12.2026)
+
+- **Neu: `3d/js/glbcollide3d.js`.** Liest Kind-Nodes `COL_box_*` / `COL_mesh_*` aus einem
+  geladenen GLB, dazu `extras` mit `collider`, `walkable`, `blocks` und `editorOnly`.
+  Meldet Boxen als `addBox`, Mesh-Collider als `addMesh` bei `SW.Collide3D`.
+- **GLB-Leser:** `3d/js/glb3d.js` uebernimmt Knoten- und Mesh-`extras` in `userData`.
+  Collider-Meshes werfen keinen Schatten.
+- **Kollision:** `SW.Collide3D` kennt jetzt Mesh-Collider (Dreiecke in X/Z) mit Treffer,
+  Aufloesen und begehbarem Boden. Begehbare Flaechen blockieren nicht mehr horizontal.
+  Steckt der Spieler in einem Mesh, wird er aus dessen AABB geschoben; interne
+  Dreieckskanten koennen ihn so nicht festhalten.
+- **Welt:** `World3D.flushGlb()` meldet Collider je GLB-Klon an; die 2D-Box bleibt als
+  Fallback fuer Gebaeude ohne Klon. `World3D.colliderDebug()` zeigt GLB-Tags. Kommt ein
+  GLB erst nach dem 9-s-Ladezeitlimit, baut `World3D.refreshGlb()` die sichtbaren Chunks
+  einmal neu, damit Klone und Collider nicht bis zur naechsten Bewegung fehlen.
+- **Geprueft:** Editor-GLB mit Box- und Mesh-Collider (2 Collider, Mesh-Boden traegt,
+  Box blockt, Clear entfernt beide). Blockierendes Mesh: blockt, Ausgang aus der AABB.
+  Begehbares Mesh mit `blocks:'none'`: traegt, blockt nicht. Vollstaendiges Editor-Haus
+  (732 Dreiecke, 22 Meshes, 6 Collider, Export 8/8): drei Klone, `glb:12`, `glb-floor:6`,
+  980 Collider; Boden traegt, Tuer passierbar, Seitenwand blockt. `models.json` danach
+  zurueckgesetzt; normale Welt: 962 Collider, keine GLB-Tags, keine JS-Fehler.
+- **Meshy:** Pflanze mit 43.546 Dreiecken, 13 losen Teilen; Trennen 13 Teile, Hoehe
+  2 Teile, Export jeweils 8/8. Vertex-Speicherfehler behoben (130.638 → 41.704 Vertices).
+- **Grenzen:** Mesh-Collider sind 2,5D; grosse Meshes (> 2.000 Dreiecke) werden zur AABB.
+  Kein Test auf echtem iPhone; kein echtes Meshy-Gebaeude. Im Custom-Haus stoppt der
+  Spieler nach dem Tuerdurchgang an der bestehenden 2D-Innenraum-/Moebellogik.
 
 World 0.99.8 – Eigene GLB-Modelle, lokal ohne CDN (10.12.2026)
 

@@ -305,17 +305,3 @@ Object.assign(SW.TEXT.de, {
   log_title: 'Lauf-Protokoll', log_pt: 'Spielzeit', log_wins: 'Kämpfe gewonnen', log_deaths: 'Niederlagen', log_coins: 'Ryō verdient',
   log_hint: 'Wird mit dem Spielstand gesichert. Nur zum Abstimmen der Zahlen, sonst passiert nichts.'
 });
-
-// 0.93.0: Engines-Tab (Repos aus dem Reel).
-Object.assign(SW.TEXT.de, {
-  tab_engines: 'Engines',
-  eng_intro: 'Zehn Repos aus dem Reel, lokal eingebunden. Vier davon laufen im 3D-Spiel: Effekseer fuer die Schwert-Effekte, Recast fuer die Wege der Gegner, Jolt fuer Boden und fliegende Truemmer, meshoptimizer fuer ferne Modelle. Die Knoepfe unten proben jede Bibliothek einzeln. Die anderen sechs sind nur Godot oder C++, die laufen nicht im Browser.',
-  eng_web: '{n} mit Web-Build', eng_native_count: '{n} nur nativ',
-  eng_test: 'Test', eng_test_all: 'Alle testen',
-  eng_state_idle: 'nicht geladen', eng_state_load: 'lädt …', eng_state_ready: 'bereit', eng_state_fail: 'Fehler', eng_state_native: 'nur nativ',
-  eng_loading: 'lädt …', eng_missing: 'kein Web-Build', eng_no_webgl: 'WebGL fehlt', eng_timeout: 'Effekt lädt nicht',
-  eng_jolt_ok: 'Kugel fiel in einer Sekunde von {n} m',
-  eng_recast_ok: 'NavMesh gebaut, {n} Kacheln',
-  eng_effekseer_ok: 'Effekt geladen und gezeichnet',
-  eng_meshopt_ok: 'dekodiert {n}'
-});

@@ -9,7 +9,7 @@
 // Namenskonvention:  model/<kind>@v<variante>   texture/<pfad-ohne-endung>
 //                    material/<name>            gltf/<pfad>
 SW.Assets3D = (function () {
-  const A = { version: '0.99.8' };
+  const A = { version: '0.99.9' };
   const geo = new Map();      // Name -> { object, refs, meta, kind }
   const tex = new Map();      // Pfad -> { object, refs }
   const mat = new Map();      // Name -> { object, refs }
@@ -182,6 +182,11 @@ SW.Assets3D = (function () {
     glbJob = Promise.race([jobs, new Promise(r => setTimeout(r, (opt && opt.ms) || 9000))])
       .catch(() => null)
       .then(() => { if (glbFound.length) warn('GLB geladen: ' + glbFound.length + ' (' + glbFound.join(', ') + ')'); return A; });
+    // Kam eine Datei erst nach dem Zeitlimit, stand die Welt schon. Dann die
+    // naechsten Chunks neu bauen, damit GLB-Klone und Collider nicht fehlen.
+    jobs.then(() => {
+      if (window.SW && SW.World3D && SW.World3D.refreshGlb) SW.World3D.refreshGlb();
+    }).catch(() => {});
     return glbJob;
   };
   // Fertiges Modell einer Sorte oder null. clone() teilt Geometrie/Material.

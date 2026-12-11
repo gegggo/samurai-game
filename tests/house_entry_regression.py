@@ -43,6 +43,13 @@ try:
           // 7 Schwelle: Spieler im Tuerkanal wird vor dem Gebaeude gezeichnet
           P.x = dx; P.y = bot - .7; W.trackRooms(P.x, P.y);
           out.doorwayDrawn = W.roomInDoorway(room, P.x, P.y) === true && W.roomInDoorway(room, room.x + .5, bot - .7) === false;
+          // 8 Tuerflucht: beide Raender der Tuer bleiben auf den ersten 2,6 m frei.
+          // Vorher standen Barrel/Schrank dort und fingen den Spieler bei y=1164.38.
+          room.entered = true; P.x = dx; P.y = bot - 1.4;
+          const pts = [[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]];
+          const laneFree = x => { for (let z = bot - .3; z >= bot - 2.6; z -= .2) for (const p of pts) if (W.solidAt(x + p[0], z + p[1])) return false; return true; };
+          out.entryFree = laneFree(room.x + room.d0 + .05) && laneFree(room.x + room.d1 + .95);
+          out.furnitureSolid = W.solidAt(room.x + room.w - 1.3, bot - 1.6);
           P.x = old.x; P.y = old.y; room.entered = false;
           return out;
         }""")
@@ -68,6 +75,8 @@ try:
           "walk out through door closes interior": r.get("leftViaDoor") is True,
           "side walls block without entering": r.get("sideBlocked") is True,
           "player drawn in front on threshold": r.get("doorwayDrawn") is True,
+          "door lane clear on first 2.6 m": r.get("entryFree") is True,
+          "furniture still solid": r.get("furnitureSolid") is True,
           "no runtime errors": not errors,
         }
         for n, ok in checks.items(): print(("PASS " if ok else "FAIL ") + n)

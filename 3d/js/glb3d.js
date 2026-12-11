@@ -1,5 +1,5 @@
 'use strict';
-// GLB-Loader fuer eigene Modelle (0.99.8). Kein CDN, kein neuer Vendor-Code:
+// GLB-Loader fuer eigene Modelle (0.99.9). Kein CDN, kein neuer Vendor-Code:
 // liest glTF 2.0 im GLB-Format (JSON + BIN) und baut daraus eine THREE-Gruppe.
 //
 // Unterstuetzt: POSITION, NORMAL, TEXCOORD_0, COLOR_0, Indizes, Knoten mit TRS
@@ -15,7 +15,7 @@
 // Die Gruppe steht mittig auf y = 0 (Fuss auf dem Boden) und ist auf `height`
 // Welteinheiten gebracht. Clonen teilt Geometrie und Material (clone(true)).
 SW.GLB3D = (function () {
-  const L = { version: '0.99.8' };
+  const L = { version: '0.99.9' };
   const cache = new Map();     // Schluessel -> Promise<Group|null>
   const errors = [];           // {url, reason}
   const CT = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
@@ -179,6 +179,8 @@ SW.GLB3D = (function () {
     if (!nd) return null;
     const obj = new T.Group();
     if (nd.name) obj.name = nd.name;
+    // Editor-Collider und andere Metadaten stehen in glTF `extras`.
+    if (nd.extras && typeof nd.extras === 'object') Object.assign(obj.userData, nd.extras);
     if (nd.matrix) {
       obj.matrix.fromArray(nd.matrix);
       obj.matrix.decompose(obj.position, obj.quaternion, obj.scale);
@@ -199,6 +201,8 @@ SW.GLB3D = (function () {
         if (!m) { m = makeMaterial(T, json, bufs, prim.material, hasColor, base, def); mats.set(key, m); }
         const mesh = new T.Mesh(g, m);
         mesh.name = (md.name || 'mesh') + (hasColor ? '' : '');
+        if (md.extras && typeof md.extras === 'object') Object.assign(mesh.userData, md.extras);
+        if (prim.extras && typeof prim.extras === 'object') Object.assign(mesh.userData, prim.extras);
         obj.add(mesh);
       }
     }
@@ -227,6 +231,10 @@ SW.GLB3D = (function () {
       if (!o.isMesh) return;
       meshes++;
       o.castShadow = true; o.receiveShadow = true;
+      // Unsichtbare Editor-Collider sollen keinen Schatten werfen.
+      for (let p = o; p; p = p.parent) {
+        if (/^COL_/.test(p.name || '')) { o.castShadow = false; o.receiveShadow = false; break; }
+      }
       const g = o.geometry;
       if (g) tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
     });

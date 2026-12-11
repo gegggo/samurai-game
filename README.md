@@ -4,7 +4,7 @@ Open-World Action-RPG im Browser (HTML, CSS, JavaScript). Ziel: Mobile, Querform
 Hosting: GitHub Pages. Status: siehe PROJECT_STATUS.md.
 
 ## Struktur
-Repo-Root: index.html, README.md, PROJECT_STATUS.md, .gitignore. Ordner `js/` (alle Skripte), `css/` (main.css), `docs/` (Projektspezifikation PDF).
+Repo-Root: index.html, README.md, PROJECT_STATUS.md, .gitignore. Ordner `js/` (alle Skripte), `css/` (main.css), `extra/` (Archiv, wird vom Spiel nicht geladen).
 - index.html – Einstieg, Skriptreihenfolge
 - css/main.css – Styles
 - config.js – Namespace, Konstanten, Texte

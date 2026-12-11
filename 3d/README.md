@@ -11,7 +11,9 @@ Pixel zurück.
   README.md               Zweck, Schnittstelle, Regeln
   loader.js               lädt Three.js + Module erst bei Stil „3D“ (ohne ?v=, Cache über js/config.js)
   js/scene.js             aktiver Renderer: Arena, Kamera, Boss, Waffe, Treffersektor
-  js/glb3d.js             eigener GLB-Leser (glTF 2.0), lokal, ohne GLTFLoader (0.99.8)
+  js/glb3d.js             eigener GLB-Leser (glTF 2.0), lokal, ohne GLTFLoader (0.99.9)
+  js/collide3d.js         zentrale 3D-Kollision: Boxen, Zylinder, Mesh-Dreiecke
+  js/glbcollide3d.js      liest COL_*-Collider und Extras aus GLBs (0.99.9)
   js/models.js            Modelle aus Primitiven: Bäume, Häuser, Figuren, Truhen, Schrein (S3/S4)
   assets/models/          eigene Modelle als .glb + models.json + README
   js/world3d.js           offene Welt 3D (S2–S6): Terrain, Objekte, Figuren, Wasser, Tag/Nacht
@@ -24,8 +26,7 @@ Pixel zurück.
   js/particles3d.js       Partikelvorrat der Welt (Staub, Funken, Glut, Glühwürmchen, Dampf)
   vendor/three.min.js     Three.js r160 (MIT), lokal – kein CDN, offline/PWA
   vendor/THREE-LICENSE.txt
-  test.html               Entwicklerseite: Szene ohne Spielstand ansehen
-  tests/scene_smoke.py    Headless-Test (Gerüst, Arena, Overlay, Fallback)
+  (Archiv)                alter Prototyp-Test liegt unter extra/tests/ (nicht im Betrieb)
 ```
 
 Die Fassung aus 0.72.0–0.72.4 (`view3d.js`) ist mit 0.72.5 verworfen. Sie war
@@ -80,8 +81,8 @@ Regression Teil 10 prüft sie.
 
 `assets/models/torii.glb` ist ein Testmodell, gebaut mit [Sculta](https://github.com/wrong-nebula/sculta)
 (reines Rust/WASM-Build-Tool, **GPL-3.0**). Sculta läuft **nur beim Bauen**, nie im
-Spiel: ausgeliefert wird allein die `.glb`. Quelle: `assets/models/torii.sculta`
-(`npx -y sculta-3d eval --strict --scene --out torii.glb torii.sculta`). Ergebnis:
+Spiel: ausgeliefert wird allein die `.glb`. Quelle: `extra/models/torii.sculta`
+(`npx -y sculta-3d eval --strict --scene --out torii.glb extra/models/torii.sculta`). Ergebnis:
 **124 Dreiecke, 5,5 KB, zwei Materialien** (Holz rot, Kranz dunkel) – weit unter dem
 Budget von 2.000 Dreiecken. Seit 0.99.8 lädt `3d/js/glb3d.js` die Datei ohne
 `GLTFLoader`; `models.json` nennt sie als `torii`. Fehlt sie, bleibt das prozedurale
@@ -211,6 +212,15 @@ Frame ≤ 16,7 ms, Spitzen beim Chunk-Laden ≤ 27 ms. Jede Stufe einzeln messen
   (9 s Zeitlimit), `SW.World3D.glbDebug()` meldet Stand und Klone. Gerüstet für Positionen,
   Normalen, UVs, Vertexfarben, Indizes, Knoten, Grundfarbe und eingebettete Texturen;
   keine Animation, kein Skelett, kein Draco/Meshopt.
+- **GLB-Collider (0.99.9):** `3d/js/glbcollide3d.js` liest Kind-Nodes `COL_box_*` und
+  `COL_mesh_*` aus einem geladenen GLB. Extras: `collider`, `walkable`, `blocks`,
+  `editorOnly`. Boxen werden zu `SW.Collide3D.addBox`, Meshes zu `addMesh`
+  (Dreiecke in X/Z, eine Höhenspanne). Begehbare Collider bekommen den Tag `glb-floor`
+  und tragen den Spieler; blockierende `glb`. Ein begehbares Mesh mit `blocks:'none'`
+  bleibt aktiv und trägt, blockt aber nicht. Steckt der Spieler in einem Mesh, wird er
+  aus dessen AABB geschoben; innere Dreieckskanten halten ihn so nicht fest. Über
+  2.000 Dreiecke pro Mesh-Collider wird die AABB-Box genutzt. Die 2D-Gebäudebox bleibt
+  als Fallback, damit Häuser über dem GLB-Klon-Limit (40 je Sorte) nicht durchlässig werden.
 - **Offen:** iPhone-Messung nach dem Umbau (fps, Wärme), Wetter, GLB für Figuren.
 - Testeinstieg Arena: `index.html?demo3d=1`. Welt: Einstellungen → Grafikstil → 3D.
 

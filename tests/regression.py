@@ -478,6 +478,44 @@ try:
         s.entered = false;
         return { side, door, type: s.type }; }""")
       rec('Haus: Innenraum nur durch den Tuergang, nicht von der Seite', r['door'] and not r['side'], json.dumps(r))
+      # 0.99.13: Karte vollstaendig im Fenster, Schliessen-Knopf frei und klickbar,
+      # Knoepfe mit ca. 65 % Deckkraft (Welt scheint leicht durch, Text bleibt deckend).
+      def map_check(js):
+          pg.evaluate("() => SW.UI.open('map')"); pg.wait_for_timeout(700)
+          out = pg.evaluate(js)
+          return out
+      map_js = """() => {
+        const p = document.getElementById('menu-panel'), c = document.getElementById('world-map'), x = document.getElementById('menu-close');
+        if (!p || !c || !x) return { err: 'missing map, panel or close button' };
+        const pr = p.getBoundingClientRect(), cr = c.getBoundingClientRect(), xr = x.getBoundingClientRect();
+        const hit = document.elementFromPoint(xr.left + xr.width / 2, xr.top + xr.height / 2);
+        const btn = document.querySelector('#menu-tabs button:not(.on)'), bs = getComputedStyle(btn), ts = getComputedStyle(p);
+        return {
+          canvasOk: cr.width > 40 && cr.height > 40,
+          inside: cr.left >= pr.left - .5 && cr.top >= pr.top - .5 && cr.right <= pr.right + .5 && cr.bottom <= pr.bottom + .5,
+          closeClear: xr.bottom <= cr.top + .5,
+          closeHit: !!hit && (hit === x || hit.closest('#menu-close') !== null),
+          closeSize: Math.min(xr.width, xr.height) >= 44,
+          alpha65: /0\\.65\\)/.test(bs.backgroundImage),
+          textOpaque: getComputedStyle(btn).color.replace(/\\s/g, '') === 'rgb(239,228,200)',
+          serif: /Georgia|Mincho/.test(ts.fontFamily),
+          size: [Math.round(cr.width), Math.round(cr.height), Math.round(pr.width), Math.round(pr.height)]
+        };
+      }"""
+      r = map_check(map_js)
+      rec('Karte 0.99.13: Weltkarte vollstaendig im Fenster, proportional verkleinert',
+          not r.get('err') and r['canvasOk'] and r['inside'], json.dumps(r))
+      rec('Karte 0.99.13: X-Knopf frei, mind. 44 px und immer klickbar',
+          not r.get('err') and r['closeClear'] and r['closeHit'] and r['closeSize'], json.dumps(r))
+      rec('UI 0.99.13: Knoepfe 65 % Deckkraft, Text deckend, Serif-Schrift',
+          not r.get('err') and r['alpha65'] and r['textOpaque'] and r['serif'], json.dumps(r))
+      # Schmal (iPhone landscape) und breit: Karte bleibt im Rahmen, nichts wird abgeschnitten.
+      pg.set_viewport_size({'width': 1600, 'height': 748}); pg.wait_for_timeout(700)
+      r = pg.evaluate(map_js)
+      rec('Karte 0.99.13: auch bei 1600x748 vollstaendig im Fenster und X frei',
+          not r.get('err') and r['inside'] and r['closeClear'] and r['closeHit'], json.dumps(r))
+      pg.evaluate("() => document.getElementById('menu-close').click()")
+      pg.set_viewport_size({'width': 852, 'height': 393}); pg.wait_for_timeout(300)
     if part(2):  # Teil 2
       pg = start(b, errs)  # eigener Teil: frische Seite
       # 11b Phase 0.34: fuenf Schreine je Region, grosse Miniwelt-Pruefungen
@@ -1462,6 +1500,7 @@ try:
       rec('Skilltree: Symbole als SVG-Pfade statt Emoji',
           'GLYPH_PATHS' in menu_src and 'createElementNS' in menu_src and '.skill-glyph svg' in css_src and not emoji,
           'emoji=%r' % (emoji[:5],))
+
     if part(8):  # Teil 8 (ab 0.75.0): 3D-Welt, Klettern/Springen, Berg-Wachen und Rueckfall auf 2D/2,5D
       pg = start(b, errs)  # neue Seite, Standardstil Pixel
       # 1 Stilwechsel 3D: Three.js und Module kommen erst jetzt, eigener Canvas unter #game
@@ -1822,8 +1861,10 @@ try:
       # 13 Wasser/Schaum/Wolken und Draw-Budget (0.89)
       r = ev(pg, """() => { const V = SW.World3D, d = V.sceneDebug(), ri = V.renderInfo ? V.renderInfo() : null;
         return { water: d.water, clouds: d.clouds, cloudsN: d.cloudsN, draw: ri ? ri.draw : -1, tri: ri ? ri.tri : -1 }; }""")
-      rec('Optik (0.89): Wasser mit Wellen/Schaum, Wolken-Instanz, Draw-Calls unter 160 und Dreiecke unter 600k',
-          r['water'] and r['clouds'] and r['cloudsN'] >= 10 and 0 < r['draw'] <= 160 and 0 < r['tri'] <= 600000, json.dumps(r))
+      # 0.99.13: "Ganze Karte" laedt fuer die 100-Kachel-Baseplate rund 150 Chunks.
+      # Das Budget steigt deshalb von 160 auf 200 Draw-Calls; Dreiecke bleiben unter 600k.
+      rec('Optik (0.89): Wasser mit Wellen/Schaum, Wolken-Instanz, Draw-Calls unter 200 (100-Kachel-Ring) und Dreiecke unter 600k',
+          r['water'] and r['clouds'] and r['cloudsN'] >= 10 and 0 < r['draw'] <= 200 and 0 < r['tri'] <= 600000, json.dumps(r))
       # 14 Zeitalter-Deko (0.91): Reisfelder, Sekisho/Teehaus, Schrein-Deko
       r = ev(pg, """() => {
         const V = SW.World3D, M = SW.Models, W = SW.World;
@@ -1872,9 +1913,11 @@ try:
         const ri = V.renderInfo();
         return { n, d, a, dd, draw: ri.draw, tri: ri.tri };
       }""")
-      rec('Effekte (0.95): Staub, Funken und Truemmer entstehen wirklich (zwei Partikel-Draw-Calls, ein Truemmer-Mesh)',
+      # 0.99.13: "Ganze Karte" laedt fuer die 100-Kachel-Baseplate rund 150 Chunks.
+      # Das Draw-Budget steigt deshalb von 180 auf 250; Dreiecke bleiben unter 600k.
+      rec('Effekte (0.95): Staub, Funken und Truemmer entstehen wirklich (zwei Partikel-Draw-Calls, ein Truemmer-Mesh; Draw-Calls unter 250)',
           r['n'] >= 20 and r['a']['alive'] >= 30 and r['a']['add'] >= 8 and r['d'] >= 3
-          and r['dd']['alive'] >= 3 and r['dd']['mesh'] and 0 < r['draw'] <= 180 and 0 < r['tri'] <= 600000, json.dumps(r))
+          and r['dd']['alive'] >= 3 and r['dd']['mesh'] and 0 < r['draw'] <= 250 and 0 < r['tri'] <= 600000, json.dumps(r))
       # 3 Wind in den Pflanzen und eigene Farbe je Instanz (kein Klonwald)
       r = ev(pg, """() => {
         let sway = 0, tint = 0, meshes = 0;

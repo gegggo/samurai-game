@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Samurai Werkstatt – 3D-Editor</title>
+<meta name="theme-color" content="#12100e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Werkstatt">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../assets/images/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../assets/images/icons/icon-192.png">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/panels.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button id="btn-hierarchy" class="iconbtn" aria-label="Hierarchie ein- oder ausblenden" title="Hierarchie">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6M4 12h10M4 18h7M16 6h4M18 12h2M15 18h5"/></svg>
+    </button>
+    <div class="brand"><span class="kanji">侍</span><span class="brandtext">Werkstatt</span></div>
+    <div class="stats" id="stats" aria-live="off"></div>
+    <button id="btn-import" class="btn">Import</button>
+    <button id="btn-export" class="btn primary">Export</button>
+    <button id="btn-props" class="iconbtn" aria-label="Eigenschaften ein- oder ausblenden" title="Eigenschaften">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+  </header>
+
+  <main id="stage">
+    <canvas id="view" aria-label="3D-Arbeitsfläche"></canvas>
+    <div id="hint" class="hint" hidden></div>
+    <div id="perf" class="perf" hidden></div>
+
+    <aside id="panel-left" class="panel" aria-label="Objekt-Hierarchie">
+      <div class="panel-head">
+        <h2>Hierarchie</h2>
+        <div class="head-actions">
+          <button id="btn-multi" class="mini" aria-pressed="false" title="Mehrfachauswahl">Mehrfach</button>
+          <button class="mini closepanel" data-close="panel-left" aria-label="Schließen">✕</button>
+        </div>
+      </div>
+      <div class="panel-search"><input id="hierarchy-filter" type="search" placeholder="Suchen…" autocomplete="off"></div>
+      <div id="hierarchy" class="panel-body"></div>
+      <div class="panel-foot">
+        <button id="btn-sample" class="mini">Beispiel laden</button>
+        <button id="btn-new" class="mini">Neue Szene</button>
+      </div>
+    </aside>
+
+    <aside id="panel-right" class="panel" aria-label="Eigenschaften">
+      <div class="panel-head">
+        <h2>Eigenschaften</h2>
+        <button class="mini closepanel" data-close="panel-right" aria-label="Schließen">✕</button>
+      </div>
+      <div id="properties" class="panel-body"></div>
+    </aside>
+
+    <nav id="toolbar" aria-label="Werkzeuge">
+      <div class="tools">
+        <button class="tool" data-tool="select" aria-pressed="true"><span class="ti">▣</span><span>Auswahl</span></button>
+        <button class="tool" data-tool="move" aria-pressed="false"><span class="ti">✥</span><span>Bewegen</span></button>
+        <button class="tool" data-tool="rotate" aria-pressed="false"><span class="ti">⟳</span><span>Drehen</span></button>
+        <button class="tool" data-tool="scale" aria-pressed="false"><span class="ti">⤢</span><span>Skalieren</span></button>
+        <span class="toolsep" aria-hidden="true"></span>
+        <button class="tool" data-action="build"><span class="ti">⌂</span><span>Bauen</span></button>
+        <button class="tool" data-action="library"><span class="ti">▤</span><span>Bibliothek</span></button>
+        <button class="tool" data-action="separate"><span class="ti">✂</span><span>Trennen</span></button>
+        <button class="tool" data-action="collider"><span class="ti">⬚</span><span>Kollision</span></button>
+        <span class="toolsep" aria-hidden="true"></span>
+        <button class="tool" id="btn-undo" data-action="undo" disabled><span class="ti">↶</span><span>Undo</span></button>
+        <button class="tool" id="btn-redo" data-action="redo" disabled><span class="ti">↷</span><span>Redo</span></button>
+        <button class="tool" data-action="wireframe" aria-pressed="false"><span class="ti">◇</span><span>Wireframe</span></button>
+        <button class="tool" data-action="grid" aria-pressed="true"><span class="ti">#</span><span>Raster</span></button>
+        <button class="tool" data-action="settings"><span class="ti">☼</span><span>Licht</span></button>
+      </div>
+    </nav>
+
+    <div id="statusbar" class="statusbar">
+      <span id="st-mode">Auswahl</span>
+      <span id="st-hint">Ein Finger: Ansicht · Zwei Finger: Zoom und Drehen</span>
+      <span id="st-perf"></span>
+    </div>
+  </main>
+</div>
+
+<div id="modal-root"></div>
+<div id="toasts" aria-live="polite"></div>
+<input type="file" id="file-input" accept=".glb,.gltf,.obj,.fbx,.bin,image/*" multiple hidden>
+<input type="file" id="texture-input" accept="image/*" hidden>
+<input type="file" id="library-input" accept=".glb,.gltf" hidden>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

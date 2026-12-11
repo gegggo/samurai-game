@@ -309,13 +309,27 @@ SW.World3D = (function () {
   let chunkLeft = 0;
   function ensureChunks(cxp, cyp) {
     const want = new Set(), need = [];
-    for (let j = -VIEW; j <= VIEW; j++) for (let i = -VIEW; i <= VIEW; i++) {
-      const key = (cxp + i) + ',' + (cyp + j);
+    // "Ganze Karte": die grobe Flaeche hat ein Loch von MAP_CUT Kacheln. Damit dort kein
+    // Himmel durchscheint, werden alle Chunks geladen, die diesen Kreis beruehren
+    // (rund 130 statt 49). Ausserhalb von "map" bleibt der quadratische VIEW-Ring.
+    const P = SW.Player, px0 = P ? P.x : (cxp + .5) * CS, py0 = P ? P.y : (cyp + .5) * CS;
+    const R = mapMode ? Math.ceil((MAP_CUT + CS) / CS) : VIEW, rad = mapMode ? MAP_CUT + 2 : 0;
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      const cx = cxp + i, cy = cyp + j;
+      if (mapMode) {
+        // Abstand vom Spieler zum naechsten Punkt des Chunk-Rechtecks.
+        const x0 = cx * CS, y0 = cy * CS;
+        const dx = Math.max(0, x0 - px0, px0 - (x0 + CS)), dy = Math.max(0, y0 - py0, py0 - (y0 + CS));
+        if (dx * dx + dy * dy > rad * rad) continue;
+      }
+      const key = cx + ',' + cy;
       want.add(key);
-      if (!chunks.has(key)) need.push([cxp + i, cyp + j, Math.max(Math.abs(i), Math.abs(j))]);
+      if (!chunks.has(key)) need.push([cx, cy, Math.hypot(cx * CS + CS / 2 - px0, cy * CS + CS / 2 - py0)]);
     }
     need.sort((a, b) => a[2] - b[2]);
-    const limit = lastCx === 1e9 ? Math.min(9, need.length) : Math.min(1, need.length);
+    // "Ganze Karte" braucht rund 130 Chunks statt 49; drei je Bild fuellen den Ring schnell,
+    // ohne den Start mit einem Block auszubremsen.
+    const limit = lastCx === 1e9 ? Math.min(mapMode ? 24 : 9, need.length) : Math.min(mapMode ? 3 : 1, need.length);
     for (let k = 0; k < limit; k++) buildChunk(need[k][0], need[k][1]);
     chunkLeft = Math.max(0, need.length - limit);
     for (const [key, c] of chunks) {
@@ -331,6 +345,9 @@ SW.World3D = (function () {
   // Ein Mesh fuer die ganze Welt, Abtastung alle MAP_STEP Kacheln: zeigt Berge und Taeler
   // bis zum Rand, waehrend die nahen Chunks in voller Aufloesung darueber liegen.
   const MAP_STEP = 48;                     // Karte-Probe alle 48 statt 64 Kacheln: etwas feiner, baut noch schnell
+  // 0.99.13: Die grobe Kartenflaeche ("Baseplate") beginnt erst 100 Kacheln vom Spieler
+  // entfernt. Vorher lag sie ab 40 Kacheln ueber dem Gelaende und war als Platte zu sehen.
+  const MAP_CUT = 100;
   let mapMesh = null, mapJob = null, mapTimer = 0;
   // Der Aufbau laeuft in kurzen Stuecken per Timer weiter, nicht nur einmal pro Bild:
   // im Software-Renderer waren das nur wenige Zeilen je Sekunde.
@@ -368,10 +385,26 @@ SW.World3D = (function () {
     g.setAttribute('color', new T.BufferAttribute(j0.col, 3));
     g.setAttribute('uv', new T.BufferAttribute(j0.uv, 2));
     g.setIndex(j0.idx); g.computeVertexNormals();
-    mapMesh = new T.Mesh(g, matTerrain);
+    mapMesh = new T.Mesh(g, mapTerrainMaterial(T));
     mapMesh.frustumCulled = false; mapMesh.visible = mapMode; mapMesh.matrixAutoUpdate = false;
     scene.add(mapMesh);
     mapJob = null;
+  }
+  function mapTerrainMaterial(T) {
+    if (mapMat) return mapMat;
+    mapMat = matTerrain.clone();
+    mapCut = { value: new T.Vector3(0, 0, MAP_CUT) };
+    mapMat.onBeforeCompile = sh => {
+      sh.uniforms.uMapCut = mapCut;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vMapXZ;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMapXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uMapCut;\nvarying vec2 vMapXZ;')
+        .replace('void main() {', 'void main() {\n  if (distance(vMapXZ, uMapCut.xy) < uMapCut.z) discard;');
+    };
+    mapMat.customProgramCacheKey = () => 'mapcut';
+    return mapMat;
   }
   function applyDist() {
     if (!scene) return;
@@ -418,7 +451,7 @@ SW.World3D = (function () {
   // Eigene GLB-Modelle (0.99.8): je Sorte ein Klon je Objekt, hoechstens GLB_CAP.
   // Ein GLB-Mesh kostet einen eigenen Draw-Call - darum bleibt der Rest instanziert.
   const GLB_CAP = 40, glbLists = new Map();
-  let glbGrp = null;
+  let glbGrp = null, glbBaseGrp = null, glbBaseMat = null;
   let lodPending = false; // Ferngruppen warten auf den Simplifier; danach einmal nachziehen
 
   // ---- Wind in Blaettern und Gras -------------------------------------
@@ -538,17 +571,79 @@ SW.World3D = (function () {
   // Geometrie und Material mit dem Prototyp - kein neuer Grafikspeicher je Objekt.
   function flushGlb() {
     if (!glbGrp) return;
+    // Alte GLB-Collider entfernen; die Klone werden ohnehin neu gesetzt.
+    if (SW.GLBCollide3D && SW.GLBCollide3D.clear) SW.GLBCollide3D.clear('glb');
+    if (SW.Collide3D && SW.Collide3D.clear) SW.Collide3D.clear('foundation-stair');
     for (let i = glbGrp.children.length - 1; i >= 0; i--) glbGrp.remove(glbGrp.children[i]);
-    const A3 = window.SW && SW.Assets3D;
+    if (glbBaseGrp) for (let i = glbBaseGrp.children.length - 1; i >= 0; i--) {
+      const o = glbBaseGrp.children[i]; glbBaseGrp.remove(o); if (o.geometry) o.geometry.dispose();
+    }
+    const A3 = window.SW && SW.Assets3D, T = window.THREE;
     for (const [key, list] of glbLists) {
       const proto = A3 && A3.glb ? A3.glb(key) : null;
       if (proto) for (const it of list) {
         const o = proto.clone(true), ps = proto.scale;
         o.position.set(it.x, it.y, it.z);
-        // Grundskala des GLB (Fit auf Welthoehe) bleibt, die Welt-Skalierung kommt dazu.
-        o.scale.set((it.sx || 1) * ps.x, (it.sy || 1) * ps.y, (it.sz || 1) * ps.z);
+        // Editor-Gebaeude: Das GLB ist in echten Metern gebaut (6 m breit), nicht auf
+        // 1 Einheit normiert. Es wird deshalb genau auf die Grundflaeche der Struktur
+        // skaliert. Die alte Formel multiplizierte Breite und Tiefe ein zweites Mal
+        // und machte das Haus breiter als sein Grundriss.
+        const gb = proto.userData && proto.userData.glb;
+        if (it.slope && gb && gb.size && gb.size[0] > 0 && gb.size[1] > 0 && gb.size[2] > 0) {
+          const sz = gb.size, quarter = Math.abs(Math.round((proto.rotation.y || 0) / (Math.PI / 2))) % 2 === 1;
+          const bx = quarter ? sz[2] : sz[0], bz = quarter ? sz[0] : sz[2];
+          o.scale.set((it.sx || 1) / bx, (it.sy || 1) / sz[1], (it.sz || 1) / bz);
+        } else {
+          // Grundskala des GLB (Fit auf Welthoehe) bleibt, die Welt-Skalierung kommt dazu.
+          o.scale.set((it.sx || 1) * ps.x, (it.sy || 1) * ps.y, (it.sz || 1) * ps.z);
+        }
         o.rotation.set(0, (it.r || 0) + proto.rotation.y, 0);
+        o.updateMatrixWorld(true);
+        // Editor-Gebaeude: Fuss auf den hoechsten Punkt legen, damit an keinem Rand
+        // Gelaende durch die Waende sticht. Das Fundament fuellt bis zum tiefsten Punkt.
+        if (it.slope && T) {
+          const bb = new T.Box3().setFromObject(o), size = bb.getSize(new T.Vector3());
+          const span = groundSpan(it.x, it.z, Math.max(.2, size.x * .48), Math.max(.2, size.z * .48));
+          o.position.y = span.hi;
+          o.updateMatrixWorld(true);
+          const h = span.hi - span.lo;
+          if (h > .06) {
+            if (!glbBaseMat) glbBaseMat = new T.MeshLambertMaterial({ color: 0x8a8578 });
+            const m = new T.Mesh(new T.BoxGeometry(size.x + .08, h + .12, size.z + .08), glbBaseMat);
+            m.position.set(it.x, span.lo - .12 + (h + .12) / 2, it.z);
+            m.name = 'glb_foundation'; m.castShadow = true; m.receiveShadow = true;
+            if (glbBaseGrp) glbBaseGrp.add(m);
+          }
+        }
         glbGrp.add(o);
+        // Eigene Collider aus dem GLB (Editor-Export) an die Welt melden.
+        if (SW.GLBCollide3D && SW.GLBCollide3D.register) SW.GLBCollide3D.register(o, 'glb');
+        // Steht das Gebaeude am Hang hoch, fehlt sonst der Weg zur Tuer. Eine kurze
+        // Steintreppe vor dem Eingang ueberbrueckt die Fundamentshoehe (0,55 m je Stufe).
+        if (it.slope && it.doorW && T && SW.Collide3D && SW.Collide3D.ground) {
+          const C = SW.Collide3D, bb2 = new T.Box3().setFromObject(o);
+          const stepTop = C.ground(it.x, it.z, o.position.y + .5, .2);
+          if (typeof stepTop === 'number' && isFinite(stepTop)) {
+            const frontZ = bb2.max.z, w = Math.min(2.6, Math.max(1.2, it.doorW + .3)), depth = .52;
+            const gA = heightAt(it.x, frontZ + .3);
+            let n = 1, gOut = gA;
+            while (n < 8 && (stepTop - Math.min(gA, gOut)) / n > .55) { n++; gOut = heightAt(it.x, frontZ + .3 + (n - 1) * depth); }
+            const g0 = Math.min(gA, gOut), rise = stepTop - g0;
+            if (rise > .2) {
+              if (!glbBaseMat) glbBaseMat = new T.MeshLambertMaterial({ color: 0x8a8578 });
+              for (let i = 0; i < n; i++) {
+                const z = frontZ + .3 + i * depth;
+                const top = g0 + rise * (n - i) / n;
+                const bottom = Math.min(heightAt(it.x, z), top) - .15;
+                const m = new T.Mesh(new T.BoxGeometry(w, top - bottom, depth), glbBaseMat);
+                m.position.set(it.x, (top + bottom) / 2, z);
+                m.name = 'glb_step'; m.castShadow = true; m.receiveShadow = true;
+                if (glbBaseGrp) glbBaseGrp.add(m);
+                C.addBox(it.x, z, w, depth, 0, bottom, top, 'foundation-stair');
+              }
+            }
+          }
+        }
       }
       list.length = 0;
     }
@@ -621,6 +716,24 @@ SW.World3D = (function () {
       if (v < h) h = v;
     }
     return h;
+  }
+  function groundTop(s) {
+    const f = modelFoot(s), cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+    let h = heightAt(cx, cz);
+    for (const q of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const v = heightAt(cx + q[0] * f.hx, cz + q[1] * f.hz);
+      if (v > h) h = v;
+    }
+    return h;
+  }
+  function groundSpan(x, z, hx, hz) {
+    let lo = Infinity, hi = -Infinity;
+    for (const q of [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
+      const v = heightAt(x + q[0] * hx, z + q[1] * hz);
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    return { lo: lo, hi: hi };
   }
   // Masse je Modellart: Zaeune/Torii sind in ihrer eigenen Groesse gebaut, Haeuser
   // werden auf den Grundriss der Struktur skaliert.
@@ -722,7 +835,11 @@ SW.World3D = (function () {
     const C = SW.Collide3D, Wd = W();
     if (!C || !C.addBox || !Wd || !Wd.S) return false;
     const last = Wd.S.length ? (Wd.S[Wd.S.length - 1].projectId || '') : '';
-    const sig = Wd.S.length + '|' + last;
+    const A3 = window.SW && SW.Assets3D;
+    // GLB-Modelle koennen nach dem ersten Aufbau nachgeladen werden. Ihre Namen
+    // gehoeren in die Signatur, sonst bliebe die alte 2D-Box fuer immer stehen.
+    const loaded = A3 && A3.glbInfo ? A3.glbInfo().loaded.map(x => x.kind).join(',') : '';
+    const sig = Wd.S.length + '|' + last + '|' + loaded;
     if (sig === colliderSig) return true;
     if (C.clear) { C.clear('world'); C.clear('world-roof'); }
     let n = 0;
@@ -731,7 +848,14 @@ SW.World3D = (function () {
       if (!s || !s.solid || !(s.w >= 1) || !(s.h >= 1) || SKIP_3D[s.type]) continue;
       const v = Math.floor((s.v || 0) * 3.99), kind = buildingKind(s, v);
       if (kind === 'torii') continue;                       // Tor bleibt begehbar
+      // Die 2D-Box bleibt als Fallback fuer Gebaeude ohne GLB-Klon (GLB_CAP).
+      // Eigene GLB-Collider kommen zusaetzlich aus flushGlb und liefern die
+      // feineren Waende, Treppen und Boeden.
       const spec = modelSpec(kind, s), cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+      // Mit eigenem GLB steht das Gebaeude auf dem hoechsten Punkt (groundTop).
+      // Die 2D-Waende bleiben trotzdem ab dem tiefsten Punkt stehen: sonst koennte
+      // der Spieler unter dem angehobenen Haus durchlaufen. Das Dach kommt aus dem GLB.
+      const useGlb = !!(A3 && A3.glb && A3.glb(kind));
       const y0 = groundUnder(s) - .3, y1 = y0 + Math.max(1.2, spec.sy);
       const hx = Math.max(.6, s.w * .96) / 2, hz = Math.max(.6, s.h * .96) / 2;
       if (kind === 'pillar') { C.addBox(cx, cz, .8, .8, 0, y0, y1, 'world'); n++; continue; }
@@ -747,7 +871,12 @@ SW.World3D = (function () {
       const lw = gap0 - (cx - hx), rw = (cx + hx) - gap1;
       if (lw > .05) { C.addBox(cx - hx + lw / 2, fz, lw, t, 0, y0, y1, 'world'); n++; }   // vorne links
       if (rw > .05) { C.addBox(gap1 + rw / 2, fz, rw, t, 0, y0, y1, 'world'); n++; }     // vorne rechts
-      C.addBox(cx, cz, hx * 2, hz * 2, 0, y0 + Math.max(.4, spec.sy * .74), y1, 'world-roof'); n++; // Dach
+      if (useGlb) { // Dach auf der angehobenen Basis des Editor-Gebaeudes
+        const top = groundTop(s);
+        C.addBox(cx, cz, hx * 2, hz * 2, 0, top + Math.max(.4, spec.sy * .74), top + Math.max(1.2, spec.sy), 'world-roof'); n++;
+      } else {
+        C.addBox(cx, cz, hx * 2, hz * 2, 0, y0 + Math.max(.4, spec.sy * .74), y1, 'world-roof'); n++;
+      }
     }
     colliderSig = sig; V.colliders = n;
     return true;
@@ -859,7 +988,9 @@ SW.World3D = (function () {
       if (!/palisade|torii|pillar/.test(kind)) lastHouseSy = sy;
       // Fuss in die tiefste Stelle unter dem Modell: kein Schweben am Hang, kein Spalt.
       const by = groundUnder(s) - .18;
-      pushProp(kind, kind, { x: cx, y: by, z: cz, sx: spec.sx, sy, sz: spec.sz, r: 0 }, v);
+      const A3 = window.SW && SW.Assets3D;
+      const useGlb = !!(A3 && A3.glb && A3.glb(kind));
+      pushProp(kind, kind, { x: cx, y: by, z: cz, sx: spec.sx, sy, sz: spec.sz, r: 0, slope: useGlb, doorW: s.door ? s.d1 + 1 - s.d0 : 0 }, v);
       // Winter: weisse Schneehaube auf dem Dach (nur echte Gebaeude).
       if (winter && kind !== 'cave' && kind !== 'tent' && !/palisade|torii|pillar/.test(kind))
         pushProp('snowcap', 'snowcap', { x: cx, y: by + sy * .68, z: cz, sx: Math.max(1.1, s.w) * 1.04, sy: sy * .5, sz: Math.max(1.1, s.h) * 1.04, r: 0 });
@@ -1098,6 +1229,10 @@ SW.World3D = (function () {
     return tx;
   }
   let matTerrain, matSkirt;
+  // Ganze-Karte-Flaeche: eigener Werkstoff mit einem Loch um den Spieler. Die grobe
+  // Karte (48 Kacheln Abstand) liegt in Taelern oft ueber dem genauen Boden und
+  // verdeckte dort Spieler und Haeuser. Bis 40 Kacheln zeichnen die Chunks.
+  let mapMat = null, mapCut = null;
   // Weiche Wolkenscheibe: ein paar verwaschene Kreise auf transparentem Grund.
   function cloudTexture(T) {
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -1205,11 +1340,15 @@ SW.World3D = (function () {
     // Vertexfarben tragen Tiefe und Uferschaum.
     waterMat = new T.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: .78, shininess: 90, specular: 0x9fc4d8, side: T.DoubleSide });
     glowMat = new T.MeshBasicMaterial({ color: 0xffc86a, transparent: true, opacity: .9 });
+    // Material der groben Karte frueh anlegen: mapDebug().cut ist damit schon vor dem
+    // (gestaffelten) Aufbau der Kartenflaeche 100 und nicht 0.
+    mapTerrainMaterial(T);
 
     chunkGrp = new T.Group(); scene.add(chunkGrp);
     waterGrp = new T.Group(); scene.add(waterGrp);
     propGrp = new T.Group(); scene.add(propGrp);
     glbGrp = new T.Group(); glbGrp.name = 'glb'; propGrp.add(glbGrp);
+    glbBaseGrp = new T.Group(); glbBaseGrp.name = 'glb-foundation'; propGrp.add(glbBaseGrp);
     thingGrp = new T.Group(); scene.add(thingGrp);
 
     dummy.o = new T.Object3D();
@@ -1667,6 +1806,13 @@ SW.World3D = (function () {
     // Nur knapp innerhalb der Aussenwand: so bleiben die Ecken geschlossen (Aussenwaende
     // sind von innen weggecullt, Luecken wuerden sonst den Hof durchscheinen lassen).
     const bw = Math.max(1, s.w * .96 - .12), bd = Math.max(1, s.h * .96 - .12);
+    // Editor-Gebaeude: Die sichtbare Bodenplatte des GLB kann ueber dem Gelaende liegen.
+    // Dann richtet sich der Innenraum nach ihr, sonst stehen Moebel und Fueße darunter.
+    const C3 = SW.Collide3D;
+    if (C3 && C3.ground) {
+      const g = C3.ground(cx, cz, by + .5, .2);
+      if (typeof g === 'number' && isFinite(g) && g > by + .1) by = g;
+    }
     const wh = Math.min(Math.max(2.1, spec.sy * .5), 3.6);       // Wand knapp unter dem Dach
     const stone = /temple|hall|shrine|warehouse/.test(kind);
     const isCave = kind === 'cave', isTent = kind === 'tent';
@@ -1817,7 +1963,14 @@ SW.World3D = (function () {
     }
     if (!inside) { if (roomGrp) disposeRoom(); return; }
     const id = inside.x + ',' + inside.y + ',' + inside.w;
-    if (id !== roomId || !roomGrp) buildInterior(inside);
+    let rebuild = id !== roomId || !roomGrp;
+    // Ein GLB kann erst nach dem Betreten fertig laden. Liegt seine Bodenplatte
+    // hoeher als der offene Innenraum, wird dieser einmal neu gebaut.
+    if (!rebuild && roomGrp && roomGrp.userData && typeof roomGrp.userData.floorY === 'number' && SW.Collide3D && SW.Collide3D.ground) {
+      const g = SW.Collide3D.ground(inside.x + inside.w / 2, inside.y + inside.h / 2, roomGrp.userData.floorY + .5, .2);
+      if (typeof g === 'number' && isFinite(g) && g > roomGrp.userData.floorY + .05) rebuild = true;
+    }
+    if (rebuild) buildInterior(inside);
     else if (roomLight) roomLight.visible = nightAmt > .35;
   }
 
@@ -1849,6 +2002,8 @@ SW.World3D = (function () {
       buildProps(cxp * CS - sp, cxp * CS + sp + CS - 1, cyp * CS - sp, cyp * CS + sp + CS - 1);
     } else if (chunkLeft > 0) ensureChunks(cxp, cyp);
     if (mapMode) stepMapBuild();
+    // Loch in der groben Karte mit dem Spieler mitfuehren (feiner Boden bleibt sichtbar).
+    if (mapCut) { mapCut.value.x = px; mapCut.value.y = py; }
     // Spieler: Fuesse auf der gefallenen Hoehe (p.z), Sprungbogen darueber.
     const feet = p.z === null ? heightAt(px, py) : p.z;
     player.position.set(px, feet + (p.jumpY || 0) + moving * Math.abs(Math.sin(walkPhase)) * .045, py);
@@ -1999,7 +2154,7 @@ SW.World3D = (function () {
   };
   V.heightAt = heightAt;
   // Diagnose/Tests: gemeldete Kollisionen, aktiver Innenraum und Gebaeudehoehen.
-  V.colliderDebug = function () { return { count: V.colliders || 0, sig: colliderSig, collide3d: SW.Collide3D ? SW.Collide3D.count() : null }; };
+  V.colliderDebug = function () { return { count: V.colliders || 0, sig: colliderSig, collide3d: SW.Collide3D ? SW.Collide3D.count() : null, glb: SW.GLBCollide3D ? SW.GLBCollide3D.debug() : null }; };
   V.roomDebug = function () {
     const T = window.THREE, out = { open: !!roomGrp, id: roomId, mats: roomMats.length, light: !!roomLight };
     if (roomGrp && T && T.Box3) {
@@ -2044,11 +2199,21 @@ SW.World3D = (function () {
   };
   // Wo teilt flushProps nah/fern? (Tests, Debug: Abstand des Splits und der Bezugspunkt)
   V.lodDebug = function () { return { px: px, py: py, player: SW.Player ? [SW.Player.x, SW.Player.y] : null, dist: LOD_DIST, pending: lodPending }; };
+  // Spaet geladene GLBs: naechster Frame baut die sichtbaren Chunks neu und
+  // meldet die Collider nach. Nur ein Neubau, keine dauerhafte Last.
+  V.refreshGlb = function () {
+    if (!V.ready) return false;
+    lastCx = lastCy = 1e9;
+    return true;
+  };
   // Eigene Modelle (Tests, Debug): was geladen wurde und wie viele Klone stehen.
   V.glbDebug = function () {
     const out = SW.Assets3D && SW.Assets3D.glbInfo ? SW.Assets3D.glbInfo() : { loaded: [] };
     out.clones = glbGrp ? glbGrp.children.length : 0;
     out.cap = GLB_CAP;
+    // Automatische Fundamente unter Editor-Gebaeuden (Hangausgleich).
+    out.foundations = glbBaseGrp ? glbBaseGrp.children.map(o => ({ x: o.position.x, y: o.position.y, z: o.position.z,
+      size: o.geometry && o.geometry.parameters ? [o.geometry.parameters.width, o.geometry.parameters.height, o.geometry.parameters.depth] : null })) : [];
     return out;
   };
   // Kleine Diagnose fuer Tests: sind Tuerme, Sprung-Effekte und Wetter wirklich in der Szene?
@@ -2065,13 +2230,25 @@ SW.World3D = (function () {
   V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py), pitch: camPitch } : null; };
   // Draw-Calls/Dreiecke des letzten Bildes (Budget-Check, Tests).
   V.renderInfo = function () { return rd ? { draw: rd.info.render.calls, tri: rd.info.render.triangles, heap: (performance.memory && performance.memory.usedJSHeapSize) || 0 } : null; };
-  V.chunkDebug = function () { return { loaded: chunks.size, left: chunkLeft, view: VIEW, map: mapMode }; };
+  // cover = kleinster Radius (Kacheln), bis zu dem rundum geladene Chunks liegen.
+  // Direkt nach dem Wechsel auf "map" ist der Wert kleiner, weil gestaffelt gebaut wird.
+  V.chunkDebug = function () {
+    const P = SW.Player; let cover = 0;
+    if (P) for (let a = 0; a < 16; a++) {
+      const ca = Math.cos(a / 16 * TAU), sa = Math.sin(a / 16 * TAU); let d = 0;
+      for (; d <= CS * 13; d += 1) if (!loaded(P.x + ca * d, P.y + sa * d)) break;
+      if (a === 0 || d < cover) cover = d;
+    }
+    return { loaded: chunks.size, left: chunkLeft, view: VIEW, map: mapMode, cut: MAP_CUT, cover };
+  };
   V.cameraYaw = function () { return camOff; };
   V.cameraPitch = function () { return camPitch; };
   // Sichtweite: Chunk-Radius 3–8 (7x7 ... 17x17) oder 'map' (ganze Welt als grobe Flaeche).
   V.STEPS = STEPS;
   V.dist = function () { return mapMode ? 'map' : VIEW; };
-  V.mapDebug = function () { return { job: !!mapJob, row: mapJob ? mapJob.row : -1, rows: mapJob ? mapJob.ny : -1, built: !!mapMesh, visible: !!(mapMesh && mapMesh.visible), step: MAP_STEP }; };
+  V.mapDebug = function () { return { job: !!mapJob, row: mapJob ? mapJob.row : -1, rows: mapJob ? mapJob.ny : -1, built: !!mapMesh, visible: !!(mapMesh && mapMesh.visible), step: MAP_STEP, cut: mapCut ? mapCut.value.z : 0 }; };
+  // Nur fuer Tests: Radius des Lochs in der groben Karte (0 = kein Loch).
+  V.setMapCut = function (r) { if (mapCut) mapCut.value.z = Math.max(0, +r || 0); return mapCut ? mapCut.value.z : -1; };
   V.setDist = function (v) {
     if (v === 'map') mapMode = true;
     else if (STEPS.indexOf(+v) >= 0) { VIEW = +v; mapMode = false; }
