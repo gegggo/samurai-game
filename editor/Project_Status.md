@@ -90,6 +90,7 @@ Stand: 11.12.2026 · Version **0.1.1** · Spiel im Repo unverändert (0.99.8)
 | Höhensteuerung bei der Platzierung | Fundament 0, Boden 0,3, Wände 0,42, Dach 3,12 – Haus steht ohne Überlappung |
 | Einzel-Mesh exportieren + wieder importieren | Wurzel `Wand_plaster`, Typ `Mesh`, keine `AuxScene`-Hülle |
 | Mobile Platzierungsleiste (393 px) | 253 px breit, kein horizontaler Überlauf, Höhensteuerung sichtbar |
+| Offline nach erstem Laden | Editor startet ohne Netz, Service Worker aktiv |
 
 **Beim Testen gefunden und behoben**
 - `render()` statt `renderHierarchy()` in der Hierarchie: Start brach ab.
