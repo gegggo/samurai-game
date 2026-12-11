@@ -1,0 +1,163 @@
+# Project_Status – Samurai Werkstatt
+
+Stand: 11.12.2026 · Version **0.1.1** · Spiel im Repo unverändert (0.99.8)
+
+## 1. Aktuelle Phase
+
+- **Phase 1–10:** Grundfassung fertig.
+- **Phase 11:** Performance und mobile Darstellung geprüft, **kein echtes iPhone**.
+- **Phase 12:** Integrationstests mit echten Samurai-Wanderer-Gebäuden offen.
+- **Arbeitsbranch:** `freebuff/26b95f73f07daf1ac964b3e5` (nicht `main`).
+
+## 2. Fertige Funktionen
+
+**Geprüft** = in dieser Sitzung tatsächlich ausgeführt. Ohne Vermerk: nur implementiert.
+
+**Ansicht und Bedienung**
+- 3D-Viewport mit Raster, Boden, Licht, Auswahlrahmen, Render on Demand – geprüft.
+- Ein Finger dreht die Ansicht, zwei Finger zoomen/drehen/verschieben – geprüft (echte Pointer-Events, CDP-Touch).
+- Tippen wählt, Doppeltippen fokussiert, Mausrad zoomt – geprüft.
+- Hoch- und Querformat, einklappbare Panels, Safe-Area, 44-px-Ziele – Layout geprüft (393×852, 852×393, 1280×800).
+
+**Import**
+- GLB/glTF mit Texturen, Materialien, Hierarchie – geprüft mit `torii.glb` (5 Meshes, 124 Dreiecke, 2 Materialien).
+- OBJ – geprüft mit einem Dreieck.
+- FBX – eingebunden, **nicht geprüft** (keine Testdatei).
+- Texturgröße begrenzen, Kameras/Lichter entfernen, große Modelle warnen – implementiert.
+
+**Bearbeitung**
+- Auswahl, Mehrfachauswahl, Umbenennen, Sichtbarkeit – geprüft.
+- Bewegen, Drehen, Skalieren per Finger und Zahlenfeld – geprüft (Kamera- und Objektmatrizen).
+- Duplizieren, Löschen, Spiegeln, Gruppieren, Gruppe lösen, Zentrieren, Ursprung zurücksetzen, Pivot – geprüft (Gruppe erzeugt und wieder gelöst).
+- Undo/Redo als Befehlsmuster – geprüft (Trennen rückgängig und wiederhergestellt).
+
+**Bauteiltrennung**
+- Lose Teile über gemeinsame Vertices – geprüft (4 Teile aus einem Wand-Mesh).
+- Trennung nach Materialgruppen – implementiert.
+- Ebenenschnitt X/Y/Z – geprüft (4 neue Teile, offene Schnittfläche).
+- Manuelle Flächenauswahl per Tippen, Abtrennen – geprüft (1 Fläche, Meshes 7 → 8).
+
+**Bauen und Bibliothek**
+- 10 Bauteile (Wand, Eckwand, Türrahmen, Fenster, Dach, Balken, Boden, Treppe, Säule, Fundament) – geprüft.
+- 14 Möbel (Bett, Tisch, Stuhl, Schrank, Truhe, Regal, Ofen, Amboss, Waffenständer, Lampe, Laterne, Pflanze, Fass, Kiste) – implementiert.
+- Platzierung mit Ghost, 0,5-m-Raster, 90°-Drehung, Tippen auf den Boden – geprüft (Wand_2 gesetzt, Escape bricht ab).
+- IndexedDB-Bibliothek: Speichern, Auflisten, Einfügen, Löschen – geprüft (2.760-Byte-GLB gespeichert und wieder eingefügt).
+- Bibliotheks-Assets werden vor dem Speichern exportiert und geprüft – geprüft.
+
+**Materialien**
+- Farbe, Metall, Rauheit, Deckkraft, Transparenz, Textur laden/entfernen, Vorschau, Duplizieren – geprüft (Textur + Deckkraft 0,65 exportiert und geprüft).
+- Samurai-Palette – implementiert.
+
+**Collider**
+- Box-Collider als Kind-Node `COL_box_*` – geprüft (Export mit `collider`, `walkable`, `blocks`, unsichtbar).
+- Mesh-Collider als `COL_mesh_*` – geprüft (Export und Reimport).
+- Sichtbarkeit, begehbar, blockiert, Größe ändern – implementiert.
+
+**Export**
+- GLB mit Texturen, Hierarchie, Gruppen, Collidern, Extras – geprüft.
+- Einzelnes Bauteil exportieren – geprüft.
+- Automatische Reimport-Prüfung mit acht Prüfungen – geprüft.
+- Download nur bei bestandener Prüfung – implementiert.
+
+## 3. Testergebnisse
+
+**Umgebung:** Cloud-Chromium über die Vorschau, 1280×800, 393×852 und 852×393. Kein echtes iPhone, keine echte GPU-Messung. `node --input-type=module --check` für alle Editor-JS-Dateien: **0 Syntaxfehler**.
+
+| Test | Ergebnis |
+|---|---|
+| Seite laden, keine JS-Fehler | bestanden |
+| `torii.glb` importieren | 5 Meshes, 124 Dreiecke, 2 Materialien |
+| Wand + Bodenplatte bauen | 9 Meshes, 292 Dreiecke, 5 Materialien |
+| Box-Collider + ganzer Export | **8/8 Prüfungen bestanden**, 304 Dreiecke, 14 Knoten, 10 Meshes, 5 Materialien, 1 Collider |
+| Auswahl exportieren (Wand) | **8/8 bestanden**, 84 Dreiecke, 4 Knoten, 3 Meshes, 2 Materialien, 1 Collider |
+| Ebene schneiden | 4 neue Teile, 340 Dreiecke |
+| Lose Teile trennen | 4 Teile |
+| Export nach Trennungen | **8/8 bestanden**, 352 Dreiecke, 19 Knoten, 15 Meshes |
+| Gruppe + Export | **8/8 bestanden**, 352 Dreiecke, 20 Knoten |
+| Materialfarbe + Textur + Deckkraft + Export | **8/8 bestanden**, 340 Dreiecke, 16 Knoten, 11 Meshes, 4 Materialien |
+| Mesh-Collider + Export | **8/8 bestanden**, 268 Dreiecke, 13 Knoten, 9 Meshes |
+| OBJ importieren + Export | **8/8 bestanden**, 197 Dreiecke, 13 Knoten, 9 Meshes |
+| Undo/Redo nach Trennen | Meshes 14 → 10 → 14, Dreiecke 340 → 308 → 340 |
+| Flächenauswahl + Abtrennen | 1 Fläche, Meshes 7 → 8 |
+| IndexedDB speichern/listen/löschen | bestanden |
+| Bibliothek: Auswahl speichern + einfügen | bestanden (2.760 Byte) |
+| Touch: Ein-Finger-Orbit | theta 0,80 → 0,44, phi 1,12 → 1,30 |
+| Touch: Zwei-Finger-Pinch | Radius 7,0 → 3,89 |
+| Mausrad-Zoom | Radius 8,18 → 3,13 |
+| Mobile Layout | Panels zu, kein horizontaler Überlauf, Statusleiste über der Werkzeugleiste |
+| Dialoge Bauen/Bibliothek/Trennen/Kollision | öffnen, Karten und Aktionen vorhanden |
+| Kleines Haus aus 12 Modulen (Fundament, Boden, 3 Wände, 2 Ecken, Dach, Treppe, Säule, Laterne, Fass) | 1.136 Dreiecke, 40 Knoten, 27 Meshes, 8 Materialien, **8/8 Prüfungen bestanden** |
+| Höhensteuerung bei der Platzierung | Fundament 0, Boden 0,3, Wände 0,42, Dach 3,12 – Haus steht ohne Überlappung |
+| Einzel-Mesh exportieren + wieder importieren | Wurzel `Wand_plaster`, Typ `Mesh`, keine `AuxScene`-Hülle |
+| Mobile Platzierungsleiste (393 px) | 253 px breit, kein horizontaler Überlauf, Höhensteuerung sichtbar |
+
+**Beim Testen gefunden und behoben**
+- `render()` statt `renderHierarchy()` in der Hierarchie: Start brach ab.
+- `view.updateSelectionBoxes` und `view.getCameraState` fehlten als Methoden.
+- Validierung zählte das orange Editor-Material der Collider als fehlendes Exportmaterial.
+- Bibliotheks-Tabs hatten keinen Klick-Handler.
+- Import eines Ein-Knoten-GLB erzeugte die Hülle „AuxScene“ statt des Modellnamens.
+- Mobile Panels überlappten nach Größenänderung; Statusleiste lag auf der Werkzeugleiste.
+- Platzierungsmodus setzte den Ghost auf Touch nicht mit.
+
+## 4. Bekannte Grenzen und offene Punkte
+
+- **iPhone/Safari:** nicht auf Hardware getestet. Keine fps-, Speicher- oder Wärmemessung.
+- **FBX:** ungetestet.
+- **Draco/Meshopt/KTX2:** nicht unterstützt.
+- **Animation/Skelett:** nicht unterstützt.
+- **Automatische Trennung:** Heuristik, keine Garantie. Ebenenschnitt lässt Flächen offen.
+- **Materialvergleich:** über Namen; gleichnamige Materialien können den Bericht verfälschen.
+- **Collider:** nur Daten und Geometrie. Das Spiel (Jolt/Recast) liest sie noch nicht.
+- **Autosave:** nicht umgesetzt. Die Bibliothek ist dauerhaft, die Szene nicht.
+- **Instancing:** nicht umgesetzt; Duplikate teilen Geometrie und Material.
+- **Große Meshy-Modelle:** nicht getestet.
+- **GitHub Pages:** ES-Module und Import-Map brauchen einen HTTP-Server; `file://` funktioniert nicht.
+
+## 5. Geänderte und neue Dateien
+
+Nur unter `editor/`; keine Datei des Spiels wurde geändert.
+
+| Pfad | Zweck |
+|---|---|
+| `editor/index.html` | App-Gerüst, Import-Map, Panels, Werkzeugleiste |
+| `editor/css/base.css` | Grundlayout, Touch-Ziele, Safe-Area, Statusleiste |
+| `editor/css/panels.css` | Panels, Dialoge, Bibliothek, Platzierungsleiste |
+| `editor/js/main.js` | Start, Import, Tastatur, Export, Editor-API |
+| `editor/js/core/viewport.js` | Renderer, Kamera, Licht, Raster, Auswahlrahmen |
+| `editor/js/core/touch.js` | Pointer-Gesten, Tippen, Platzierung, Flächenmodus |
+| `editor/js/core/scene-state.js` | Auswahl, Befehle, Gruppen, Pivot, Statistik |
+| `editor/js/core/history.js` | Undo/Redo |
+| `editor/js/core/dispose.js` | Speicherfreigabe |
+| `editor/js/io/import-gltf.js` | GLB/glTF, OBJ, FBX, Texturbegrenzung |
+| `editor/js/io/export-gltf.js` | GLB-Export, Collider unsichtbar |
+| `editor/js/io/validate-export.js` | Reimport und acht Prüfungen |
+| `editor/js/tools/transform.js` | Finger-Transformation |
+| `editor/js/tools/separate.js` | Lose Teile, Material, Ebene, Flächen |
+| `editor/js/tools/group.js` | Gruppen-Fassade |
+| `editor/js/tools/grid-snap.js` | Raster und Winkel |
+| `editor/js/tools/collider.js` | Box-/Mesh-Collider und Metadaten |
+| `editor/js/building/modules.js` | Bauteile, Möbel, Platzierung |
+| `editor/js/library/asset-db.js` | IndexedDB |
+| `editor/js/library/library-ui.js` | Baukasten und Bibliothek |
+| `editor/js/materials/material-editor.js` | Materialbearbeitung |
+| `editor/js/materials/palette.js` | Farben |
+| `editor/js/ui/panels.js` | Dialoge und Meldungen |
+| `editor/js/ui/toolbar.js` | Werkzeugleiste |
+| `editor/js/ui/hierarchy.js` | Objektbaum |
+| `editor/js/ui/properties.js` | Eigenschaften |
+| `editor/js/ui/export-flow.js` | Exportbericht |
+| `editor/js/ui/tools-ui.js` | Dialoge für Bauen/Trennen/Collider |
+| `editor/vendor/…` | Three.js r160 und Addons (MIT) |
+| `editor/manifest.webmanifest` | PWA |
+| `editor/sw.js` | Offline-Cache nur für `/editor/` |
+| `editor/ANALYSIS.md` | Analyse, Architektur, Plan, Risiken |
+| `editor/README.md` | Kurzanleitung |
+| `editor/Project_Status.md` | diese Datei |
+
+## 6. Nächster Schritt
+
+1. iPhone-14-Pro-Test: Laden, Import, Touch, Panels, Export, Speicher.
+2. Autosave der Szene in IndexedDB.
+3. Echte Meshy-Gebäude als Testfall (groß, mehrere Materialien).
+4. Collider im Spiel lesen und mit Jolt/Recast abgleichen.
