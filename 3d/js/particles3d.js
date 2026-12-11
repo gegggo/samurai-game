@@ -129,6 +129,27 @@ SW.Particles3D = (function () {
     p.freeN = p.cap; p.actN = 0;
   }
 
+  // Welt wird verlassen: Punkte aus der Szene nehmen und GPU-Speicher freigeben.
+  // Beim naechsten 3D-Start baut ensure() den Vorrat frisch auf.
+  V.dispose = function () {
+    try {
+      [A, B].forEach(p => {
+        if (p.points) {
+          if (p.points.parent) p.points.parent.remove(p.points);
+          if (p.points.geometry) p.points.geometry.dispose();
+          if (p.points.material) p.points.material.dispose();
+          p.points = null;
+        }
+        p.actN = 0; p.freeN = p.cap;
+        for (let i = 0; i < p.cap; i++) p.free[i] = i;
+      });
+      if (texture && texture.dispose) texture.dispose();
+    } catch (e) { /* Schmuck darf nie stoppen */ }
+    texture = null; scene = null; THREE = null;
+    V.ready = false; emitted = 0; wind = 0; lastDt = 0;
+    return true;
+  };
+
   V.ensure = function (sc, three) {
     if (V.ready) return true;
     try {

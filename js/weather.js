@@ -242,7 +242,16 @@ SW.Weather = (function () {
     if (dt > 0) { /* Bewegung laeuft in update() */ }
   };
   V.detach = function () {
-    if (V.group && V.group.parent) V.group.parent.remove(V.group);
+    if (V.group) {
+      V.group.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (o.material.map) o.material.map.dispose();
+          o.material.dispose();
+        }
+      });
+      if (V.group.parent) V.group.parent.remove(V.group);
+    }
     V.group = null; V.systems = null;
   };
 

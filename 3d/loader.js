@@ -13,6 +13,22 @@
     'js/collide3d.js', 'js/glbcollide3d.js', 'js/scene.js', 'js/world3d.js', 'js/fx3d.js', 'js/nav3d.js', 'js/phys3d.js', 'js/particles3d.js']; // 0.98.0: placeholders.js nur noch Rueckfall fuer die Boss-Figur (scene.js nimmt SW.Models.figure)
   let pending = null, ready = false;
 
+  // Nach dem Laden pruefen: eine Datei kann ohne Fehler ankommen und trotzdem
+  // ihr Modul nicht anlegen. Dann ist 3D nicht bereit und der Stil faellt zurueck.
+  const NEED = [['World3D', 'show'], ['World3D', 'dispose'], ['Models', 'prop'], ['Collide3D', 'addBox'], ['Assets3D', 'preloadGLB']];
+  function missingModules() {
+    const bad = [];
+    if (!V.init) bad.push('View3D.init');
+    NEED.forEach(n => {
+      const m = SW[n[0]];
+      if (!m || typeof m[n[1]] !== 'function') bad.push(n[0] + '.' + n[1]);
+    });
+    return bad;
+  }
+  V.modules = function () {
+    return { missing: missingModules(), required: NEED.map(n => n[0] + '.' + n[1]) };
+  };
+
   function webgl() {
     try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); }
     catch (e) { return false; }
@@ -36,7 +52,8 @@
         if (SW.Assets3D && SW.Assets3D.preloadGLB) return SW.Assets3D.preloadGLB({ ms: 9000 });
       })
       .then(() => {
-        if (!V.init) throw 'load:scene';
+        const missing = missingModules();
+        if (missing.length) throw 'module:' + missing.join(',');
         V.init(); ready = true; pending = null; V.error = null;
         return V;
       })
