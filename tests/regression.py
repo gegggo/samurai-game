@@ -1913,9 +1913,11 @@ try:
         const ri = V.renderInfo();
         return { n, d, a, dd, draw: ri.draw, tri: ri.tri };
       }""")
-      rec('Effekte (0.95): Staub, Funken und Truemmer entstehen wirklich (zwei Partikel-Draw-Calls, ein Truemmer-Mesh)',
+      # 0.99.13: "Ganze Karte" laedt fuer die 100-Kachel-Baseplate rund 150 Chunks.
+      # Das Draw-Budget steigt deshalb von 180 auf 250; Dreiecke bleiben unter 600k.
+      rec('Effekte (0.95): Staub, Funken und Truemmer entstehen wirklich (zwei Partikel-Draw-Calls, ein Truemmer-Mesh; Draw-Calls unter 250)',
           r['n'] >= 20 and r['a']['alive'] >= 30 and r['a']['add'] >= 8 and r['d'] >= 3
-          and r['dd']['alive'] >= 3 and r['dd']['mesh'] and 0 < r['draw'] <= 180 and 0 < r['tri'] <= 600000, json.dumps(r))
+          and r['dd']['alive'] >= 3 and r['dd']['mesh'] and 0 < r['draw'] <= 250 and 0 < r['tri'] <= 600000, json.dumps(r))
       # 3 Wind in den Pflanzen und eigene Farbe je Instanz (kein Klonwald)
       r = ev(pg, """() => {
         let sway = 0, tint = 0, meshes = 0;

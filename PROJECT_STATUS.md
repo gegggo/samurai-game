@@ -153,7 +153,7 @@ Getestet wurde ein vollständiges Editor-Haus (Fundament, Boden, drei Wände, T�
 | Karte | Canvas 667x297 in Panel 691x393 (852x393) und 1398x652 in 1422x748; vollstaendig im Rahmen, X 52/56 px, Trefferpunkt auf X. |
 | Knoepfe | Inaktiver Tab: `rgba(26,35,45,0.65)`, Text `rgb(239,228,200)`, Serif. |
 | Baseplate | `mapDebug().cut=100`; 152 Chunks, `cover=104`; Karte gebaut und sichtbar; keine JS-Fehler. |
-| Tests | `world099` **26/26**; `regression.py` Teil 1 **38/38**, Teil 3 **26/26**, Teile 7+8 **19/19**, Teil 9 **22/22**; `pickup` **7/7**; `visual_assets_smoke` und `sprite_assets_smoke` PASS. |
+| Tests | `world099` **26/26**; `regression.py` Teil 1 **38/38**, Teil 3 **26/26**, Teile 7+8 **19/19**, Teil 9 **22/22**, Teil 10 **14/14**; `pickup` **7/7**; `visual_assets_smoke` und `sprite_assets_smoke` PASS. |
 | Offen | iPhone/Safari/GPU; "Ganze Karte" laedt ~150 Chunks (183–236 Draw-Calls, ~300k Dreiecke in der VM). |
 
 **Nachtest 0.99.12 – Innenraum und Fundamente am Hang (11.12.2026, Chromium-Vorschau)**
@@ -303,7 +303,8 @@ World 0.99.13 – Zelda-UI, Kartenfenster und 100-Kachel-Baseplate (11.12.2026)
 - **Geprueft:** `tests/world099_regression.py` **26/26 PASS** (inkl. Baseplate 100 und
   geschlossenem Chunk-Ring). `tests/regression.py` Teil 1 **38/38 PASS** (inkl. Karte,
   X-Knopf, 65 % Deckkraft, 1600×748), Teil 3 **26/26**, Teile 7+8 **19/19**, Teil 9
-  **22/22** (Draw-Budget auf 200 angehoben). `tests/pickup_regression.py` **7/7 PASS**,
+  **22/22** (Draw-Budget 200), Teil 10 **14/14** (Draw-Budget 250).
+  `tests/pickup_regression.py` **7/7 PASS**,
   `visual_assets_smoke` und `sprite_assets_smoke` PASS. Kein iPhone-/GPU-Test.
 
 World 0.99.12 – Innenraum und Fundamente am Hang (11.12.2026)
