@@ -56,41 +56,42 @@ function writeAttr(attr, index, values) {
 }
 
 // Baut aus einer Liste von Dreiecken eine neue, kompakte Geometrie.
+// Ein Quell-Vertex wird nur einmal kopiert. Ohne diese Wiederverwendung kostet
+// ein geteiltes Meshy-Mesh schnell dreimal so viel Speicher wie das Original.
 function extractTriangles(geom, triList, materialForTri) {
   if (!triList.length) return null;
   const names = Object.keys(geom.attributes);
-  const out = new THREE.BufferGeometry();
-  const buffers = new Map();
-  const vertsCount = triList.length * 3;
-  for (const name of names) {
-    const src = geom.attributes[name];
-    const arr = new src.array.constructor(vertsCount * src.itemSize);
-    const attr = new THREE.BufferAttribute(arr, src.itemSize, src.normalized);
-    buffers.set(name, attr);
-    out.setAttribute(name, attr);
-  }
-  const indices = new Uint32Array(vertsCount);
-  let v = 0;
-  let group = null;
+  const remap = new Map();     // Quell-Index -> neuer Index
+  const indices = new Uint32Array(triList.length * 3);
+  const groups = [];
+  let v = 0, at = 0, group = null;
   for (const tri of triList) {
     const mat = materialForTri ? materialForTri(tri) : 0;
     if (!group || group.mat !== mat) {
-      group = { start: v, count: 0, mat };
-      out.groups.push({ start: v, count: 0, materialIndex: mat });
-      group.ref = out.groups[out.groups.length - 1];
+      group = { start: at, count: 0, mat };
+      groups.push({ start: at, count: 0, materialIndex: mat });
+      group.ref = groups[groups.length - 1];
     }
     for (let k = 0; k < 3; k++) {
       const vi = vertexIndex(geom, tri, k);
-      for (const name of names) {
-        const src = geom.attributes[name];
-        writeAttr(buffers.get(name), v, readAttr(src, vi));
-      }
-      indices[v] = v;
-      v++;
-      group.ref.count += 1;
+      let ni = remap.get(vi);
+      if (ni === undefined) { ni = v++; remap.set(vi, ni); }
+      indices[at++] = ni;
+      group.ref.count++;
     }
   }
+  const out = new THREE.BufferGeometry();
+  for (const name of names) {
+    const src = geom.attributes[name];
+    const arr = new src.array.constructor(v * src.itemSize);
+    for (const [vi, ni] of remap) {
+      const off = ni * src.itemSize;
+      for (let c = 0; c < src.itemSize; c++) arr[off + c] = src.array[vi * src.itemSize + c];
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, src.itemSize, src.normalized));
+  }
   out.setIndex(new THREE.BufferAttribute(indices, 1));
+  out.groups = groups;
   if (!out.groups.length || out.groups.every(g => g.materialIndex === out.groups[0].materialIndex)) out.clearGroups();
   out.computeBoundingBox();
   out.computeBoundingSphere();

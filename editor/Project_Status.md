@@ -6,7 +6,7 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.9 (liest Editor-Co
 
 - **Phase 1–10:** Grundfassung fertig.
 - **Phase 11:** Performance und mobile Darstellung geprüft, **kein echtes iPhone**.
-- **Phase 12:** Meshy-Werkzeuge erweitert; das Spiel liest Collider aus exportierten GLBs (0.99.9). Geprüft mit einem Test-GLB und drei Häusern in der Welt.
+- **Phase 12:** Meshy-Werkzeuge erweitert; das Spiel liest Collider aus exportierten GLBs (0.99.9). Geprüft mit einem vollständigen Haus (6 Collider, 8/8) und drei Klonen in der Welt.
 - **Arbeitsbranch:** `freebuff/26b95f73f07daf1ac964b3e5` (nicht `main`).
 
 ## 2. Fertige Funktionen
@@ -106,7 +106,11 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.9 (liest Editor-Co
 | Spiel: GLB mit Box + Mesh-Collider | 2 Collider; begehbarer Mesh-Boden blockt nicht, Boden 2 |
 | Spiel: blockierendes Mesh | blockt; Ausgang aus der AABB, danach frei |
 | Spiel: begehbar + `blocks:'none'` | trägt (Boden 2), blockt nicht |
-| Spiel: 3 GLB-Häuser in der Welt | `glb:3`, `glb-floor:3`, 968 Collider, keine JS-Fehler |
+| Spiel: vollständiges Haus als GLB | 732 Dreiecke, 22 Meshes, 6 Collider, **8/8**; drei Klone: `glb:12`, `glb-floor:6`, 980 Collider |
+| Spiel: Boden, Tür, Wand, 2D-Fallback | Boden `1.8876424` (Gelände `1.5151678`), Tür passiert, Seite stoppt `x=896.95`; ohne GLB 962 Collider, Wand blockt, Tür frei |
+| Meshy-Pflanze: 43.546 Dreiecke | 41.704 Vertices, 13 lose Teile; Trennen 13 Teile, Höhe 2 Teile, Export jeweils **8/8** |
+| Meshy: Vertex-Speicher | vor dem Fix 130.638 Vertices (3×), danach 41.704 |
+| Haus: Trennung nach Höhe + Material | Höhe 11 Teile (21 Meshes, 516 Dreiecke), **8/8**; Material 2 Teile, **8/8** |
 
 **Beim Testen gefunden und behoben**
 - `render()` statt `renderHierarchy()` in der Hierarchie: Start brach ab.
@@ -116,6 +120,7 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.9 (liest Editor-Co
 - Import eines Ein-Knoten-GLB erzeugte die Hülle „AuxScene“ statt des Modellnamens.
 - Mobile Panels überlappten nach Größenänderung; Statusleiste lag auf der Werkzeugleiste.
 - Platzierungsmodus setzte den Ghost auf Touch nicht mit.
+- `extractTriangles` kopierte jeden Quell-Vertex je Dreieck; nach dem Trennen der Meshy-Pflanze waren es 130.638 statt 41.704 Vertices. Jetzt wird jeder Quell-Vertex einmal kopiert; Export danach 8/8.
 
 ## 4. Bekannte Grenzen und offene Punkte
 
@@ -128,7 +133,7 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.9 (liest Editor-Co
 - **Collider:** Das Spiel liest Box- und Mesh-Collider aus GLBs. Mesh-Collider sind 2,5D: Dreiecke in X/Z, eine Höhenspanne. Über 2.000 Dreiecke wird die AABB-Box genutzt. Die 2D-Box bleibt als Fallback.
 - **Autosave:** nicht umgesetzt. Die Bibliothek ist dauerhaft, die Szene nicht.
 - **Instancing:** nicht umgesetzt; Duplikate teilen Geometrie und Material.
-- **Große Meshy-Modelle:** nicht getestet.
+- **Große Meshy-Modelle:** Pflanze mit 43.546 Dreiecken getestet; größere Gebäude und echte Meshy-Gebäude weiter offen. Das Modell hat keine Wand/Dach/Materialgruppen; Gebäudetrennung wurde am Editor-Haus geprüft.
 - **GitHub Pages:** ES-Module und Import-Map brauchen einen HTTP-Server; `file://` funktioniert nicht.
 
 ## 5. Geänderte und neue Dateien
@@ -177,4 +182,4 @@ Der Editor liegt unter `editor/`. Für die Collider-Integration wurden zusätzli
 1. iPhone-14-Pro-Test: Laden, Import, Touch, Panels, Export, Speicher.
 2. Autosave der Szene in IndexedDB.
 3. Echte Meshy-Gebäude als Testfall (groß, mehrere Materialien).
-4. Collider im Spiel lesen und mit Jolt/Recast abgleichen.
+4. Collider mit Jolt/Recast abgleichen; im Custom-Haus bleibt der Innenraum die 2D-Raumlogik des Spiels.
