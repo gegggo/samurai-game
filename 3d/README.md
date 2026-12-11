@@ -11,7 +11,9 @@ Pixel zurück.
   README.md               Zweck, Schnittstelle, Regeln
   loader.js               lädt Three.js + Module erst bei Stil „3D“ (ohne ?v=, Cache über js/config.js)
   js/scene.js             aktiver Renderer: Arena, Kamera, Boss, Waffe, Treffersektor
-  js/glb3d.js             eigener GLB-Leser (glTF 2.0), lokal, ohne GLTFLoader (0.99.8)
+  js/glb3d.js             eigener GLB-Leser (glTF 2.0), lokal, ohne GLTFLoader (0.99.9)
+  js/collide3d.js         zentrale 3D-Kollision: Boxen, Zylinder, Mesh-Dreiecke
+  js/glbcollide3d.js      liest COL_*-Collider und Extras aus GLBs (0.99.9)
   js/models.js            Modelle aus Primitiven: Bäume, Häuser, Figuren, Truhen, Schrein (S3/S4)
   assets/models/          eigene Modelle als .glb + models.json + README
   js/world3d.js           offene Welt 3D (S2–S6): Terrain, Objekte, Figuren, Wasser, Tag/Nacht
@@ -211,6 +213,15 @@ Frame ≤ 16,7 ms, Spitzen beim Chunk-Laden ≤ 27 ms. Jede Stufe einzeln messen
   (9 s Zeitlimit), `SW.World3D.glbDebug()` meldet Stand und Klone. Gerüstet für Positionen,
   Normalen, UVs, Vertexfarben, Indizes, Knoten, Grundfarbe und eingebettete Texturen;
   keine Animation, kein Skelett, kein Draco/Meshopt.
+- **GLB-Collider (0.99.9):** `3d/js/glbcollide3d.js` liest Kind-Nodes `COL_box_*` und
+  `COL_mesh_*` aus einem geladenen GLB. Extras: `collider`, `walkable`, `blocks`,
+  `editorOnly`. Boxen werden zu `SW.Collide3D.addBox`, Meshes zu `addMesh`
+  (Dreiecke in X/Z, eine Höhenspanne). Begehbare Collider bekommen den Tag `glb-floor`
+  und tragen den Spieler; blockierende `glb`. Ein begehbares Mesh mit `blocks:'none'`
+  bleibt aktiv und trägt, blockt aber nicht. Steckt der Spieler in einem Mesh, wird er
+  aus dessen AABB geschoben; innere Dreieckskanten halten ihn so nicht fest. Über
+  2.000 Dreiecke pro Mesh-Collider wird die AABB-Box genutzt. Die 2D-Gebäudebox bleibt
+  als Fallback, damit Häuser über dem GLB-Klon-Limit (40 je Sorte) nicht durchlässig werden.
 - **Offen:** iPhone-Messung nach dem Umbau (fps, Wärme), Wetter, GLB für Figuren.
 - Testeinstieg Arena: `index.html?demo3d=1`. Welt: Einstellungen → Grafikstil → 3D.
 

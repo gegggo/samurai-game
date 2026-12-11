@@ -538,6 +538,8 @@ SW.World3D = (function () {
   // Geometrie und Material mit dem Prototyp - kein neuer Grafikspeicher je Objekt.
   function flushGlb() {
     if (!glbGrp) return;
+    // Alte GLB-Collider entfernen; die Klone werden ohnehin neu gesetzt.
+    if (SW.GLBCollide3D && SW.GLBCollide3D.clear) SW.GLBCollide3D.clear('glb');
     for (let i = glbGrp.children.length - 1; i >= 0; i--) glbGrp.remove(glbGrp.children[i]);
     const A3 = window.SW && SW.Assets3D;
     for (const [key, list] of glbLists) {
@@ -549,6 +551,9 @@ SW.World3D = (function () {
         o.scale.set((it.sx || 1) * ps.x, (it.sy || 1) * ps.y, (it.sz || 1) * ps.z);
         o.rotation.set(0, (it.r || 0) + proto.rotation.y, 0);
         glbGrp.add(o);
+        o.updateMatrixWorld(true);
+        // Eigene Collider aus dem GLB (Editor-Export) an die Welt melden.
+        if (SW.GLBCollide3D && SW.GLBCollide3D.register) SW.GLBCollide3D.register(o, 'glb');
       }
       list.length = 0;
     }
@@ -722,7 +727,11 @@ SW.World3D = (function () {
     const C = SW.Collide3D, Wd = W();
     if (!C || !C.addBox || !Wd || !Wd.S) return false;
     const last = Wd.S.length ? (Wd.S[Wd.S.length - 1].projectId || '') : '';
-    const sig = Wd.S.length + '|' + last;
+    const A3 = window.SW && SW.Assets3D;
+    // GLB-Modelle koennen nach dem ersten Aufbau nachgeladen werden. Ihre Namen
+    // gehoeren in die Signatur, sonst bliebe die alte 2D-Box fuer immer stehen.
+    const loaded = A3 && A3.glbInfo ? A3.glbInfo().loaded.map(x => x.kind).join(',') : '';
+    const sig = Wd.S.length + '|' + last + '|' + loaded;
     if (sig === colliderSig) return true;
     if (C.clear) { C.clear('world'); C.clear('world-roof'); }
     let n = 0;
@@ -731,6 +740,9 @@ SW.World3D = (function () {
       if (!s || !s.solid || !(s.w >= 1) || !(s.h >= 1) || SKIP_3D[s.type]) continue;
       const v = Math.floor((s.v || 0) * 3.99), kind = buildingKind(s, v);
       if (kind === 'torii') continue;                       // Tor bleibt begehbar
+      // Die 2D-Box bleibt als Fallback fuer Gebaeude ohne GLB-Klon (GLB_CAP).
+      // Eigene GLB-Collider kommen zusaetzlich aus flushGlb und liefern die
+      // feineren Waende, Treppen und Boeden.
       const spec = modelSpec(kind, s), cx = s.x + s.w / 2, cz = s.y + s.h / 2;
       const y0 = groundUnder(s) - .3, y1 = y0 + Math.max(1.2, spec.sy);
       const hx = Math.max(.6, s.w * .96) / 2, hz = Math.max(.6, s.h * .96) / 2;
@@ -1999,7 +2011,7 @@ SW.World3D = (function () {
   };
   V.heightAt = heightAt;
   // Diagnose/Tests: gemeldete Kollisionen, aktiver Innenraum und Gebaeudehoehen.
-  V.colliderDebug = function () { return { count: V.colliders || 0, sig: colliderSig, collide3d: SW.Collide3D ? SW.Collide3D.count() : null }; };
+  V.colliderDebug = function () { return { count: V.colliders || 0, sig: colliderSig, collide3d: SW.Collide3D ? SW.Collide3D.count() : null, glb: SW.GLBCollide3D ? SW.GLBCollide3D.debug() : null }; };
   V.roomDebug = function () {
     const T = window.THREE, out = { open: !!roomGrp, id: roomId, mats: roomMats.length, light: !!roomLight };
     if (roomGrp && T && T.Box3) {

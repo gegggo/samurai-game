@@ -1,11 +1,11 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 10.12.2026, Version **0.99.8** (`js/config.js`), Welt 8000×5200.
+Stand: 11.12.2026, Version **0.99.9** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Laufende Teilaufgabe (0.99.8):** eigener GLB-Lader fuer eigene 3D-Modelle, lokal und ohne CDN. Vorher (0.99.7): HUD mit Herzen und Ausdauer-Ring, Pergament-UI, Inhalt fuer alle Regionen, 3D-Karte standardmaessig ganze Welt, Engines-Tab entfernt. Davor: World 0.99.0 – grosse 2D-/3D-Weltueberarbeitung (16 Punkte: NPCs und Quests, Innenraeume, 3D-Kollision, chinesische Modelle, Turm, Baeume, Lichtsaeulen, groessere Haeuser, Weltdetails, Sichtweite, 2D-Uebergaenge, Code-Audit, Innenraumsystem, zentrale Kollision, Asset-Pipeline, Geraetetests).
+- **Laufende Teilaufgabe (0.99.9):** Collider aus Editor-GLBs lesen. Neue Datei `3d/js/glbcollide3d.js` meldet `COL_box_*` und `COL_mesh_*` bei `SW.Collide3D` an; Mesh-Collider sind als Dreiecke in X/Z umgesetzt. Die 2D-Box bleibt als Fallback. Vorher (0.99.8): eigener GLB-Lader fuer eigene 3D-Modelle, lokal und ohne CDN. Davor: World 0.99.0 – grosse 2D-/3D-Weltueberarbeitung.
 - **Bearbeitungsstand:** implementiert. Volle Regression (Chromium headless 852x393, Cloud-VM, SwiftShader) siehe Abschnitt 6. iPhone/Safari weiter offen.
 - **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft.
 
@@ -42,7 +42,7 @@ Stand: 10.12.2026, Version **0.99.8** (`js/config.js`), Welt 8000×5200.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.8. Alle Script-Tags in `index.html` tragen `?v=0.99.8`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.9. Alle Script-Tags in `index.html` tragen `?v=0.99.9`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
@@ -63,7 +63,8 @@ Stand 0.99.8. Alle Script-Tags in `index.html` tragen `?v=0.99.8`; der Service W
 | `3d/assets/models/models.json` | **neu 0.99.8**: Liste der eigenen Modelle je Sorte |
 | `3d/assets/models/torii.glb` | Beispielmodell (124 Dreiecke, 2 Materialien) |
 | `tools/verify_glb0998.py` | **neu**: Pruefung des GLB-Laders (13 Pruefungen) |
-| `3d/js/collide3d.js` | **neu**: zentrale 3D-Kollision `SW.Collide3D` |
+| `3d/js/collide3d.js` | **neu 0.99.9**: zentrale 3D-Kollision `SW.Collide3D`, jetzt mit Mesh-Collidern |
+| `3d/js/glbcollide3d.js` | **neu 0.99.9**: liest `COL_*` und Extras aus GLBs |
 | `3d/js/lod3d.js` | LOD-Cache und Freigabe |
 | `3d/js/fx3d.js` | Laser-Effekte entfernt (Lichtsaeulen) |
 | `assets/images/world/world-region-transitions.svg` | neu erzeugter Uebergangsatlas (256x256, 16 Zellen) |
@@ -153,6 +154,7 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 
 **Fehlende Funktionen**
 - Eigene GLB-Modelle (0.99.8): eigener Leser und Fallback stehen, Beispiel `torii.glb` liegt bei. Grenzen: hoechstens 40 Klone je Sorte, keine Animation, kein Skelett, kein Draco/Meshopt; Figuren bleiben prozedural.
+- GLB-Collider (0.99.9): Box und Mesh werden gelesen; begehbare Mesh-Boeden tragen den Spieler. Grenzen: Mesh-Collider sind 2,5D (eine Hoehenspanne), ueber 2.000 Dreiecke wird die AABB-Box genutzt. Die 2D-Box bleibt als Fallback, damit Gebaeude ueber dem GLB-Klon-Limit nicht durchlaessig werden.
 - Mehrere Raeume/Stockwerke je Gebaeude: das Innenraumsystem ist ein Raum je Gebaeude (wiederverwendbar, aber nicht unterteilt).
 - NPC-Navigation ist ein Wegpunkt-System (Tuer, Innenplatz, Aussenplatz), kein freies Pathfinding.
 
@@ -183,6 +185,27 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.9 – Collider aus Editor-GLBs (11.12.2026)
+
+- **Neu: `3d/js/glbcollide3d.js`.** Liest Kind-Nodes `COL_box_*` / `COL_mesh_*` aus einem
+  geladenen GLB, dazu `extras` mit `collider`, `walkable`, `blocks` und `editorOnly`.
+  Meldet Boxen als `addBox`, Mesh-Collider als `addMesh` bei `SW.Collide3D`.
+- **GLB-Leser:** `3d/js/glb3d.js` uebernimmt Knoten- und Mesh-`extras` in `userData`.
+  Collider-Meshes werfen keinen Schatten.
+- **Kollision:** `SW.Collide3D` kennt jetzt Mesh-Collider (Dreiecke in X/Z) mit Treffer,
+  Aufloesen und begehbarem Boden. Begehbare Flaechen blockieren nicht mehr horizontal.
+  Steckt der Spieler in einem Mesh, wird er aus dessen AABB geschoben; interne
+  Dreieckskanten koennen ihn so nicht festhalten.
+- **Welt:** `World3D.flushGlb()` meldet Collider je GLB-Klon an; die 2D-Box bleibt als
+  Fallback fuer Gebaeude ohne Klon. `World3D.colliderDebug()` zeigt GLB-Tags.
+- **Geprueft:** Editor-GLB mit Box- und Mesh-Collider (2 Collider, Mesh-Boden traegt,
+  Box blockt, Clear entfernt beide). Blockierendes Mesh: blockt, Ausgang aus der AABB.
+  Begehbares Mesh mit `blocks:'none'`: traegt, blockt nicht. Drei GLB-Haeuser in der
+  Welt: `glb:3`, `glb-floor:3`, 968 Collider, keine JS-Fehler. `models.json` danach
+  zurueckgesetzt; normale Welt: 962 Collider, keine GLB-Tags.
+- **Grenzen:** Mesh-Collider sind 2,5D; grosse Meshes (> 2.000 Dreiecke) werden zur AABB.
+  Kein Test auf echtem iPhone.
 
 World 0.99.8 – Eigene GLB-Modelle, lokal ohne CDN (10.12.2026)
 

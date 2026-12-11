@@ -9,7 +9,7 @@
 // Namenskonvention:  model/<kind>@v<variante>   texture/<pfad-ohne-endung>
 //                    material/<name>            gltf/<pfad>
 SW.Assets3D = (function () {
-  const A = { version: '0.99.8' };
+  const A = { version: '0.99.9' };
   const geo = new Map();      // Name -> { object, refs, meta, kind }
   const tex = new Map();      // Pfad -> { object, refs }
   const mat = new Map();      // Name -> { object, refs }
