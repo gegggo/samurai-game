@@ -154,8 +154,13 @@ export async function validateExport(sourceRoot, buffer) {
   // 2. Geometrie: Dreiecke und Meshes.
   checks.push(check('geometry', 'Geometrie und Dreiecke', src.totalTri === dst.totalTri,
     `${src.totalTri.toLocaleString('de-DE')} → ${dst.totalTri.toLocaleString('de-DE')} Dreiecke`));
-  checks.push(check('meshes', 'Meshes und Gruppen', src.objects === dst.objects,
-    `${src.objects} → ${dst.objects} Knoten (${src.meshCount} → ${dst.meshCount} Meshes)`));
+  // Ein Multi-Material-Mesh wird beim Export in mehrere Primitive geteilt und
+  // beim Reimport als Gruppe mit mehreren Meshes gelesen. Deshalb zaehlt die
+  // Struktur, nicht die rohe Knotenzahl: gleiche Dreiecke und mindestens so
+  // viele Meshes. Namen und Teilbaeume prueft danach die Modularitaet.
+  const structureOk = src.totalTri === dst.totalTri && dst.meshCount >= src.meshCount;
+  checks.push(check('meshes', 'Meshes und Gruppen', structureOk,
+    `${src.objects} → ${dst.objects} Knoten (${src.meshCount} → ${dst.meshCount} Meshes)${dst.meshCount > src.meshCount ? ' · Multi-Material getrennt' : ''}`));
 
   // 3. Transformationen (Weltkoordinaten).
   const trProblems = [];

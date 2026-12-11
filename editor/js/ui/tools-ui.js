@@ -6,6 +6,8 @@ import { openModal, closeModal, toast, confirmDialog, escapeHtml } from './panel
 import { openBuildDialog as openBuild, openAssetLibrary } from '../library/library-ui.js';
 import {
   splitLooseParts, splitByMaterial, splitByPlane, detachSelectedFaces,
+  countLooseParts, splitByMaterialAndLoose, splitByHeight, mergeSelected,
+  isolateSelection, showAll, removeSmallParts,
   faceSelectionCount, clearFaceSelection, faceTapHandler
 } from '../tools/separate.js';
 import { setFaceHandler, setPlacementHandler } from '../core/touch.js';
@@ -46,9 +48,23 @@ export function openSeparateDialog() {
   const body = document.createElement('div');
   body.innerHTML = `
     <p class="dim" style="margin:0 0 10px;font-size:12px">Trennen wirkt auf die gewählten Meshes. Nichts auswählen = nichts zu trennen.</p>
-    <div class="actions" style="grid-template-columns:1fr 1fr">
-      <button class="mini" data-sep="loose">Lose Teile</button>
-      <button class="mini" data-sep="material">Nach Material</button>
+    <div class="prop-section" style="margin-top:0">
+      <h3 class="prop-title">Meshy-Modell</h3>
+      <div class="field"><span class="lab">Toleranz</span><input type="number" id="sep-tol" value="0.0005" step="0.0001" min="0"></div>
+      <div class="actions" style="grid-template-columns:1fr 1fr">
+        <button class="mini" data-sep="count">Teile zählen</button>
+        <button class="mini" data-sep="loose">Lose Teile</button>
+        <button class="mini" data-sep="material">Nach Material</button>
+        <button class="mini" data-sep="matloose">Material + Teile</button>
+        <button class="mini" data-sep="height">Nach Höhe</button>
+        <button class="mini" data-sep="merge">Teile verbinden</button>
+        <button class="mini" data-sep="isolate">Nur Auswahl</button>
+        <button class="mini" data-sep="showall">Alle zeigen</button>
+      </div>
+      <div class="field"><span class="lab">Höhe (m)</span><input type="number" id="sep-step" value="1" step="0.1" min="0.1"></div>
+      <div class="field"><span class="lab">Min. Dreiecke</span><input type="number" id="sep-min" value="4" step="1" min="1"></div>
+      <button class="btn" data-sep="small" style="width:100%">Splitter löschen</button>
+      <p class="dim" style="font-size:11px;margin:6px 0 0">Toleranz 0 = exakte Kanten. 0,0005 verbindet kleine Nähte.</p>
     </div>
     <div class="prop-section" style="margin-top:10px">
       <h3 class="prop-title">Ebene schneiden</h3>
@@ -78,15 +94,52 @@ export function openSeparateDialog() {
   }));
 
   const warn = msg => toast(msg, 'bad', 4000);
+  const tol = () => Math.max(0, Number(document.getElementById('sep-tol').value) || 0);
+  body.querySelector('[data-sep="count"]').addEventListener('click', () => {
+    if (!selectedMeshes().length) { warn('Zuerst ein Bauteil auswählen.'); return; }
+    const info = countLooseParts(state.selection, tol());
+    toast(`${info.parts} Teile in ${info.meshes} Meshes${info.small ? `, ${info.small} kleine` : ''}.`, 'ok', 4000);
+  });
   body.querySelector('[data-sep="loose"]').addEventListener('click', () => {
     if (!selectedMeshes().length) { warn('Zuerst ein Bauteil auswählen.'); return; }
-    const n = splitLooseParts(state.selection);
+    const n = splitLooseParts(state.selection, { tolerance: tol() });
     toast(n > 1 ? `${n} Teile getrennt.` : 'Keine getrennten Flächen gefunden.', n > 1 ? 'ok' : 'wait', 3500);
   });
   body.querySelector('[data-sep="material"]').addEventListener('click', () => {
     if (!selectedMeshes().length) { warn('Zuerst ein Bauteil auswählen.'); return; }
     const n = splitByMaterial(state.selection);
     toast(n > 1 ? `${n} Materialteile getrennt.` : 'Nur ein Material vorhanden.', n > 1 ? 'ok' : 'wait', 3500);
+  });
+  body.querySelector('[data-sep="matloose"]').addEventListener('click', () => {
+    if (!selectedMeshes().length) { warn('Zuerst ein Bauteil auswählen.'); return; }
+    const n = splitByMaterialAndLoose(state.selection, tol());
+    toast(n > 1 ? `${n} Material-Teile getrennt.` : 'Nur ein Material oder ein Teil.', n > 1 ? 'ok' : 'wait', 3500);
+  });
+  body.querySelector('[data-sep="height"]').addEventListener('click', () => {
+    if (!selectedMeshes().length) { warn('Zuerst ein Bauteil auswählen.'); return; }
+    const step = Math.max(0.1, Number(document.getElementById('sep-step').value) || 1);
+    const n = splitByHeight(state.selection, step, tol());
+    toast(n > 1 ? `${n} Höhen-Teile getrennt.` : 'Das Modell ist flacher als eine Stufe.', n > 1 ? 'ok' : 'wait', 3500);
+  });
+  body.querySelector('[data-sep="merge"]').addEventListener('click', () => {
+    if (selectedMeshes().length < 2) { warn('Mindestens zwei Meshes auswählen.'); return; }
+    const n = mergeSelected(state.selection);
+    toast(n > 1 ? `${n} Teile verbunden.` : 'Teile haben verschiedene Attribute.', n > 1 ? 'ok' : 'bad', 4000);
+  });
+  body.querySelector('[data-sep="isolate"]').addEventListener('click', () => {
+    if (!state.selection.length) { warn('Zuerst ein Teil auswählen.'); return; }
+    const n = isolateSelection();
+    toast(n ? `${n} Wurzel(n) sichtbar.` : 'Keine Auswahl gefunden.', n ? 'ok' : 'wait', 3000);
+  });
+  body.querySelector('[data-sep="showall"]').addEventListener('click', () => {
+    showAll();
+    toast('Alle Teile sichtbar.', 'ok', 2500);
+  });
+  body.querySelector('[data-sep="small"]').addEventListener('click', () => {
+    if (!selectedMeshes().length) { warn('Zuerst ein Bauteil auswählen.'); return; }
+    const min = Math.max(1, Number(document.getElementById('sep-min').value) || 4);
+    const n = removeSmallParts(state.selection, min, tol());
+    toast(n ? `${n} Dreiecke entfernt.` : 'Keine Splitter gefunden.', n ? 'ok' : 'wait', 3500);
   });
   body.querySelector('[data-sep="plane"]').addEventListener('click', () => {
     const meshes = selectedMeshes();

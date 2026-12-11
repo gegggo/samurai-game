@@ -17,7 +17,7 @@ import {
   toast, confirmDialog, openDrawer, toggleDrawer, closeDrawer, closeDrawers, closeModal
 } from './ui/panels.js';
 
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 let root = null;
 
 boot();

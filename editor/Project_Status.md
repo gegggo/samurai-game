@@ -1,12 +1,12 @@
 # Project_Status – Samurai Werkstatt
 
-Stand: 11.12.2026 · Version **0.1.1** · Spiel im Repo unverändert (0.99.8)
+Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.9 (liest Editor-Collider)
 
 ## 1. Aktuelle Phase
 
 - **Phase 1–10:** Grundfassung fertig.
 - **Phase 11:** Performance und mobile Darstellung geprüft, **kein echtes iPhone**.
-- **Phase 12:** Integrationstests mit echten Samurai-Wanderer-Gebäuden offen.
+- **Phase 12:** Meshy-Werkzeuge erweitert; das Spiel liest Collider aus exportierten GLBs (0.99.9). Geprüft mit einem Test-GLB und drei Häusern in der Welt.
 - **Arbeitsbranch:** `freebuff/26b95f73f07daf1ac964b3e5` (nicht `main`).
 
 ## 2. Fertige Funktionen
@@ -33,6 +33,13 @@ Stand: 11.12.2026 · Version **0.1.1** · Spiel im Repo unverändert (0.99.8)
 
 **Bauteiltrennung**
 - Lose Teile über gemeinsame Vertices – geprüft (4 Teile aus einem Wand-Mesh).
+- Meshy-Toleranz: doppelte Naht-Vertices werden mit 0,0005 m verbunden; 0 = exakt – geprüft (Toleranz 0 → 2 Teile, 0,001 m → 1 Teil).
+- Teile zählen vor dem Trennen – geprüft (2 Teile aus zwei Boxen).
+- Material + lose Teile kombiniert – implementiert.
+- Nach Höhe: zusammenhängende Teile werden nach ihrer Mitte in Bänder gelegt – geprüft (2 Boxen → 2 Teile).
+- Teile verbinden: mehrere Meshes zu einem Mesh mit Materialgruppen – geprüft (2 → 1).
+- Splitter löschen: kleine Inseln unter einer Mindest-Dreieckszahl entfernen – geprüft (12 Dreiecke entfernt).
+- Nur Auswahl zeigen / alle zeigen – geprüft.
 - Trennung nach Materialgruppen – implementiert.
 - Ebenenschnitt X/Y/Z – geprüft (4 neue Teile, offene Schnittfläche).
 - Manuelle Flächenauswahl per Tippen, Abtrennen – geprüft (1 Fläche, Meshes 7 → 8).
@@ -52,6 +59,7 @@ Stand: 11.12.2026 · Version **0.1.1** · Spiel im Repo unverändert (0.99.8)
 - Box-Collider als Kind-Node `COL_box_*` – geprüft (Export mit `collider`, `walkable`, `blocks`, unsichtbar).
 - Mesh-Collider als `COL_mesh_*` – geprüft (Export und Reimport).
 - Sichtbarkeit, begehbar, blockiert, Größe ändern – implementiert.
+- Das Spiel liest Box- und Mesh-Collider aus GLBs (0.99.9) – geprüft (Box blockt, begehbarer Mesh-Boden trägt).
 
 **Export**
 - GLB mit Texturen, Hierarchie, Gruppen, Collidern, Extras – geprüft.
@@ -91,6 +99,14 @@ Stand: 11.12.2026 · Version **0.1.1** · Spiel im Repo unverändert (0.99.8)
 | Einzel-Mesh exportieren + wieder importieren | Wurzel `Wand_plaster`, Typ `Mesh`, keine `AuxScene`-Hülle |
 | Mobile Platzierungsleiste (393 px) | 253 px breit, kein horizontaler Überlauf, Höhensteuerung sichtbar |
 | Offline nach erstem Laden | Editor startet ohne Netz, Service Worker aktiv |
+| Meshy: zwei getrennte Boxen | 2 Teile gezählt, 2 getrennt, 2 verbunden → 1 Mesh |
+| Meshy: Höhengruppen | 2 getrennte Boxen → 2 Höhen-Teile |
+| Meshy: Splitter löschen | 12 kleine Dreiecke entfernt, 48 große bleiben |
+| Meshy: Verbinden mit 2 Materialien + Export | 2 → 1 Mesh, **8/8 Prüfungen bestanden**, Multi-Material als Gruppe |
+| Spiel: GLB mit Box + Mesh-Collider | 2 Collider; begehbarer Mesh-Boden blockt nicht, Boden 2 |
+| Spiel: blockierendes Mesh | blockt; Ausgang aus der AABB, danach frei |
+| Spiel: begehbar + `blocks:'none'` | trägt (Boden 2), blockt nicht |
+| Spiel: 3 GLB-Häuser in der Welt | `glb:3`, `glb-floor:3`, 968 Collider, keine JS-Fehler |
 
 **Beim Testen gefunden und behoben**
 - `render()` statt `renderHierarchy()` in der Hierarchie: Start brach ab.
@@ -109,7 +125,7 @@ Stand: 11.12.2026 · Version **0.1.1** · Spiel im Repo unverändert (0.99.8)
 - **Animation/Skelett:** nicht unterstützt.
 - **Automatische Trennung:** Heuristik, keine Garantie. Ebenenschnitt lässt Flächen offen.
 - **Materialvergleich:** über Namen; gleichnamige Materialien können den Bericht verfälschen.
-- **Collider:** nur Daten und Geometrie. Das Spiel (Jolt/Recast) liest sie noch nicht.
+- **Collider:** Das Spiel liest Box- und Mesh-Collider aus GLBs. Mesh-Collider sind 2,5D: Dreiecke in X/Z, eine Höhenspanne. Über 2.000 Dreiecke wird die AABB-Box genutzt. Die 2D-Box bleibt als Fallback.
 - **Autosave:** nicht umgesetzt. Die Bibliothek ist dauerhaft, die Szene nicht.
 - **Instancing:** nicht umgesetzt; Duplikate teilen Geometrie und Material.
 - **Große Meshy-Modelle:** nicht getestet.
@@ -117,7 +133,7 @@ Stand: 11.12.2026 · Version **0.1.1** · Spiel im Repo unverändert (0.99.8)
 
 ## 5. Geänderte und neue Dateien
 
-Nur unter `editor/`; keine Datei des Spiels wurde geändert.
+Der Editor liegt unter `editor/`. Für die Collider-Integration wurden zusätzlich `3d/js/glbcollide3d.js`, `3d/js/collide3d.js`, `3d/js/glb3d.js`, `3d/js/world3d.js`, `3d/loader.js`, `sw.js`, `index.html` und `js/config.js` geändert.
 
 | Pfad | Zweck |
 |---|---|
@@ -134,7 +150,7 @@ Nur unter `editor/`; keine Datei des Spiels wurde geändert.
 | `editor/js/io/export-gltf.js` | GLB-Export, Collider unsichtbar |
 | `editor/js/io/validate-export.js` | Reimport und acht Prüfungen |
 | `editor/js/tools/transform.js` | Finger-Transformation |
-| `editor/js/tools/separate.js` | Lose Teile, Material, Ebene, Flächen |
+| `editor/js/tools/separate.js` | Lose Teile, Meshy-Toleranz, Höhe, Verbinden, Splitter, Ebene, Flächen |
 | `editor/js/tools/group.js` | Gruppen-Fassade |
 | `editor/js/tools/grid-snap.js` | Raster und Winkel |
 | `editor/js/tools/collider.js` | Box-/Mesh-Collider und Metadaten |

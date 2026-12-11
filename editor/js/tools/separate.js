@@ -1,6 +1,7 @@
 // Bauteiltrennung. Alle Verfahren arbeiten auf Kopien der Geometrie;
 // das Original wird erst ersetzt, wenn ein Ergebnis vorliegt.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { state, select, emit, uniqueName, insertAt } from '../core/scene-state.js';
 import { push } from '../core/history.js';
 import { disposeObject } from '../core/dispose.js';
@@ -9,11 +10,15 @@ import { view, invalidate } from '../core/viewport.js';
 const PRECISION = 1e-4;
 
 function meshFrom(objects) {
-  const list = [];
+  const list = [], seen = new Set();
+  const add = m => {
+    if (!m || !m.isMesh || m.isSkinnedMesh || /^COL_/.test(m.name || '') || seen.has(m)) return;
+    seen.add(m); list.push(m);
+  };
   for (const o of objects) {
-    if (!o || /^COL_/.test(o.name)) continue;
-    if (o.isMesh && !o.isSkinnedMesh) list.push(o);
-    else o.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && !/^COL_/.test(m.name)) list.push(m); });
+    if (!o || /^COL_/.test(o.name || '')) continue;
+    if (o.isMesh) add(o);
+    else o.traverse(add);
   }
   return list;
 }
@@ -139,39 +144,85 @@ function replaceMesh(mesh, parts, label) {
   return created;
 }
 
-export function splitLooseParts(objects = state.selection) {
+// ---- Lose Teile finden ---------------------------------------------------
+// Meshy-Modelle haben oft doppelte Knoten an UV-/Normalennaehten. Deshalb wird
+// nicht nur exakt verglichen: eine kleine Toleranz verbindet solche Kanten.
+// sameMaterial = true trennt zusaetzlich an Materialgrenzen.
+function looseGroups(geom, tolerance = 0.0005, sameMaterial = false) {
+  const count = triCount(geom);
+  if (!count) return [];
+  const parent = new Int32Array(count);
+  for (let i = 0; i < count; i++) parent[i] = i;
+  const find = a => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+  const union = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[b] = a; };
+  const matOf = new Int32Array(count);
+  if (sameMaterial) for (let t = 0; t < count; t++) matOf[t] = materialIndexFor(geom, t);
+  const pos = geom.attributes.position;
+  const tol = Math.max(0, Number(tolerance) || 0);
+  const exact = tol <= 1e-9;
+  const keys = new Map();
+  const grid = new Map();
+  const cell = Math.max(1e-6, tol);
+  const tol2 = tol * tol;
+  const add = (vi, tri) => {
+    const x = pos.getX(vi), y = pos.getY(vi), z = pos.getZ(vi);
+    if (exact) {
+      const key = `${Math.round(x / PRECISION)},${Math.round(y / PRECISION)},${Math.round(z / PRECISION)}`;
+      const other = keys.get(key);
+      if (other === undefined) keys.set(key, tri);
+      else if (!sameMaterial || matOf[other] === matOf[tri]) union(tri, other);
+      return;
+    }
+    const gx = Math.floor(x / cell), gy = Math.floor(y / cell), gz = Math.floor(z / cell);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const arr = grid.get(`${gx + dx},${gy + dy},${gz + dz}`);
+      if (!arr) continue;
+      for (const e of arr) {
+        if (sameMaterial && matOf[e.tri] !== matOf[tri]) continue;
+        const ax = x - e.x, ay = y - e.y, az = z - e.z;
+        if (ax * ax + ay * ay + az * az <= tol2) union(tri, e.tri);
+      }
+    }
+    let arr = grid.get(`${gx},${gy},${gz}`);
+    if (!arr) grid.set(`${gx},${gy},${gz}`, arr = []);
+    arr.push({ x, y, z, tri });
+  };
+  for (let t = 0; t < count; t++) for (let k = 0; k < 3; k++) add(vertexIndex(geom, t, k), t);
+  const groups = new Map();
+  for (let t = 0; t < count; t++) {
+    const r = find(t);
+    if (!groups.has(r)) groups.set(r, []);
+    groups.get(r).push(t);
+  }
+  return Array.from(groups.values());
+}
+
+export function countLooseParts(objects = state.selection, tolerance = 0.0005) {
+  const meshes = meshFrom(objects);
+  let parts = 0, small = 0, withParts = 0;
+  for (const mesh of meshes) {
+    if (!mesh.geometry || !mesh.geometry.attributes.position) continue;
+    const groups = looseGroups(mesh.geometry, tolerance, false);
+    if (!groups.length) continue;
+    parts += groups.length;
+    withParts++;
+    small += groups.filter(g => g.length < 4).length;
+  }
+  return { parts, meshes: withParts, small };
+}
+
+export function splitLooseParts(objects = state.selection, options = {}) {
+  const tolerance = options.tolerance == null ? 0.0005 : options.tolerance;
   const meshes = meshFrom(objects);
   let total = 0;
   for (const mesh of meshes) {
     const geom = mesh.geometry;
     if (!geom || !geom.attributes.position) continue;
-    const count = triCount(geom);
-    if (!count) continue;
-    const keys = new Map();
-    const parent = new Int32Array(count);
-    for (let i = 0; i < count; i++) parent[i] = i;
-    const find = a => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
-    const union = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[b] = a; };
-    const pos = geom.attributes.position;
-    for (let t = 0; t < count; t++) {
-      for (let k = 0; k < 3; k++) {
-        const vi = vertexIndex(geom, t, k);
-        const key = `${Math.round(pos.getX(vi) / PRECISION)},${Math.round(pos.getY(vi) / PRECISION)},${Math.round(pos.getZ(vi) / PRECISION)}`;
-        const other = keys.get(key);
-        if (other === undefined) keys.set(key, t);
-        else union(t, other);
-      }
-    }
-    const groups = new Map();
-    for (let t = 0; t < count; t++) {
-      const r = find(t);
-      if (!groups.has(r)) groups.set(r, []);
-      groups.get(r).push(t);
-    }
-    if (groups.size < 2) continue;
+    const groups = looseGroups(geom, tolerance, false);
+    if (groups.length < 2) continue;
     const parts = [];
     let i = 0;
-    for (const triList of groups.values()) {
+    for (const triList of groups) {
       const geometry = extractTriangles(geom, triList, t => materialIndexFor(geom, t));
       if (!geometry) continue;
       parts.push({ geometry, name: `${mesh.name || 'Teil'}_${++i}` });
@@ -179,6 +230,190 @@ export function splitLooseParts(objects = state.selection) {
     if (parts.length > 1) total += replaceMesh(mesh, parts, 'Lose Teile trennen').length;
   }
   return total;
+}
+
+export function splitByMaterialAndLoose(objects = state.selection, tolerance = 0.0005) {
+  const meshes = meshFrom(objects);
+  let total = 0;
+  for (const mesh of meshes) {
+    const geom = mesh.geometry;
+    if (!geom || !geom.attributes.position) continue;
+    const groups = looseGroups(geom, tolerance, true);
+    if (groups.length < 2) continue;
+    const parts = [];
+    let i = 0;
+    for (const triList of groups) {
+      const geometry = extractTriangles(geom, triList, t => materialIndexFor(geom, t));
+      if (!geometry) continue;
+      parts.push({ geometry, name: `${mesh.name || 'Teil'}_${++i}` });
+    }
+    if (parts.length > 1) total += replaceMesh(mesh, parts, 'Nach Material und Teilen trennen').length;
+  }
+  return total;
+}
+
+export function splitByHeight(objects = state.selection, step = 1, tolerance = 0.0005) {
+  const h = Math.max(0.01, Number(step) || 1);
+  const meshes = meshFrom(objects);
+  let total = 0;
+  for (const mesh of meshes) {
+    const geom = mesh.geometry;
+    if (!geom || !geom.attributes.position) continue;
+    mesh.updateWorldMatrix(true, false);
+    const groups = looseGroups(geom, tolerance, false);
+    // Ein einzelner zusammenhaengender Koerper laesst sich nicht ohne Schnitt
+    // in Hoehenbaender legen. Dafuer ist der Ebenenschnitt da.
+    if (groups.length < 2) continue;
+    const pos = geom.attributes.position;
+    const v = new THREE.Vector3();
+    const parts = groups.map(triList => {
+      let sumY = 0, n = 0;
+      for (const t of triList) {
+        for (let k = 0; k < 3; k++) {
+          const vi = vertexIndex(geom, t, k);
+          v.set(pos.getX(vi), pos.getY(vi), pos.getZ(vi)).applyMatrix4(mesh.matrixWorld);
+          sumY += v.y; n++;
+        }
+      }
+      return { tris: triList, centerY: sumY / n };
+    });
+    const minCenter = Math.min(...parts.map(p => p.centerY));
+    const maxCenter = Math.max(...parts.map(p => p.centerY));
+    if (!(maxCenter - minCenter >= h)) continue;
+    const bands = new Map();
+    for (const p of parts) {
+      const band = Math.floor((p.centerY - minCenter) / h);
+      if (!bands.has(band)) bands.set(band, []);
+      bands.get(band).push(...p.tris);
+    }
+    if (bands.size < 2) continue;
+    const out = [];
+    let i = 0;
+    for (const triList of bands.values()) {
+      const geometry = extractTriangles(geom, triList, t => materialIndexFor(geom, t));
+      if (!geometry) continue;
+      out.push({ geometry, name: `${mesh.name || 'Teil'}_Y${++i}` });
+    }
+    if (out.length > 1) total += replaceMesh(mesh, out, 'Nach Höhe trennen').length;
+  }
+  return total;
+}
+
+export function removeSmallParts(objects = state.selection, minTris = 4, tolerance = 0.0005) {
+  const min = Math.max(1, Math.floor(Number(minTris) || 1));
+  const meshes = meshFrom(objects);
+  let removed = 0;
+  for (const mesh of meshes) {
+    const geom = mesh.geometry;
+    if (!geom || !geom.attributes.position) continue;
+    const groups = looseGroups(geom, tolerance, false);
+    if (groups.length < 2) continue;
+    const keep = [];
+    let keptTris = 0, allTris = 0;
+    for (const triList of groups) {
+      allTris += triList.length;
+      if (triList.length >= min) { keep.push(...triList); keptTris += triList.length; }
+    }
+    if (!keptTris || keptTris === allTris) continue;
+    const geometry = extractTriangles(geom, keep, t => materialIndexFor(geom, t));
+    if (!geometry) continue;
+    replaceMesh(mesh, [{ geometry, name: `${mesh.name || 'Teil'}_gross` }], 'Splitter löschen');
+    removed += allTris - keptTris;
+  }
+  return removed;
+}
+
+export function mergeSelected(objects = state.selection) {
+  const meshes = meshFrom(objects);
+  if (meshes.length < 2) return 0;
+  const base = meshes[0];
+  const parent = base.parent;
+  if (!parent) return 0;
+  base.updateWorldMatrix(true, false);
+  const inv = base.matrixWorld.clone().invert();
+  const geoms = [];
+  const materials = [];
+  const matIndex = new Map();
+  const matFor = mat => {
+    if (matIndex.has(mat.uuid)) return matIndex.get(mat.uuid);
+    const i = materials.length; materials.push(mat); matIndex.set(mat.uuid, i); return i;
+  };
+  for (const mesh of meshes) {
+    if (!mesh.geometry || !mesh.geometry.attributes.position) continue;
+    const geom = mesh.geometry.clone();
+    geom.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld));
+    const srcMats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).filter(Boolean);
+    if (!srcMats.length) srcMats.push(new THREE.MeshStandardMaterial({ name: 'Verbunden' }));
+    if (!geom.groups.length) {
+      const n = geom.index ? geom.index.count : geom.attributes.position.count;
+      geom.addGroup(0, n, 0);
+    }
+    for (const g of geom.groups) {
+      const mat = srcMats[g.materialIndex || 0] || srcMats[0];
+      g.materialIndex = matFor(mat);
+    }
+    geoms.push(geom);
+  }
+  if (geoms.length < 2) { geoms.forEach(g => g.dispose()); return 0; }
+  const mergedGeom = mergeGeometries(geoms, true);
+  geoms.forEach(g => g.dispose());
+  if (!mergedGeom) return 0;
+  const merged = new THREE.Mesh(mergedGeom, materials.length === 1 ? materials[0] : materials);
+  copyMeshMeta(base, merged);
+  merged.name = uniqueName('Verbunden');
+  merged.userData = { ...(base.userData || {}), mergedFrom: meshes.length };
+  const before = meshes.map(m => ({ mesh: m, parent: m.parent, index: m.parent ? m.parent.children.indexOf(m) : -1 }));
+  parent.add(merged);
+  meshes.forEach(m => { if (m.parent) m.parent.remove(m); });
+  push('Teile verbinden',
+    () => {
+      if (merged.parent) merged.parent.remove(merged);
+      for (const b of before) if (b.parent) insertAt(b.parent, b.mesh, b.index);
+      emit('structure'); select(before.map(b => b.mesh));
+    },
+    () => {
+      meshes.forEach(m => { if (m.parent) m.parent.remove(m); });
+      parent.add(merged);
+      emit('structure'); select([merged]);
+    },
+    () => {
+      if (!merged.parent) disposeObject(merged, state.root);
+      for (const b of before) if (!b.mesh.parent) disposeObject(b.mesh, state.root);
+    });
+  emit('structure');
+  select([merged]);
+  return meshes.length;
+}
+
+const isolation = new Map();
+
+export function isolateSelection() {
+  if (!state.root) return 0;
+  showAll();
+  const keep = new Set();
+  for (const obj of state.selection) {
+    let p = obj;
+    while (p && p.parent !== state.root) p = p.parent;
+    if (p) keep.add(p);
+  }
+  if (!keep.size) return 0;
+  for (const child of state.root.children) {
+    if (keep.has(child)) continue;
+    isolation.set(child, child.visible);
+    child.visible = false;
+  }
+  for (const obj of state.selection) {
+    let p = obj;
+    while (p && p !== state.root) { p.visible = true; p = p.parent; }
+  }
+  invalidate();
+  return keep.size;
+}
+
+export function showAll() {
+  for (const [obj, vis] of isolation) obj.visible = vis;
+  isolation.clear();
+  invalidate();
 }
 
 export function splitByMaterial(objects = state.selection) {

@@ -1,6 +1,6 @@
 # Analyse und Architektur – Samurai Werkstatt
 
-Stand: 11.12.2026 · Editor-Version 0.1.1 · Spielstand im Repo: 0.99.8
+Stand: 11.12.2026 · Editor-Version 0.1.2 · Spielstand im Repo: 0.99.9
 
 ## 1. Bestandsaufnahme des Repositories
 
@@ -29,7 +29,7 @@ Stand: 11.12.2026 · Editor-Version 0.1.1 · Spielstand im Repo: 0.99.8
 - iPhone/Safari ist die Zielhardware, aber im Repo bisher nicht auf echter Hardware geprüft.
 
 **Folgerung**
-Der Editor wird vollständig getrennt unter `/editor/` ergänzt. Das Spiel bleibt unverändert. Der Editor bringt seine eigenen Three.js-Dateien und Loader mit, damit er nicht von der UMD-Version des Spiels abhängt.
+Der Editor wird getrennt unter `/editor/` ergänzt. Er bringt seine eigenen Three.js-Dateien und Loader mit, damit er nicht von der UMD-Version des Spiels abhängt. Für die Collider-Integration wurde das Spiel in 0.99.9 minimal erweitert (`3d/js/glbcollide3d.js`, GLB-Extras, Mesh-Collider).
 
 ## 2. Technische Architektur
 
@@ -48,7 +48,13 @@ Datei → import-gltf.js → Three-Szene → scene-state.js (Auswahl, Befehle)
                                       → viewport.js (nur bei Bedarf zeichnen)
                                       → properties.js / hierarchy.js (UI)
 Export → export-gltf.js → GLB → validate-export.js → GLTFLoader → Vergleich
+Spiel → glb3d.js (Extras) → glbcollide3d.js → collide3d.js (Box/Mesh)
 ```
+
+**Meshy-Trennung**
+- Lose Teile über einen räumlichen Hash mit Toleranz (Standard 0,0005 m). Das verbindet doppelte Vertices an UV- und Normalennähten.
+- Zusätzlich: Teile zählen, Material + Teile, Höhengruppen nach der Mitte zusammenhängender Teile, Teile verbinden, Splitter löschen, isolieren.
+- Alles arbeitet auf Kopien; das Original wird erst ersetzt, wenn ein Ergebnis vorliegt. Jede Aktion ist rückgängig-fähig.
 
 **Export und Pflichtprüfung**
 1. Exportquelle bestimmen (ganze Szene oder Auswahl).
@@ -183,7 +189,7 @@ Ergebnis: Ein Export gilt nur bei acht grünen Prüfungen als bestanden. Bei Abw
 - **iPhone/Safari:** nicht auf echter Hardware getestet. Geprüft wurde Cloud-Chromium mit 1280×800, 393×852 und 852×393. Touch wurde über echte Pointer-Events simuliert (Orbit, Pinch, Tippen).
 - **FBX:** Loader ist eingebunden, aber es liegt keine FBX-Testdatei vor.
 - **Große Meshy-Modelle:** nicht getestet. Speicher und Ladezeit auf dem iPhone sind offen.
-- **Spielintegration:** nicht getestet. Das Spiel wurde nicht verändert.
+- **Spielintegration:** geprüft mit einem Test-GLB (Box- und Mesh-Collider) und drei Häusern in der 3D-Welt. Kein echtes Spiellevel mit einem kompletten Editor-Gebäude getestet.
 
 **Harte Grenzen**
 - **Draco, Meshopt, KTX2:** werden nicht gelesen. Solche GLBs werden mit klarer Meldung abgelehnt.
@@ -192,7 +198,7 @@ Ergebnis: Ein Export gilt nur bei acht grünen Prüfungen als bestanden. Bei Abw
 - **Ebenenschnitt:** erzeugt keine Kappen. Die Schnittfläche bleibt offen.
 - **Materialvergleich:** erfolgt über den Materialnamen. Gleichnamige Materialien in einer Datei können den Bericht verfälschen.
 - **Multi-Material-Meshes:** der GLTFLoader kann beim Reimport eine Gruppe mit mehreren Primitiven erzeugen. Die Prüfung vergleicht deshalb Dreiecke je Teilbaum, nicht die Knotenart.
-- **Collider:** sind nur Geometrie und Metadaten. Es gibt keine Physik im Editor. Jolt/Recast im Spiel lesen diese Nodes noch nicht; das ist ein eigener Spielschritt.
+- **Collider:** sind im Editor nur Geometrie und Metadaten. Das Spiel liest sie seit 0.99.9 über `SW.GLBCollide3D` und meldet sie bei `SW.Collide3D` an. Mesh-Collider sind 2,5D: Dreiecke in X/Z und eine Höhenspanne; über 2.000 Dreiecke wird die AABB-Box genutzt.
 - **Autosave:** die Szene wird nicht automatisch gespeichert. Nur Bibliotheks-Assets liegen dauerhaft in IndexedDB.
 - **Instancing:** nicht umgesetzt, siehe Performance-Konzept.
 - **GitHub Pages:** Der Editor nutzt ES-Module und ein Import-Map. Das funktioniert auf Pages, braucht aber einen Server (kein `file://`). Der Service Worker cached den Editorbereich getrennt vom Spiel.
@@ -202,5 +208,5 @@ Ergebnis: Ein Export gilt nur bei acht grünen Prüfungen als bestanden. Bei Abw
 1. Test auf iPhone 14 Pro (Safari, Hoch- und Querformat, Touch, Speicher, fps).
 2. Autosave der Szene in IndexedDB und Wiederherstellung nach dem Laden.
 3. FBX-Testdatei und großer Meshy-GLB als Testfälle.
-4. Collider im Spiel lesen (Jolt/Recast) und mit dem Editor-Export abgleichen.
+4. Echtes Editor-Gebäude als `house_b.glb` in die Welt legen und den Durchgang prüfen.
 5. Optional: Draco/Meshopt-Import, LOD, echte Instanzen für Serienbauteile.

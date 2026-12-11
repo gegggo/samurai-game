@@ -1,6 +1,6 @@
 # Samurai Werkstatt – 3D-Editor
 
-Leichter 3D-Editor für **Samurai Wanderer**. Läuft im Browser, auf GitHub Pages und nach dem ersten Laden offline. Das Spiel bleibt unverändert; der Editor liegt vollständig in `/editor/`.
+Leichter 3D-Editor für **Samurai Wanderer**. Läuft im Browser, auf GitHub Pages und nach dem ersten Laden offline. Der Editor liegt vollständig in `/editor/`. Das Spiel liest exportierte Collider seit 0.99.9.
 
 ## Starten
 
@@ -29,7 +29,7 @@ Die Werkzeugleiste ist auf schmalen Geräten waagerecht scrollbar. Die Panels �
 
 - **Import:** GLB, glTF, OBJ, FBX. GLB/glTF mit Texturen und Hierarchie. Texturen werden auf 256–2048 px begrenzt.
 - **Bearbeiten:** Auswahl, Mehrfachauswahl, Verschieben, Drehen, Skalieren, Duplizieren, Löschen, Spiegeln, Gruppieren, Gruppe lösen, Zentrieren, Ursprung zurücksetzen, Pivot.
-- **Trennen:** lose Teile, Materialgruppen, Ebene X/Y/Z, einzelne Flächen antippen und abtrennen.
+- **Trennen:** lose Teile mit Toleranz für Meshy-Nähte, Teile zählen, Material + Teile, Höhengruppen, Teile verbinden, Splitter löschen, isolieren, Materialgruppen, Ebene X/Y/Z, einzelne Flächen antippen und abtrennen.
 - **Bauen:** 10 Bauteile und 14 Möbel, Platzierung am 0,5-m-Raster mit Ghost. Die Höhe lässt sich in 0,5-m-Schritten einstellen, damit Wände auf Böden und Dächer auf Wänden sitzen.
 - **Bibliothek:** eigene GLB-Dateien dauerhaft in IndexedDB speichern, einfügen und löschen.
 - **Material:** Farbe, Metall, Rauheit, Deckkraft, Transparenz, Textur, Vorschau, Duplikat.
@@ -56,7 +56,8 @@ Bei einem Fehler zeigt der Bericht die Abweichung. Die Datei wird dann nicht aut
 - Kein Draco, Meshopt, KTX2, keine Animation, kein Skelett.
 - Automatische Trennung ist eine Heuristik. Ergebnisse prüfen und von Hand korrigieren.
 - Ebenenschnitt erzeugt keine Kappen; die Schnittfläche bleibt offen.
-- Collider sind Daten. Die Spiel-Physik (Jolt/Recast) muss sie noch lesen.
+- Collider werden vom Spiel gelesen, wenn das GLB in `3d/assets/models/` liegt und in `models.json` steht. Mesh-Collider sind 2,5D; die 2D-Box bleibt als Fallback.
+- Meshy-Trennung ist eine Heuristik. Toleranz zu groß verbindet getrennte Teile; zu klein trennt Nähte nicht.
 - Kein Autosave der Szene. Nur Bibliotheks-Assets sind dauerhaft.
 - iPhone/Safari ist noch nicht auf echter Hardware geprüft.
 
@@ -66,6 +67,6 @@ Bei einem Fehler zeigt der Bericht die Abweichung. Die Datei wird dann nicht aut
 - Three.js r160 und Addons liegen unter `vendor/` (MIT).
 - Schwere Module werden dynamisch geladen: Export, Prüfung, Bauteile, Bibliothek, Trennen, Collider, OBJ, FBX.
 - Nach Änderungen an Dateien im Service-Worker-Cache die Cache-Version in `sw.js` erhöhen.
-- Keine Datei außerhalb von `/editor/` ändern. Das Spiel hat eigene Regeln für `?v=` und Skriptreihenfolge.
+- Der Editor ändert nur Dateien unter `/editor/`. Die Spiel-Integration liegt in `3d/` und hat eigene Regeln für `?v=` und Skriptreihenfolge.
 
 Mehr Hintergrund: [ANALYSIS.md](ANALYSIS.md) · Stand und Tests: [Project_Status.md](Project_Status.md)
