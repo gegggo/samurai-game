@@ -1,12 +1,12 @@
 # Project_Status – Samurai Werkstatt
 
-Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.9 (liest Editor-Collider)
+Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.12 (liest Editor-Collider)
 
 ## 1. Aktuelle Phase
 
 - **Phase 1–10:** Grundfassung fertig.
 - **Phase 11:** Performance und mobile Darstellung geprüft, **kein echtes iPhone**.
-- **Phase 12:** Meshy-Werkzeuge erweitert; das Spiel liest Collider aus exportierten GLBs (0.99.9). Geprüft mit einem vollständigen Haus (6 Collider, 8/8) und drei Klonen in der Welt.
+- **Phase 12:** Meshy-Werkzeuge erweitert; das Spiel liest Collider aus exportierten GLBs (0.99.12). Geprüft mit einem vollständigen Haus (6 Collider, 8/8) und drei Klonen in der Welt. Nachtest 0.99.12: Türflucht frei, Laden im Raum ohne Festsitzen, Fundament und 5 Stufen auf 2,92 m Gefälle, 2D-Fallback und normale Welt unverändert.
 - **Arbeitsbranch:** `freebuff/26b95f73f07daf1ac964b3e5` (nicht `main`).
 
 ## 2. Fertige Funktionen
@@ -106,8 +106,12 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.9 (liest Editor-Co
 | Spiel: GLB mit Box + Mesh-Collider | 2 Collider; begehbarer Mesh-Boden blockt nicht, Boden 2 |
 | Spiel: blockierendes Mesh | blockt; Ausgang aus der AABB, danach frei |
 | Spiel: begehbar + `blocks:'none'` | trägt (Boden 2), blockt nicht |
-| Spiel: vollständiges Haus als GLB | 732 Dreiecke, 22 Meshes, 6 Collider, **8/8**; drei Klone: `glb:12`, `glb-floor:6`, 980 Collider |
-| Spiel: Boden, Tür, Wand, 2D-Fallback | Boden `1.8876424` (Gelände `1.5151678`), Tür passiert, Seite stoppt `x=896.95`; ohne GLB 962 Collider, Wand blockt, Tür frei |
+| Spiel: vollständiges Haus als GLB | 732 Dreiecke, 22 Meshes, 6 Collider, **8/8**; drei Klone: `glb:15`, `glb-floor:3`, `foundation-stair:9`, 989 Collider |
+| Spiel: Boden, Tür, Wand, 2D-Fallback | GLB-Boden `2.28`, Tür beidseitig passierbar (links bis `1163.28` am Bett, rechts bis `1161.62`), Seite stoppt `x=896.83`; ohne GLB 962 Collider, 2D-Boden `null`, Wand blockt, Tür frei |
+| Spiel: Laden im Raum (3D) | `entered=true`, `solidAt=false` – kein Festsitzen |
+| Spiel: Fundament am Gefälle | Gelände `4.89..7.81` (2,92 m); Fundament unten `4.81`, oben `7.73`; 5 Stufen `6.47..8.43`; Spieler läuft bis `y=4433.67` ins Haus |
+| Spiel: normale Welt | 962 Collider, keine GLB-Tags, keine Fundamente/Stufen, keine JS-Fehler |
+| Spiel: GLB-Skalierung | Wände `x=897.26/902.74` statt `895.46/904.54`; Grundriss 5,84 × 4,88 |
 | Meshy-Pflanze: 43.546 Dreiecke | 41.704 Vertices, 13 lose Teile; Trennen 13 Teile, Höhe 2 Teile, Export jeweils **8/8** |
 | Meshy: Vertex-Speicher | vor dem Fix 130.638 Vertices (3×), danach 41.704 |
 | Haus: Trennung nach Höhe + Material | Höhe 11 Teile (21 Meshes, 516 Dreiecke), **8/8**; Material 2 Teile, **8/8** |
@@ -121,6 +125,10 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.9 (liest Editor-Co
 - Mobile Panels überlappten nach Größenänderung; Statusleiste lag auf der Werkzeugleiste.
 - Platzierungsmodus setzte den Ghost auf Touch nicht mit.
 - `extractTriangles` kopierte jeden Quell-Vertex je Dreieck; nach dem Trennen der Meshy-Pflanze waren es 130.638 statt 41.704 Vertices. Jetzt wird jeder Quell-Vertex einmal kopiert; Export danach 8/8.
+- Barrel und Schrank im Standardhaus standen in der Türflucht; der Spieler blieb nach dem Durchgang bei `y=1164.38` hängen. Jetzt stehen sie an der Seitenwand, die Möbelkollision bleibt.
+- Im 3D-Stil setzte ein Laden im Haus `entered` nicht; der volle Grundriss war solide und der Spieler saß fest. `trackRoom()` setzt `entered` jetzt im Raumrechteck.
+- GLB-Gebäude wurden auf Breite und Tiefe doppelt skaliert (9,1 m statt 5,8 m). Jetzt passen sie genau auf den Strukturgrundriss.
+- GLB-Gebäude auf Gefälle standen auf dem tiefsten Punkt und versanken am Hang. Jetzt: höchster Punkt, automatisches Fundament, bis zu 8 Trittstufen.
 
 ## 4. Bekannte Grenzen und offene Punkte
 
@@ -131,6 +139,7 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.9 (liest Editor-Co
 - **Automatische Trennung:** Heuristik, keine Garantie. Ebenenschnitt lässt Flächen offen.
 - **Materialvergleich:** über Namen; gleichnamige Materialien können den Bericht verfälschen.
 - **Collider:** Das Spiel liest Box- und Mesh-Collider aus GLBs. Mesh-Collider sind 2,5D: Dreiecke in X/Z, eine Höhenspanne. Über 2.000 Dreiecke wird die AABB-Box genutzt. Die 2D-Box bleibt als Fallback.
+- **Fundamente:** Nur Editor-GLBs bekommen das automatische Fundament und die Trittstufen. Prozedurale Häuser behalten ihre Platzierung. Über 4,4 m Gefälle (8 Stufen) fehlt eine Treppe; Fundament und Stufen sind graue Steinblöcke, kein Editor-Bauteil.
 - **Autosave:** nicht umgesetzt. Die Bibliothek ist dauerhaft, die Szene nicht.
 - **Instancing:** nicht umgesetzt; Duplikate teilen Geometrie und Material.
 - **Große Meshy-Modelle:** Pflanze mit 43.546 Dreiecken getestet; größere Gebäude und echte Meshy-Gebäude weiter offen. Das Modell hat keine Wand/Dach/Materialgruppen; Gebäudetrennung wurde am Editor-Haus geprüft.
@@ -138,7 +147,7 @@ Stand: 11.12.2026 · Version **0.1.2** · Spiel im Repo: 0.99.9 (liest Editor-Co
 
 ## 5. Geänderte und neue Dateien
 
-Der Editor liegt unter `editor/`. Für die Collider-Integration wurden zusätzlich `3d/js/glbcollide3d.js`, `3d/js/collide3d.js`, `3d/js/glb3d.js`, `3d/js/world3d.js`, `3d/loader.js`, `sw.js`, `index.html` und `js/config.js` geändert.
+Der Editor liegt unter `editor/`. Für die Collider-Integration und den Nachtest 0.99.12 wurden zusätzlich `3d/js/glbcollide3d.js`, `3d/js/collide3d.js`, `3d/js/glb3d.js`, `3d/js/world3d.js`, `3d/loader.js`, `js/world.js`, `sw.js`, `index.html` und `js/config.js` geändert.
 
 | Pfad | Zweck |
 |---|---|
@@ -182,4 +191,4 @@ Der Editor liegt unter `editor/`. Für die Collider-Integration wurden zusätzli
 1. iPhone-14-Pro-Test: Laden, Import, Touch, Panels, Export, Speicher.
 2. Autosave der Szene in IndexedDB.
 3. Echte Meshy-Gebäude als Testfall (groß, mehrere Materialien).
-4. Collider mit Jolt/Recast abgleichen; im Custom-Haus bleibt der Innenraum die 2D-Raumlogik des Spiels.
+4. Collider mit Jolt/Recast abgleichen; im Custom-Haus folgt der Innenraum jetzt der GLB-Bodenplatte, die Möbel bleiben die 2D-Raumlogik des Spiels.

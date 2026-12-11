@@ -374,8 +374,10 @@ SW.World = (function () {
     put('lantern', s.w - 1.02, .08, .54, .66, false);
     put('bed', 1.08, 1.12, 1.48, .86, true);
     put('table', s.w - 1.98, 1.18, .84, .82, true);
-    put('barrel', 1.16, s.h - 1.94, .64, .68, true);
-    put(s.v > .5 ? 'crate' : 'cabinet', s.w - 1.86, s.h - 1.92, .68, .68, true);
+    // Barrel and cupboard sit against the side walls. Before they reached into the
+    // lower door lane: the player was caught at the flank right after the doorway.
+    put('barrel', .22, s.h - 1.94, .64, .68, true);
+    put(s.v > .5 ? 'crate' : 'cabinet', s.w - 1.66, s.h - 1.92, .68, .68, true);
     return items;
   }
   function add(type, x, y, w, hh, solid, keep) {
@@ -608,9 +610,10 @@ SW.World = (function () {
     if (!s.door) return;
     if (!roomInsideBox(s, x, y)) { s.entered = false; return; }
     // Innenraum nur durch den Tuergang betreten, nicht seitlich am Haus vorbei.
-    // Ausnahmen: steht der Spieler schon im Koerper (Laden/Teleport) oder tief im hinteren
-    // Raumteil (nur durch die Tuer erreichbar), damit er nach dem Laden nicht festsitzt.
-    if (!s.entered && (roomInDoorway(s, x, y) || roomInsideBody(s, x, y) || (in3D() && y < s.y + s.h * .4))) s.entered = true;
+    // Ausnahmen: steht der Spieler schon im Koerper (Laden/Teleport), tief im hinteren
+    // Raumteil oder irgendwo im 3D-Grundriss (dort ist die ganze Flaeche solide, also
+    // nur durch die Tuer erreichbar), damit er nach dem Laden nicht festsitzt.
+    if (!s.entered && (roomInDoorway(s, x, y) || roomInsideBody(s, x, y) || (in3D() && roomInsideBox(s, x, y)))) s.entered = true;
   }
   function trackRooms(x, y) {
     for (let bx = Math.floor((x - 1) / 32); bx <= Math.floor((x + 1) / 32); bx++)

@@ -1,12 +1,12 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 11.12.2026, Version **0.99.9** (`js/config.js`), Welt 8000×5200.
+Stand: 11.12.2026, Version **0.99.12** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Laufende Teilaufgabe (0.99.9):** Collider aus Editor-GLBs lesen. Neue Datei `3d/js/glbcollide3d.js` meldet `COL_box_*` und `COL_mesh_*` bei `SW.Collide3D` an; Mesh-Collider sind als Dreiecke in X/Z umgesetzt. Die 2D-Box bleibt als Fallback. Vorher (0.99.8): eigener GLB-Lader fuer eigene 3D-Modelle, lokal und ohne CDN. Davor: World 0.99.0 – grosse 2D-/3D-Weltueberarbeitung.
-- **Bearbeitungsstand:** implementiert; Integrationstest mit einem vollständigen Editor-Gebäude, Box-/Mesh-Collidern, Meshy-Trennung und normaler Welt am 11.12.2026 durchgeführt (Abschnitt 6). iPhone/Safari weiter offen.
+- **Laufende Teilaufgabe (0.99.12):** Zwei Restfehler aus dem GLB-Integrationstest beheben. (1) Der Spieler blieb im Editor-Haus nach der Tuer an der 2D-Moebellogik haengen; Barrel und Schrank standen in der Tuerflucht. (2) Editor-Gebaeude auf Gefaelle standen auf dem tiefsten Punkt und versanken am Hang. Jetzt steht das GLB auf dem hoechsten Punkt, ein automatisches Fundament fuellt bis zum tiefsten Punkt, und eine kurze Steintreppe fuehrt zur Tuer. Dazu: Innenraum-Boden folgt der GLB-Bodenplatte, 3D-Laden im Raum setzt `entered`, GLB-Gebaeude werden auf den Grundriss skaliert.
+- **Bearbeitungsstand:** implementiert und am 11.12.2026 erneut mit dem vollstaendigen Editor-Haus (8/8), drei Klonen, starkem Gefaelle (2,92 m), 2D-Fallback und normaler Welt geprueft (Abschnitt 6). iPhone/Safari weiter offen.
 - **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft.
 
 ## 2. Fertige Funktionen
@@ -139,9 +139,36 @@ Getestet wurde ein vollständiges Editor-Haus (Fundament, Boden, drei Wände, T�
 - Wird eine GLB-Datei erst nach dem 9-s-Zeitlimit fertig, baut `refreshGlb` die sichtbaren Chunks einmal neu; sonst fehlten Klone und Collider bis zur naechsten Spielerbewegung.
 - Keine neuen Funktionen; die 2D-Box bleibt zusätzlich als Fallback für Gebäude ohne GLB-Klon.
 
+**Nachtest 0.99.12 – Innenraum und Fundamente am Hang (11.12.2026, Chromium-Vorschau)**
+
+Dasselbe Testhaus wurde im Editor neu gebaut (Fundament, Boden, drei Wände, Türrahmen, Dach): 32 Knoten, 22 Meshes, 732 Dreiecke, 5 Materialien, 6 Collider, 74.924 Byte; Export/Reimport **8/8**. Danach `house_b` auf das GLB gemappt, drei Klone in der Welt.
+
+| Pruefung | Ergebnis |
+|---|---|
+| Tuer, alter Stopp | Weg frei. Beide Tuerraender laufen hinein: links bis `y=1163.28` (Bett, normale Moebelkollision), rechts bis `y=1161.62` (Rueckwand); Mitte bis `y=1161.67`. Kein Stopp mehr bei `y=1164.38`. |
+| Moebelkollision | Barrel (`x=897.5, z=1164.4`) und Schrank (`x=901.65, z=1164.4`) blocken weiter; Mittelgang `x=900` frei. Seitenwand stoppt aussen bei `x=896.83`. |
+| Laden im Raum | Spieler in der Raummitte, `entered=false`, 3D: `trackRooms()` setzt `entered=true`, `solidAt=false` – kein Festsitzen. |
+| GLB-Boden und Innenraum | GLB-Bodenplatte `2.28`; Innenraum-Boden und Moebel folgen (`roomFloorAt=2.38`). |
+| Fundamente | 3 Klone, 18 GLB-Collider (`glb:15`, `glb-floor:3`), 9 Trittstufen; 989 Collider gesamt (`world:587`, `world-roof:375`). |
+| Starkes Gefaelle | Haus bei `x=5089, y=4433`: Gelaende `4.89..7.81` (2,92 m). Fundament 5,84 × 2,92 × 4,88, unten `4.81`, oben `7.73`; 5 Stufen `6.47..8.43`. Spieler laeuft von `z=6.04` ueber die Stufen auf `z=8.43` und bis `y=4433.67`; `entered=true`. |
+| 2D-Fallback | `GLBCollide3D.clear('glb')` + Stufen entfernt: 962 Collider (`world:587`, `world-roof:375`), 2D-Boden `null`, Wand blockt, Tuer frei. |
+| Normale Welt | 962 Collider, keine GLB-Tags, keine Fundamente/Stufen, keine JS-Fehler; Innenraum begehbar, Moebel blocken. |
+| Skalierung | GLB-Gebaeude werden jetzt genau auf Grundriss und Hoehe der Struktur skaliert (vorher Breite/Tiefe doppelt). Waende bei `x=897.26/902.74` statt `895.46/904.54`. |
+
+**Behoben in 0.99.12**
+- `js/world.js`: Barrel und Schrank im Standardhaus stehen an der Seitenwand (`x=0.22` bzw. `s.w-1.66`), nicht mehr in der Tuerflucht. Moebelkollisionen bleiben.
+- `js/world.js`: `trackRoom()` setzt `entered` im 3D-Stil, sobald der Spieler im Raumrechteck steht. Nach Laden/Teleport sitzt er nicht mehr im vollen 3D-Grundriss fest.
+- `3d/js/world3d.js`: GLB-Gebaeude stehen auf dem hoechsten Gelaendepunkt unter dem Modell; ein automatisches Fundament fuellt bis zum tiefsten Punkt. Kein Schweben, kein versunkenes Fundament.
+- `3d/js/world3d.js`: Bis zu 8 Trittstufen (0,55 m je Stufe, max. 4,4 m) vor der Tuer, wenn das Fundament hoeher als das Vorland ist.
+- `3d/js/world3d.js`: GLB-Gebaeude werden auf den Strukturgrundriss skaliert (nicht mehr doppelt). Der Innenraum uebernimmt die GLB-Bodenplatte und wird nach spaetem GLB-Laden einmal neu gebaut.
+- `3d/js/world3d.js`: Die 2D-Fallback-Daecher liegen auf der angehobenen GLB-Basis; die Fallback-Waende reichen weiter bis zum tiefsten Punkt.
+- `tests/house_entry_regression.py` prueft jetzt die Tuerflucht auf den ersten 2,6 m an beiden Raendern und dass die Moebel weiterhin solide sind. Der Lauf in dieser Shell war nicht moeglich (Playwright-Modul fehlt); die Pruefung wurde im Vorschau-Browser nachgestellt.
+
 **Grenzen des Tests**
-- Im Custom-Haus stoppt der Spieler nach dem Türdurchgang bei `y=1164.38` an der bestehenden 2D-Innenraum-/Möbellogik, nicht an der Außenwand. Der Innenraum bleibt der prozedurale Raum des Spiels; das Editor-GLB liefert Außenhülle, Boden und Collider.
-- Ein Haus auf starkem Gefälle braucht ein Fundament bzw. einen angehobenen Boden. Das Testhaus hat ein Fundament; eine automatische Geländeanpassung für beliebige GLBs gibt es nicht.
+- Die automatische Anhebung und das Fundament gelten fuer Editor-GLBs. Prozedurale Haeuser behalten ihre bisherige Platzierung (tiefster Punkt) und ihren 2D-Innenraum; sie wurden nicht umgebaut.
+- Stufen sind auf 8 begrenzt (4,4 m). Steilere Klippen brauchen eine manuelle Treppe; das Testhaus am starken Gefaelle (2,92 m) ist erreichbar.
+- Fundament und Stufen sind ein grauer Steinblock, kein im Editor gestaltetes Bauteil. Die Breite ist der Tuerdurchgang + 0,3 m.
+- Die GLB-Skalierung passt Breite und Tiefe getrennt an den Grundriss an; bei stark abweichenden Modellproportionen kann das Modell leicht verzerrt wirken.
 - Die Meshy-Pflanze ist kein Gebäude (1 Material, keine Wand/Dach-Gruppen). Wand/Dach/Boden-Trennung wurde am Editor-Haus separat geprüft.
 - Kein echtes iPhone/Safari, keine echte GPU; der Headless-FPS-Wert (1 fps, 0×0-Canvas) ist kein Performance-Nachweis. Die Python-Regressionen liefen in dieser Shell nicht erneut, weil das Playwright-Modul fehlt; die Kernpunkte wurden im Vorschau-Browser geprüft.
 
@@ -197,7 +224,7 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 - iPhone/Safari seit 0.62 nicht bestaetigt; Headless-Chromium mit SwiftShader ist kein Geraetetest.
 - 3D lief in der VM ohne GPU; Bild, Hoehen, Kollision und Logik sind geprueft, fps nicht.
 - Die Welt ist mit ~250k Dreiecken im Blick und 962 Kollisionskoerpern schwerer geworden; auf alten Handys kann die Bildrate sinken.
-- Eigene GLB-Häuser auf starkem Gefälle brauchen ein Fundament; die Platzierung hebt den Boden nicht automatisch an. Der Innenraum bleibt die 2D-Raumlogik des Spiels.
+- Eigene GLB-Häuser bekommen seit 0.99.12 ein automatisches Fundament und bis zu 8 Trittstufen. Prozedurale Häuser behalten die bisherige Platzierung. Bei Klippen über 4,4 m fehlt eine Treppe, und die Stufen sind nicht im Editor gestaltbar.
 - Statusdatei heisst `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei.
 
 ## 9. Naechster Schritt
@@ -216,6 +243,33 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.12 – Innenraum und Fundamente am Hang (11.12.2026)
+
+- **Tuerflucht:** Im Standardhaus stehen Barrel und Schrank jetzt an der Seitenwand
+  (`x=0.22` bzw. `sw-1.66`). Vorher lagen sie in der Tuerflucht; der Spieler blieb nach
+  dem Durchgang bei `y=1164.38` an ihrer Flanke haengen. Die Kollisionen der Moebel
+  bleiben erhalten.
+- **Laden im Raum (3D):** `trackRoom()` setzt `entered`, sobald der Spieler im
+  Raumrechteck steht. Nach Laden oder Teleport in ein Haus ist der volle
+  3D-Grundriss nicht mehr solide; der Spieler sitzt nicht fest.
+- **Fundament am Hang:** `3d/js/world3d.js` legt Editor-Gebaeude auf den hoechsten
+  Gelaendepunkt unter dem Modell. Ein Steinblock fuellt bis zum tiefsten Punkt, damit
+  nichts schwebt und keine Wand im Hang versinkt. Bis zu 8 Trittstufen (0,55 m je
+  Stufe) fuehren vor der Tuer vom Vorland zum Boden.
+- **GLB-Boden:** Der offene Innenraum und die Moebel uebernehmen die GLB-Bodenplatte,
+  wenn sie hoeher liegt. Wird das GLB erst nach dem Betreten geladen, baut `updateRoom()`
+  den Innenraum einmal neu.
+- **Skalierung:** GLB-Gebaeude werden genau auf Grundriss und Hoehe der Struktur
+  skaliert. Die vorherige Formel multiplizierte Breite und Tiefe ein zweites Mal
+  (9,1 m statt 5,8 m); jetzt stehen die Waende auf dem 2D-Grundriss.
+- **2D-Fallback:** Die Welt-Daecher liegen auf der angehobenen GLB-Basis, die Waende
+  reichen bis zum tiefsten Punkt. Nach `GLBCollide3D.clear('glb')` bleiben 962 Collider,
+  Wand blockt, Tuer frei.
+- **Geprueft:** Editor-Haus neu gebaut: 732 Dreiecke, 22 Meshes, 6 Collider, 74.924 Byte,
+  Export 8/8. Drei Klone: 989 Collider (`glb:15`, `glb-floor:3`, `foundation-stair:9`).
+  Tuer beidseitig passierbar, Laden im Raum frei, starkes Gefaelle 4,89..7,81 m mit
+  5 Stufen begehbar. Normale Welt 962 Collider, keine JS-Fehler. Kein iPhone/GPU-Test.
 
 World 0.99.9 – Collider aus Editor-GLBs (11.12.2026)
 
