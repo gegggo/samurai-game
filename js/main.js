@@ -44,13 +44,14 @@ SW.Loader = (function () {
     'assets/images/sprites/props-atlas-1.webp', 'assets/images/sprites/props-atlas-2.webp', 'assets/images/sprites/props-atlas-3.webp',
     'assets/images/sprites/props-atlas-4.webp', 'assets/images/sprites/props-atlas-5.webp'];
   const MIN = 4500, SAFETY = 30000;
-  let on = false, t0 = 0, tipT = 0, safety = 0, prevPaused = false, busy = false;
+  let on = false, t0 = 0, tipT = 0, safety = 0, busy = false, loadGen = 0;
   const de = () => SW.lang === 'de';
   const msgFor = (en, ger) => (de() ? ger : en);
 
   function show(msg) {
     const b = el(); if (!b) return;
-    on = true; t0 = performance.now(); prevPaused = !!SW.paused; SW.paused = true;
+    on = true; loadGen++; t0 = performance.now();
+    if (SW.Engine && SW.Engine.pause) SW.Engine.pause('loader');
     b.classList.remove('stuck'); b.classList.add('on');
     const f = q('boot-fill'), p = q('boot-pct'), m = q('boot-msg'), t = q('boot-tip');
     if (f) f.style.width = '0%'; if (p) p.textContent = '0%';
@@ -77,12 +78,13 @@ SW.Loader = (function () {
   function hide(now) {
     const b = el(); if (!b) return;
     const wait = now ? 0 : Math.max(0, MIN - (performance.now() - t0));
-    const myTip = tipT, mySafe = safety, myPrev = prevPaused;
+    const myTip = tipT, mySafe = safety, myGen = loadGen;
     tipT = 0; safety = 0;
     setTimeout(() => {
+      if (myGen !== loadGen) return; // ein neuer Ladevorgang laeuft schon
       on = false; clearInterval(myTip); clearTimeout(mySafe);
       b.classList.remove('on');
-      SW.paused = myPrev; // Menü oder Titel bleiben, wie sie waren
+      if (SW.Engine && SW.Engine.resume) SW.Engine.resume('loader'); // Menue/Titel bleiben offen
     }, wait);
   }
   function frames(n) { return new Promise(r => { let i = 0; const f = () => (++i >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }); }
@@ -122,19 +124,23 @@ SW.Loader = (function () {
     if (busy) return;
     busy = true;
     show(mode === '3d' ? msgFor('Loading the 3D world', '3D-Welt wird geladen') : msgFor('Switching style', 'Stil wird gewechselt'));
+    const myGen = loadGen;
     set(.08);
     if (SW.Visual) SW.Visual.set(mode);
+    // 3D verlassen: Renderer, Chunks und Canvas freigeben. Der Modell-Cache bleibt.
+    if (mode !== '3d' && SW.Engine && SW.Engine.dispose) SW.Engine.dispose('World3D');
     if (typeof after === 'function') { try { after(); } catch (e) { /* Menue darf nicht haengen */ } }
     set(.3);
     (async () => {
       if (mode === '3d' && SW.View3D && SW.View3D.ensure) {
         try { await SW.View3D.ensure(); } catch (e) {
           if (SW.Visual && SW.Visual.mode === '3d') SW.Visual.set('pixel');
+          if (SW.Engine && SW.Engine.dispose) SW.Engine.dispose('World3D');
           if (SW.UI && SW.UI.banner) SW.UI.banner(SW.t('visual_3d_fail'));
         }
       }
       set(.85); await frames(3); set(1, msgFor('Ready', 'Fertig'));
-      setTimeout(() => { hide(); busy = false; }, 200);
+      setTimeout(() => { hide(); if (myGen === loadGen) busy = false; }, 200);
     })();
   }
   const root = document.getElementById('boot');
@@ -145,7 +151,7 @@ SW.Loader = (function () {
 (function () {
   const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
   // State used by lifecycle callbacks must exist before listeners can fire.
-  let last = performance.now(), time = 0, gapTicks = 0;
+  let gapTicks = 0;
   SW.cam = { x: SW.Player.x, y: SW.Player.y };
   function resize() {
     SW.dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -168,7 +174,7 @@ SW.Loader = (function () {
     gapTicks = 0; setTimeout(vpFix, 150); setTimeout(vpFix, 600);
     ['UI', 'Render', 'Combat'].forEach(m => { try { SW[m] && SW[m].resume && SW[m].resume(); } catch (e) { /* egal */ } });
     frozenKey = ''; // Standbild hinter dem Menü neu zeichnen (iOS leert die Zeichenfläche beim Tabwechsel/Screenshot)
-    last = performance.now();
+    if (SW.Engine && SW.Engine.resetClock) SW.Engine.resetClock();
     SW.Input.reset();
     resize();
     const rs = () => {
@@ -259,6 +265,8 @@ SW.Loader = (function () {
   SW.Combat.init();
   SW.Save.load();
   SW.Skills.check();
+  SW.Engine.init({ onError: (scope, msg) => showErr(scope + ': ' + msg) });
+  if (!SW.Engine.boot.ok) showErr('Startpruefung: fehlt ' + SW.Engine.boot.missing.join(', '));
   SW.Title.show();
   SW.Loader.boot(); // Ladebildschirm: echter Fortschritt, mindestens 4,5 s, Sicherung nach 30 s
   // Schutz: ist css/main.css veraltet oder fehlt, erscheint eine Warnung im Spiel
@@ -311,12 +319,12 @@ SW.Loader = (function () {
       return r;
     };
   })();
-  function step(now) {
+  function step(dt, now, time) {
     lastFrameAt = performance.now();
     try {
-      // Fester Zeitschritt: dt nie ueber 1/30 klemmen, die Bewegung darunter in
-      // Teilschritten von hoechstens 1/120 rechnen (stabil bei Frameeinbruechen).
-      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now; time += dt;
+      // dt kommt aus SW.Engine (eine Uhr, ein Limit). Die Bewegung rechnet
+      // darunter in Teilschritten von hoechstens 1/120 (stabil bei Einbruechen).
+      if (!isFinite(dt) || dt < 0) dt = 0;
       if (Math.abs(canvas.clientWidth * SW.dpr - canvas.width) > 2 || Math.abs(canvas.clientHeight * SW.dpr - canvas.height) > 2) resize();
       if (SW.Trials && SW.Trials.active) {
         if (SW.Particles2D) SW.Particles2D.hide();
@@ -357,10 +365,9 @@ SW.Loader = (function () {
       showErr('Frame-Fehler: ' + (e && e.message ? e.message : e));
     }
   }
-  // Zeichenschleife mit Watchdog: bleibt sie nach Screenshot/Tabwechsel stehen, wird sie neu gestartet
-  let gen = 0;
-  function startLoop() { const g = ++gen; const f = now => { if (g !== gen) return; try { step(now); } finally { requestAnimationFrame(f); } }; requestAnimationFrame(f); }
-  startLoop();
+  // Eine Schleife: SW.Engine besitzt RAF und Uhr. Der Spielschritt bleibt hier.
+  SW.Engine.register('game', { update: step }, 0);
+  if (!SW.Engine.start()) showErr('Engine: Schleife konnte nicht starten.');
   // Diagnose: bei Auffälligkeit (Viewport schmal, Schleife steht) erscheint eine kleine Textzeile oben links
   let dg = null, dgUntil = 0;
   ['visibilitychange', 'pagehide', 'pageshow', 'resize', 'orientationchange', 'focus', 'blur'].forEach(n => window.addEventListener(n, () => SW.Diag.log(n)));
@@ -372,7 +379,7 @@ SW.Loader = (function () {
   let badLog = 0;
   setInterval(() => {
     const stalled = !document.hidden && performance.now() - lastFrameAt > 1500;
-    if (stalled) startLoop();
+    if (stalled) SW.Engine.restart();
     if ((landscapeBroken() || stalled) && Date.now() - badLog > 3000) { badLog = Date.now(); SW.Diag.log(stalled ? 'STALL' : 'BAD'); }
     const bad = landscapeBroken() || stalled;
     const now = Date.now();

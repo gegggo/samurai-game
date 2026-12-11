@@ -79,14 +79,14 @@ SW.Arena = (function () {
       if (b) { b.style.display = on ? '' : 'none'; b.textContent = on ? T('sk_' + id) : ''; }
     });
     { const lb = $('cb-lock'); if (lb) { lb.textContent = T('lock_on_short'); lb.classList.add('lk'); } }
-    K.active = true; A.active = true; SW.paused = false; SW.Input.reset();
+    K.active = true; A.active = true; SW.Input.reset();
     document.body.classList.add('combat');
   };
   function finish() {
     const won = S.state === 'win';
     if (!won) { const P = SW.Player; P.x = W.spawn.x; P.y = W.spawn.y; SW.cam.x = P.x; SW.cam.y = P.y; }
     if (SW.View3D && SW.View3D.hide) SW.View3D.hide(); // 3D-Bild nur waehrend des Kampfes
-    S = null; A.active = false; K.active = false; SW.paused = false; held.block = held.breath = false;
+    S = null; A.active = false; K.active = false; held.block = held.breath = false;
     SW.Input.reset(); document.body.classList.remove('combat');
     SW.Save.save();
   }

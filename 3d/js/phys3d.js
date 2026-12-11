@@ -250,6 +250,15 @@ SW.Phys3D = (function () {
     if (scene && scene.isScene) { debScene = scene; if (!debMesh) makeMesh(scene); }
     return !!debMesh;
   };
+  V.debrisDetach = function () {
+    if (debMesh) {
+      try { if (debMesh.parent) debMesh.parent.remove(debMesh); } catch (e) { /* Szene schon weg */ }
+      try { if (debMesh.geometry) debMesh.geometry.dispose(); } catch (e) { /* optional */ }
+      try { if (debMesh.material) debMesh.material.dispose(); } catch (e) { /* optional */ }
+    }
+    debMesh = null; debScene = null; debDummy = null; debZero = null; debColor = null;
+    return true;
+  };
   V.debrisClear = function () { for (let i = 0; i < DEB_MAX; i++) dropDeb(i); return true; };
   V.debrisDebug = function () {
     let alive = 0;

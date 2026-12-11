@@ -1387,7 +1387,7 @@ SW.World3D = (function () {
     applySky();
     applyDist();
     bindInput();
-    window.addEventListener('resize', resize);
+    if (!V._resizeBound) { V._resizeBound = true; window.addEventListener('resize', resize); }
     V.propColor = k => { const m = insts.get(k); return m && m.material ? m.material.color.getHex() : null; }; // Jahreszeitfarbe je Baumart (Tests, Debug)
     V.propCount = k => { const m = insts.get(k), f = farInsts.get(k); return (m ? m.count : 0) + (f ? f.count : 0); }; // Instanzen je Sorte inkl. Ferngruppe (Tests, Debug)
     V.paddyAt = (x, y) => paddyAt(x & ~3, y & ~3); // Reisfeld an dieser Stelle? (Tests, Debug)
@@ -1423,13 +1423,16 @@ SW.World3D = (function () {
       const end = e => { if (dragId === e.pointerId) dragId = -1; };
       el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     }
-    window.addEventListener('keydown', e => {
-      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      keys[k] = true;
-      if (V.active() && (k === 'q' || k === 'e')) camOff = wrap(camOff + (k === 'q' ? .12 : -.12));
-      if (V.active() && (k === 'PageUp' || k === 'PageDown')) camPitch = clamp(camPitch + (k === 'PageDown' ? .08 : -.08), PITCH[1], PITCH[2]);
-    });
-    window.addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
+        if (!V._keysBound) {
+      V._keysBound = true;
+      window.addEventListener('keydown', e => {
+        const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        keys[k] = true;
+        if (V.active() && (k === 'q' || k === 'e')) camOff = wrap(camOff + (k === 'q' ? .12 : -.12));
+        if (V.active() && (k === 'PageUp' || k === 'PageDown')) camPitch = clamp(camPitch + (k === 'PageDown' ? .08 : -.08), PITCH[1], PITCH[2]);
+      });
+      window.addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
+    }
   }
 
   function resize() {
@@ -2257,5 +2260,109 @@ SW.World3D = (function () {
     if (V.ready) { if (mapMode) startMapBuild(); applyDist(); lastCx = lastCy = 1e9; }
     return true;
   };
+
+  // ---- Lebenszyklus -----------------------------------------------------
+  // Verlaesst der Spieler den 3D-Stil, wird der grosse Renderer samt Chunks,
+  // Karte, Himmel, Wolken, Partikeln und GLB-Klonen freigegeben. Der Canvas
+  // verschwindet; ein spaeterer Wechsel baut alles ueber setup() neu auf.
+  // Geteilte Geometrie aus models.js/GLB wird NICHT freigegeben: sie gehoert
+  // dem Modell-Cache und wird beim naechsten Aufbau weiterverwendet.
+  function dropGeometry(o) {
+    if (o && o.geometry && o.geometry.dispose) o.geometry.dispose();
+  }
+  function dropObject(o) {
+    if (!o) return;
+    if (o.traverse) {
+      o.traverse(x => {
+        if (x.geometry && x.geometry.dispose) x.geometry.dispose();
+        if (x.material) {
+          const list = Array.isArray(x.material) ? x.material : [x.material];
+          for (const m of list) {
+            if (!m) continue;
+            if (m.map && m.map.dispose) m.map.dispose();
+            if (m.dispose) m.dispose();
+          }
+        }
+      });
+    } else {
+      dropGeometry(o);
+      if (o.material) {
+        const list = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of list) { if (m) { if (m.map && m.map.dispose) m.map.dispose(); if (m.dispose) m.dispose(); } }
+      }
+    }
+  }
+  function clearGroup(g) { if (g) while (g.children.length) g.remove(g.children[g.children.length - 1]); }
+
+  V.dispose = function () {
+    const had = !!(rd || cv || scene);
+    try {
+      if (raf) cancelAnimationFrame(raf); raf = 0;
+      if (mapTimer) { clearTimeout(mapTimer); mapTimer = 0; }
+      mapJob = null;
+      try { disposeRoom(); } catch (e) { /* Raum ist optional */ }
+      try { if (SW.Weather && SW.Weather.detach) SW.Weather.detach(); } catch (e) { /* Wetter optional */ }
+      try {
+        if (SW.Phys3D) {
+          if (SW.Phys3D.debrisClear) SW.Phys3D.debrisClear();
+          if (SW.Phys3D.debrisDetach) SW.Phys3D.debrisDetach();
+        }
+      } catch (e) { /* Truemmer optional */ }
+      try { if (SW.Particles3D && SW.Particles3D.dispose) SW.Particles3D.dispose(); } catch (e) { /* Partikel optional */ }
+      try { if (SW.Towers && SW.Towers.dispose) SW.Towers.dispose(); } catch (e) { /* Tuerme optional */ }
+
+      if (chunkGrp) chunkGrp.traverse(dropGeometry);
+      if (waterGrp) waterGrp.traverse(dropGeometry);
+      if (glbBaseGrp) glbBaseGrp.traverse(dropGeometry);
+      clearGroup(chunkGrp); clearGroup(waterGrp);
+      clearGroup(propGrp); clearGroup(thingGrp); clearGroup(glbGrp); clearGroup(glbBaseGrp);
+
+      // Diese Objekte sind lokal und duerfen ihre Geometrie/Materialien abgeben.
+      if (slash) dropObject(slash);
+      if (arrow) dropObject(arrow);
+      if (glow) dropObject(glow);
+      if (mapMesh) { dropObject(mapMesh); mapMesh = null; }
+      if (skyDome) { dropObject(skyDome); skyDome = null; }
+      if (moon) { dropObject(moon); moon = null; }
+      if (stars) { dropObject(stars); stars = null; }
+      if (clouds) { dropObject(clouds); clouds = null; }
+      if (matTerrain) { if (matTerrain.map) matTerrain.map.dispose(); matTerrain.dispose(); matTerrain = null; }
+      if (matSkirt) { matSkirt.dispose(); matSkirt = null; }
+      if (waterMat) { waterMat.dispose(); waterMat = null; }
+      if (glowMat) { glowMat.dispose(); glowMat = null; }
+      if (skyMat) { skyMat.dispose(); skyMat = null; }
+      if (moonMat) { moonMat.dispose(); moonMat = null; }
+      if (cloudMat) { if (cloudMat.map) cloudMat.map.dispose(); cloudMat.dispose(); cloudMat = null; }
+      if (mapMat) { if (mapMat.map) mapMat.map.dispose(); mapMat.dispose(); mapMat = null; }
+      mapCut = null;
+
+      if (rd) {
+        try { rd.dispose(); } catch (e) { /* Renderer schon weg */ }
+        try { if (rd.forceContextLoss) rd.forceContextLoss(); } catch (e) { /* optional */ }
+      }
+      if (cv && cv.parentNode) cv.parentNode.removeChild(cv);
+      try { window.removeEventListener('resize', resize); } catch (e) { /* egal */ }
+    } catch (e) {
+      V.error = String((e && e.message) || e);
+    }
+
+    chunks.clear(); insts.clear(); buckets.clear(); farInsts.clear(); propMeta.clear();
+    cv = rd = scene = cam = hemi = sun = null;
+    player = arrow = slash = glow = null;
+    chunkGrp = waterGrp = propGrp = thingGrp = glbGrp = glbBaseGrp = towerGrp = null;
+    skyDome = skyMat = stars = clouds = cloudMat = moon = moonMat = null;
+    matTerrain = matSkirt = waterMat = glowMat = null;
+    mapMesh = null; mapJob = null; mapTimer = 0; mapMat = null; mapCut = null;
+    roomGrp = null; roomId = ''; roomMats = []; roomLight = null; outerHidden = [];
+    towerLights = []; fxPool = []; fxN = 0; fxPm = null; fxSpark = 0; fxLand = 0; fxHurt = 0;
+    px = py = 0; face = 0; lastPx = lastPy = 0; moving = 0; walkPhase = 0;
+    camOff = 0; camPitch = PITCH[0]; dragId = -1; keys = {};
+    skyT = 0; nightAmt = 0; slow = 0; fast = 0; lastDt = .016; camJumpY = 0;
+    lastCx = lastCy = 1e9; chunkLeft = 0; last = 0; colliderSig = '';
+    V.ready = false; V.error = null; V.colliders = 0; V._resizeBound = false;
+    V._disposedAt = Date.now();
+    return had;
+  };
+
   return V;
 })();

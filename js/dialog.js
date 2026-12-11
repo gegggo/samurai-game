@@ -65,7 +65,7 @@ SW.Dialog = (function () {
   }
   function end() {
     clearInterval(timer); closing = false; D.active = false; box.classList.remove('open');
-    SW.paused = false; SW.Input.reset(); if (SW.Save) SW.Save.touch(); const f = cb; cb = null; if (f) f();
+    if (SW.Engine && SW.Engine.resume) SW.Engine.resume('dialog'); SW.Input.reset(); if (SW.Save) SW.Save.touch(); const f = cb; cb = null; if (f) f();
   }
   D.has = id => !!S()[id] && (S()[id].once === false || !D.seen[id]);
   const karmaOk = r => !r || (SW.Karma && SW.Karma.v >= (r[0] === null || r[0] === undefined ? -100 : r[0]) && SW.Karma.v <= (r[1] === null || r[1] === undefined ? 100 : r[1])); // when.karma: [min, max] (null = offen)
@@ -76,7 +76,7 @@ SW.Dialog = (function () {
   D.play = function (id, n, done) {
     if (!D.has(id) || D.active || SW.paused || (SW.Combat && SW.Combat.active)) { if (done) done(); return false; }
     ensure(); sc = Object.assign({ id }, S()[id]); idx = 0; npc = n || null; cb = done || null; D.seen[id] = 1; D.active = true;
-    SW.paused = true; SW.Input.reset(); box.classList.add('open'); zoom(); show(); return true;
+    if (SW.Engine && SW.Engine.pause) SW.Engine.pause('dialog'); SW.Input.reset(); box.classList.add('open'); zoom(); show(); return true;
   };
   D.journal = () => Object.keys(D.seen).filter(k => S()[k]).map(k => { // Tagebuch: bereits gesehene Szenen als Textprotokoll (ohne Folgen)
     const sc = S()[k], t = sc.trigger || {}, role = t.role || (t.npc || '').replace(/^n_/, '');
