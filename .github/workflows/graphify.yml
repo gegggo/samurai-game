@@ -8,6 +8,8 @@ on:
       - "editor/**"
       - "data/**"
       - "tools/**"
+      - ".github/workflows/**"
+      - ".graphifyignore"
   workflow_dispatch:
 
 permissions:
@@ -20,6 +22,8 @@ concurrency:
 jobs:
   update:
     name: Update map
+    # Fork PRs have no write access. Skip them instead of failing at checkout.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -38,15 +42,15 @@ jobs:
         run: bash tools/graphify_update.sh
 
       - name: Commit map to the PR branch
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request'
         run: |
-          if git diff --quiet -- graphify-out; then
+          git add -A -- graphify-out
+          if git diff --cached --quiet; then
             echo "Map is current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add graphify-out
           git commit -m "chore: update Graphify map"
           git push
 
