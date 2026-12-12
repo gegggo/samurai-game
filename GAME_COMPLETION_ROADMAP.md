@@ -1,0 +1,1084 @@
+# Samurai Wanderer – Game-Completion-Audit und Roadmap
+
+**Stand:** 12.12.2026
+**Spielversion:** 0.99.16 (`js/config.js`)
+**Basis-Commit:** `5c1b2bf` (Merge PR #47/#48, Branch `main`)
+**Dieser Branch:** `docs/game-completion-roadmap`
+**Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+
+---
+
+## 0. Auftrag, Methode und Grenzen
+
+Ziel ist ein vollständiges Open-World-Action-RPG auf Basis des bestehenden Spiels. Die vorhandenen Systeme bleiben. Es gibt keinen Engine-Neubau, keine neuen Bibliotheken und keine Änderung an `main`.
+
+### Methode
+
+1. Dokumente gelesen: `README.md`, `PROJECT_STATUS.md`, `ENGINE_ARCHITECTURE.md`, `3d/README.md`, `3d/assets/models/README.md`, `editor/README.md`, `editor/Project_Status.md`, `.github/workflows/regression.yml`.
+2. Daten und Code direkt geprüft: Zählungen aus `data/*.json`, Referenzprüfung über Quests, NPCs, Gegnerpunkte, Items, Skills und Dialoge, Sichtung der Kampf- und Speichermodule.
+3. **Graphify** (Graphify-Labs, Apache-2.0, PyPI `graphifyy` 0.9.129) lokal über das Repo laufen lassen:
+   - `graphify extract . --code-only` → **220 Code-Dateien, 6.986 Knoten, 13.035 Kanten, 369 Gruppen** in 17 s.
+   - `graphify cluster-only --no-label` → `GRAPH_REPORT.md`.
+   - Graphify liefert eine Code-Karte und Belege für Abhängigkeiten. Es erzeugt **keine** Roadmap und keine Inhaltsbewertung.
+   - Ohne LLM-Schlüssel bleiben die Gruppen als `Community N` benannt. Das ist für den Audit ausreichend.
+   - Die Graph-Ausgabe lag nur unter `/tmp` und ist nicht Teil dieses PR.
+4. **Nicht ausgeführt:** Browser- und Gerätetests. Playwright ist in dieser Umgebung nicht installiert. Aussagen zu Laufzeitverhalten stammen aus `PROJECT_STATUS.md`, aus der CI-Konfiguration oder aus dem Code. Sie sind entsprechend markiert.
+
+### Grenzen dieser Analyse
+
+- Die Datenprüfung deckt References ab, nicht Spielbarkeit. Ein Quest kann technisch gültig und trotzdem unerreichbar oder langweilig sein.
+- Regionen wurden nicht im Browser begangen. Aussagen zu "leer" oder "eintönig" sind hier nur aus Datenlage und Dokumentation abgeleitet.
+- Grafik, Audio und Touch-Verhalten wurden nicht auf echter Hardware geprüft.
+- Es wurden keine bestehenden Statusdokumente korrigiert. Widersprüche stehen in Abschnitt 3.
+
+---
+
+## Phase 0 – Vollständige Bestandsaufnahme
+
+### 0.1 Kennzahlen
+
+| Größe | Wert | Beleg |
+|---|---:|---|
+| Spielversion | 0.99.16 | `js/config.js` |
+| Weltgröße | 8000 × 5200 | `PROJECT_STATUS.md` |
+| Regionen | 32 (Index 0–31) | `js/towers.js`, `REGIONS` |
+| Wege / Flüsse | 26 / 3 | `PROJECT_STATUS.md` |
+| Quests | 82 | `data/quests.json` |
+| NPCs | 64 | `data/world.json` |
+| Gegnerpunkte | 257 | `data/world.json` |
+| Schreine | 39 | `data/world.json` |
+| Truhen | 78 | `data/world.json` |
+| Inschriften | 12 | `data/world.json` |
+| Items | 47 (20 Waffen, 17 Rüstung, 10 Ressourcen) | `data/items.json` |
+| Ausrüstungsslots | 8, Seltenheiten 5 | `data/items.json` |
+| Rezepte | 8, Aufwertung max. 3 (Lite) | `data/shops.json`, `data/balance.json` |
+| Skillknoten | 83 (63 passiv, 20 aktiv) in 4 Zweigen | `data/skills.json`, `tests/skilltree_phase24.py` |
+| Spezial / Geheim / Schriftrolle | 10 / 4 / 2 | `data/skills.json` |
+| Dialoge | 252 Szenen, DE/EN | `data/dialogs.json` |
+| Getrackte Dateien | 334 | `git ls-files` |
+| JS im Spiel | 82 Dateien, 12.359 Zeilen | `js/`, ohne `3d/` und `editor/` |
+| Tests | 27 Dateien, davon 24 `.py`; CI ruft 30 Testläufe | `tests/`, `.github/workflows/regression.yml` |
+
+### 0.2 Systemstatus
+
+Legende: **Belegt** = durch Datei, Zählung oder CI-Konfiguration gedeckt. **Nicht geprüft** = in dieser Sitzung nicht ausgeführt.
+
+| System | Status | Belege | Offene Lücke |
+|---|---|---|---|
+| 2D-Welt, Chunks, Wege, Regionston | vollständig, getestet | `js/world.js`, `js/render.js`, `world099_regression` | keine bekannte |
+| 3D-Welt, Terrain, Props, Wasser, Tag/Nacht | vollständig, getestet | `3d/js/world3d.js`, `world099_regression` | Figuren ohne Skelett |
+| Spieler: Laufen, Sprint, Ausdauer, Springen, Klettern | vollständig, getestet | `js/player.js`, `tests/regression.py` Teil 8 | keine bekannte |
+| Kamera, Touch, Querformat, Safe-Area | implementiert, teilweise getestet | `js/input.js`, `css/main.css`, `tests/ui_screens.py` | `ui_screens.py` nicht in CI; nur ein echtes iPhone getestet |
+| Weltkampf | vollständig, getestet | `js/worldcombat.js`, `tests/regression.py` Teil 6 | Balance, Feedback |
+| Arena-Duell (2D/Pseudo-3D) | vollständig, getestet | `js/combat.js` | eigene Schleife, getrennte Datenpflege |
+| Boss-Arena 3D | vollständig, getestet | `js/arena3d.js`, `3d/js/scene.js` | eigene RAF, eigene Kampfregeln |
+| Inventar, Ausrüstung, Haltbarkeit | vollständig, getestet | `js/inventory.js`, `tests/regression.py` Teil 1/4 | 17 Items ohne Quest-/Shop-Referenz (kann gewollt sein) |
+| Schmiede, Händler, Rezepte | vollständig, getestet | `js/shops.js`, `data/shops.json` | Wirtschaftsbalance offen |
+| Quests, Karma, Yin/Yang, Tagebuch | vollständig, getestet | `js/quests.js`, `data/quests.json` | Hauptquest-Ende laut Doku offen; Marker nicht geprüft |
+| Dialoge | vollständig, getestet | `js/dialog.js`, `tests/dialog_regression.py` | vollständige DE/EN-Abdeckung nicht geprüft |
+| Skilltree | vollständig, Daten getestet | `js/skills.js`, `tests/skilltree_phase24.py` | Wirkung jedes `fx` nicht automatisch geprüft |
+| Dorf, Bauprojekte, Wohnsitze | vollständig, getestet | `js/village.js`, `js/shops.js`, `world099_regression` | Tagesabläufe nur Wegpunkte |
+| Schreine, 5 Siegel, Prüfungen, Portal, Oni | vollständig, getestet | `js/shrines.js`, `js/seals.js`, `js/trials.js`, `tests/regression.py` Teil 6 | Endgame-Balance |
+| Postgame-Prüfungen | implementiert | `js/arena3d.js` (`POSTGAME_TRIALS`), `data/quests.json` | Belohnungen/Balance ungeprüft |
+| Speichern, Backup, Migration | vollständig, getestet | `js/progress.js` (Format v3, 4 Wiederherstellungspunkte), `tests/regression.py` Teil 3 | neue Inhalte brauchen Migrationsfälle |
+| PWA / Offline | implementiert | `sw.js`, `manifest.webmanifest` | Offline-Vorladen nicht neu geprüft |
+| Audio, Musik je Region | implementiert | `js/audio.js`, 32 Stimmungen | iOS-Freigabe und Lautstärke nicht auf Gerät geprüft |
+| Eigene GLB-Modelle | teilweise | `3d/js/glb3d.js`, `models.json` (nur `torii`) | keine Animation, kein Skelett, max. 40 Klone |
+| Werkstatt (Editor) | teilweise | `editor/`, Export 8/8 | keine Animation, kein Autosave, FBX ungeprüft |
+| ECS | Gerüst | `js/engine/ecs.js` | keine Migration, keine Spielobjekte |
+| NPC-Navigation | Wegpunkte | `js/shops.js`, `js/nav3d.js` | kein freies Pathfinding |
+| Innenräume | 1 Raum je Gebäude | `js/world.js`, `PROJECT_STATUS.md` | keine Flure, Treppen, zweiten Stockwerke |
+| Engine-Fassaden | vollständig | `js/engine/*.js`, `tests/engine_layers.py` | Arena und 3D-Uhr teilweise getrennt |
+| Performance | ein Gerät gemessen | iPhone 14 Pro: 61 fps 2D/3D | 3D über Budget: 212 Draw-Calls / 333.712 Dreiecke |
+
+### 0.3 Datenbestände und Dokumentationswidersprüche
+
+Die drei auffälligen Zahlen sind **keine fehlenden Inhalte**, sondern veraltete Angaben. Zusätzlich gibt es weitere Widersprüche.
+
+| Behauptung | Tatsächlicher Stand | Beleg | Auflösung |
+|---|---|---|---|
+| 61 Items | **47** Items: 20 Waffen, 17 Rüstung, 10 Ressourcen | `data/items.json` | Doku veraltet. 61 ist durch keine Datenquelle gedeckt. |
+| 108 Skills in 7 Zweigen | **83** Knoten in **4** Zweigen (63 passiv, 20 aktiv), dazu 10 Spezial, 4 Geheim, 2 Schriftrollen = **99** | `data/skills.json`; `tests/skilltree_phase24.py` prüft `len == 83` und 4 Zweige | Weder 108 noch 7 sind gedeckt. Die 7 könnte 4 Zweige + 3 Sonderkategorien meinen; die Summe ist trotzdem 99. |
+| 196 Dialogszenen | **252** Szenen | `data/dialogs.json` | Doku veraltet. |
+| iPhone-Test offen | Ein Test auf iPhone 14 Pro, iOS 18.6.2, Safari ist dokumentiert (61 fps, 2D und 3D) | `PROJECT_STATUS.md` Abschnitt 3 gegen Abschnitt 5/6 | Interner Widerspruch. Auflösung: **ein** Gerät getestet, weitere Geräte offen. |
+| `props_regression.py` erwartet `/home/claude/props.png` | Test startet lokalen Server und nutzt relative Pfade | `tests/props_regression.py` | Doku veraltet. |
+| `docs/` existiert | Kein `docs/`-Ordner im Repo | `README.md` gegen Verzeichnisbaum | README veraltet. |
+| Asset-Manifest: 2.433 Dateien, 41,4 MiB | 66 getrackte Dateien unter `assets/`, 7,0 MB | `ASSET_MANIFEST.md` gegen `git ls-files assets/` und `du` | Manifest beschreibt vermutlich ein externes ZIP. Als Aussage über das Repo falsch. |
+| `data/` erst später anlegen | `data/` ist vorhanden und wird geladen | `README.md`, `data/index.json` | README veraltet. |
+
+**Regel für die Korrektur:** Diese Zahlen werden erst geändert, wenn Phase 0 abgeschlossen ist und die Angaben gegen Code und Tests geprüft sind. Bis dahin bleiben die Widersprüche hier dokumentiert.
+
+### 0.4 Referenzprüfung der Daten
+
+Geprüft mit einem Node-Skript gegen `data/world.json`, `data/quests.json`, `data/skills.json`, `data/dialogs.json`, `data/items.json`, `data/shops.json`:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Questgeber existiert als NPC | 0 Fehler bei 82 Quests |
+| Quest-Voraussetzung `req.done` existiert | 0 Fehler |
+| Quest-Zielpunkt `obj.spot` existiert | 0 Fehler |
+| Quest-Zielitem / Belohnungsitem existiert | 0 Fehler |
+| Skill-Voraussetzung existiert | 0 Fehler bei 83 Knoten + 10 Spezial |
+| Dialog verweist auf existierende Quest / NPC | 0 Fehler bei 252 Szenen |
+| Items ohne Referenz in Quests oder Shops | 17 von 47 |
+| NPCs ohne Questgeber-Rolle | 27 von 64 |
+
+Die 17 Items sind **kein Fehlerbeweis**. Startwaffe, Crafting, Drops, Truhen, Siegel und Aufwertungen können sie vergeben. Die 27 NPCs sind überwiegend Händler, Schmiede, Trainer und Bewohner. Beides gehört in die Prüfliste aus 0.6, nicht in die Fehlerliste.
+
+### 0.5 Testabdeckung
+
+Die CI (`.github/workflows/regression.yml`) startet 30 Python-Läufe, darunter:
+
+| Test | Deckt ab | In CI |
+|---|---|---|
+| `regression.py` 1–8 | Speichern, Inventar, Quests, Skilltree, Karte, Schreine, Migration, Shops, Balance, Exploits, Boss, Portal, Endgame, Questdaten, 3D | ja |
+| `engine_contract.py`, `engine_layers.py` | Engine-Lebenszyklus, Fassaden, Pausen | ja |
+| `style_switch.py`, `context_loss.py` | 3D aus/an, WebGL-Verlust | ja |
+| `device_metrics.py` | Messmodus, JSON-Export | ja |
+| `world099_regression.py` | 3D-Welt, Kollision, NPCs, Karte, Innenraum | ja |
+| `house_entry_regression.py`, `cave_entry_regression.py` | Türen, Höhle | ja |
+| `room_tiles_regression.py` | Innenräume, Möbel | ja |
+| `dialog_regression.py`, `shop_ui_regression.py` | Dialog, Shop, Pause | ja |
+| `chop_regression.py`, `pickup_regression.py` | Holzfällen, Aufsammeln | ja |
+| `decor_regression.py`, `props_regression.py` | Deko, Truhen, Lagerfeuer, Höhleneingang | ja |
+| `visual_assets_smoke.py`, `sprite_assets_smoke.py` | Atlanten, Sprites, Offline-Liste | ja |
+| `skilltree_phase24.py` | 83 Knoten, Zweige, Kosten | ja, statisch |
+| `exploit_regression.py` | Dupes, negative Werte | ja |
+| `presentation_phase29.py` | Präsentationsrunde | ja |
+| `ui_screens.py` | Screenshots 852×393, iOS-Zoom, Überlauf, Höhle, Truhe | **nein** |
+
+**Wichtigste Testlücke:** `tests/ui_screens.py` ist vorhanden, aber nicht in der CI. Damit gibt es keinen automatischen Nachweis für Menüs, Safe-Area und Querformat nach UI-Änderungen.
+
+### 0.6 Nicht verifiziert (Prüfliste für Phase 0)
+
+Diese Punkte brauchen Browser, Gerät oder Sichtprüfung. Sie sind **keine** bestätigten Fehler.
+
+1. Questmarker verdeckt Truhen, Türen, NPCs oder Interaktionspunkte.
+2. Questmarker am Bildschirmrand bei Zielen außerhalb des Sichtfelds.
+3. Jedes der 47 Items hat mindestens einen Weg in das Inventar und einen sinnvollen Zweck.
+4. Jeder der 83 Skill-Knoten wirkt genau einmal; keine doppelten Boni.
+5. DE/EN-Vollständigkeit aller 252 Dialoge und aller UI-Texte.
+6. Alle 32 Regionen haben eine eigene Note, nicht nur einen Farbfilter.
+7. Regionen ohne Questgeber (laut `PROJECT_STATUS.md` bekamen in 0.99.7 nur 12 Regionen je zwei Quests).
+8. Musikwechsel und Lautstärke auf iOS nach Entsperren.
+9. Offline-Vorladen aller Laufzeitdateien nach dem ersten Laden.
+10. Speichern/Laden nach jedem neuen Inhalt (neue Flags, neue Items).
+11. Trefferfeedback und Animationsübergänge im 3D-Kampf.
+12. Leere oder wiederholte Gegner- und NPC-Platzierungen in der Welt.
+
+### 0.7 Technische Grenzen (bestätigt)
+
+- **GLB ohne Skelett:** `3d/js/glb3d.js` liest Positionen, Normalen, UVs, Farben, Indizes, Knoten, PBR, Texturen. Animation und Skin werden nicht gelesen. `3d/assets/models/README.md` nennt das ausdrücklich.
+- **Nur ein eigenes Modell:** `3d/assets/models/models.json` enthält ausschließlich `torii`. Alle anderen Modelle sind prozedural.
+- **Max. 40 Klone je GLB-Sorte:** dokumentierte Grenze in `3d/assets/models/README.md`.
+- **Collider:** Mesh-Collider sind 2,5D; über 2.000 Dreiecke wird die AABB genutzt. Gedrehte Box-Collider folgen der Drehung im GLB nicht.
+- **Innenraum:** ein Raum je Gebäude, keine Unterteilung.
+- **NPC-Navigation:** Wegpunkte statt freiem Pathfinding.
+- **Arena:** eigene `requestAnimationFrame`-Schleife, nicht die Hauptuhr.
+- **ECS:** nur Ablage (`create/add/get/query/system`), keine Spielobjekte migriert.
+- **Werkstatt:** kein Autosave der Szene; FBX ohne Testdatei; keine Animation.
+- **Dokumentation:** mehrere veraltete Zahlen und Pfade (Abschnitt 0.3).
+
+### 0.8 Fazit Phase 0
+
+Das Spiel ist **deutlich weiter als ein Gerüst**. Welt, Quests, Kampf, Inventar, Skills, Schreine, Dorf, Speichern und Tests sind vorhanden. Die größten Lücken für ein "vollständiges" Spiel sind:
+
+1. **Charaktere und Animationen** – alle Figuren sind prozedurale Platzhalter.
+2. **3D-Modellbibliothek** – fast keine eigenen Gebäude- und Requisitenmodelle.
+3. **Regionale Tiefe** – 32 Regionen, aber nicht jede mit eigener Aufgabe und eigener Handschrift.
+4. **Nachweise auf Gerät und in der UI** – `ui_screens.py` nicht in CI, nur ein iPhone getestet.
+5. **Dokumentationswahrheit** – mehrere falsche Zahlen und Pfade.
+
+Die Reihenfolge der Roadmap folgt dem größten sichtbaren Fortschritt, nicht der technisch interessantesten Arbeit.
+
+---
+
+## Legende
+
+**Priorität**
+
+- **P0:** Release-blockierend oder Datenverlust-Risiko.
+- **P1:** Größter Fortschritt zum vollständigen Spiel.
+- **P2:** Wichtig für Qualität, aber nach P1.
+- **P3:** Optional oder später.
+
+**Klasse**
+
+- **Jetzt notwendig**
+- **Als Nächstes sinnvoll**
+- **Später sinnvoll**
+- **Optional**
+- **Nicht empfehlenswert**
+
+**Aufwand** (eine Person, KI-unterstützt): **S** ≤ 1 Tag, **M** 2–5 Tage, **L** 1–3 Wochen, **XL** > 3 Wochen.
+
+**Risiko:** niedrig / mittel / hoch.
+
+---
+
+## Phase 1 – Spielsysteme vervollständigen
+
+### P1-01 – Hauptquest und Questketten Ende-zu-Ende schließen
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** 82 Quests, alle Referenzen gültig. `PROJECT_STATUS.md` nennt eine Hauptquest "mit offenem Ende". Das ist Absicht oder Lücke – die Entscheidung fehlt.
+- **Änderung:** Gewünschtes Ende festlegen; jede Hauptquest-Stufe von Start bis Oni/Portal prüfen; Abschlusszustand und Epilog definieren; keinen Queststatus ohne Ausgang lassen.
+- **Pfade:** `data/quests.json`, `data/dialogs.json`, `js/quests.js`, `js/seals.js`, `js/trials.js`, `js/arena3d.js`.
+- **Abhängigkeiten:** P1-06 (Endgame), P1-11 (Dialoge).
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** Ein neuer Spielstand erreicht die Hauptquest von der ersten Szene bis zum Endboss ohne toten Zustand. Jede Hauptquest hat `avail → active → done`. Speichern/Laden an jeder Stufe funktioniert.
+- **Tests:** `tests/regression.py` 1/6/7, neuer `tests/quest_state.py` (Erreichbarkeit aller Hauptquests).
+
+### P1-02 – Questmarker und Minikarte eindeutig machen
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** Marker in `js/ui.js` und `3d/js/world3d.js`. Ob sie Gegenstände, Türen oder NPCs verdecken, ist nicht geprüft. Es gibt keine Kantenanzeige für Ziele außerhalb des Bildes.
+- **Änderung:** Marker mit Priorität und Mindestabstand; Ausblenden oder Transparenz vor Geometrie; Randpfeil für Off-Screen-Ziele; gleiche Logik in 2D, Lite und 3D.
+- **Pfade:** `js/ui.js`, `js/quests.js`, `3d/js/world3d.js`, `css/main.css`.
+- **Abhängigkeiten:** keine.
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** Bei 20 geprüften Quests verdeckt kein Marker eine Truhe, eine Tür oder einen Questgeber. Jedes Off-Screen-Ziel zeigt einen Randpfeil. In 2D und 3D zeigt der Marker dieselbe Position.
+- **Tests:** `tests/ui_screens.py` erweitern, neuer Marker-Screenshot-Test; `world099_regression`.
+
+### P1-03 – Item- und Wirtschaftsaudit
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** 47 Items, 8 Rezepte, 3 Aufwertungsstufen. 17 Items werden von Quests und Shops nicht referenziert; ihre Herkunft ist unklar. Preise und Fundorte sind teils Platzhalter.
+- **Änderung:** Matrix je Item: Quelle (Start, Truhe, Drop, Shop, Rezept, Quest, Siegel) und Senke (Ausrüstung, Verbrauch, Verkauf, Aufwertung). Jedes Item bekommt mindestens einen Weg. Keine unendliche Geldquelle.
+- **Pfade:** `data/items.json`, `data/shops.json`, `data/world.json`, `js/shops.js`, `js/inventory.js`.
+- **Abhängigkeiten:** P1-10 (Balance).
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** Kein Item ohne Quelle. Kein Rezept mit fehlender Ressource. Kein Kauf-Verkauf-Gewinn. Jedes Item hat Icon, DE/EN-Name und Beschreibung.
+- **Tests:** `tools/validate_data.py` erweitern, `tests/exploit_regression.py`, `tests/regression.py` Teil 4.
+
+### P1-04 – Skillwirkungen automatisch prüfen
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** 83 Knoten, 10 Spezial, 4 Geheim, 2 Schriftrollen. Der Statiktest prüft IDs, Zweige und Kosten. Ob jeder `fx`-Wert im Kampf ankommt, prüft kein Test.
+- **Änderung:** Tabelle `fx` → verbrauchende Stelle; fehlende und doppelt angewendete Werte finden; passive Ränge dürfen nicht doppelt stapeln; aktive Techniken brauchen korrekte Ausdauerkosten.
+- **Pfade:** `data/skills.json`, `data/combat.json`, `js/skills.js`, `js/combat.js`, `js/worldcombat.js`, `js/arena3d.js`.
+- **Abhängigkeiten:** P1-05.
+- **Aufwand:** L · **Risiko:** mittel
+- **Akzeptanz:** Jeder `fx`-Schlüssel wird genau einmal gelesen. Kein Knoten ohne Wirkung. Kein Knoten wirkt doppelt. Ein Test meldet neue, unbekannte `fx`-Schlüssel.
+- **Tests:** neuer `tests/skill_effects.py`; `tests/regression.py` Teil 4.
+
+### P1-05 – Drei Kampfsysteme: Daten vereinheitlichen, Systeme nicht zusammenwerfen
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** Drei bewusst getrennte Umsetzungen:
+  1. `js/worldcombat.js` – normale Gegner in der Welt.
+  2. `js/combat.js` – Arena-Duell (Bosse, Schrein-Duell), Pseudoperspektive.
+  3. `js/arena3d.js` – freie Boss-Arena mit eigener Schleife.
+  Laut Code sind die Unterschiede Absicht. Ein Zusammenlegen wäre ein Umbau ohne Nutzennachweis.
+- **Änderung:** Gemeinsame Tuning-Tabelle für Trefferfenster, Reichweite, Block, Parade, Ausweichen und Gegnerwerte. Abweichungen je Modus dokumentieren. Kein Verhaltensumbau.
+- **Pfade:** `data/combat.json`, `js/combat.js`, `js/worldcombat.js`, `js/arena3d.js`.
+- **Abhängigkeiten:** P1-04.
+- **Aufwand:** M · **Risiko:** hoch (Kampfgefühl)
+- **Akzeptanz:** Gleiche Gegner haben in Welt und Arena dieselben Grundwerte, außer an dokumentierten Stellen. Kein Duell ist durch die Vereinheitlichung leichter oder schwerer, ohne dass es beabsichtigt ist.
+- **Tests:** `tests/regression.py` Teil 6, `tests/presentation_phase29.py`, Vergleichslauf alter/neuer Werte.
+
+### P1-06 – Endgame: Siegel, Portal, Oni, Postgame
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** Fünf Siegel, Altar, Portal, Oni und drei Postgame-Prüfungen sind implementiert. Sperr-Reihenfolge, Belohnungen und Softlock-Schutz sind nicht durchgängig getestet.
+- **Änderung:** Klare Kette: 5 Siegel → Altar → Portal → Oni → Postgame. Jede Stufe hat Anforderung, Anzeige, Belohnung und Speicherflag. Kein Zustand, der ohne Siegel weitergeht oder dauerhaft blockiert.
+- **Pfade:** `js/seals.js`, `js/shrines.js`, `js/trials.js`, `js/arena3d.js`, `data/world.json`, `data/quests.json`.
+- **Abhängigkeiten:** P1-01.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** Testspielstand mit 0–5 Siegeln: Portal öffnet nur bei 5. Oni ist nur nach Portal erreichbar. Postgame-Prüfungen sind nach dem Oni freigeschaltet. Kein Flag geht beim Laden verloren.
+- **Tests:** `tests/regression.py` Teil 6 + neuer Endgame-Zustandstest.
+
+### P1-07 – NPC-Tagesabläufe und Wohnsitze absichern
+
+- **Priorität:** P1 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** 64 NPCs, 17 Wohnsitze, Wegpunkt-Navigation. `world099_regression` prüft 39 freie Startplätze und 17/17 NPCs im Haus bei Nacht.
+- **Änderung:** Jeder NPC braucht Wohnsitz oder festen Nachtplatz, freien Weg und Rückweg. Händler/Schmied müssen zur richtigen Zeit erreichbar sein.
+- **Pfade:** `js/shops.js`, `js/village.js`, `js/world.js`, `data/world.json`.
+- **Abhängigkeiten:** P2-06.
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** 64/64 NPCs haben einen gültigen Tagesplatz. Kein NPC steht in Wand, Wasser oder einem anderen NPC. Nach 3 Tageswechseln steht jeder NPC wieder an seinem Startplatz.
+- **Tests:** `tests/world099_regression.py` erweitern.
+
+### P1-08 – Speicherstände für neue Inhalte absichern
+
+- **Priorität:** P0 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** Format v3, Prüfsumme, Backup, 4 Wiederherstellungspunkte, Zukunftsslot für neuere Versionen. Bestehende Migration v1→v2→v3 ist getestet.
+- **Änderung:** Jede neue Phase, die Speicherfelder ergänzt, bekommt eine Migration und einen Test mit echtem altem Stand. Kein Feld löschen. Keine Bedeutung still ändern.
+- **Pfade:** `js/progress.js`, `js/store.js`, `tests/regression.py` Teil 3.
+- **Abhängigkeiten:** jede Phase mit neuen Flags.
+- **Aufwand:** S pro Änderung · **Risiko:** hoch bei Fehler
+- **Akzeptanz:** Ein v1-, v2- und v3-Stand lädt ohne Datenverlust. Beschädigter Hauptstand fällt auf Backup zurück. Ein neuerer Stand wird nicht überschrieben.
+- **Tests:** `tests/regression.py` Teil 3 + je Phase ein Migrationsfall.
+
+### P1-09 – Tutorial und erste Schritte auf Gerät prüfen
+
+- **Priorität:** P2 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** Erste-Schritte-Karte mit Ältester, Holz und Schrein ist implementiert. Laut `PROJECT_STATUS.md` wurde das DOM nicht geprüft.
+- **Änderung:** Ablauf auf 852×393 und 393×852 prüfen; Karte überspringbar; kein Overlap mit Joystick, Menü und HUD; Zieltext klar.
+- **Pfade:** `js/ui.js`, `js/quests.js`, `js/lang-de.js`, `css/main.css`.
+- **Abhängigkeiten:** P5-02.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Neue Spieler erreichen in unter 10 Minuten den ersten Schrein, ohne die Karte zu verlassen. Kein Element überlappt.
+- **Tests:** `tests/ui_screens.py`.
+
+### P1-10 – Wirtschaft und Fortschrittskurve 1–50
+
+- **Priorität:** P2 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** `data/balance.json` mit Lite-Cap 50, XP-Faktor 36, Tier-Multiplikatoren, Preis- und Aufwertungsgrenzen. Balancing ist laut Status offen.
+- **Änderung:** Einnahmen/Ausgaben je Stufe; Aufwertungskosten; Essence-Bedarf; keine Wand, kein Grind-Loch; keine Geldquelle ohne Zeitkosten.
+- **Pfade:** `data/balance.json`, `data/shops.json`, `data/quests.json`, `js/progress.js`, `js/skills.js`.
+- **Abhängigkeiten:** P1-03, P1-04.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** Simulation Stufe 1–50: Ausrüstung und 20 Skillpunkte erreichbar, ohne 3 Stunden zu farmen. Kein Item ist nach 30 Minuten nutzlos.
+- **Tests:** neuer Balance-Simulationslauf; `tests/exploit_regression.py`.
+
+### P1-11 – Dialogabdeckung und Übersetzungen prüfen
+
+- **Priorität:** P2 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** 252 Szenen mit DE/EN, Karma- und Beziehungswirkung. Vollständigkeit ist nicht automatisch geprüft.
+- **Änderung:** Prüfskript: jede Quest hat Annahme- und Abschlusstext; jede Szene hat DE und EN; keine leeren Sprecher; keine Platzhalter.
+- **Pfade:** `data/dialogs.json`, `js/dialog.js`, `js/lang-de.js`, `js/region-questfill.js`.
+- **Abhängigkeiten:** P1-01.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** 0 fehlende Texte, 0 leere Antworten, jede der 82 Quests hat `:accept` und `:done`.
+- **Tests:** neuer `tests/dialog_coverage.py`; `dialog_regression`.
+
+### P1-12 – Questbelohnungen und wiederholbare Aufgaben
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** Belohnungen in `data/quests.json`; wiederholbare Gegnerpunkte in `world.json`. Ob jede Quest eine sinnvolle Belohnung hat, ist nicht geprüft.
+- **Änderung:** Belohnung je Tier und Aufwand; keine Quest ohne Belohnung; Wiederholbarkeit klar kennzeichnen.
+- **Pfade:** `data/quests.json`, `js/quests.js`, `data/balance.json`.
+- **Abhängigkeiten:** P1-10.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Jede Quest hat mindestens eine Belohnung. Wiederholbare Aufgaben sind als solche sichtbar und missbrauchen keine Einmal-Flags.
+- **Tests:** `tests/regression.py` Teil 7.
+
+---
+
+## Phase 2 – Welt und Inhalte vervollständigen
+
+### P2-01 – Regionsmatrix: 32 Regionen mit eigener Identität
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** 32 Regionen, 15 Layout-Dateien, Regionston und Deko. In 0.99.7 bekamen nur 12 Regionen je einen Questgeber mit zwei Quests.
+- **Änderung:** Eine Tabelle je Region: Architektur, Vegetation, Gegner, Ressourcen, Musik, Wetter, 3 Sehenswürdigkeiten, 1 Aufgabe. Fehlende Zellen werden zur Arbeitsliste.
+- **Pfade:** `js/layout-*.js`, `js/region-*.js`, `js/decor.js`, `js/towers.js`, `data/world.json`, `js/region-questfill.js`.
+- **Abhängigkeiten:** keine.
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** Keine Region unterscheidet sich nur durch Bodenfarbe. Jede Region hat mindestens drei eigene Orte und eine eigene Aufgabe oder einen klaren Grund, warum nicht.
+- **Tests:** Sichtprüfung + Matrixdokument; `world099_regression`.
+
+### P2-02 – Leere Gebiete füllen
+
+- **Priorität:** P1 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** 257 Gegnerpunkte, 78 Truhen, 39 Schreine auf 8000×5200. Die Verteilung ist nicht bewertet.
+- **Änderung:** Pro Region Dichte prüfen: mindestens ein Lager, eine Truhe, eine Begegnung, ein Sammelpunkt je Bildschirmweg. Keine Reihen von gleichen Lagern.
+- **Pfade:** `data/world.json`, `js/world.js`, `js/decor.js`, `js/layout-*.js`.
+- **Abhängigkeiten:** P2-01.
+- **Aufwand:** L · **Risiko:** niedrig
+- **Akzeptanz:** Kein 30-Sekunden-Weg ohne Inhalt. Keine zwei gleichen Lager in Sichtweite. Jede Truhe ist erreichbar.
+- **Tests:** Dichte-Report aus `data/world.json`; Sichtprüfung.
+
+### P2-03 – Einzigartige Orte statt Wiederholung
+
+- **Priorität:** P2 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** Gebäude und Props kommen meist aus prozeduralen Modellen. Ruinen, Banditenlager und Schreine wiederholen Muster.
+- **Änderung:** Je Region ein Hauptort mit eigener Silhouette: Festung, Pagode, Höhle, Hafen, Tempelhof. Wiederholte Modelle nur als Hintergrund.
+- **Pfade:** `3d/js/models.js`, `3d/js/world3d.js`, `data/world.json`.
+- **Abhängigkeiten:** Phase 3.
+- **Aufwand:** L · **Risiko:** mittel
+- **Akzeptanz:** Jede Region hat einen Ort, den man auf einer Silhouette erkennt.
+- **Tests:** Sichtprüfung, Modell-Registry.
+
+### P2-04 – Regionale Questketten ausbauen
+
+- **Priorität:** P1 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** `js/region-questfill.js` ergänzt 12 Regionen um je zwei Quests. Die übrigen Regionen haben keine eigene Kette.
+- **Änderung:** Für jede Region ohne Kette eine kurze 2–3-stufige Aufgabe mit eigenem NPC, Ort und Belohnung. Keine neuen Systeme.
+- **Pfade:** `js/region-questfill.js`, `data/quests.json`, `data/dialogs.json`, `data/world.json`.
+- **Abhängigkeiten:** P2-01, P1-11.
+- **Aufwand:** L · **Risiko:** niedrig
+- **Akzeptanz:** Jede Region hat mindestens eine Aufgabe mit lokalem Bezug. Alle Referenzen bleiben gültig.
+- **Tests:** `tests/regression.py` Teil 7, Referenzskript, Dialogabdeckung.
+
+### P2-05 – Wege, Übergänge und Wegführung
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** 26 Wege aus Vektorlinien, 3 Flüsse, Übergänge in alle Richtungen, Kachelmaske 4-fach zusammenhängend. Weglesbarkeit wurde headless geprüft.
+- **Änderung:** Hauptwege klarer als Nebenwege; Übergänge an Regionsgrenzen sichtbar; keine Sackgassen ohne Ziel.
+- **Pfade:** `js/world.js`, `js/layout-*.js`, `js/render.js`, `assets/images/world/world-region-transitions.svg`.
+- **Abhängigkeiten:** P2-02.
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** Vom Dorf zu jedem Schrein führt ein durchgehender Weg. Kein Übergang wirkt wie eine Wand.
+- **Tests:** Wegzusammenhang im Node-Harness; `world099_regression`.
+
+### P2-06 – NPC-Verteilung und lokale Rollen
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** 64 NPCs, 27 ohne Questgeber-Rolle. Rollen sind Händler, Schmied, Trainer, Bewohner.
+- **Änderung:** Jede Region mit Siedlung braucht mindestens einen Händler und einen Bewohner mit lokaler Information; keine NPCs ohne Platz.
+- **Pfade:** `data/world.json`, `js/shops.js`, `js/village.js`, `data/dialogs.json`.
+- **Abhängigkeiten:** P2-01, P1-07.
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** Kein NPC steht funktionslos in der Landschaft. Jede Siedlung hat Ansprechpartner.
+- **Tests:** `world099_regression`, Spawn-Audit.
+
+### P2-07 – Musik, Wetter und Atmosphäre je Region
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** 32 Stimmungen, Wechsel am Taktende mit Lautstärke-Dip; Tag/Nacht und Wetter vorhanden. Klang wurde nicht gehört.
+- **Änderung:** Regionsmatrix mit Stimmung, Wetterhäufigkeit und Tageszeit; kein harter Stilbruch an Grenzen.
+- **Pfade:** `js/audio.js`, `js/weather.js`, `js/daynight.js`, `js/render.js`.
+- **Abhängigkeiten:** P2-01.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Jede Region hat eine eindeutige Stimmung. Kein Wechsel mitten im Satz. Keine stumme Region.
+- **Tests:** Node-Harness für Stimmungszuordnung; Hörtest.
+
+### P2-08 – Truhen, Verstecke und Sammelobjekte
+
+- **Priorität:** P3 · **Klasse:** Optional
+- **Ist-Stand:** 78 Truhen mit 5 Seltenheiten und offenen/geschlossenen Sprites.
+- **Änderung:** Verstecke an besonderen Orten statt Zufallsverteilung; keine Truhe in Geometrie; Belohnung passt zur Region.
+- **Pfade:** `data/world.json`, `js/inventory.js`, `js/decor.js`.
+- **Abhängigkeiten:** P2-02.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Jede Truhe ist erreichbar und sichtbar, ohne Marker zu verdecken.
+- **Tests:** `pickup_regression`, `props_regression`, Sichtprüfung.
+
+---
+
+## Phase 3 – 3D-Modellbibliothek
+
+### P3-01 – Verbindliche Modellstandards
+
+- **Priorität:** P0 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** Es gibt Regeln in `3d/assets/models/README.md` (GLB, kein Skelett, unter 2.000 Dreiecke, Fuß auf y=0), aber keine vollständige Norm für Maßstab, Blickrichtung, Benennung, Collider und LOD.
+- **Änderung:** Neues Dokument `3d/assets/models/STANDARDS.md` mit:
+  - Einheit: 1 Einheit = 1 m im Editor; das Spiel skaliert über `height`.
+  - Ursprung: Fußmitte auf y=0, Pivot in der Mitte der Grundfläche.
+  - Blickrichtung: +Z; Godot/Three-Konventionen nicht mischen.
+  - Benennung: `<sorte>_<bauteil>_<variante>`, Meshes ohne Umlaute.
+  - Material: PBR-Grundfarbe, eine Textur 512–1024 px, keine externen Dateien.
+  - Budget: Requisite < 2.000, Gebäude 2.000–15.000, Charakter 3.000–8.000, Boss 10.000–20.000 Dreiecke.
+  - Collider: `COL_box_*` / `COL_mesh_*`, `walkable`, `blocks`, Türen als Durchgang ohne Collider.
+  - GLB-Größe: Requisite < 500 KB, Gebäude < 2 MB, Charakter < 3 MB.
+  - LOD: L0 100 %, L1 ~55 %, L2 ~25 %, gleiche Silhouette.
+- **Pfade:** `3d/assets/models/STANDARDS.md` (neu), `3d/assets/models/README.md`, `editor/README.md`.
+- **Abhängigkeiten:** keine.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Jedes neue Modell erfüllt die Norm und besteht den 8-Punke-Reimport.
+- **Tests:** Erweiterung der Exportprüfung um Normfelder; `tools/verify_glb0998.py`.
+
+### P3-02 – Gebäude, Welle 1 (Wohnen und Handwerk)
+
+- **Priorität:** P1 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** `models.json` enthält nur `torii`. Häuser, Hütten, Halle, Schmiede und Markt sind prozedural.
+- **Änderung:** Fünf Modelle mit klarer chinesisch/japanischer Dachsprache: Blockhaus, kleines Wohnhaus, großes Wohnhaus, Schmiede, Händlerhaus.
+- **Pfade:** `3d/assets/models/*.glb`, `models.json`, `3d/js/models.js`, `3d/js/world3d.js`.
+- **Abhängigkeiten:** P3-01.
+- **Aufwand:** L · **Risiko:** mittel
+- **Akzeptanz:** Jedes Modell steht mit Fuß auf y=0, passt auf den vorhandenen Grundriss, hat Collider und besteht 8/8.
+- **Tests:** Reimport 8/8, `world099_regression`, `house_entry_regression`.
+
+### P3-03 – Gebäude, Welle 2 (öffentlich und religiös)
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** Tempel, Schrein, Pagode, Wachturm und Lagerhaus prozedural.
+- **Änderung:** Fünf Modelle mit regionalen Dach- und Wandvarianten; Schrein mit Torii-Achse und Opferbereich.
+- **Pfade:** wie P3-02.
+- **Abhängigkeiten:** P3-02.
+- **Aufwand:** L · **Risiko:** mittel
+- **Akzeptanz:** Silhouette je Region erkennbar; Innenraum weiter begehbar.
+- **Tests:** `house_entry_regression`, `room_tiles_regression`.
+
+### P3-04 – Ruinen, Festung, Brücken, Tore, Höhlen
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** Ruinen und Lager bestehen aus wiederverwendeten Teilen. Höhle hat einen Innenraum.
+- **Änderung:** Je ein Set: verfallene Mauer, zerstörtes Tor, Holzbrücke, Steinbrücke, Festungstor, Höhlenportal. Verwitterte Varianten.
+- **Pfade:** `3d/assets/models/`, `3d/js/models.js`, `data/world.json`.
+- **Abhängigkeiten:** P3-01.
+- **Aufwand:** L · **Risiko:** mittel
+- **Akzeptanz:** Jedes Set hat mindestens zwei Zustände (heil/beschädigt) und begehbare Collider.
+- **Tests:** `cave_entry_regression`, Reimport.
+
+### P3-05 – Requisiten und Umgebung
+
+- **Priorität:** P2 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** Laternen, Fässer, Kisten, Brunnen, Zäune, Felsen und Vegetation sind primitiv.
+- **Änderung:** Priorität: Truhe (5 Zustände), Steinlaterne, Papierlaterne, Torii-Variante, Marktstand, Brunnen, Zaun, Fels, Lagerfeuer, Sammelobjekt, Möbel-Set (Bett, Tisch, Schrank, Regal, Ofen, Amboss).
+- **Pfade:** `3d/assets/models/`, `3d/js/models.js`, `js/decor.js`.
+- **Abhängigkeiten:** P3-01.
+- **Aufwand:** L · **Risiko:** niedrig
+- **Akzeptanz:** Requisiten unter 2.000 Dreiecken, unter 500 KB, Collider nur wo nötig.
+- **Tests:** `decor_regression`, `props_regression`, Atlas-Smoke.
+
+### P3-06 – Asset-Registry und Prüfung in der CI
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** `models.json` ist eine kurze Liste. Es gibt keinen CI-Test, der alle registrierten GLBs lädt und prüft.
+- **Änderung:** Registry mit `file`, `height`, `scale`, `rotate`, `collider`, `lod`, `region`; CI prüft jede Datei: lesbar, Dreiecke, Materialien, Collider, Größe, Fuß auf y=0.
+- **Pfade:** `3d/assets/models/models.json`, `3d/js/assets3d.js`, `3d/js/glb3d.js`, `.github/workflows/regression.yml`, neuer Test.
+- **Abhängigkeiten:** P3-01.
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** Eine fehlerhafte GLB lässt die CI scheitern, nicht das Spiel. Jede registrierte Datei ist geprüft.
+- **Tests:** neuer `tests/models_registry.py`.
+
+### P3-07 – Offline- und Größenbudget
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** 7,0 MB Assets im Repo; GLBs werden über `SW.Assets3D` vorgeladen. Ein Gesamtbudget fehlt.
+- **Änderung:** Budget für GLB-Gesamtgröße und Vorladeliste; keine Textur über 1024 px; keine unnötigen Varianten.
+- **Pfade:** `sw.js`, `3d/js/assets3d.js`, `3d/assets/models/`.
+- **Abhängigkeiten:** P3-02 bis P3-05.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Erstes Laden bleibt unter dem vereinbarten Budget; Offline-Start funktioniert ohne Netz.
+- **Tests:** Offline-Smoke, `visual_assets_smoke`.
+
+---
+
+## Phase 4 – Charaktere und Animationen
+
+### P4-01 – Animations-Pilot: Spieler, NPC, Gegner (erstes Projekt)
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** Der GLB-Leser `3d/js/glb3d.js` kann kein Skelett und keine Animation. Figuren sind prozedurale Körper. Die Werkstatt kann animierte Modelle weder importieren noch exportieren.
+- **Änderung:** Technischen Prototyp bauen, **bevor** hunderte Modelle entstehen:
+  1. Ein Spieler-, ein NPC- und ein Gegnermodell mit einem gemeinsamen humanoiden Rig.
+  2. 16 Clips: Idle, Walk, Run, Sprint, Jump, Climb, Gather, Chop, Attack, Heavy Attack, Block, Parry, Dodge, Hit, Death, Talk.
+  3. Ladeweg: lokaler `GLTFLoader` aus `editor/vendor/addons/loaders/GLTFLoader.js` (Three.js r160, gleiche Version, kein CDN) **oder** Erweiterung von `glb3d.js`. Entscheidung nach Messung, nicht vorher.
+  4. `AnimationMixer` mit Zustandsmaschine: Idle ↔ Walk ↔ Run, Angriff/Block/Parry/Dodge als kurze Overlays, Hit/Death unterbrechend.
+  5. Fallback: fehlt das Modell oder die Animation, bleibt die prozedurale Figur.
+- **Pfade:** `3d/js/glb3d.js`, `3d/js/assets3d.js`, `3d/js/models.js`, `3d/js/world3d.js`, `3d/vendor/`, `editor/vendor/addons/loaders/GLTFLoader.js`, `js/player.js`.
+- **Abhängigkeiten:** P3-01.
+- **Aufwand:** L · **Risiko:** hoch
+- **Akzeptanz (Gate):**
+  - 3 Modelle, 16 Clips, 1 Rig laufen in 2D-, Lite- und 3D-Modus.
+  - Keine JS-Fehler, kein WebGL-Kontextverlust.
+  - Figuren stehen auf dem Boden, keine T-Pose, keine Rutschbewegung bei Walk/Run.
+  - Draw-Calls und Dreiecke bleiben im 3D-Budget oder die Qualitätsstufe senkt sichtbar.
+  - iPhone 14 Pro: keine neuen Lags im Vergleich zu 0.99.16.
+  - 2D-Fallback unverändert.
+- **Tests:** neuer `tests/animation_pilot.py`, `world099_regression`, `style_switch`, `device_metrics`.
+- **Stop-Regel:** Wenn der Pilot das Budget oder die Bildrate bricht, wird **nicht** produziert. Dann erst LOD/Skinning optimieren oder bei prozeduralen Figuren bleiben.
+
+### P4-02 – Ladeentscheidung: GLTFLoader oder eigener Leser
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** Der Editor nutzt bereits den lokalen GLTFLoader r160; das Spiel nutzt einen eigenen Leser ohne Animation. Zwei Leser sind doppelte Pflege.
+- **Änderung:** Messvergleich: Ladezeit, Speicher, Funktionsumfang, Fehlerverhalten. Danach **ein** Pfad für animierte Modelle, der andere bleibt Fallback für statische GLBs.
+- **Pfade:** `3d/js/glb3d.js`, `3d/vendor/`, `editor/vendor/addons/loaders/GLTFLoader.js`, `sw.js`.
+- **Abhängigkeiten:** P4-01.
+- **Aufwand:** S · **Risiko:** mittel
+- **Akzeptanz:** Ein dokumentierter Entscheid mit Messwerten. Kein doppelter Ladeweg für dieselbe Datei.
+- **Tests:** Ladezeit- und Speichermessung im Pilot.
+
+### P4-03 – Charakterstandards und gemeinsames Rig
+
+- **Priorität:** P1 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** Figuren sind primitive Körper mit Backfarbe. Es gibt keine Knochen, keine Namen, keine Kleidungsvarianten.
+- **Änderung:** Ein humanoides Basisrig für Menschen (Spieler, NPC, Bandit, Ronin, Samurai, Speerkämpfer, Schatten, Wächter, Mönch), ein schwereres Rig für Oni/Bosse. Modular: Kopf, Haare, Hut, Rüstung, Rock, Waffe. Ein Satz Animationen für alle humanoiden Figuren.
+- **Pfade:** `3d/assets/models/`, `3d/js/models.js`, `3d/js/world3d.js`.
+- **Abhängigkeiten:** P4-01.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** 10 Figuren teilen ein Rig. Kein Modell braucht eigene Clips für Idle/Walk/Run.
+- **Tests:** Rig-Validierung im Registry-Test.
+
+### P4-04 – Spielermodell und Basisclips
+
+- **Priorität:** P1 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** Spieler ist prozedural, Lauf- und Kampfpose aus Primitiven.
+- **Änderung:** Spielermodell im Spielstil, 16 Clips, Waffenwechsel sichtbar (Katana/Nodachi/Speer), Rüstungsteile austauschbar.
+- **Pfade:** `3d/assets/models/player.glb`, `models.json`, `3d/js/models.js`, `js/player.js`.
+- **Abhängigkeiten:** P4-01, P4-03.
+- **Aufwand:** L · **Risiko:** mittel
+- **Akzeptanz:** Bewegung, Sprint, Sprung, Klettern, Holzfällen, Sammeln und Kampf sind ohne Pose-Fehler sichtbar. 2D bleibt unverändert.
+- **Tests:** Animation-Pilot-Test, `chop_regression`, `pickup_regression`.
+
+### P4-05 – NPC-Modellbaukasten
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** 64 NPCs, Rollen über Farbe und Form.
+- **Änderung:** Ein Basismodell, Varianten für Ältester, Meister, Händler, Schmied, Priester/Mönch, Bewohner. Gesichter und Kleidung als Materialvarianten, nicht als neue Rigs.
+- **Pfade:** `3d/assets/models/npc_*.glb`, `3d/js/models.js`, `data/world.json`.
+- **Abhängigkeiten:** P4-03.
+- **Aufwand:** L · **Risiko:** niedrig
+- **Akzeptanz:** Jede Rolle ist auf 20 m erkennbar. Kein NPC braucht eigenes Rig.
+- **Tests:** Sichtprüfung, `world099_regression`.
+
+### P4-06 – Gegnermodelle
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** Bandit, Ronin, Samurai, Speerkämpfer, Schatten, Elite, Wächter als prozedurale Körper.
+- **Änderung:** Sieben Varianten auf dem humanoiden Rig, klare Waffen und Silhouetten.
+- **Pfade:** `3d/assets/models/enemy_*.glb`, `3d/js/models.js`, `js/worldcombat.js`.
+- **Abhängigkeiten:** P4-03, P4-04.
+- **Aufwand:** L · **Risiko:** mittel
+- **Akzeptanz:** Jeder Gegnertyp ist an Waffe und Rüstung erkennbar; Trefferreaktion und Tod laufen mit Clips.
+- **Tests:** `tests/regression.py` Teil 6, Animation-Pilot.
+
+### P4-07 – Bosse und Oni
+
+- **Priorität:** P3 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** Vier Bosse plus Oni, prozedural.
+- **Änderung:** Eigene Modelle mit schwererem Rig, Phasenpose, Wut-/Verletzungsvariante.
+- **Pfade:** `3d/assets/models/boss_*.glb`, `js/arena3d.js`, `3d/js/scene.js`.
+- **Abhängigkeiten:** P4-06.
+- **Aufwand:** L · **Risiko:** mittel
+- **Akzeptanz:** Jeder Boss hat eigene Silhouette und mindestens zwei sichtbare Phasenposen.
+- **Tests:** `tests/regression.py` Teil 6.
+
+### P4-08 – Werkstatt: Animation importieren und prüfen
+
+- **Priorität:** P3 · **Klasse:** Optional
+- **Ist-Stand:** Editor kann GLB/glTF, OBJ, FBX; keine Animation, kein Skelett, kein Autosave.
+- **Änderung:** Animation im Import erkennen, Clip-Liste anzeigen, Rig prüfen, Export mit Animation und Reimport-Test.
+- **Pfade:** `editor/js/io/`, `editor/js/tools/`, `editor/README.md`.
+- **Abhängigkeiten:** P4-01.
+- **Aufwand:** XL · **Risiko:** hoch
+- **Akzeptanz:** Ein animiertes GLB wird importiert, angezeigt und ohne Verlust exportiert.
+- **Tests:** neuer Editor-Test mit einer Animationsdatei.
+
+### P4-09 – Skinning-Performance auf Gerät
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** 3D auf iPhone 14 Pro bei 61 fps, aber 212 Draw-Calls und 333.712 Dreiecke über Budget.
+- **Änderung:** Nach dem Pilot messen: Skinning-Kosten, Draw-Calls, Heap. Erst danach Figurenanzahl oder LOD anpassen.
+- **Pfade:** `js/engine/performance.js`, `3d/js/lod3d.js`, `3d/js/world3d.js`.
+- **Abhängigkeiten:** P4-01.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** Mit 10 animierten Figuren bleibt der iPhone-14-Pro-Wert bei 60 fps ohne sichtbares Ruckeln.
+- **Tests:** `device_metrics`, `world099_regression`.
+
+---
+
+## Phase 5 – Visueller und spielerischer Feinschliff
+
+### P5-01 – Kampffeedback und Animationen im Takt
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** Treffer, Parade, Ausweichen und Partikel vorhanden. Figuren sind ohne Gliedmaßenanimation.
+- **Änderung:** Trefferpose, Waffenweg, kurze Trefferpause, Funken und Sound an denselben Zeitpunkt binden.
+- **Pfade:** `js/worldcombat.js`, `js/arena3d.js`, `3d/js/particles3d.js`, `js/audio.js`.
+- **Abhängigkeiten:** P4-04, P4-06.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** Kein Treffer ohne sichtbare und hörbare Rückmeldung. Kein Effekt läuft vor der Waffe.
+- **Tests:** `presentation_phase29`, Sichtprüfung.
+
+### P5-02 – UI-, Touch- und Querformat-Audit mit CI
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** `tests/ui_screens.py` prüft Screenshots bei 852×393, ist aber nicht in der CI. Safe-Area und Rotation sind implementiert.
+- **Änderung:** `ui_screens.py` stabil in die CI aufnehmen; zusätzlich 393×852 und 1600×748; Prüfungen für Überlauf, Zoom, Menü, Dialog, Karte, Inventar, Skilltree.
+- **Pfade:** `tests/ui_screens.py`, `.github/workflows/regression.yml`, `css/main.css`.
+- **Abhängigkeiten:** keine.
+- **Aufwand:** M · **Risiko:** mittel (Screenshot-Flakiness)
+- **Akzeptanz:** Der Test läuft in der CI stabil (3 Läufe hintereinander grün). Kein Element liegt außerhalb des sicheren Bereichs.
+- **Tests:** `ui_screens.py` selbst; `tests/regression.py` Teil 5.
+
+### P5-03 – Audio auf iOS und Musikwechsel
+
+- **Priorität:** P2 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** Audiofreigabe über Nutzeraktion, Lautstärke und 32 Stimmungen sind implementiert. Auf iOS nicht auf Gerät geprüft.
+- **Änderung:** Freigabe nach erster Berührung, Lautstärke getrennt für Musik/SFX, kein Aussetzer beim Regionswechsel, kein Ton vor der Freigabe.
+- **Pfade:** `js/audio.js`, `js/config.js`, `js/ui.js`.
+- **Abhängigkeiten:** P2-07.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Auf iPhone startet Musik nach dem ersten Tippen, bleibt beim Regionswechsel hörbar und lässt sich auf 0 regeln.
+- **Tests:** Gerätetest + `device_metrics`.
+
+### P5-04 – Balance und Schwierigkeitskurve
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** Tier-Multiplikatoren, XP-Faktor, Cap 50. "Balance-Feinschliff" ist offen.
+- **Änderung:** Kurve für Level, Ausrüstung, Gegner, Bosse und Postgame; keine Sprünge; kein Gegner, der ohne Blocken unmöglich ist.
+- **Pfade:** `data/balance.json`, `data/combat.json`, `js/progress.js`.
+- **Abhängigkeiten:** P1-10.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** Ein normaler Spieler besiegt den ersten Boss mit Startausrüstung und 3 Tränken. Postgame ist fordernd, nicht unfair.
+- **Tests:** Balance-Simulation + Spieltest.
+
+### P5-05 – Tutorial und Führung
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** Erste-Schritte-Karte, Meister erklärt Skilltree, Trainerbereich.
+- **Änderung:** Kurze, überspringbare Einführung in Bewegung, Kampf, Blocken, Ausdauer, Inventar und Speichern; keine Textwüste.
+- **Pfade:** `js/ui.js`, `js/quests.js`, `data/dialogs.json`.
+- **Abhängigkeiten:** P1-09.
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** Neuer Spieler kommt ohne externe Hilfe bis zum ersten Schrein und ersten Boss.
+- **Tests:** `ui_screens`, Dialogabdeckung.
+
+### P5-06 – Atmosphäre: Wetter, Licht, Partikel
+
+- **Priorität:** P3 · **Klasse:** Optional
+- **Ist-Stand:** Tag/Nacht, Wetter, Partikel, Regionston, Musik vorhanden.
+- **Änderung:** Wetter je Region und Jahreszeit, Lichtstimmung an Schreinen, ruhigere Übergänge.
+- **Pfade:** `js/weather.js`, `js/daynight.js`, `js/seasons.js`, `3d/js/particles3d.js`.
+- **Abhängigkeiten:** P2-07.
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** Jede Region hat eine wiedererkennbare Licht- und Wetterstimmung.
+- **Tests:** Sichtprüfung, Performance-Messung.
+
+### P5-07 – Text- und Übersetzungs-QA
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** DE/EN in Dialogen und UI; Vollständigkeit nicht automatisch geprüft.
+- **Änderung:** Prüfskript für fehlende Schlüssel, leere Texte, zu lange Zeilen; UI-Screenshots in beiden Sprachen.
+- **Pfade:** `js/lang-de.js`, `data/dialogs.json`, `js/*.js`.
+- **Abhängigkeiten:** P1-11.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** 0 fehlende Schlüssel in DE und EN; kein Text abgeschnitten.
+- **Tests:** neuer `tests/text_coverage.py`, `ui_screens`.
+
+---
+
+## Phase 6 – Spätere technische Optimierung
+
+### P6-01 – ECS-Migration
+
+- **Priorität:** P3 · **Klasse:** Nicht empfehlenswert (jetzt)
+- **Ist-Stand:** `js/engine/ecs.js` ist eine Ablage ohne Spielobjekte.
+- **Änderung:** Erst nach Phase 4 und nur für neue Objekte. Keine Migration von Spieler, NPCs und Gegnern ohne messbaren Nutzen.
+- **Pfade:** `js/engine/ecs.js`.
+- **Abhängigkeiten:** P4 abgeschlossen.
+- **Aufwand:** XL · **Risiko:** hoch
+- **Akzeptanz:** Neue Objekte laufen über ECS, alte bleiben unverändert; keine Regression.
+- **Tests:** `engine_layers`, vollständige Regression.
+
+### P6-02 – Arena in die Hauptuhr
+
+- **Priorität:** P3 · **Klasse:** Optional
+- **Ist-Stand:** `js/arena3d.js` hat eine eigene `requestAnimationFrame`-Schleife.
+- **Änderung:** Nur wenn zwei Uhren nachweislich Probleme machen. Sonst lassen.
+- **Pfade:** `js/arena3d.js`, `js/engine/loop.js`, `js/main.js`.
+- **Abhängigkeiten:** keine.
+- **Aufwand:** S · **Risiko:** mittel
+- **Akzeptanz:** Eine Uhr, gleiches Kampfverhalten, keine Doppelschritte.
+- **Tests:** `engine_contract`, `regression.py` Teil 6.
+
+### P6-03 – Mehrere Räume je Gebäude
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** Ein Raum je Gebäude, keine Flure oder Treppen.
+- **Änderung:** Raumgraph mit Türen statt eines Rechtecks; nur für ausgewählte große Gebäude.
+- **Pfade:** `js/world.js`, `js/player.js`, `3d/js/world3d.js`.
+- **Abhängigkeiten:** P3-03.
+- **Aufwand:** L · **Risiko:** hoch
+- **Akzeptanz:** Ein großes Haus hat zwei Räume und eine begehbare Treppe; 2D-Fallback bleibt.
+- **Tests:** `room_tiles_regression`, `house_entry_regression`.
+
+### P6-04 – Freies Pathfinding für NPCs
+
+- **Priorität:** P3 · **Klasse:** Optional
+- **Ist-Stand:** `js/nav3d.js` hat Recast-NavMesh für Gegner; NPCs nutzen Wegpunkte.
+- **Änderung:** Nur wenn NPCs sichtbar hängen bleiben. Sonst Wegpunkte behalten.
+- **Pfade:** `js/nav3d.js`, `js/shops.js`.
+- **Abhängigkeiten:** keine.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** Kein NPC bleibt hängen; keine Kostenexplosion.
+- **Tests:** `world099_regression`.
+
+### P6-05 – LOD, Qualität und Budget
+
+- **Priorität:** P3 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** LOD für Vegetation, Qualitätsstufen, DPR-Grenze. 3D auf iPhone über Budget, aber ohne gemeldete Lags.
+- **Änderung:** Erst nach echtem Ruckeln: Gebäude-LOD, Chunk-Reduktion, Schattenregel. Keine pauschale Vegetationsentfernung.
+- **Pfade:** `js/engine/quality.js`, `3d/js/lod3d.js`, `3d/js/world3d.js`.
+- **Abhängigkeiten:** Messwerte.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** Budget eingehalten, ohne sichtbaren Qualitätsverlust; mindestens 60 fps auf dem Referenzgerät.
+- **Tests:** `device_metrics`, `world099`.
+
+### P6-06 – Werkstatt-Autosave
+
+- **Priorität:** P2 · **Klasse:** Später sinnvoll
+- **Ist-Stand:** Nur Bibliotheks-Assets sind dauerhaft; die Szene nicht.
+- **Änderung:** Szene in IndexedDB sichern, Wiederherstellen nach Neuladen, klare Anzeige.
+- **Pfade:** `editor/js/`, `editor/sw.js`.
+- **Abhängigkeiten:** keine.
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** Ein Neuladen verliert keine ungespeicherte Szene.
+- **Tests:** Editor-Test.
+
+### P6-07 – Draco/Meshopt und große Meshy-Modelle
+
+- **Priorität:** P3 · **Klasse:** Optional
+- **Ist-Stand:** Draco/Meshopt werden abgelehnt. Große Modelle funktionieren, sind aber teuer.
+- **Änderung:** Erst wenn echte Modelle das Budget sprengen: Decoder lokal bündeln oder Modelle vor dem Export vereinfachen.
+- **Pfade:** `3d/js/glb3d.js`, `editor/vendor/addons/`.
+- **Abhängigkeiten:** P4-02.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** Große GLB lädt unter 2 s und bleibt unter dem Dreiecksbudget.
+- **Tests:** Ladezeitmessung, Registry-Test.
+
+---
+
+## Phase 7 – Release-Vorbereitung
+
+### P7-01 – Vollständige Regression
+
+- **Priorität:** P0 · **Klasse:** Jetzt notwendig (vor Release)
+- **Ist-Stand:** 30 CI-Läufe, aber `ui_screens.py` fehlt; Gerätetests sind manuell.
+- **Änderung:** Alle Tests in CI, inklusive UI und Modell-Registry; ein Sammellauf mit klarer Abbruchregel.
+- **Pfade:** `.github/workflows/regression.yml`, `tests/`.
+- **Abhängigkeiten:** P5-02, P3-06.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** CI grün auf `main` und auf dem Release-Branch; kein Test wird wegen Timeout übersprungen.
+- **Tests:** alle.
+
+### P7-02 – Gerätematrix
+
+- **Priorität:** P0 · **Klasse:** Jetzt notwendig (vor Release)
+- **Ist-Stand:** iPhone 14 Pro (iOS 18.6.2) dokumentiert; ältere iPhones, Android und Desktop offen.
+- **Änderung:** Mindestens: iPhone 14 Pro, ein älteres iPhone, ein Android-Gerät, Desktop-Chrome. Immer 2D, Lite, 3D, Querformat, Touch, Speichern, Audio.
+- **Pfade:** keine (Testmatrix).
+- **Abhängigkeiten:** P7-01.
+- **Aufwand:** M · **Risiko:** mittel
+- **Akzeptanz:** Tabelle mit fps, Ladezeit, Speicher, Fehlern je Gerät; keine blockierenden Fehler.
+- **Tests:** `device_metrics`-Export je Gerät.
+
+### P7-03 – Offline und GitHub Pages
+
+- **Priorität:** P0 · **Klasse:** Jetzt notwendig (vor Release)
+- **Ist-Stand:** Service Worker und Manifest vorhanden; Offline-Vorladen nicht neu geprüft.
+- **Änderung:** Frischer Cache, Flugmodus, Neustart, Spielstand laden; prüfen, dass keine Datei aus dem CDN kommt.
+- **Pfade:** `sw.js`, `manifest.webmanifest`, `index.html`.
+- **Abhängigkeiten:** P3-07.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Spiel startet nach erstem Laden ohne Netz vollständig; Speichern bleibt lokal.
+- **Tests:** Offline-Smoke auf GitHub Pages.
+
+### P7-04 – Speicherstände einfrieren und migrieren
+
+- **Priorität:** P0 · **Klasse:** Jetzt notwendig (vor Release)
+- **Ist-Stand:** v3 mit Backup und Zukunftsslot.
+- **Änderung:** Keine Feldumbenennung ohne Migration. Release-Kandidat mit altem Stand testen.
+- **Pfade:** `js/progress.js`.
+- **Abhängigkeiten:** alle Phasen mit Save-Feldern.
+- **Aufwand:** S · **Risiko:** hoch
+- **Akzeptanz:** Ein 0.99.16-Stand lädt im Release ohne Verlust; ein Release-Stand wird von 0.99.16 nicht überschrieben.
+- **Tests:** `regression.py` Teil 3, manueller Migrationstest.
+
+### P7-05 – Release-Checkliste
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig (vor Release)
+- **Ist-Stand:** Version, Cache-Name und `?v=` werden je Änderung gepflegt.
+- **Änderung:** Checkliste: Version, `?v=`, Cache, Statusdokumente, Screenshots, bekannte Fehler, Rollback.
+- **Pfade:** `js/config.js`, `index.html`, `sw.js`, `PROJECT_STATUS.md`.
+- **Abhängigkeiten:** P7-01 bis P7-04.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Ein Durchlauf der Liste ist vollständig abgehakt; Tag und Rollback stehen.
+- **Tests:** Smoke-Test auf Pages.
+
+---
+
+## Modell- und Asset-Prioritätenliste
+
+### Gebäude
+
+| Priorität | Modell | Ersetzt Sorte | Besonderheit |
+|---|---|---|---|
+| P1 | Chinesisches Blockhaus | `house_a` | Holzrahmen, auskragendes Dach |
+| P1 | Kleines Wohnhaus | `house` | Hof, Fensterläden |
+| P1 | Großes Wohnhaus | `house_b` | zwei Dachgeschosse, Innenraum begehbar |
+| P1 | Schmiede | `smithy`/Halle | Esse, Amboss, offene Seite |
+| P1 | Händlerhaus | Marktstand + Haus | Auslage, Schild |
+| P2 | Gasthaus / Teehaus | `teahouse` | Veranda, Vorhang, Laternen |
+| P2 | Tempelhaus | `temple_hall` | erhöhter Boden, Säulen |
+| P2 | Schrein | `shrine` | Torii-Achse, Opferbereich |
+| P2 | Pagode | `pagoda_tower` | 3–5 Dächer, LOD nötig |
+| P2 | Wachturm | `watchtower_small` | Sichtplattform |
+| P2 | Lagerhaus | `warehouse` | große Türen, Kisten |
+| P2 | Ruine / verfallene Mauer | `ruinwall` | heil/beschädigt |
+| P2 | Verlassene Festung | `fortress` | Tor, Mauerring |
+| P2 | Holz- und Steinbrücke | `bridge_wood` | begehbar, Geländer |
+| P2 | Tor / Durchgang | `gate_arch` | Kollision nur an Pfosten |
+| P3 | Höhleninnenraum | `cave` | Fels, Stalaktiten, Kristalllicht |
+| P3 | Marktstand, Brunnen, Zaun | `market_stall`, `well_stone`, `fence_stone` | Requisiten-Set |
+| P3 | Innenmöbel | `furniture` | Bett, Tisch, Schrank, Ofen, Regal |
+
+### Charaktere
+
+| Priorität | Figur | Rig | Wiederverwendung |
+|---|---|---|---|
+| P1 | Spieler | Humanoid A | Referenz für alle Menschen |
+| P1 | Ältester | Humanoid A | Robe, Stock |
+| P1 | Meister | Humanoid A | Trainingsgewand |
+| P1 | Händler | Humanoid A | Tasche, Hut |
+| P1 | Schmied | Humanoid A | Schürze, Hammer |
+| P2 | Priester / Mönch | Humanoid A | Robe, Perlen |
+| P2 | Bandit | Humanoid A | Maske, Speer/Schwert |
+| P2 | Ronin | Humanoid A | zerrissene Rüstung |
+| P2 | Samurai | Humanoid A | Rüstungsplatten |
+| P2 | Speerkämpfer | Humanoid A | Yari |
+| P2 | Schattenkrieger | Humanoid A | dunkle Kleidung, Maske |
+| P2 | Elitegegner | Humanoid A | größere Rüstung |
+| P3 | Wächter | Humanoid B (schwer) | Turm/Schrein |
+| P3 | Miniboss | Humanoid B | eigene Waffe |
+| P3 | Hauptboss / Oni | Boss-Rig | Hörner, Keule, Phase 2 |
+
+### Requisiten und Umgebung
+
+| Priorität | Set | Varianten |
+|---|---|---|
+| P1 | Truhe | 5 Seltenheiten × zu/offen |
+| P1 | Laterne | Stein, Papier, hängend |
+| P1 | Torii | groß, klein, beschädigt |
+| P2 | Lagerfeuer | 4 Frames, Rauch |
+| P2 | Sammelobjekte | Holz, Erz, Kraut, Beere |
+| P2 | Felsen und Vegetation | 3 Größen je Region |
+| P2 | Markt | Stand, Kisten, Fässer, Tuch |
+| P2 | Innenraum | Bett, Tisch, Stuhl, Schrank, Regal, Ofen, Amboss |
+| P2 | Schrein-Deko | Opfergabe, Glocke, Steinlaterne |
+| P3 | Edelstein-Altar, Portal | 5 Siegel, Oni-Portal |
+| P3 | Brunnen, Zäune, Wege | Dorf und Außenposten |
+
+### Animationsliste (Minimum)
+
+Idle, Walk, Run, Sprint, Jump, Climb, Gather, Chop, Attack, Heavy Attack, Block, Parry, Dodge, Hit, Death, Talk.
+
+Regeln:
+
+- Alle Clips im gleichen Rig und gleichen Maßstab.
+- Loop-Clips ohne Fußrutschen (Geschwindigkeit an Schrittlänge koppeln).
+- Angriff, Block, Parry, Dodge und Hit als kurze Overlays mit Rückkehr zu Idle/Walk.
+- Death nicht loopen.
+- Talk mit Oberkörper und Kopf, Beine bleiben ruhig.
+- Clips unter 2 s, außer Idle und Death.
+
+### Modellstandards (Kurzfassung)
+
+1. Einheit: 1 m im Editor; Spiel skaliert über `height`.
+2. Ursprung: Fußmitte auf y=0.
+3. Blickrichtung: +Z.
+4. Benennung: `<sorte>_<bauteil>_<variante>`.
+5. Material: eine PBR-Grundfarbe, eine Textur 512–1024 px, keine externen Dateien.
+6. Budget: Requisite < 2.000, Gebäude 2.000–15.000, Charakter 3.000–8.000, Boss 10.000–20.000 Dreiecke.
+7. Collider: `COL_box_*` / `COL_mesh_*`; Türen bleiben frei.
+8. Pivot: Grundflächenmitte; keine negativen Skalen.
+9. GLB-Größe: Requisite < 500 KB, Gebäude < 2 MB, Charakter < 3 MB.
+10. LOD: L0 100 %, L1 ~55 %, L2 ~25 %; gleiche Silhouette.
+11. Jedes Modell besteht den 8-Punkte-Reimport.
+12. Prozedurale Modelle bleiben Fallback.
+
+---
+
+## Unvollständige Spielsysteme (Liste)
+
+1. **Charakteranimation** – kein Skelett, keine Clips, keine AnimationMixer-Nutzung.
+2. **3D-Modellbibliothek** – ein eigenes GLB (`torii`).
+3. **Regionsidentität** – 32 Regionen, aber nicht jede mit eigener Aufgabe und eigenen Orten.
+4. **Questmarker** – Sichtbarkeit und Verdeckung nicht geprüft.
+5. **Item-Herkunft** – 17 Items ohne Referenz in Quests/Shops; Herkunft zu klären.
+6. **Skillwirkungen** – kein automatischer Nachweis, dass jeder `fx`-Wert ankommt.
+7. **Hauptquest-Ende** – laut Doku offen; Abschluss und Epilog fehlen als Entscheidung.
+8. **UI-Automation** – `tests/ui_screens.py` nicht in der CI.
+9. **Mehrraum-Innenräume** – ein Raum je Gebäude.
+10. **NPC-Pathfinding** – Wegpunkte statt freier Navigation.
+11. **Werkstatt** – kein Szenen-Autosave, keine Animation, FBX ungeprüft.
+12. **Dokumentation** – mehrere falsche Zahlen und Pfade.
+13. **Audio auf iOS** – nicht auf Gerät geprüft.
+14. **Offline-Vorladen** – nicht neu geprüft.
+15. **Postgame-Balance** – implementiert, nicht balanciert.
+
+---
+
+## Wichtigste Regressionstests
+
+| Test | Warum wichtig | Status |
+|---|---|---|
+| `tests/regression.py` 1–8 | Kern: Speichern, Quests, Skills, Shops, Boss, 3D | in CI |
+| `tests/world099_regression.py` | 3D-Welt, Kollision, NPCs, Karte, Innenraum | in CI |
+| `tests/house_entry_regression.py` | Türen, Fundament, Stufen, 2D-Fallback | in CI |
+| `tests/cave_entry_regression.py` | Höhle betreten/verlassen | in CI |
+| `tests/room_tiles_regression.py` | Innenräume und Möbel | in CI |
+| `tests/dialog_regression.py` | Dialog, Pause, Ende | in CI |
+| `tests/shop_ui_regression.py` | Shop, Stilwechsel | in CI |
+| `tests/chop_regression.py` | Holzfällen | in CI |
+| `tests/pickup_regression.py` | Aufsammeln, Heilung | in CI |
+| `tests/exploit_regression.py` | Dupes, negative Werte | in CI |
+| `tests/engine_contract.py` | Lebenszyklus, Pausen | in CI |
+| `tests/engine_layers.py` | Fassaden | in CI |
+| `tests/style_switch.py` | 3D aus/an, Dispose | in CI |
+| `tests/context_loss.py` | WebGL-Verlust | in CI |
+| `tests/device_metrics.py` | FPS, Draw, Tri, Export | in CI |
+| `tests/skilltree_phase24.py` | 83 Knoten, Zweige, Kosten | in CI, statisch |
+| `tests/presentation_phase29.py` | Präsentation | in CI |
+| `tests/ui_screens.py` | Menüs, Safe-Area, Querformat | **nicht in CI** |
+| `tests/props_regression.py` | Truhen, Feuer, Höhle | in CI |
+| `tests/visual_assets_smoke.py` | Atlanten, Offline-Liste | in CI |
+| neuer `tests/quest_state.py` | Hauptquest erreichbar | geplant |
+| neuer `tests/skill_effects.py` | jeder `fx` wirkt | geplant |
+| neuer `tests/models_registry.py` | jede GLB gültig | geplant |
+| neuer `tests/animation_pilot.py` | 3 Figuren, 16 Clips, Fallback | geplant |
+| neuer `tests/dialog_coverage.py` | DE/EN, accept/done | geplant |
+
+---
+
+## Empfehlung: erstes Umsetzungsprojekt
+
+**P4-01 – Animations-Pilot mit drei Figuren.**
+
+Warum dieses Projekt:
+
+- Es ist die größte sichtbare Lücke. Alle Figuren sind heute Platzhalter.
+- Es entscheidet über die gesamte Modellproduktion. Ohne Pilot würden hunderte Modelle ohne Lade- und Animationsweg entstehen.
+- Es ist klar abgrenzbar und messbar: 3 Modelle, 1 Rig, 16 Clips, 2D-Fallback, iPhone-Wert.
+- Es erzwingt keine Engine-Änderung. Der lokale GLTFLoader r160 liegt bereits im Editor; der eigene Leser bleibt Fallback.
+- Es liefert eine Stop-Regel: Bricht die Bildrate oder das Budget, wird nicht produziert.
+
+Konkreter Ablauf:
+
+1. **Woche 1:** Standards (P3-01), drei Modelle mit Rig, Export 8/8.
+2. **Woche 2:** Ladeentscheidung (P4-02), AnimationMixer, Zustandsmaschine, Fallback.
+3. **Woche 3:** 16 Clips, Bewegung im Spiel, Treffer und Tod, 2D/3D-Umschaltung.
+4. **Woche 4:** Messung auf iPhone 14 Pro, LOD, Dokumentation, Entscheid.
+
+Gate-Kriterien: 60 fps ohne neue Lags, keine JS-Fehler, keine T-Pose, kein Rutschen, 2D unverändert, alle bestehenden Tests grün.
+
+**Danach:** P3-02 (Gebäude, Welle 1) und P2-01/P2-04 (Regionsmatrix und Questketten) parallel, weil sie verschiedene Dateien nutzen.
+
+**Nicht jetzt:** ECS-Migration, Arena-Umbau, Zusammenlegen der drei Kampfsysteme, Massenproduktion von Modellen, Dreiecksoptimierung ohne Messung.
+
+---
+
+## Offene Entscheidungen
+
+Diese Punkte brauchen eine Nutzerentscheidung, bevor die jeweilige Phase beginnt:
+
+1. **Hauptquest-Ende:** offener Ausgang, Sieg über den Oni oder Epilog mit Rückkehr ins Dorf?
+2. **Stil:** japanisch (Samurai) mit chinesischen Dachformen oder klar getrennte Regionalstile?
+3. **Animationen:** eigene Clips, Mixamo, Meshy oder Werkstatt-eigene Pipeline?
+4. **Figurenumfang:** reichen 10 Basisfiguren mit Varianten, oder braucht jede Rolle ein eigenes Modell?
+5. **Regionen:** zuerst alle 32 gleich tief ausbauen oder 12 Regionen vertiefen und Rest als Wildnis?
+6. **Postgame:** drei Prüfungen reichen, oder eigene Endgame-Region?
+
+---
+
+## Anhang: Graphify-Befehle
+
+```bash
+python3 -m venv /tmp/gf
+/tmp/gf/bin/pip install graphifyy
+/tmp/gf/bin/graphify extract . --code-only --out /tmp/gfwork
+/tmp/gf/bin/graphify cluster-only /tmp/gfwork --no-label --no-viz
+/tmp/gf/bin/graphify god-nodes --graph /tmp/gfwork/graphify-out/graph.json --top 15
+/tmp/gf/bin/graphify query "how does the world render and where is combat handled" --graph /tmp/gfwork/graphify-out/graph.json
+```
+
+Ergebnis: 6.986 Knoten, 13.035 Kanten, 369 Gruppen, 92 % `EXTRACTED`, 8 % `INFERRED`.
+Die Karte half bei der Modulübersicht und bei der Frage, welche Dateien zusammenhängen. Sie ersetzt keine Spielprüfung.
+
+---
+
+## Anhang: Prüfbefehle für Phase 0
+
+```bash
+node -e 'const i=require("./data/items.json").items; console.log(i.length)'
+node -e 'const s=require("./data/skills.json"); console.log(s.skills.length, s.branches, s.specials.length, s.secrets.length, s.scrolls.length)'
+node -e 'const d=require("./data/dialogs.json").dialogs; console.log(Object.keys(d).length)'
+node -e 'const q=require("./data/quests.json").quests; console.log(q.length)'
+python3 tools/validate_data.py   # braucht Playwright in dieser Umgebung
+```
