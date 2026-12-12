@@ -138,6 +138,9 @@ try:
             r['map']['cut'] == 100 and r['chunks']['cut'] == 100, r['map'])
         rec('3D-Karte: feiner Boden deckt das 100-Kachel-Loch rundum (kein Himmel-Ring)',
             r['chunks']['left'] == 0 and r['chunks']['cover'] >= 100, r['chunks'])
+        # 0.99.17: die Rand-Schuerze steckt in der Terrain-Geometrie, also genau ein Mesh je Chunk.
+        rec('3D: ein Mesh je Chunk, keine eigene Schuerze',
+            r['chunks']['meshes'] == r['chunks']['loaded'] and r['chunks']['loaded'] > 0, r['chunks'])
         t3d = settings_text()
         rec('Sichtweite: im 3D-Modus sichtbar', dist_label in t3d, {'label': dist_label, 'text': t3d[:160]})
 

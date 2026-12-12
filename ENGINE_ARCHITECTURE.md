@@ -1,5 +1,14 @@
 # Samurai Wanderer – Weg zur eigenen Engine
 
+## 3D 0.99.17 – Schuerze im Chunk-Mesh (12.12.2026)
+
+Die Rand-Schuerze eines Chunks ist Teil der Terrain-Geometrie. Jeder Chunk hat genau
+ein Mesh und ein Material. Headless (1280x720, SwiftShader): Sichtweite 3
+**135 → 117** Draw-Calls, Ganze Karte **214 → 162**. Die Dreiecke bleiben mit
+274862 (Sichtweite 3) und 334252 (Karte) ueber dem Budget von 260000; als naechstes
+sind Vegetation und Fern-LOD dran. `tests/world099_regression.py` **27/27**,
+`tests/device_metrics.py` **14/14**. Kein Geraetetest.
+
 ## Messmodus 0.99.16 – echte Geraetewerte (12.12.2026)
 
 **Branch:** `diag/device-metrics-pr` (Basis `engine/phase2-core` 0.99.15) · **Spielversion:** 0.99.16

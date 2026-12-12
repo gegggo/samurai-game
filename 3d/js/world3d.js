@@ -228,10 +228,20 @@ SW.World3D = (function () {
       const a = j * n + i, b = a + 1, c = a + n, d = c + 1;
       idx.push(a, c, b, b, c, d);
     }
+    // Rand-Schuerze direkt in dieselbe Geometrie: ein Draw-Call weniger je Chunk.
+    // Sie liegt auf den gemeinsamen Chunkkanten unter dem Gelaende; Farbe und Korn
+    // kommen aus Vertexfarbe und Boden-UV, es gibt kein zweites Material.
+    const sk = skirtData(cx, cy), vbase = pos.length / 3, sn = sk.pos.length / 3;
+    const gpos = new Float32Array(pos.length + sk.pos.length); gpos.set(pos); gpos.set(sk.pos, pos.length);
+    const gcol = new Float32Array(col.length + sn * 3); gcol.set(col);
+    const sc = new T.Color(0x5f584a);
+    for (let i = 0; i < sn; i++) { const o = col.length + i * 3; gcol[o] = sc.r; gcol[o + 1] = sc.g; gcol[o + 2] = sc.b; }
+    const guv = new Float32Array(uv.length + sn * 2); guv.set(uv);
+    for (let i = 0; i < sk.idx.length; i++) idx.push(sk.idx[i] + vbase);
     const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    g.setAttribute('color', new T.BufferAttribute(col, 3));
-    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    g.setAttribute('position', new T.BufferAttribute(gpos, 3));
+    g.setAttribute('color', new T.BufferAttribute(gcol, 3));
+    g.setAttribute('uv', new T.BufferAttribute(guv, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
     const m = new T.Mesh(g, matTerrain);
@@ -276,13 +286,13 @@ SW.World3D = (function () {
       wm.matrixAutoUpdate = false; wm.updateMatrix();
       waterGrp.add(wm);
     }
-    const skirt = buildSkirt(cx, cy);
-    chunks.set(cx + ',' + cy, { terrain: m, water: wm, skirt });
+    chunks.set(cx + ',' + cy, { terrain: m, water: wm });
   }
   // Rand-Schuerze: ein dunkler Streifen 6 Einheiten tief an jeder Chunkkante. Damit scheint
   // durch Versaetze und Haenge nie Himmel, auch wenn zwei Chunks unterschiedlich hoch enden.
-  function buildSkirt(cx, cy) {
-    const T = window.THREE, per = [];
+  // Sie wird in buildChunk an die Terrain-Geometrie gehaengt (Rueckgabe: Positionen und Index).
+  function skirtData(cx, cy) {
+    const per = [];
     for (let i = 0; i < CS; i++) per.push([i, 0]);
     for (let j = 0; j < CS; j++) per.push([CS, j]);
     for (let i = CS; i > 0; i--) per.push([i, CS]);
@@ -295,14 +305,7 @@ SW.World3D = (function () {
         a[0] - CS / 2, ay - 6, a[1] - CS / 2, b[0] - CS / 2, by - 6, b[1] - CS / 2);
       idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
     }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
-    g.setIndex(idx); g.computeVertexNormals();
-    const m = new T.Mesh(g, matSkirt);
-    m.position.set(cx * CS + CS / 2, 0, cy * CS + CS / 2);
-    m.matrixAutoUpdate = false; m.updateMatrix();
-    chunkGrp.add(m);
-    return m;
+    return { pos: new Float32Array(pos), idx };
   }
   // Chunks gestaffelt bauen: hoechstens EIN neuer Chunk je Frame (keine 30-ms-Spitze),
   // beim ersten Aufbau die naechsten neun sofort, damit unter dem Spieler Boden liegt.
@@ -336,7 +339,6 @@ SW.World3D = (function () {
       if (want.has(key)) continue;
       chunkGrp.remove(c.terrain); c.terrain.geometry.dispose();
       if (c.water) { waterGrp.remove(c.water); c.water.geometry.dispose(); }
-      if (c.skirt) { chunkGrp.remove(c.skirt); c.skirt.geometry.dispose(); }
       chunks.delete(key);
     }
   }
@@ -1228,7 +1230,7 @@ SW.World3D = (function () {
     tx.magFilter = T.LinearFilter;
     return tx;
   }
-  let matTerrain, matSkirt;
+  let matTerrain;
   // Ganze-Karte-Flaeche: eigener Werkstoff mit einem Loch um den Spieler. Die grobe
   // Karte (48 Kacheln Abstand) liegt in Taelern oft ueber dem genauen Boden und
   // verdeckte dort Spieler und Haeuser. Bis 40 Kacheln zeichnen die Chunks.
@@ -1347,7 +1349,6 @@ SW.World3D = (function () {
 
     // DoubleSide: von unten/aus einer Bodensenke sieht man nie durch die Flaeche.
     matTerrain = new T.MeshLambertMaterial({ vertexColors: true, map: groundTexture(T), side: T.DoubleSide });
-    matSkirt = new T.MeshLambertMaterial({ color: 0x5f584a, side: T.DoubleSide });
     // Phong statt Lambert: die Sonne spiegelt auf den Wellen (billiger Fresnel-Ersatz),
     // Vertexfarben tragen Tiefe und Uferschaum.
     waterMat = new T.MeshPhongMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: .78, shininess: 90, specular: 0x9fc4d8, side: T.DoubleSide });
@@ -2273,7 +2274,7 @@ SW.World3D = (function () {
       for (; d <= CS * 13; d += 1) if (!loaded(P.x + ca * d, P.y + sa * d)) break;
       if (a === 0 || d < cover) cover = d;
     }
-    return { loaded: chunks.size, left: chunkLeft, view: VIEW, map: mapMode, cut: MAP_CUT, cover };
+    return { loaded: chunks.size, meshes: chunkGrp ? chunkGrp.children.length : 0, left: chunkLeft, view: VIEW, map: mapMode, cut: MAP_CUT, cover };
   };
   V.cameraYaw = function () { return camOff; };
   V.cameraPitch = function () { return camPitch; };
@@ -2358,7 +2359,6 @@ SW.World3D = (function () {
       if (stars) { dropObject(stars); stars = null; }
       if (clouds) { dropObject(clouds); clouds = null; }
       if (matTerrain) { if (matTerrain.map) matTerrain.map.dispose(); matTerrain.dispose(); matTerrain = null; }
-      if (matSkirt) { matSkirt.dispose(); matSkirt = null; }
       if (waterMat) { waterMat.dispose(); waterMat = null; }
       if (glowMat) { glowMat.dispose(); glowMat = null; }
       if (skyMat) { skyMat.dispose(); skyMat = null; }
@@ -2387,7 +2387,7 @@ SW.World3D = (function () {
     player = arrow = slash = glow = null;
     chunkGrp = waterGrp = propGrp = thingGrp = glbGrp = glbBaseGrp = towerGrp = null;
     skyDome = skyMat = stars = clouds = cloudMat = moon = moonMat = null;
-    matTerrain = matSkirt = waterMat = glowMat = null;
+    matTerrain = waterMat = glowMat = null;
     mapMesh = null; mapJob = null; mapTimer = 0; mapMat = null; mapCut = null;
     roomGrp = null; roomId = ''; roomMats = []; roomLight = null; outerHidden = [];
     towerLights = []; fxPool = []; fxN = 0; fxPm = null; fxSpark = 0; fxLand = 0; fxHurt = 0;
