@@ -7,3 +7,8 @@ node_modules/
 
 # Screenshots der Obscura-Smoke-Tests (tools/test-game.sh, tools/test-touch.mjs)
 artifacts/test/
+
+# Graphify: Karte wird committet, Caches nicht.
+graphify-out/cache/
+graphify-out/manifest.json
+graphify-out/.graphify_*

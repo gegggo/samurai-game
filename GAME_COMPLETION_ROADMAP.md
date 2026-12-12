@@ -17,11 +17,12 @@ Ziel ist ein vollständiges Open-World-Action-RPG auf Basis des bestehenden Spie
 1. Dokumente gelesen: `README.md`, `PROJECT_STATUS.md`, `ENGINE_ARCHITECTURE.md`, `3d/README.md`, `3d/assets/models/README.md`, `editor/README.md`, `editor/Project_Status.md`, `.github/workflows/regression.yml`.
 2. Daten und Code direkt geprüft: Zählungen aus `data/*.json`, Referenzprüfung über Quests, NPCs, Gegnerpunkte, Items, Skills und Dialoge, Sichtung der Kampf- und Speichermodule.
 3. **Graphify** (Graphify-Labs, Apache-2.0, PyPI `graphifyy` 0.9.129) lokal über das Repo laufen lassen:
-   - `graphify extract . --code-only` → **220 Code-Dateien, 6.986 Knoten, 13.035 Kanten, 369 Gruppen** in 17 s.
-   - `graphify cluster-only --no-label` → `GRAPH_REPORT.md`.
+   - `bash tools/graphify_update.sh` → **197 Code-Dateien, 1.440 Knoten, 3.296 Kanten, 125 Gruppen**.
+   - Die Karte liegt im Repo: `graphify-out/graph.json`, `GRAPH_REPORT.md`, `GRAPH_TREE.html`, `graph.html`.
+   - `.graphifyignore` hält Fremdcode (`3d/vendor`, `editor/vendor`, `extra`, `data/bundle.js`) aus der Karte.
    - Graphify liefert eine Code-Karte und Belege für Abhängigkeiten. Es erzeugt **keine** Roadmap und keine Inhaltsbewertung.
    - Ohne LLM-Schlüssel bleiben die Gruppen als `Community N` benannt. Das ist für den Audit ausreichend.
-   - Die Graph-Ausgabe lag nur unter `/tmp` und ist nicht Teil dieses PR.
+   - Die CI baut die Karte bei jedem PR neu und committet sie auf den PR-Branch. `main` bleibt unberührt.
 4. **Nicht ausgeführt:** Browser- und Gerätetests. Playwright ist in dieser Umgebung nicht installiert. Aussagen zu Laufzeitverhalten stammen aus `PROJECT_STATUS.md`, aus der CI-Konfiguration oder aus dem Code. Sie sind entsprechend markiert.
 
 ### Grenzen dieser Analyse
@@ -1057,19 +1058,37 @@ Diese Punkte brauchen eine Nutzerentscheidung, bevor die jeweilige Phase beginnt
 
 ---
 
-## Anhang: Graphify-Befehle
+## Anhang: Graphify-Karte
+
+Einmal installieren:
 
 ```bash
-python3 -m venv /tmp/gf
-/tmp/gf/bin/pip install graphifyy
-/tmp/gf/bin/graphify extract . --code-only --out /tmp/gfwork
-/tmp/gf/bin/graphify cluster-only /tmp/gfwork --no-label --no-viz
-/tmp/gf/bin/graphify god-nodes --graph /tmp/gfwork/graphify-out/graph.json --top 15
-/tmp/gf/bin/graphify query "how does the world render and where is combat handled" --graph /tmp/gfwork/graphify-out/graph.json
+pipx install graphifyy==0.9.129
 ```
 
-Ergebnis: 6.986 Knoten, 13.035 Kanten, 369 Gruppen, 92 % `EXTRACTED`, 8 % `INFERRED`.
-Die Karte half bei der Modulübersicht und bei der Frage, welche Dateien zusammenhängen. Sie ersetzt keine Spielprüfung.
+Karte neu bauen:
+
+```bash
+bash tools/graphify_update.sh
+```
+
+Abfragen gegen die committete Karte:
+
+```bash
+graphify query "where is combat handled" --graph graphify-out/graph.json
+graphify god-nodes --graph graphify-out/graph.json --top 15
+graphify path "World3D" "Collide3D" --graph graphify-out/graph.json
+```
+
+Ergebnis: 197 Code-Dateien, 1.440 Knoten, 3.296 Kanten, 125 Gruppen, 97 % `EXTRACTED`, 3 % `INFERRED`.
+
+Gepflegt:
+
+- `graphify-out/graph.json`, `GRAPH_REPORT.md`, `GRAPH_TREE.html` und `graph.html` werden committet.
+- `graphify-out/cache/`, `manifest.json` und `.graphify_*` bleiben lokal (siehe `.gitignore`).
+- `.github/workflows/graphify.yml` baut die Karte bei PRs neu und committet sie auf den PR-Branch.
+- Die CI committet nie auf `main`.
+- Die Karte ist eine Code-Karte. Sie ersetzt keine Spielprüfung.
 
 ---
 
