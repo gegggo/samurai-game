@@ -122,8 +122,8 @@ Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Serv
 ## 5. Lieferstatus
 
 - **Implementiert:** ja (0.99.0).
-- **Geprueft:** Headless-Chromium auf der Cloud-VM; Ergebnisse in Abschnitt 6.
-- **Nicht geprueft:** iPhone/Safari, echte GPU, Touch auf Geraet.
+- **Geprueft:** Headless-Chromium auf der Cloud-VM und iPhone am 12.12.2026 (iOS 18.6.2, Safari, 2D und 3D); Ergebnisse in Abschnitt 6.
+- **Nicht geprueft:** echte GPU-Leistung auf anderen Geraeten, Speicher (Safari liefert keinen Heap), Display-Latenz.
 
 ## 6. Testergebnisse
 
@@ -138,7 +138,27 @@ Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Serv
 | `tests/context_loss.py` | **5/5** |
 | `tests/world099_regression.py` | **26/26** (3D, Karte, Kollision, Innenraum) |
 | `node --check` alle geaenderten JS-Dateien | OK |
-| Offen | iPhone/Safari, echte GPU, echte Touch-Latenz |
+| Offen | echte GPU auf anderen Geraeten, Speicher, Display-Latenz |
+
+**Geraetetest 0.99.16 – Messmodus (12.12.2026, iPhone, iOS 18.6.2, Safari, Standalone, 852x393, echtes Geraet)**
+
+Beide Exporte stammen aus einer Sitzung: 2D nach dem Laden, 3D nach dem Umschalten ohne Neuladen. Das iPhone-Modell steht nicht im JSON.
+
+| Wert | 2D (20:12) | 3D (20:13) |
+|---|---|---|
+| fps / frameMs | 61 / 16.8 ms | 61 / 16.9 ms |
+| p95 / worst | 20 / 86 ms | 19 / 627 ms |
+| frames / longFrames / stalls | 1807 / 30 / 1 | 3211 / 92 / 3 |
+| heap | `null` (Safari) | `null` (Safari) |
+| draw / tri | `null` (Canvas-2D) | 212 / 333712 |
+| Budget draw / tri | — | 180 / 260000, beide ueberschritten |
+| Qualitaet | tier mid, dpr 2, Schatten an | Three: tier low, dpr 1.1, Schatten aus |
+| Chunks | `null` (3D aus) | 157 geladen, 0 offen, view 3 |
+| Loader / 3D-Laden | 7.3 s / — | 5.5 s / 5.1 s |
+| Touch, Ereignis bis Schritt | ø 1.8 ms, max 7 ms | ø 0.5 ms, max 45 ms |
+| Kollisionskoerper | 0 | 962 |
+
+**Selbstanzeige:** p95 bleibt bei 20 ms (2D) und 19 ms (3D), obwohl die Box in dieser Zeit rund 60- bis 100-mal zeichnet. Headless kostet eine Anzeige rund 140 ms. Waeren diese Anzeigen mitgezaehlt, laege p95 ueber 100 ms. In 2D gibt es 30 lange Bilder, weniger als die rund 60 Anzeigen. Die Box zaehlt sich also nicht mit. Der einzelne 627-ms-Wert in 3D faellt in die 3D-Ladezeit.
 
 **Ausgefuehrt am 09.12.2026 (Chromium headless, 852x393, Cloud-VM, SwiftShader, kein Gerätetest)**
 
@@ -341,11 +361,13 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 - Eigene GLB-Häuser bekommen seit 0.99.12 ein automatisches Fundament und bis zu 8 Trittstufen. Prozedurale Häuser behalten die bisherige Platzierung. Bei Klippen über 4,4 m fehlt eine Treppe, und die Stufen sind nicht im Editor gestaltbar.
 - Statusdatei heisst `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei.
 - Messmodus: Safari liefert `performance.memory` nicht; der Wert steht dann als `null` mit Grund. Touch ist nur "Ereignis bis naechster Spielschritt"; Betriebssystem- und Display-Latenz sind im Browser nicht messbar. Canvas-2D hat keine Draw-Call-Zaehlung, daher `null` mit Grund.
+- Messmodus, 3D-Wechsel: Beim 3D-Laden werden `loader:start` und `loader:ready` neu gesetzt. Dadurch steht `load.world.afterLoaderMs` im iPhone-Export bei -42633 ms, und die Zeile `load` in der Box zeigt danach 5.5 s (3D-Laden) statt 7.3 s (erste Ladung). Nur diese Werte sind betroffen; fps, p95 und worst bleiben gueltig.
+- 3D auf dem iPhone liegt ueber dem Budget: 212 Draw-Calls (Grenze 180) und 333712 Dreiecke (Grenze 260000), trotz Three-Stufe low mit dpr 1.1 und ohne Schatten.
 
 ## 9. Naechster Schritt
 
 1. PR 1 (`diag/device-metrics-pr`) pruefen und mergen; CI mit `device_metrics`.
-2. Auf echtem iPhone `?metrics=1` oeffnen, 2D und 3D spielen, JSON exportieren und die Werte hier eintragen (fps, p95, Worst, Heap, Ladezeit, Chunks, Touch).
+2. iPhone-Test erledigt am 12.12.2026 (iOS 18.6.2): Werte in Abschnitt 6. Offen bleiben Speicher (Safari liefert keinen Heap) und Display-Latenz.
 3. Danach Messwerte auswerten und ueber Qualitaetsregelung und festen Schritt entscheiden.
 4. Release-Tag erst nach dem Geraetetest setzen. Die ECS-Migration bleibt ein eigener Schritt.
 
@@ -372,7 +394,8 @@ World 0.99.16 – Messmodus fuer echte Geraete (12.12.2026)
   `null` mit Grund; Safari-Heap und echte Touch-Latenz werden nicht erfunden.
 - **Tests:** `tests/device_metrics.py` **13/13** in der CI; `engine_layers` 14/14,
   `engine_contract` 15/15, `style_switch` 8/8, `context_loss` 5/5, `world099` 26/26.
-  Kein iPhone-/GPU-Test.
+- **Geraetetest 12.12.2026:** iPhone, iOS 18.6.2, Safari: 2D 61 fps, p95 20 ms; 3D 61 fps,
+  p95 19 ms, 212 Draw-Calls und 333712 Dreiecke (ueber Budget). Werte in Abschnitt 6.
 
 World 0.99.15 – Engine-Fassaden, Szenen, Kontextverlust und ECS-Grundlage (11.12.2026)
 
