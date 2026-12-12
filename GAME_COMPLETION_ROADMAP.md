@@ -193,6 +193,32 @@ Das Spiel ist **deutlich weiter als ein Gerüst**. Welt, Quests, Kampf, Inventar
 
 Die Reihenfolge der Roadmap folgt dem größten sichtbaren Fortschritt, nicht der technisch interessantesten Arbeit.
 
+### 0.9 Reifegrade der Systeme
+
+**Vollständig implementiert und getestet**
+
+2D-Welt mit Chunks und Wegen; Spielerbewegung, Sprint, Ausdauer, Springen, Klettern; Weltkampf; Inventar, Ausrüstung, Haltbarkeit; 47 Items; Crafting, Schmied, Händler; Quests; Dialoge; Karma; Yin/Yang; Schreine; Siegel, Prüfungen, Portal, Oni; Speichern und Laden v1–v3; Dorf und Bauprojekte; Türen, Höhlen, Innenräume; Karte und Tagebuch; Audio-Logik.
+
+**Implementiert, aber unvollständig**
+
+Skilltree (3 Spezialskills gesperrt); NPC-Tagesabläufe (20 von 64); Innenräume (52 Räume, eine Vorlage je Gebäudetyp); Postgame (3 Rematches, keine neue Region); UI-Prüfung (Test vorhanden, nicht in der CI); Audio auf iOS (nicht auf Gerät geprüft); Offline-Vorladen (nicht neu geprüft).
+
+**Vorhanden, aber nicht richtig integriert**
+
+Engine-Fassaden `InputMap`, `AudioBus`, `Animation`, `ECS` (geladen, ohne Aufrufer); Rückfall-Duell in `js/combat.js` (kein Test); Region 7 „Bandit Camp“ ohne Lager; fünf Modellsorten ohne Platzierung; Bambus als Baumart nicht ausgewählt.
+
+**Nur Platzhalter oder Gerüst**
+
+Alle Figuren (Spieler, NPCs, Gegner, Bosse) als prozedurale Primitive; alle Gebäude und Requisiten prozedural; keine Animation, kein Rig; Editor ohne Animation und ohne Szenen-Autosave; ECS ohne Spielobjekte.
+
+**Nicht vorhanden**
+
+Skelettierte Charaktermodelle und Clips; Epilog oder Abspann; wiederholbare oder tägliche Quests; Innenräume mit Flur oder zweitem Raum; freies NPC-Pathfinding; LOD für Figuren und GLB-Requisiten; Texturen für Gebäude.
+
+**Fehlerhaft oder veraltet**
+
+`boss_oni` erscheint in der Welt als Wächter (`3d/js/models.js:1208` prüft `/warden|boss/i` vor `/oni/i`); drei Spezialskills ohne Quest; `PROJECT_STATUS.md` (61 Items, 108 Skills, 196 Dialoge) und `ASSET_MANIFEST.md` (2.433 Dateien) passen nicht zum Repo; `README.md` nennt ein fehlendes `docs/`.
+
 ---
 
 ## Legende
