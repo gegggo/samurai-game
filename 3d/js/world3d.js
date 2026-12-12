@@ -2154,9 +2154,7 @@ SW.World3D = (function () {
     disposeRoom(); // Aussenmodell wieder einblenden (hideOuter rueckgaengig)
     if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) cv.style.display = 'none';
     if (SW.Fx3D) SW.Fx3D.hide();
-    // Die Arena blendet die FPS-Box selbst ein; nicht wegnehmen, waehrend sie laeuft.
-    const perf = SW.View3D && SW.View3D.perf;
-    if (perf && !(SW.Combat && SW.Combat.active) && !(SW.Trials && SW.Trials.active)) perf.hide();
+    // Die Messbox gehoert jetzt der Engine und bleibt auch im 2D-Stil sichtbar.
   };
   // HUD/Joystick auf #game, waehrend der 3D-Boden darunter liegt.
   V.drawOverlay = function (c, cw, ch) {
@@ -2262,6 +2260,10 @@ SW.World3D = (function () {
   V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py), pitch: camPitch } : null; };
   // Draw-Calls/Dreiecke des letzten Bildes (Budget-Check, Tests).
   V.renderInfo = function () { return rd ? { draw: rd.info.render.calls, tri: rd.info.render.triangles, heap: (performance.memory && performance.memory.usedJSHeapSize) || 0 } : null; };
+  // Eigene 3D-Stufe und Pixelverhaeltnis fuer den Messmodus.
+  V.qualityDebug = function () {
+    return { tier: tier, dprCap: dprCap, dpr: rd ? rd.getPixelRatio() : null, shadows: !!(rd && rd.shadowMap && rd.shadowMap.enabled) };
+  };
   // cover = kleinster Radius (Kacheln), bis zu dem rundum geladene Chunks liegen.
   // Direkt nach dem Wechsel auf "map" ist der Wert kleiner, weil gestaffelt gebaut wird.
   V.chunkDebug = function () {
