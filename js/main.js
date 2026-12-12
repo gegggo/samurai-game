@@ -51,6 +51,7 @@ SW.Loader = (function () {
   function show(msg) {
     const b = el(); if (!b) return;
     on = true; loadGen++; t0 = performance.now();
+    if (SW.Perf) SW.Perf.mark('loader:start');
     if (SW.Engine && SW.Engine.pause) SW.Engine.pause('loader');
     b.classList.remove('stuck'); b.classList.add('on');
     const f = q('boot-fill'), p = q('boot-pct'), m = q('boot-msg'), t = q('boot-tip');
@@ -71,6 +72,7 @@ SW.Loader = (function () {
   function set(p, msg) {
     const f = q('boot-fill'), pc = q('boot-pct'), m = q('boot-msg');
     const v = Math.max(0, Math.min(1, p || 0));
+    if (v >= 1 && SW.Perf) SW.Perf.mark('loader:ready');
     if (f) f.style.width = Math.round(v * 100) + '%';
     if (pc) pc.textContent = Math.round(v * 100) + '%';
     if (msg && m) m.textContent = msg;
@@ -84,6 +86,7 @@ SW.Loader = (function () {
       if (myGen !== loadGen) return; // ein neuer Ladevorgang laeuft schon
       on = false; clearInterval(myTip); clearTimeout(mySafe);
       b.classList.remove('on');
+      if (SW.Perf) SW.Perf.mark('loader:hidden');
       if (SW.Engine && SW.Engine.resume) SW.Engine.resume('loader'); // Menue/Titel bleiben offen
     }, wait);
   }
@@ -275,6 +278,12 @@ SW.Loader = (function () {
   // Schutz: ist css/main.css veraltet oder fehlt, erscheint eine Warnung im Spiel
   const cssOk = () => getComputedStyle(document.getElementById('mini')).position === 'fixed';
   let lastFrameAt = performance.now();
+  // Touch-Messung: Zeit vom Pointer-Ereignis bis zum naechsten Spielschritt.
+  // Das ist ein Browser-Proxy; die Betriebssystem-/Display-Latenz ist nicht lesbar.
+  let touchAt = 0, touchType = '';
+  const noteTouch = e => { if (!touchAt) { touchAt = performance.now(); touchType = e.pointerType || 'unknown'; } };
+  document.addEventListener('pointerdown', noteTouch, { passive: true, capture: true });
+  document.addEventListener('pointermove', e => { if (e.buttons || (SW.Input.joy && SW.Input.joy.active)) noteTouch(e); }, { passive: true, capture: true });
   // ---- 2D-Partikel (js/particles2d.js) ---------------------------------
   // Projektion Welt -> Bild wie in HUD und Weltkampf: Kachelgroesse mal Position plus
   // Versatz aus der Kamera. Nur der Pixel-/Lite-Stil zeichnet diese Schicht; im 3D-Stil
@@ -323,6 +332,8 @@ SW.Loader = (function () {
     };
   })();
   function step(dt, now, time) {
+    if (touchAt) { if (SW.Perf) SW.Perf.touch(performance.now() - touchAt, touchType); touchAt = 0; }
+    if (SW.Perf && SW.Scenes && SW.Scenes.current && SW.Scenes.current().name === 'world') SW.Perf.markOnce('world:first');
     lastFrameAt = performance.now();
     try {
       // dt kommt aus SW.Engine (eine Uhr, ein Limit). Die Bewegung rechnet

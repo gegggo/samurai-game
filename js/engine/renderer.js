@@ -32,13 +32,20 @@
 
   R.stats = function () {
     const W3 = SW.World3D;
+    let draw = null, tri = null, drawReason = null;
+    try {
+      const ri = W3 && W3.ready && W3.renderInfo ? W3.renderInfo() : null;
+      if (ri) { draw = Number.isFinite(ri.draw) ? ri.draw : null; tri = Number.isFinite(ri.tri) ? ri.tri : null; }
+      else drawReason = W3 && W3.ready ? 'no renderInfo' : (SW.Visual && SW.Visual.isThree() ? '3d not ready' : 'canvas-2d has no draw-call counter');
+    } catch (e) { drawReason = 'renderInfo failed'; }
     return {
       mode: SW.Visual ? SW.Visual.mode : '2d',
       tile: SW.Render ? SW.Render.tile : 0,
       canvas: R.canvas ? { w: R.canvas.width, h: R.canvas.height } : null,
       ready3d: !!(W3 && W3.ready),
       colliders: W3 && Number.isFinite(W3.colliders) ? W3.colliders : 0,
-      quality: SW.Quality ? SW.Quality.tier : null
+      quality: SW.Quality ? SW.Quality.tier : null,
+      draw, tri, drawReason
     };
   };
 

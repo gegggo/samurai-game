@@ -1,5 +1,36 @@
 # Samurai Wanderer – Weg zur eigenen Engine
 
+## Messmodus 0.99.16 – echte Geraetewerte (12.12.2026)
+
+**Branch:** `diag/device-metrics-pr` (Basis `engine/phase2-core` 0.99.15) · **Spielversion:** 0.99.16
+
+`js/engine/performance.js` 0.2.0 ist die einzige Messstelle. `3d/js/perf-overlay.js` ist
+nur noch eine Bruecke fuer `SW.View3D.perf`. Die Box erscheint in 2D und 3D und zeigt
+FPS, Bildzeit, echte Spitze, p95, Draw-Calls, Dreiecke, Heap, Qualitaetsstufe,
+Chunks, Ladezeiten und die Touch-Zeit. Der Knopf **JSON** laedt einen Snapshot
+(`sw:'metrics', v:1`) mit Geräte-, Lade- und Messwerten herunter.
+
+Echte Frame-Zeit: `Perf.frame` misst die Wanduhr zwischen zwei Bildern. Das alte
+`dt` aus `loop.js` ist auf 1/30 gedeckelt und taugt nicht als Spitzenwert. Lange
+Bilder ueber 33,4 ms werden gezaehlt; Unterbrechungen ueber 1000 ms (Tabwechsel)
+zaehlen als Stall, nicht als Bildzeit.
+
+Nicht verfuegbare Werte stehen als `null` mit `reason` im Export. Das betrifft
+`performance.memory` (Safari), Canvas-2D-Draw-Calls und die echte Touch-Latenz.
+Gemessen wird nur die Zeit vom Pointer-Ereignis bis zum naechsten Spielschritt;
+Betriebssystem- und Display-Latenz sind im Browser nicht lesbar.
+
+### Tests
+
+| Test | Ergebnis |
+|---|---|
+| `tests/device_metrics.py` (neu) | **12/12** |
+| `tests/engine_layers.py` | **14/14** |
+| `tests/engine_contract.py` | **15/15** |
+| `tests/style_switch.py` | **8/8** |
+| `tests/context_loss.py` | **5/5** |
+| `tests/world099_regression.py` | **26/26** |
+
 ## Phase 3–5: Fassaden, Szenen und Stabilisierung – umgesetzt (Stand 0.99.15, 11.12.2026)
 
 **Branch:** `engine/phase2-core` · **Spielversion:** 0.99.15 · **Keine neuen Bibliotheken.**
@@ -19,7 +50,7 @@ Phase 3, 4 und der technische Teil von Phase 5 sind auf demselben Branch aufgeba
 | Assets | `js/engine/assets.js` | `load`, `preload`, `release`, `disposeUnused`, `stats` | Fassade vor `Assets3D`; keine zweite Kopie |
 | Audio | `js/engine/audio.js` | `play`, `setVolume`, `setSfx`, `setMusic`, `mood`, `stats` | Fassade vor `SW.Audio` |
 | Animation | `js/engine/animation.js` | benannte Clips, Uhr, Ende/Listener | als Engine-System `animation` registriert |
-| Performance | `js/engine/performance.js` | FPS, Frame-Zeit, Worst, Heap, Budget | `main.step` speist `Perf.frame`; `Engine.health` liest mit |
+| Performance | `js/engine/performance.js`, `3d/js/perf-overlay.js` | FPS, echte Frame-Zeit, Draw, Tri, Heap, Ladezeiten, Touch; eine Box fuer 2D/3D, JSON-Export | `main.step` speist `Perf.frame`; `Engine.health` liest mit |
 | ECS | `js/engine/ecs.js` | Entities, Komponenten, Query, Systeme, Destroy | Grundlage fuer Phase 6; **keine Migration** |
 
 ### Verhalten
@@ -38,6 +69,7 @@ Phase 3, 4 und der technische Teil von Phase 5 sind auf demselben Branch aufgeba
 |---|---|
 | `tests/engine_layers.py` (neu) | **14/14** – alle Fassaden, Szene, Query, Physik, Input, Assets, Audio, Animation, ECS, Perf |
 | `tests/context_loss.py` (neu) | **5/5** – Kontextverlust, Canvas, Wiederaufbau, 962 Collider, keine Fehler |
+| `tests/device_metrics.py` (neu 0.99.16) | **12/12** – echte Frame-Zeit, n/a-Werte, 2D/3D, Touch, JSON |
 | `tests/world099_regression.py` | **26/26** – 3D, Kollisionen, Karte, Innenraum |
 | `tests/style_switch.py` | **8/8** – 3D → Dispose → 3D, 962 Collider |
 | `tests/regression.py` Teil 8 | **16/16** – 3D, Stilwechsel, Kamera, Klettern |

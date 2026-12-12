@@ -44,7 +44,8 @@
   V.ensure = function () {
     if (ready) return Promise.resolve(V);
     if (pending) return pending;
-    if (!webgl()) { V.error = 'nogl'; return Promise.reject('nogl'); }
+    if (!webgl()) { V.error = 'nogl'; if (SW.Perf) SW.Perf.mark('three:fail'); return Promise.reject('nogl'); }
+    if (SW.Perf) SW.Perf.mark('three:start');
     pending = FILES.reduce((q, f) => q.then(() => script(BASE + f + Q)), Promise.resolve())
       .then(() => {
         // 0.99.8: eigene GLB-Modelle vor dem ersten Weltaufbau holen. Zeitlimit in
@@ -55,9 +56,10 @@
         const missing = missingModules();
         if (missing.length) throw 'module:' + missing.join(',');
         V.init(); ready = true; pending = null; V.error = null;
+        if (SW.Perf) SW.Perf.mark('three:ready');
         return V;
       })
-      .catch(err => { V.error = err; pending = null; throw err; });
+      .catch(err => { V.error = err; pending = null; if (SW.Perf) SW.Perf.mark('three:fail'); throw err; });
     return pending;
   };
 

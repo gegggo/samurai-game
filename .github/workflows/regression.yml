@@ -83,6 +83,9 @@ jobs:
           python tests/engine_layers.py
           python tests/context_loss.py
 
+      - name: Verify device metrics and JSON export
+        run: python tests/device_metrics.py
+
       - name: Verify decoration and props
         run: |
           python tests/decor_regression.py
