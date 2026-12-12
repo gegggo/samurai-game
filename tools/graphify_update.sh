@@ -3,6 +3,7 @@
 # Install once: pipx install graphifyy==0.9.129
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# CI-Test 2026-12-12: absichtlich veraltete Karte.
 
 if ! command -v graphify >/dev/null 2>&1; then
   echo "graphify not found. Install: pipx install graphifyy==0.9.129" >&2

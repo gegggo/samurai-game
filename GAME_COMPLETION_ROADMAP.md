@@ -1247,3 +1247,5 @@ node -e 'const d=require("./data/dialogs.json").dialogs; console.log(Object.keys
 node -e 'const q=require("./data/quests.json").quests; console.log(q.length)'
 python3 tools/validate_data.py   # braucht Playwright in dieser Umgebung
 ```
+
+CI-Test 2026-12-12: dieser PR prueft den Graphify-Workflow.
