@@ -37,6 +37,40 @@ text = re.sub(
     flags=re.M,
 )
 report.write_text(text, encoding="utf-8")
+
+# graph.html embeds RAW_NODES and RAW_EDGES in the order the extraction
+# workers finished. Sort both arrays, so two runs give the same file.
+html = pathlib.Path("graphify-out/graph.html")
+if html.exists():
+    text = html.read_text(encoding="utf-8")
+
+    def sort_array(text, name, key):
+        marker = name + " = ["
+        start = text.index(marker) + len(marker) - 1
+        depth = 0
+        end = start
+        while True:
+            ch = text[end]
+            if ch == '"':
+                end += 1
+                while text[end] != '"':
+                    if text[end] == "\\":
+                        end += 1
+                    end += 1
+            elif ch == "[":
+                depth += 1
+            elif ch == "]":
+                depth -= 1
+                if depth == 0:
+                    break
+            end += 1
+        rows = json.loads(text[start:end + 1])
+        rows.sort(key=key)
+        return text[:start] + json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + text[end + 1:]
+
+    text = sort_array(text, "RAW_NODES", lambda r: r["id"])
+    text = sort_array(text, "RAW_EDGES", lambda r: (r["from"], r["to"], r.get("label", "")))
+    html.write_text(text, encoding="utf-8")
 PY
 
 echo "[4/4] collapsible tree"

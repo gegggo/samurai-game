@@ -18,12 +18,12 @@ Ziel ist ein vollständiges Open-World-Action-RPG auf Basis des bestehenden Spie
 1. Dokumente gelesen: `README.md`, `PROJECT_STATUS.md`, `ENGINE_ARCHITECTURE.md`, `3d/README.md`, `3d/assets/models/README.md`, `editor/README.md`, `editor/Project_Status.md`, `.github/workflows/regression.yml`.
 2. Daten und Code direkt geprüft: Zählungen aus `data/*.json`, Referenzprüfung über Quests, NPCs, Gegnerpunkte, Items, Skills und Dialoge, Sichtung der Kampf- und Speichermodule.
 3. **Graphify** (Graphify-Labs, Apache-2.0, PyPI `graphifyy` 0.9.129) lokal über das Repo laufen lassen:
-   - `bash tools/graphify_update.sh` → **197 geprüfte Code-Dateien (186 mit Knoten), 1.441 Knoten, 3.297 Kanten, 124 Gruppen**.
+   - `bash tools/graphify_update.sh` → **197 geprüfte Code-Dateien (186 mit Knoten), 1.448 Knoten, 3.310 Kanten, 125 Gruppen**.
    - Die Karte liegt im Repo: `graphify-out/graph.json`, `GRAPH_REPORT.md`, `GRAPH_TREE.html`, `graph.html`.
    - `.graphifyignore` hält Fremdcode (`3d/vendor`, `editor/vendor`, `extra`, `data/bundle.js`) aus der Karte.
    - Graphify liefert eine Code-Karte und Belege für Abhängigkeiten. Es erzeugt **keine** Roadmap und keine Inhaltsbewertung.
    - Ohne LLM-Schlüssel bleiben die Gruppen als `Community N` benannt. Das ist für den Audit ausreichend.
-   - Die CI baut die Karte bei jedem PR neu und committet sie auf den PR-Branch. `main` bleibt unberührt.
+   - Die CI baut die Karte bei jedem Code-PR neu und scheitert, wenn die committete Karte veraltet ist. Der PR-Job schreibt nichts. `workflow_dispatch` auf einem Branch (nicht `main`) committet die Karte. `main` wird nie automatisch beschrieben.
 4. **Nicht ausgeführt:** Browser- und Gerätetests. Playwright ist in dieser Umgebung nicht installiert. Aussagen zu Laufzeitverhalten stammen aus `PROJECT_STATUS.md`, aus der CI-Konfiguration oder aus dem Code. Sie sind entsprechend markiert.
 
 ### Grenzen dieser Analyse
@@ -1197,14 +1197,17 @@ graphify god-nodes --graph graphify-out/graph.json --top 15
 graphify path "World3D" "Collide3D" --graph graphify-out/graph.json
 ```
 
-Ergebnis: 197 geprüfte Code-Dateien (186 mit Knoten), 1.441 Knoten, 3.297 Kanten, 124 Gruppen, 97 % `EXTRACTED`, 3 % `INFERRED`.
+Ergebnis: 197 geprüfte Code-Dateien (186 mit Knoten), 1.448 Knoten, 3.310 Kanten, 125 Gruppen, 97 % `EXTRACTED`, 3 % `INFERRED`.
 
 Gepflegt:
 
 - `graphify-out/graph.json`, `GRAPH_REPORT.md`, `GRAPH_TREE.html` und `graph.html` werden committet.
 - `graphify-out/cache/`, `manifest.json` und `.graphify_*` bleiben lokal (siehe `.gitignore`).
-- `.github/workflows/graphify.yml` baut die Karte bei PRs neu und committet sie auf den PR-Branch.
+- `.github/workflows/graphify.yml` baut die Karte bei jedem Code-PR neu und **scheitert**, wenn die committete Karte veraltet ist. Der PR-Job hat nur Leserechte und schreibt nichts.
+- `workflow_dispatch` auf einem Branch (nicht `main`) baut und committet die Karte.
 - Die CI committet nie auf `main`.
+- Grund für Prüfen statt Pushen: Ein Commit per `GITHUB_TOKEN` löst Folge-Läufe aus, die als `action_required` ohne Jobs hängen bleiben (Sender `github-actions[bot]`). Der PR hätte dann keine grünen Prüfungen.
+- `graph.html` wird sortiert (Knoten nach `id`, Kanten nach `from`/`to`/`label`), weil die Extraktion die Reihenfolge nicht festhält.
 - Die Karte ist eine Code-Karte. Sie ersetzt keine Spielprüfung.
 
 ---

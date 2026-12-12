@@ -48,8 +48,10 @@ Code, Daten und Tests schlagen die Dokumentation.
 - Abfragen: `graphify query "..." --graph graphify-out/graph.json`,
   `graphify god-nodes --graph graphify-out/graph.json`,
   `graphify path "A" "B" --graph graphify-out/graph.json`.
-- Die CI baut die Karte bei jedem PR neu und committet sie auf den PR-Branch. `main` bleibt unberührt.
-- Lokal nach Codeänderungen: Skript laufen lassen und `graphify-out/` committen.
+- Die CI baut die Karte bei jedem Code-PR und scheitert, wenn sie veraltet ist. Der PR-Job schreibt nichts.
+- Lokal nach Codeänderungen: Skript laufen lassen und `graphify-out/` committen. Das ist Pflicht, sonst wird der PR rot.
+- `workflow_dispatch` auf einem Branch (nicht `main`) committet die Karte.
+- `graph.html` ist sortiert, damit zwei Läufe byte-gleich sind. Nicht von Hand bearbeiten.
 - Die Karte ist eine Code-Karte, keine Spielprüfung.
 
 ## 3D und Modelle
