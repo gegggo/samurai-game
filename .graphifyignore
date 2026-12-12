@@ -1,0 +1,11 @@
+# Graphify: only first-party source code belongs in the map.
+# Third-party bundles, archives, generated data and the map itself stay out.
+3d/vendor/
+editor/vendor/
+vendor/
+extra/
+artifacts/
+graphify-out/
+node_modules/
+assets/
+data/bundle.js
