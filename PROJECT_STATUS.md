@@ -32,7 +32,7 @@ Stand: 12.12.2026, Version **0.99.16** (`js/config.js`), Welt 8000×5200.
 - Lauf-Protokoll: Spielzeit, Siege, Niederlagen, verdiente Ryō im Spielstand und in den Einstellungen – Node-Harness geprüft.
 - Erste-Schritte-Karte im Quests-Tab (Ältester, Holz, Schrein) – implementiert, DOM nicht geprüft.
 - `tests/ui_screens.py`: Screenshot-Set 852×393 mit Prüfungen für iOS-Zoom, Überlauf, Höhle und Truhe – implementiert, hier nicht ausgeführt.
-- **Messmodus (0.99.16):** `js/engine/performance.js` 0.2.0 misst Wanduhr-Frames (die alte `dt` war auf 1/30 gedeckelt), p95, lange Bilder, Stalls, Heap mit Grenze, Lade- und 3D-Zeit, Chunks, Qualitaet und Touch bis zum naechsten Schritt. `3d/js/perf-overlay.js` ist nur noch die Bruecke; eine Box fuer 2D/3D, JSON-Export. Die eigene Anzeige wird von der Bildzeit abgezogen, damit sie nicht als Spielbild zaehlt. Fehlende Browserwerte stehen als `null` mit Grund. `tests/device_metrics.py` 13/13.
+- **Messmodus (0.99.16):** `js/engine/performance.js` 0.2.0 misst Wanduhr-Frames (die alte `dt` war auf 1/30 gedeckelt), p95, lange Bilder, Stalls, Heap mit Grenze, Lade- und 3D-Zeit, Chunks, Qualitaet und Touch bis zum naechsten Schritt. `3d/js/perf-overlay.js` ist nur noch die Bruecke; eine Box fuer 2D/3D, JSON-Export. Die eigene Anzeige wird von der Bildzeit abgezogen, damit sie nicht als Spielbild zaehlt. Fehlende Browserwerte stehen als `null` mit Grund. `tests/device_metrics.py` 14/14.
 
 ## 3. Noch offene Funktionen
 
@@ -131,7 +131,7 @@ Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Serv
 
 | Pruefung | Ergebnis |
 |---|---|
-| `tests/device_metrics.py` (neu) | **13/13**: Schema, sichtbare Box, echte Spitze ueber dem 1/30-Deckel, Selbstanzeige der Box, Heap/n-a, 2D- und 3D-Werte, Touch-Proxy, Ladezeiten, JSON-Export |
+| `tests/device_metrics.py` (neu) | **14/14**: Schema, sichtbare Box, echte Spitze ueber dem 1/30-Deckel, Selbstanzeige der Box, Heap/n-a, 2D- und 3D-Werte, Touch-Proxy, Ladezeiten (auch nach dem 3D-Wechsel), JSON-Export |
 | `tests/engine_layers.py` | **14/14** |
 | `tests/engine_contract.py` | **15/15** |
 | `tests/style_switch.py` | **8/8** |
@@ -140,9 +140,9 @@ Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Serv
 | `node --check` alle geaenderten JS-Dateien | OK |
 | Offen | echte GPU auf anderen Geraeten, Speicher, Display-Latenz |
 
-**Geraetetest 0.99.16 – Messmodus (12.12.2026, iPhone, iOS 18.6.2, Safari, Standalone, 852x393, echtes Geraet)**
+**Geraetetest 0.99.16 – Messmodus (12.12.2026, iPhone 14 Pro, iOS 18.6.2, Safari, Standalone, 852x393, echtes Geraet)**
 
-Beide Exporte stammen aus einer Sitzung: 2D nach dem Laden, 3D nach dem Umschalten ohne Neuladen. Das iPhone-Modell steht nicht im JSON.
+Beide Exporte stammen aus einer Sitzung: 2D nach dem Laden, 3D nach dem Umschalten ohne Neuladen.
 
 | Wert | 2D (20:12) | 3D (20:13) |
 |---|---|---|
@@ -361,13 +361,13 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 - Eigene GLB-Häuser bekommen seit 0.99.12 ein automatisches Fundament und bis zu 8 Trittstufen. Prozedurale Häuser behalten die bisherige Platzierung. Bei Klippen über 4,4 m fehlt eine Treppe, und die Stufen sind nicht im Editor gestaltbar.
 - Statusdatei heisst `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei.
 - Messmodus: Safari liefert `performance.memory` nicht; der Wert steht dann als `null` mit Grund. Touch ist nur "Ereignis bis naechster Spielschritt"; Betriebssystem- und Display-Latenz sind im Browser nicht messbar. Canvas-2D hat keine Draw-Call-Zaehlung, daher `null` mit Grund.
-- Messmodus, 3D-Wechsel: Beim 3D-Laden werden `loader:start` und `loader:ready` neu gesetzt. Dadurch steht `load.world.afterLoaderMs` im iPhone-Export bei -42633 ms, und die Zeile `load` in der Box zeigt danach 5.5 s (3D-Laden) statt 7.3 s (erste Ladung). Nur diese Werte sind betroffen; fps, p95 und worst bleiben gueltig.
+- Messmodus: Ladezeiten beziehen sich auf die erste Ladung. Der Ladebildschirm erscheint beim 3D-Wechsel erneut; die erste Marke bleibt erhalten und `world.afterLoaderMs` bleibt positiv. Die 3D-Ladezeit steht getrennt unter `three`.
 - 3D auf dem iPhone liegt ueber dem Budget: 212 Draw-Calls (Grenze 180) und 333712 Dreiecke (Grenze 260000), trotz Three-Stufe low mit dpr 1.1 und ohne Schatten.
 
 ## 9. Naechster Schritt
 
 1. PR 1 (`diag/device-metrics-pr`) pruefen und mergen; CI mit `device_metrics`.
-2. iPhone-Test erledigt am 12.12.2026 (iOS 18.6.2): Werte in Abschnitt 6. Offen bleiben Speicher (Safari liefert keinen Heap) und Display-Latenz.
+2. iPhone-Test erledigt am 12.12.2026 (iPhone 14 Pro, iOS 18.6.2): Werte in Abschnitt 6. Offen bleiben Speicher (Safari liefert keinen Heap) und Display-Latenz.
 3. Danach Messwerte auswerten und ueber Qualitaetsregelung und festen Schritt entscheiden.
 4. Release-Tag erst nach dem Geraetetest setzen. Die ECS-Migration bleibt ein eigener Schritt.
 
@@ -392,10 +392,12 @@ World 0.99.16 – Messmodus fuer echte Geraete (12.12.2026)
   2D und 3D, mit JSON-Knopf. `?metrics=1` zeigt sie sofort.
 - **Export:** Snapshot `sw:'metrics', v:1` als Datei. Fehlende Browserwerte stehen als
   `null` mit Grund; Safari-Heap und echte Touch-Latenz werden nicht erfunden.
-- **Tests:** `tests/device_metrics.py` **13/13** in der CI; `engine_layers` 14/14,
+- **Ladezeiten:** Die erste Ladezeit bleibt erhalten, wenn der 3D-Wechsel den
+  Ladebildschirm erneut zeigt; `world.afterLoaderMs` bleibt positiv.
+- **Tests:** `tests/device_metrics.py` **14/14** in der CI; `engine_layers` 14/14,
   `engine_contract` 15/15, `style_switch` 8/8, `context_loss` 5/5, `world099` 26/26.
-- **Geraetetest 12.12.2026:** iPhone, iOS 18.6.2, Safari: 2D 61 fps, p95 20 ms; 3D 61 fps,
-  p95 19 ms, 212 Draw-Calls und 333712 Dreiecke (ueber Budget). Werte in Abschnitt 6.
+- **Geraetetest 12.12.2026:** iPhone 14 Pro, iOS 18.6.2, Safari: 2D 61 fps, p95 20 ms;
+  3D 61 fps, p95 19 ms, 212 Draw-Calls und 333712 Dreiecke (ueber Budget). Werte in Abschnitt 6.
 
 World 0.99.15 – Engine-Fassaden, Szenen, Kontextverlust und ECS-Grundlage (11.12.2026)
 

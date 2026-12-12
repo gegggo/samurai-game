@@ -11,15 +11,19 @@
   const P = {
     version: '0.2.0', fps: 0, frameMs: 0, worstMs: 0, frames: 0, lastStats: null,
     longFrames: 0, stalls: 0, firstFrameMs: null, heapMB: null,
-    _last: 0, _samples: [], _t0: nowMs(), _marks: {}, _touch: [], _touchMax: 0, _touchType: '', _skipMs: 0,
+    _last: 0, _samples: [], _t0: nowMs(), _marks: {}, _first: {}, _touch: [], _touchMax: 0, _touchType: '', _skipMs: 0,
     _box: null, _lines: null, _btn: null, _visible: false, _auto: false, _boxAt: 0
   };
 
   // ---------- Zeitmarken fuer Ladezeiten ---------------------------------
+  // Die erste Marke je Name bleibt erhalten: der Ladebildschirm erscheint beim
+  // 3D-Wechsel erneut und darf die erste Ladezeit nicht ueberschreiben.
   P.mark = function (name) {
     if (!name) return null;
-    P._marks[String(name)] = nowMs();
-    return P._marks[String(name)];
+    const k = String(name), t = nowMs();
+    P._marks[k] = t;
+    if (P._first[k] === undefined) P._first[k] = t;
+    return t;
   };
   P.markOnce = function (name) {
     if (!name || P._marks[String(name)] !== undefined) return P._marks[String(name)] || null;
@@ -107,17 +111,19 @@
     } catch (e) { return { available: false, reason: 'navigation timing failed' }; }
   };
 
+  // Ladezeiten gelten fuer die erste Ladung. Spaetere Anzeigen des
+  // Ladebildschirms (3D-Wechsel) ersetzen die erste Marke nicht.
   function duration(a, b) {
-    return P._marks[a] !== undefined && P._marks[b] !== undefined ? round1(P._marks[b] - P._marks[a]) : null;
+    return P._first[a] !== undefined && P._first[b] !== undefined ? round1(P._first[b] - P._first[a]) : null;
   }
 
   function loadInfo() {
-    const m = P._marks, threeErr = SW.View3D && SW.View3D.error ? String(SW.View3D.error) : null;
+    const m = P._marks, f = P._first, threeErr = SW.View3D && SW.View3D.error ? String(SW.View3D.error) : null;
     const loader = {
-      available: m['loader:start'] !== undefined && m['loader:ready'] !== undefined,
+      available: f['loader:start'] !== undefined && f['loader:ready'] !== undefined,
       durationMs: duration('loader:start', 'loader:ready'),
       hiddenAfterMs: duration('loader:ready', 'loader:hidden'),
-      startMs: finite(m['loader:start']), readyMs: finite(m['loader:ready']), hiddenMs: finite(m['loader:hidden'])
+      startMs: finite(f['loader:start']), readyMs: finite(f['loader:ready']), hiddenMs: finite(f['loader:hidden'])
     };
     if (!loader.available) loader.reason = m['loader:start'] === undefined ? 'loader did not start' : 'loader is still running';
     const three = {
@@ -125,10 +131,10 @@
       durationMs: duration('three:start', 'three:ready'),
       failed: m['three:fail'] !== undefined,
       error: threeErr,
-      startMs: finite(m['three:start']), readyMs: finite(m['three:ready'])
+      startMs: finite(f['three:start']), readyMs: finite(f['three:ready'])
     };
     if (!three.available) three.reason = threeErr || (m['three:start'] === undefined ? '3d not requested' : (three.failed ? '3d load failed' : '3d still loading'));
-    const world = { available: m['world:first'] !== undefined, firstFrameMs: finite(m['world:first']), afterLoaderMs: duration('loader:ready', 'world:first') };
+    const world = { available: f['world:first'] !== undefined, firstFrameMs: finite(f['world:first']), afterLoaderMs: duration('loader:ready', 'world:first') };
     if (!world.available) world.reason = 'world not entered';
     return { firstFrameMs: P.firstFrameMs === null ? null : round1(P.firstFrameMs), loader, three, world, navigation: P.navInfo() };
   }

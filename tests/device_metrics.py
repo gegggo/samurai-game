@@ -94,6 +94,18 @@ try:
         }""")
         pg.wait_for_timeout(300)
 
+        # Der Ladebildschirm erscheint beim 3D-Wechsel erneut. Die erste
+        # Ladezeit und world.afterLoaderMs duerfen sich dadurch nicht aendern.
+        reload = pg.evaluate("""() => {
+          const s1 = SW.Perf.snapshot().load;
+          SW.Perf.mark('loader:start');
+          SW.Perf.mark('loader:ready');
+          SW.Perf.mark('loader:hidden');
+          const s2 = SW.Perf.snapshot().load;
+          return { before: s1.world.afterLoaderMs, after: s2.world.afterLoaderMs,
+                   durBefore: s1.loader.durationMs, durAfter: s2.loader.durationMs };
+        }""")
+
         # Export ueber den Knopf in der Box.
         with pg.expect_download(timeout=8000) as info:
             pg.locator('#perf-export').click()
@@ -117,13 +129,14 @@ try:
             'Touch-Messung liefert Probe': touch['samples'] > 0 and touch['avgMs'] >= 0 and 'event to next game step' in touch['note'],
             '3D liefert Draw/Tri, Chunks und Qualitaet': 'err' not in r3 and r3['mode'] == '3d' and r3['draw'] > 0 and r3['tri'] > 0 and r3['chunks']['available'] and r3['three']['available'] and r3['three']['dpr'] > 0,
             '3D-Ladezeit ist messbar': r3['load']['available'] and r3['load']['durationMs'] is not None,
+            'Zweiter Ladevorgang aendert die erste Ladezeit nicht': reload['before'] is not None and reload['after'] == reload['before'] and reload['after'] >= 0 and reload['durAfter'] == reload['durBefore'],
             'JSON-Export ist gueltig und vollstaendig': exported.get('sw') == 'metrics' and exported.get('v') == 1 and exported.get('version') == '0.99.16' and 'fps' in exported and 'load' in exported and 'touch' in exported,
             'keine Laufzeitfehler': not errs,
         }
         for n, ok in checks.items():
             print(('PASS ' if ok else 'FAIL ') + n)
         if not all(checks.values()):
-            print(json.dumps({'2d': r, 'after': after, 'touch': touch, '3d': r3, 'export': exported}, ensure_ascii=False)[:3000])
+            print(json.dumps({'2d': r, 'after': after, 'touch': touch, '3d': r3, 'reload': reload, 'export': exported}, ensure_ascii=False)[:3000])
             print('errors:', errs[:5])
             raise SystemExit(1)
 finally:
