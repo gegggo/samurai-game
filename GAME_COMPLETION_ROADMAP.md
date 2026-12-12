@@ -5,6 +5,7 @@
 **Basis-Commit:** `5c1b2bf` (Merge PR #47/#48, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Zweite Runde (12.12.2026):** Graphify-CI auf PR #50 geprüft; drei unabhängige Read-only-Audits (Modelle, Weltdaten, Systeme); jede Kernaussage am Code nachgeprüft. Zwei Agentenaussagen waren falsch und sind korrigiert: Das Duell in `js/combat.js` ist ein bewusster Rückfall, kein toter Code; HP und Ki gelten je Kampf und werden deshalb nicht gespeichert.
 
 ---
 
@@ -17,7 +18,7 @@ Ziel ist ein vollständiges Open-World-Action-RPG auf Basis des bestehenden Spie
 1. Dokumente gelesen: `README.md`, `PROJECT_STATUS.md`, `ENGINE_ARCHITECTURE.md`, `3d/README.md`, `3d/assets/models/README.md`, `editor/README.md`, `editor/Project_Status.md`, `.github/workflows/regression.yml`.
 2. Daten und Code direkt geprüft: Zählungen aus `data/*.json`, Referenzprüfung über Quests, NPCs, Gegnerpunkte, Items, Skills und Dialoge, Sichtung der Kampf- und Speichermodule.
 3. **Graphify** (Graphify-Labs, Apache-2.0, PyPI `graphifyy` 0.9.129) lokal über das Repo laufen lassen:
-   - `bash tools/graphify_update.sh` → **197 Code-Dateien, 1.440 Knoten, 3.296 Kanten, 125 Gruppen**.
+   - `bash tools/graphify_update.sh` → **197 geprüfte Code-Dateien (186 mit Knoten), 1.441 Knoten, 3.297 Kanten, 124 Gruppen**.
    - Die Karte liegt im Repo: `graphify-out/graph.json`, `GRAPH_REPORT.md`, `GRAPH_TREE.html`, `graph.html`.
    - `.graphifyignore` hält Fremdcode (`3d/vendor`, `editor/vendor`, `extra`, `data/bundle.js`) aus der Karte.
    - Graphify liefert eine Code-Karte und Belege für Abhängigkeiten. Es erzeugt **keine** Roadmap und keine Inhaltsbewertung.
@@ -72,12 +73,12 @@ Legende: **Belegt** = durch Datei, Zählung oder CI-Konfiguration gedeckt. **Nic
 | Kamera, Touch, Querformat, Safe-Area | implementiert, teilweise getestet | `js/input.js`, `css/main.css`, `tests/ui_screens.py` | `ui_screens.py` nicht in CI; nur ein echtes iPhone getestet |
 | Weltkampf | vollständig, getestet | `js/worldcombat.js`, `tests/regression.py` Teil 6 | Balance, Feedback |
 | Arena-Duell (2D/Pseudo-3D) | vollständig, getestet | `js/combat.js` | eigene Schleife, getrennte Datenpflege |
-| Boss-Arena 3D | vollständig, getestet | `js/arena3d.js`, `3d/js/scene.js` | eigene RAF, eigene Kampfregeln |
+| Boss-Arena 3D | vollständig, getestet | `js/arena3d.js`, `3d/js/scene.js` | Simulation in der Hauptuhr, Ansicht mit eigener RAF, eigene Kampfregeln |
 | Inventar, Ausrüstung, Haltbarkeit | vollständig, getestet | `js/inventory.js`, `tests/regression.py` Teil 1/4 | 17 Items ohne Quest-/Shop-Referenz (kann gewollt sein) |
 | Schmiede, Händler, Rezepte | vollständig, getestet | `js/shops.js`, `data/shops.json` | Wirtschaftsbalance offen |
 | Quests, Karma, Yin/Yang, Tagebuch | vollständig, getestet | `js/quests.js`, `data/quests.json` | Hauptquest-Ende laut Doku offen; Marker nicht geprüft |
 | Dialoge | vollständig, getestet | `js/dialog.js`, `tests/dialog_regression.py` | vollständige DE/EN-Abdeckung nicht geprüft |
-| Skilltree | vollständig, Daten getestet | `js/skills.js`, `tests/skilltree_phase24.py` | Wirkung jedes `fx` nicht automatisch geprüft |
+| Skilltree | implementiert, 3 Spezialskills gesperrt | `js/skills.js`, `data/skills.json`, `tests/skilltree_phase24.py` | P1-13; Wirkung jedes `fx` nicht automatisch geprüft |
 | Dorf, Bauprojekte, Wohnsitze | vollständig, getestet | `js/village.js`, `js/shops.js`, `world099_regression` | Tagesabläufe nur Wegpunkte |
 | Schreine, 5 Siegel, Prüfungen, Portal, Oni | vollständig, getestet | `js/shrines.js`, `js/seals.js`, `js/trials.js`, `tests/regression.py` Teil 6 | Endgame-Balance |
 | Postgame-Prüfungen | implementiert | `js/arena3d.js` (`POSTGAME_TRIALS`), `data/quests.json` | Belohnungen/Balance ungeprüft |
@@ -88,7 +89,7 @@ Legende: **Belegt** = durch Datei, Zählung oder CI-Konfiguration gedeckt. **Nic
 | Werkstatt (Editor) | teilweise | `editor/`, Export 8/8 | keine Animation, kein Autosave, FBX ungeprüft |
 | ECS | Gerüst | `js/engine/ecs.js` | keine Migration, keine Spielobjekte |
 | NPC-Navigation | Wegpunkte | `js/shops.js`, `js/nav3d.js` | kein freies Pathfinding |
-| Innenräume | 1 Raum je Gebäude | `js/world.js`, `PROJECT_STATUS.md` | keine Flure, Treppen, zweiten Stockwerke |
+| Innenräume | 52 Räume, 5 Vorlagen, 1 Raum je Gebäude | `js/world.js`, `data/world.json` | 20 von 32 Regionen ohne Innenraum; keine Flure, Treppen, zweiten Stockwerke |
 | Engine-Fassaden | vollständig | `js/engine/*.js`, `tests/engine_layers.py` | Arena und 3D-Uhr teilweise getrennt |
 | Performance | ein Gerät gemessen | iPhone 14 Pro: 61 fps 2D/3D | 3D über Budget: 212 Draw-Calls / 333.712 Dreiecke |
 
@@ -175,7 +176,7 @@ Diese Punkte brauchen Browser, Gerät oder Sichtprüfung. Sie sind **keine** bes
 - **Collider:** Mesh-Collider sind 2,5D; über 2.000 Dreiecke wird die AABB genutzt. Gedrehte Box-Collider folgen der Drehung im GLB nicht.
 - **Innenraum:** ein Raum je Gebäude, keine Unterteilung.
 - **NPC-Navigation:** Wegpunkte statt freiem Pathfinding.
-- **Arena:** eigene `requestAnimationFrame`-Schleife, nicht die Hauptuhr.
+- **Arena:** Simulation in der Hauptuhr (`js/main.js:348` → `Combat.update` → `Arena.update`); nur die 3D-Ansicht (`3d/js/scene.js:353`) hat eine eigene `requestAnimationFrame`-Schleife.
 - **ECS:** nur Ablage (`create/add/get/query/system`), keine Spielobjekte migriert.
 - **Werkstatt:** kein Autosave der Szene; FBX ohne Testdatei; keine Animation.
 - **Dokumentation:** mehrere veraltete Zahlen und Pfade (Abschnitt 0.3).
@@ -214,6 +215,25 @@ Die Reihenfolge der Roadmap folgt dem größten sichtbaren Fortschritt, nicht de
 **Aufwand** (eine Person, KI-unterstützt): **S** ≤ 1 Tag, **M** 2–5 Tage, **L** 1–3 Wochen, **XL** > 3 Wochen.
 
 **Risiko:** niedrig / mittel / hoch.
+
+---
+
+## Die 10 Arbeitsbereiche
+
+Die Auftragsliste und die Arbeitspakete darunter. Die Paket-IDs bleiben stabil, auch wenn ein Paket in einen anderen Bereich zählt.
+
+| # | Arbeitsbereich | Pakete | Stand am 12.12.2026 |
+|---|---|---|---|
+| 1 | Spielsysteme vervollständigen | P1-03 bis P1-10, P1-13, P1-14 | Kern steht; 3 Spezialskills gesperrt |
+| 2 | Welt und Regionen ausarbeiten | P2-01 bis P2-09 | 32 Regionen, sehr ungleiche Dichte |
+| 3 | Quests, NPCs und Dialoge | P1-01, P1-02, P1-07, P1-11, P1-12, P2-04, P2-06 | 82 Quests gültig; 44 NPCs statisch |
+| 4 | 3D-Modellbibliothek erweitern | P3-01 bis P3-08 | 50 prozedurale Sorten, 1 GLB |
+| 5 | Animationspipeline entwickeln | P4-01 bis P4-09 | keine Animation, kein Rig |
+| 6 | Gebäude und Innenräume erweitern | P3-02 bis P3-05, P6-03 | 52 Räume, 5 Vorlagen |
+| 7 | UI, Audio und Präsentation | P5-01 bis P5-03, P5-06, P5-07 | UI-Test nicht in der CI |
+| 8 | Balancing und Spieltests | P1-10, P5-04, P5-05, P7-02 | Balance offen, ein Gerät getestet |
+| 9 | Engine und Performance | P6-01 bis P6-09 | Fassaden stehen, wenig genutzt |
+| 10 | Release-Vorbereitung | P7-01 bis P7-05 | Checkliste fehlt |
 
 ---
 
@@ -355,6 +375,28 @@ Die Reihenfolge der Roadmap folgt dem größten sichtbaren Fortschritt, nicht de
 - **Akzeptanz:** Jede Quest hat mindestens eine Belohnung. Wiederholbare Aufgaben sind als solche sichtbar und missbrauchen keine Einmal-Flags.
 - **Tests:** `tests/regression.py` Teil 7.
 
+### P1-13 – Drei Spezialskills freischalten
+
+- **Priorität:** P0 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** `data/skills.json` gatet `sm_s3` (Unbezwingbarer Wille) über `sm_will`, `sw_s2` (Fluchtmeister) über `sw_escape` und `km_s3` (Erleuchtung) über `km_enlightenment`. Keine dieser drei Quests existiert in `data/quests.json` (geprüft). `SW.Skills.markSpecialQuest` (`js/skills.js:41`) hat keinen Aufrufer. Die drei Knoten sind dauerhaft gesperrt, obwohl der Baum sie anzeigt.
+- **Änderung:** Entweder drei kurze Quests anlegen und `markSpecialQuest` beim Questabschluss aufrufen, oder die Gates auf vorhandene Quests umstellen. Danach prüft ein Test, dass jedes `quest`-Feld in `specials` eine existierende Quest nennt.
+- **Pfade:** `data/skills.json`, `data/quests.json`, `data/dialogs.json`, `js/skills.js`, `js/quests.js`.
+- **Abhängigkeiten:** P1-11.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Alle 10 Spezialknoten sind über eine existierende Quest erreichbar. Kein `quest`-Feld zeigt ins Leere.
+- **Tests:** `tests/skilltree_phase24.py` erweitern; neuer `tests/skill_gates.py`; `tests/regression.py` Teil 4.
+
+### P1-14 – Bosskörper im Weltkampf korrigieren
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** `SW.Models.figure` prüft `/warden|boss/i` vor `/oni/i` (`3d/js/models.js:1253/1255`). `boss_oni` bekommt in der Welt deshalb den Wächterkörper. Die Arena prüft in anderer Reihenfolge (`js/arena3d.js:51-58`) und zeigt den Oni. Derselbe Boss sieht je nach Modus anders aus.
+- **Änderung:** Reihenfolge vereinheitlichen; je Gegnertyp eine Zuordnungstabelle statt Regex-Kette. `boss_monk` und `boss_mist` mitprüfen.
+- **Pfade:** `3d/js/models.js`, `js/arena3d.js`.
+- **Abhängigkeiten:** keine.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Jeder Boss zeigt in Welt, Arena und Postgame denselben Körper. Der Test deckt alle Boss-IDs ab.
+- **Tests:** neuer `tests/model_kind.py`; `tests/regression.py` Teil 6.
+
 ---
 
 ## Phase 2 – Welt und Inhalte vervollständigen
@@ -447,6 +489,17 @@ Die Reihenfolge der Roadmap folgt dem größten sichtbaren Fortschritt, nicht de
 - **Akzeptanz:** Jede Truhe ist erreichbar und sichtbar, ohne Marker zu verdecken.
 - **Tests:** `pickup_regression`, `props_regression`, Sichtprüfung.
 
+### P2-09 – Regionslücken schließen (Lager, Schreine, Wahrzeichen)
+
+- **Priorität:** P2 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand (aus Daten gezählt):** Region 7 heißt „Bandit Camp“, enthält aber kein Lager; das Lager liegt in Western Woods (`js/world.js:452-456`, `CAMP=[600,1500]`). Vier Regionen (28–31 Petalfall, Tidefall, Saltwind, Emberfall) haben kein POI und kein Gebäude. Fünf Regionen (20–24 Dragonwall, Spirit Valley, Frostwall, Cloudsteppe, Jade Highlands) haben keinen Schrein. 20 von 32 Regionen haben keinen Innenraum.
+- **Änderung:** Pro Region mindestens ein Wahrzeichen, ein Schrein oder ein dokumentierter Ersatz und ein Anlaufpunkt. Region 7 umbenennen oder mit einem echten Lager füllen. Zahlen in `data/world.json` nachziehen.
+- **Pfade:** `data/world.json`, `js/world.js`, `js/regions-content.js`, `js/layout-*.js`, `3d/js/world3d.js`.
+- **Abhängigkeiten:** P2-01, P2-03.
+- **Aufwand:** M · **Risiko:** niedrig
+- **Akzeptanz:** Keine Region ohne Wahrzeichen. Name und Inhalt von Region 7 passen zusammen. Jede Region hat einen Schrein oder einen dokumentierten Grund dagegen.
+- **Tests:** Regionsmatrix-Skript, `world099_regression`, Sichtprüfung.
+
 ---
 
 ## Phase 3 – 3D-Modellbibliothek
@@ -536,6 +589,17 @@ Die Reihenfolge der Roadmap folgt dem größten sichtbaren Fortschritt, nicht de
 - **Aufwand:** S · **Risiko:** niedrig
 - **Akzeptanz:** Erstes Laden bleibt unter dem vereinbarten Budget; Offline-Start funktioniert ohne Netz.
 - **Tests:** Offline-Smoke, `visual_assets_smoke`.
+
+### P3-08 – Tote Modellsorten nutzen oder entfernen
+
+- **Priorität:** P1 · **Klasse:** Jetzt notwendig
+- **Ist-Stand:** `pagoda_tower` (2.128 Dreiecke), `gate_arch` (504), `bridge_wood` (516) und `fence_stone` (132) werden gebaut, aber nirgends platziert. `bamboo` (550) wird nie gewählt, weil `treeKind` Bambus auf `broad` abbildet (`3d/js/world3d.js:668-670`).
+- **Änderung:** Entweder platzieren (Pagode als Regionswahrzeichen, Brücke an Flüssen, Tor an Festungen, Steinzaun an Schreinen) oder aus `models.js` entfernen. Bambus als eigene Baumart einhängen.
+- **Pfade:** `3d/js/models.js`, `3d/js/world3d.js`, `data/world.json`.
+- **Abhängigkeiten:** P3-06.
+- **Aufwand:** S–M · **Risiko:** niedrig
+- **Akzeptanz:** Jede gebaute Sorte wird mindestens einmal platziert oder ist gelöscht. Kein toter Zweig in `M.kinds()`.
+- **Tests:** Registry-Test (jede Sorte hat Platzierungen), `world099_regression`.
 
 ---
 
@@ -748,12 +812,12 @@ Die Reihenfolge der Roadmap folgt dem größten sichtbaren Fortschritt, nicht de
 - **Akzeptanz:** Neue Objekte laufen über ECS, alte bleiben unverändert; keine Regression.
 - **Tests:** `engine_layers`, vollständige Regression.
 
-### P6-02 – Arena in die Hauptuhr
+### P6-02 – Arena-Ansicht in die Hauptuhr
 
 - **Priorität:** P3 · **Klasse:** Optional
-- **Ist-Stand:** `js/arena3d.js` hat eine eigene `requestAnimationFrame`-Schleife.
-- **Änderung:** Nur wenn zwei Uhren nachweislich Probleme machen. Sonst lassen.
-- **Pfade:** `js/arena3d.js`, `js/engine/loop.js`, `js/main.js`.
+- **Ist-Stand:** Die Arena-Simulation läuft bereits in der Hauptuhr (`js/main.js:348` → `Combat.update` → `Arena.update`). Nur die WebGL-Ansicht (`3d/js/scene.js:353`) rendert in einer eigenen `requestAnimationFrame`-Schleife. `ENGINE_ARCHITECTURE.md` nennt zwei Schleifen; für die Simulation stimmt das nicht.
+- **Änderung:** Ansicht nur dann an die Hauptschleife hängen, wenn zwei Uhren nachweislich Probleme machen. Sonst lassen.
+- **Pfade:** `3d/js/scene.js`, `js/engine/loop.js`, `js/main.js`.
 - **Abhängigkeiten:** keine.
 - **Aufwand:** S · **Risiko:** mittel
 - **Akzeptanz:** Eine Uhr, gleiches Kampfverhalten, keine Doppelschritte.
@@ -813,6 +877,28 @@ Die Reihenfolge der Roadmap folgt dem größten sichtbaren Fortschritt, nicht de
 - **Aufwand:** M · **Risiko:** mittel
 - **Akzeptanz:** Große GLB lädt unter 2 s und bleibt unter dem Dreiecksbudget.
 - **Tests:** Ladezeitmessung, Registry-Test.
+
+### P6-08 – Rückfall-Duell abdecken
+
+- **Priorität:** P2 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** `js/combat.js` enthält ein zweites, älteres Duell. Es ist kein toter Code: `K.start` nutzt es als Rückfall, wenn `SW.Arena` fehlt (`js/combat.js:152`). Kein Test lädt die Seite ohne `arena3d.js`.
+- **Änderung:** Entweder einen Test mit deaktivierter Arena bauen und den Rückfall dauerhaft prüfen, oder den Zweig entfernen und den Fehler klar melden. Nicht beides halb.
+- **Pfade:** `js/combat.js`, `index.html`, `tests/`.
+- **Abhängigkeiten:** keine.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Der Rückfall ist getestet oder entfernt. Kein zweiter ungeprüfter Kampfpfad.
+- **Tests:** neuer `tests/combat_fallback.py`.
+
+### P6-09 – Ungenutzte Engine-Fassaden
+
+- **Priorität:** P2 · **Klasse:** Als Nächstes sinnvoll
+- **Ist-Stand:** `SW.Engine.InputMap` und `SW.AudioBus` haben keinen Spielaufrufer; `SW.Animation.add` wird nie aufgerufen, obwohl `update` jedes Bild läuft; `SW.ECS` wird nur für `stats()` gelesen.
+- **Änderung:** Entweder anbinden (Audio über die Fassade, Animation für die ersten Clips, InputMap für Tasten) oder als geplant markieren und aus dem Startpfad nehmen. Keine dritte Kopie eines Systems.
+- **Pfade:** `js/engine/inputmap.js`, `js/engine/audio.js`, `js/engine/animation.js`, `js/engine/ecs.js`, `js/main.js`.
+- **Abhängigkeiten:** P4-01.
+- **Aufwand:** S · **Risiko:** niedrig
+- **Akzeptanz:** Jede geladene Fassade hat einen Aufrufer und einen Test, oder sie ist nicht geladen.
+- **Tests:** `tests/engine_layers.py` erweitern.
 
 ---
 
@@ -876,6 +962,23 @@ Die Reihenfolge der Roadmap folgt dem größten sichtbaren Fortschritt, nicht de
 ---
 
 ## Modell- und Asset-Prioritätenliste
+
+### Ist-Bestand 3D (gemessen, 12.12.2026)
+
+Gezählt mit einem Node-Harness, der `3d/vendor/three.min.js` und `3d/js/models.js` lädt und je Sorte `geometry.position` liest. Keine Schätzung.
+
+| Gruppe | Anzahl | Dreiecke je Modell | Quelle |
+|---|---:|---:|---|
+| Sorten in `M.kinds()` | 50 | 24–2.128 | prozedural (`3d/js/models.js`) |
+| Figuren (`M.figure`) | 8 | 258–998 | prozedural |
+| Dinge (`M.thing`) | 7 | 80–288 | prozedural |
+| Eigenes GLB | 1 (`torii`) | 124 | `3d/assets/models/torii.glb` |
+
+- Fünf Sorten werden gebaut, aber nie platziert: `pagoda_tower`, `gate_arch`, `bridge_wood`, `fence_stone`, `bamboo` (P3-08).
+- Alle regulären Gegnerpunkte teilen den Banditenkörper. Eigene Körper haben nur Wolf, Mönch, Schatten, Oni und Wächter.
+- `models.json` registriert nur `torii`. Jede andere Sorte bleibt prozedural.
+- Keine Figur hat Knochen, Clips oder `AnimationMixer`. Bewegung ist prozedural.
+- Prozedurale Modelle haben keinen eigenen Collider. Gebäude nutzen den Grundriss, Bäume und Felsen die Kachelkollision.
 
 ### Gebäude
 
@@ -968,6 +1071,8 @@ Regeln:
 
 ## Unvollständige Spielsysteme (Liste)
 
+**Sofortfehler (P0):** Drei Spezialskills sind gesperrt – `sm_will`, `sw_escape`, `km_enlightenment` fehlen als Quests (P1-13).
+
 1. **Charakteranimation** – kein Skelett, keine Clips, keine AnimationMixer-Nutzung.
 2. **3D-Modellbibliothek** – ein eigenes GLB (`torii`).
 3. **Regionsidentität** – 32 Regionen, aber nicht jede mit eigener Aufgabe und eigenen Orten.
@@ -983,6 +1088,13 @@ Regeln:
 13. **Audio auf iOS** – nicht auf Gerät geprüft.
 14. **Offline-Vorladen** – nicht neu geprüft.
 15. **Postgame-Balance** – implementiert, nicht balanciert.
+16. **NPC-Tagesabläufe** – nur 20 von 64 NPCs haben Wohnsitz und Routine; 44 stehen fest.
+17. **Region 7** – heißt „Bandit Camp“, hat aber kein Lager; das Lager liegt in Western Woods.
+18. **Regionslücken** – 4 Regionen ohne POI, 5 ohne Schrein, 20 ohne Innenraum.
+19. **Innenräume** – 52 Räume aus 5 Vorlagen; ein Raum je Gebäude.
+20. **Tote Modellsorten** – fünf Sorten ohne Platzierung (P3-08).
+21. **Bosskörper** – `boss_oni` erscheint in der Welt als Wächter (P1-14).
+22. **Rückfall-Duell** – vorhanden, aber kein Test lädt ohne Arena (P6-08).
 
 ---
 
@@ -1015,6 +1127,9 @@ Regeln:
 | neuer `tests/models_registry.py` | jede GLB gültig | geplant |
 | neuer `tests/animation_pilot.py` | 3 Figuren, 16 Clips, Fallback | geplant |
 | neuer `tests/dialog_coverage.py` | DE/EN, accept/done | geplant |
+| neuer `tests/skill_gates.py` | jedes Spezialskill-Gate existiert | geplant |
+| neuer `tests/model_kind.py` | Bosskörper in Welt und Arena gleich | geplant |
+| neuer `tests/combat_fallback.py` | Duell ohne Arena | geplant |
 
 ---
 
@@ -1038,6 +1153,8 @@ Konkreter Ablauf:
 4. **Woche 4:** Messung auf iPhone 14 Pro, LOD, Dokumentation, Entscheid.
 
 Gate-Kriterien: 60 fps ohne neue Lags, keine JS-Fehler, keine T-Pose, kein Rutschen, 2D unverändert, alle bestehenden Tests grün.
+
+**Vorher, in einem kleinen PR:** P1-13 (drei gesperrte Spezialskills, S) und P1-14 (Bosskörper, S). Beide sind klein, blockieren aber sichtbaren Fortschritt.
 
 **Danach:** P3-02 (Gebäude, Welle 1) und P2-01/P2-04 (Regionsmatrix und Questketten) parallel, weil sie verschiedene Dateien nutzen.
 
@@ -1080,7 +1197,7 @@ graphify god-nodes --graph graphify-out/graph.json --top 15
 graphify path "World3D" "Collide3D" --graph graphify-out/graph.json
 ```
 
-Ergebnis: 197 Code-Dateien, 1.440 Knoten, 3.296 Kanten, 125 Gruppen, 97 % `EXTRACTED`, 3 % `INFERRED`.
+Ergebnis: 197 geprüfte Code-Dateien (186 mit Knoten), 1.441 Knoten, 3.297 Kanten, 124 Gruppen, 97 % `EXTRACTED`, 3 % `INFERRED`.
 
 Gepflegt:
 

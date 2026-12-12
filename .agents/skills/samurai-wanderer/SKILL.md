@@ -31,6 +31,7 @@ Code, Daten und Tests schlagen die Dokumentation.
 - 83 Skillknoten in 4 Zweigen: 63 passiv, 20 aktiv. Dazu 10 Spezial, 4 Geheim, 2 Schriftrollen.
 - 252 Dialogszenen, 82 Quests, 64 NPCs, 257 Gegnerpunkte, 39 Schreine, 32 Regionen.
 - `PROJECT_STATUS.md` nennt 61 Items, 108 Skills in 7 Zweigen und 196 Dialoge. Diese Zahlen sind veraltet.
+- **Gesperrt:** `sm_s3`, `sw_s2`, `km_s3` – ihre Quests `sm_will`, `sw_escape`, `km_enlightenment` fehlen in `data/quests.json` (P1-13).
 
 ## Checks
 
