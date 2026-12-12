@@ -44,11 +44,11 @@ Stand: 12.12.2026, Version **0.99.16** (`js/config.js`), Welt 8000×5200.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.17. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.17`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
-| `js/config.js` | Version 0.99.16 |
+| `js/config.js` | Version 0.99.17 |
 | `js/engine/core.js` | **neu 0.99.14**: Lebenszyklus, Startpruefung, zentrale Fehler, `dispose` |
 | `js/engine/systems.js` | **neu 0.99.14**: Systemregister, Update/ Render je System abgesichert |
 | `js/engine/pause.js` | **neu 0.99.14**: Pausen-Stapel, `SW.paused` als Getter/Setter |
@@ -126,6 +126,27 @@ Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Serv
 - **Nicht geprueft:** echte GPU-Leistung auf anderen Geraeten, Speicher (Safari liefert keinen Heap), Display-Latenz.
 
 ## 6. Testergebnisse
+
+**Nachtest 0.99.17 – 3D-Draw-Calls (12.12.2026, Chromium headless, 1280x720, Cloud-VM, SwiftShader, kein Geraetetest)**
+
+Die Rand-Schuerze jedes Chunks steckt jetzt in der Terrain-Geometrie. Vorher war sie ein eigenes Mesh mit eigenem Material.
+
+| Wert | Sichtweite 3 | Ganze Karte |
+|---|---|---|
+| Draw-Calls vorher | 135 | 214 |
+| Draw-Calls nachher | **117** | **162** |
+| Dreiecke vorher | 274362 | 333740 |
+| Dreiecke nachher | 274862 | 334252 |
+| Chunks / Meshes | 49 / 49 | 155 / 155 |
+| Budget draw / tri | 180 / 260000 | 180 / 260000 |
+
+Draw-Calls sind in beiden Modi unter dem Budget. Die Dreiecke bleiben darueber; der naechste Schritt ist die Vegetation und das Fern-LOD. Die kleinen Dreiecks-Zunahmen kommen von der groesseren Bound der zusammengelegten Geometrie.
+
+| Pruefung | Ergebnis |
+|---|---|
+| `tests/world099_regression.py` | **27/27** (neu: ein Mesh je Chunk) |
+| `tests/device_metrics.py` | **14/14** |
+| `node --check` | OK |
 
 **Nachtest 0.99.16 – Messmodus (12.12.2026, Chromium headless, 852x393, Cloud-VM, SwiftShader, kein Geraetetest)**
 
@@ -362,7 +383,7 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 - Statusdatei heisst `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei.
 - Messmodus: Safari liefert `performance.memory` nicht; der Wert steht dann als `null` mit Grund. Touch ist nur "Ereignis bis naechster Spielschritt"; Betriebssystem- und Display-Latenz sind im Browser nicht messbar. Canvas-2D hat keine Draw-Call-Zaehlung, daher `null` mit Grund.
 - Messmodus: Ladezeiten beziehen sich auf die erste Ladung. Der Ladebildschirm erscheint beim 3D-Wechsel erneut; die erste Marke bleibt erhalten und `world.afterLoaderMs` bleibt positiv. Die 3D-Ladezeit steht getrennt unter `three`.
-- 3D auf dem iPhone liegt ueber dem Budget: 212 Draw-Calls (Grenze 180) und 333712 Dreiecke (Grenze 260000), trotz Three-Stufe low mit dpr 1.1 und ohne Schatten.
+- 3D-Budget: Draw-Calls sind seit 0.99.17 headless unter 180 (162 Karte, 117 Sichtweite 3). Dreiecke bleiben ueber 260000 (334252 Karte, 274862 Sichtweite 3). Die iPhone-Werte aus 0.99.16 (212 Draw-Calls, 333712 Dreiecke in der Karte) sind noch nicht neu gemessen.
 
 ## 9. Naechster Schritt
 
@@ -382,6 +403,18 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.17 – 3D: Chunk-Schuerze im Terrain-Mesh (12.12.2026)
+
+- **Draw-Calls:** Die Rand-Schuerze jedes Chunks steckt jetzt in der Terrain-Geometrie
+  (`3d/js/world3d.js`). Kein zweites Mesh und kein zweites Material je Chunk.
+- **Headless (1280x720, SwiftShader):** Sichtweite 3 **135 → 117** Draw-Calls,
+  274362 → 274862 Dreiecke, 49 Chunks. Ganze Karte **214 → 162** Draw-Calls,
+  333740 → 334252 Dreiecke, 155 Chunks. Jeder Chunk genau ein Mesh.
+- **Budget:** Draw-Calls jetzt unter 180 in beiden Modi. Dreiecke bleiben ueber 260000.
+  Naechster Schritt: Vegetation und Fern-LOD.
+- **Tests:** `world099_regression.py` **27/27**, `device_metrics.py` **14/14**;
+  kein iPhone-/GPU-Test.
 
 World 0.99.16 – Messmodus fuer echte Geraete (12.12.2026)
 
