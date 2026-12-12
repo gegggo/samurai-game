@@ -3,7 +3,7 @@
 // FPS, Speicher, Ladezeiten, Chunks, Qualitaet und Touch. Die vorhandene 3D-Box
 // (3d/js/perf-overlay.js) ist nur noch eine duenne Bruecke hierher; es gibt keine
 // zweite Messung und keine erfundenen Werte. Fehlt eine Browser-Angabe, steht dort
-// null mit einem Grund.
+// null mit einem Grund. Die eigene Anzeige wird von der Bildzeit abgezogen.
 (function () {
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const round1 = v => Math.round(v * 10) / 10;
@@ -11,7 +11,7 @@
   const P = {
     version: '0.2.0', fps: 0, frameMs: 0, worstMs: 0, frames: 0, lastStats: null,
     longFrames: 0, stalls: 0, firstFrameMs: null, heapMB: null,
-    _last: 0, _samples: [], _t0: nowMs(), _marks: {}, _touch: [], _touchMax: 0, _touchType: '',
+    _last: 0, _samples: [], _t0: nowMs(), _marks: {}, _touch: [], _touchMax: 0, _touchType: '', _skipMs: 0,
     _box: null, _lines: null, _btn: null, _visible: false, _auto: false, _boxAt: 0
   };
 
@@ -48,12 +48,17 @@
 
   P.frame = function (dt, stats) {
     const now = nowMs();
-    const raw = P._last ? now - P._last : 0;
+    // Die Box zeichnet am Ende dieses Aufrufs. Ihre Dauer wird vom naechsten
+    // Intervall abgezogen, damit sie nicht als Spielbild zaehlt.
+    const elapsed = P._last ? Math.max(0, now - P._last) : 0;
+    const skip = P._skipMs || 0;
+    P._skipMs = 0;
+    const raw = Math.max(0, elapsed - skip);
     if (P.firstFrameMs === null) P.firstFrameMs = now;
     P._last = now;
     if (stats) P.lastStats = stats;
-    // Erstes Bild: dt als Rueckfall (Tests rufen frame() auch ohne Uhr auf).
-    const ms = raw > 0 ? raw : Math.max(0, (dt || 0) * 1000);
+    // Ohne vorherigen Aufruf: dt als Rueckfall (Tests rufen frame() ohne Uhr auf).
+    const ms = elapsed > 0 ? raw : Math.max(0, (dt || 0) * 1000);
     if (ms > 0 && ms <= 1000) {
       P.frames++;
       P.frameMs = P.frameMs ? P.frameMs * .9 + ms * .1 : ms;
@@ -276,21 +281,27 @@
 
   function paint() {
     if (!P._box) return;
-    const s = P.snapshot();
-    const h = s.heap, r = s.render, c = s.chunks, q = s.quality;
-    const heap = h.available ? (h.usedMB + (h.limitMB !== null ? '/' + h.limitMB : '') + ' MB') : 'n/a';
-    const draw = r.draw === null ? 'draw n/a (' + (/^canvas-2d/.test(r.reason || '') ? '2D' : (r.reason || '?')) + ')' : 'draw ' + r.draw;
-    const tri = r.tri === null ? 'tri n/a' : 'tri ' + (r.tri > 999 ? (r.tri / 1000).toFixed(1) + 'k' : r.tri);
-    const chunks = c.available ? 'chunks ' + c.loaded + '/' + c.left : 'chunks n/a';
-    const three = q && q.three ? (q.three.available ? '3D dpr ' + q.three.dpr + ' sh ' + (q.three.shadows ? 'on' : 'off') : '3D ' + (q.three.reason === '3d is off' ? 'off' : (q.three.reason || 'n/a'))) : '3D n/a';
-    const load = s.load.loader.durationMs === null ? 'load ?' : 'load ' + (s.load.loader.durationMs / 1000).toFixed(1) + 's';
-    const load3 = s.load.three.durationMs === null ? '' : ' 3D ' + (s.load.three.durationMs / 1000).toFixed(1) + 's';
-    const touch = s.touch.available ? 'touch ' + s.touch.avgMs + 'ms' : 'touch n/a';
-    P._lines.textContent = 'FPS ' + s.fps + '  ' + s.frameMs.toFixed(1) + ' ms  max ' + s.worstMs.toFixed(0) + '  p95 ' + s.p95Ms.toFixed(0) + '\n' +
-      draw + '  ' + tri + '  heap ' + heap + '\n' +
-      '2D dpr ' + (q ? q.dpr : '?') + '  tier ' + (q ? q.tier : '?') + '  ' + three + '\n' +
-      chunks + '  ' + load + load3 + '  ' + touch;
-    P._boxAt = nowMs();
+    const t0 = nowMs();
+    try {
+      const s = P.snapshot();
+      const h = s.heap, r = s.render, c = s.chunks, q = s.quality;
+      const heap = h.available ? (h.usedMB + (h.limitMB !== null ? '/' + h.limitMB : '') + ' MB') : 'n/a';
+      const draw = r.draw === null ? 'draw n/a (' + (/^canvas-2d/.test(r.reason || '') ? '2D' : (r.reason || '?')) + ')' : 'draw ' + r.draw;
+      const tri = r.tri === null ? 'tri n/a' : 'tri ' + (r.tri > 999 ? (r.tri / 1000).toFixed(1) + 'k' : r.tri);
+      const chunks = c.available ? 'chunks ' + c.loaded + '/' + c.left : 'chunks n/a';
+      const three = q && q.three ? (q.three.available ? '3D dpr ' + q.three.dpr + ' sh ' + (q.three.shadows ? 'on' : 'off') : '3D ' + (q.three.reason === '3d is off' ? 'off' : (q.three.reason || 'n/a'))) : '3D n/a';
+      const load = s.load.loader.durationMs === null ? 'load ?' : 'load ' + (s.load.loader.durationMs / 1000).toFixed(1) + 's';
+      const load3 = s.load.three.durationMs === null ? '' : ' 3D ' + (s.load.three.durationMs / 1000).toFixed(1) + 's';
+      const touch = s.touch.available ? 'touch ' + s.touch.avgMs + 'ms' : 'touch n/a';
+      P._lines.textContent = 'FPS ' + s.fps + '  ' + s.frameMs.toFixed(1) + ' ms  max ' + s.worstMs.toFixed(0) + '  p95 ' + s.p95Ms.toFixed(0) + '\n' +
+        draw + '  ' + tri + '  heap ' + heap + '\n' +
+        '2D dpr ' + (q ? q.dpr : '?') + '  tier ' + (q ? q.tier : '?') + '  ' + three + '\n' +
+        chunks + '  ' + load + load3 + '  ' + touch;
+      P._boxAt = nowMs();
+    } finally {
+      const d = nowMs() - t0;
+      if (d > 0) P._skipMs = Math.min(2000, (P._skipMs || 0) + d);
+    }
   }
 
   P.show = function () {
@@ -309,7 +320,7 @@
   P.reset = function () {
     P.fps = 0; P.frameMs = 0; P.worstMs = 0; P.frames = 0; P.lastStats = null;
     P.longFrames = 0; P.stalls = 0; P.firstFrameMs = null; P.heapMB = null; P.p95Ms = 0;
-    P._last = 0; P._samples.length = 0; P._touch.length = 0; P._touchMax = 0; P._touchType = '';
+    P._last = 0; P._skipMs = 0; P._samples.length = 0; P._touch.length = 0; P._touchMax = 0; P._touchType = '';
   };
   P.overBudget = function () {
     if (!SW.Quality) return { ok: true, over: [] };

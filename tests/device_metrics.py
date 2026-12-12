@@ -49,6 +49,29 @@ try:
           return { worst: s.worstMs, long: s.longFrames, frameMs: s.frameMs, p95: s.p95Ms };
         }""")
 
+        # Die eigene Anzeige darf nicht als Spielbild zaehlen: eine kuenstlich
+        # teure Box (140 ms) wird vom naechsten Intervall abgezogen.
+        self = pg.evaluate("""() => {
+          const P = SW.Perf;
+          P.reset();
+          P.show();
+          const sleep = ms => { const t = performance.now(); while (performance.now() - t < ms) {} };
+          P.frame(0.016);
+          sleep(20);
+          P.frame(0.016);
+          const before = P.worstMs;
+          const orig = P.snapshot;
+          P._boxAt = 0;
+          P.snapshot = function () { sleep(140); return orig.call(P); };
+          try {
+            P.frame(0.016);
+            P.snapshot = orig;
+            sleep(30);
+            P.frame(0.016);
+            return { before: before, worst: P.worstMs };
+          } finally { P.snapshot = orig; }
+        }""")
+
         # Touch: Pointer-Ereignis bis zum naechsten Spielschritt.
         pg.mouse.click(430, 300)
         pg.wait_for_timeout(500)
@@ -86,6 +109,7 @@ try:
             'Version und Schema 0.99.16 / 0.2.0': r['version'] == '0.99.16' and r['perf'] == '0.2.0' and r['sw'] == 'metrics' and r['schema'] == 1,
             'Box und JSON-Knopf sichtbar': r['visible'] and r['box'] and r['button'] and 'FPS' in r['text'] and 'heap' in r['text'],
             'FPS, Bildzeit und echte Spitze': r['fps'] >= 0 and r['frames'] > 0 and r['frameMs'] > 0 and r['worst'] > 0 and r['p95'] >= 0,
+            'Messbox zaehlt ihre Anzeige nicht als Spielbild': self['worst'] < 100,
             'Langer Block erscheint nicht als 33 ms': after['worst'] >= 100 and after['long'] > 0,
             'Heap echt oder klar nicht verfuegbar': heap_ok and r['heapNull']['available'] is False and bool(r['heapNull'].get('reason')),
             '2D: Draw/Tri und Chunks als n/a mit Grund': r['render']['draw'] is None and bool(r['render']['reason']) and r['chunks']['available'] is False and bool(r['chunks']['reason']),

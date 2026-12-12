@@ -13,7 +13,8 @@ Chunks, Ladezeiten und die Touch-Zeit. Der Knopf **JSON** laedt einen Snapshot
 Echte Frame-Zeit: `Perf.frame` misst die Wanduhr zwischen zwei Bildern. Das alte
 `dt` aus `loop.js` ist auf 1/30 gedeckelt und taugt nicht als Spitzenwert. Lange
 Bilder ueber 33,4 ms werden gezaehlt; Unterbrechungen ueber 1000 ms (Tabwechsel)
-zaehlen als Stall, nicht als Bildzeit.
+zaehlen als Stall, nicht als Bildzeit. Die eigene Anzeige misst ihre Zeichenzeit
+und zieht sie vom naechsten Bild ab; sie zaehlt nicht als Spielbild.
 
 Nicht verfuegbare Werte stehen als `null` mit `reason` im Export. Das betrifft
 `performance.memory` (Safari), Canvas-2D-Draw-Calls und die echte Touch-Latenz.
@@ -24,7 +25,7 @@ Betriebssystem- und Display-Latenz sind im Browser nicht lesbar.
 
 | Test | Ergebnis |
 |---|---|
-| `tests/device_metrics.py` (neu) | **12/12** |
+| `tests/device_metrics.py` (neu) | **13/13** |
 | `tests/engine_layers.py` | **14/14** |
 | `tests/engine_contract.py` | **15/15** |
 | `tests/style_switch.py` | **8/8** |
@@ -69,7 +70,7 @@ Phase 3, 4 und der technische Teil von Phase 5 sind auf demselben Branch aufgeba
 |---|---|
 | `tests/engine_layers.py` (neu) | **14/14** – alle Fassaden, Szene, Query, Physik, Input, Assets, Audio, Animation, ECS, Perf |
 | `tests/context_loss.py` (neu) | **5/5** – Kontextverlust, Canvas, Wiederaufbau, 962 Collider, keine Fehler |
-| `tests/device_metrics.py` (neu 0.99.16) | **12/12** – echte Frame-Zeit, n/a-Werte, 2D/3D, Touch, JSON |
+| `tests/device_metrics.py` (neu 0.99.16) | **13/13** – echte Frame-Zeit, Selbstanzeige, n/a-Werte, 2D/3D, Touch, JSON |
 | `tests/world099_regression.py` | **26/26** – 3D, Kollisionen, Karte, Innenraum |
 | `tests/style_switch.py` | **8/8** – 3D → Dispose → 3D, 962 Collider |
 | `tests/regression.py` Teil 8 | **16/16** – 3D, Stilwechsel, Kamera, Klettern |

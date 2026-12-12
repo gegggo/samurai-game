@@ -32,7 +32,7 @@ Stand: 12.12.2026, Version **0.99.16** (`js/config.js`), Welt 8000×5200.
 - Lauf-Protokoll: Spielzeit, Siege, Niederlagen, verdiente Ryō im Spielstand und in den Einstellungen – Node-Harness geprüft.
 - Erste-Schritte-Karte im Quests-Tab (Ältester, Holz, Schrein) – implementiert, DOM nicht geprüft.
 - `tests/ui_screens.py`: Screenshot-Set 852×393 mit Prüfungen für iOS-Zoom, Überlauf, Höhle und Truhe – implementiert, hier nicht ausgeführt.
-- **Messmodus (0.99.16):** `js/engine/performance.js` 0.2.0 misst Wanduhr-Frames (die alte `dt` war auf 1/30 gedeckelt), p95, lange Bilder, Stalls, Heap mit Grenze, Lade- und 3D-Zeit, Chunks, Qualitaet und Touch bis zum naechsten Schritt. `3d/js/perf-overlay.js` ist nur noch die Bruecke; eine Box fuer 2D/3D, JSON-Export. Fehlende Browserwerte stehen als `null` mit Grund. `tests/device_metrics.py` 12/12.
+- **Messmodus (0.99.16):** `js/engine/performance.js` 0.2.0 misst Wanduhr-Frames (die alte `dt` war auf 1/30 gedeckelt), p95, lange Bilder, Stalls, Heap mit Grenze, Lade- und 3D-Zeit, Chunks, Qualitaet und Touch bis zum naechsten Schritt. `3d/js/perf-overlay.js` ist nur noch die Bruecke; eine Box fuer 2D/3D, JSON-Export. Die eigene Anzeige wird von der Bildzeit abgezogen, damit sie nicht als Spielbild zaehlt. Fehlende Browserwerte stehen als `null` mit Grund. `tests/device_metrics.py` 13/13.
 
 ## 3. Noch offene Funktionen
 
@@ -84,7 +84,7 @@ Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Serv
 | `tests/engine_layers.py` | **neu 0.99.15**: 14 Pruefungen fuer die Fassaden |
 | `tests/context_loss.py` | **neu 0.99.15**: WebGL-Kontextverlust und Wiederaufbau |
 | `3d/js/perf-overlay.js` | **0.99.16**: nur noch Bruecke auf `SW.Perf`; keine zweite Box |
-| `tests/device_metrics.py` | **neu 0.99.16**: 12 Pruefungen fuer Messmodus, echte Spitze, n/a-Werte, 2D/3D, Touch und Export |
+| `tests/device_metrics.py` | **neu 0.99.16**: 13 Pruefungen fuer Messmodus, echte Spitze, Selbstanzeige, n/a-Werte, 2D/3D, Touch und Export |
 | `css/main.css` | **0.99.13**: Zelda-UI, 65-%-Knoepfe, Kartenrahmen, HUD-Ausblendung |
 | `js/ui.js` | **0.99.13**: Kartenfit, X-Knopf, Kartentitel, HUD-Klasse |
 | `3d/js/world3d.js` | **0.99.13**: Baseplate 100, Chunk-Ring fuer "Ganze Karte" |
@@ -131,7 +131,7 @@ Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Serv
 
 | Pruefung | Ergebnis |
 |---|---|
-| `tests/device_metrics.py` (neu) | **12/12**: Schema, sichtbare Box, echte Spitze ueber dem 1/30-Deckel, Heap/n-a, 2D- und 3D-Werte, Touch-Proxy, Ladezeiten, JSON-Export |
+| `tests/device_metrics.py` (neu) | **13/13**: Schema, sichtbare Box, echte Spitze ueber dem 1/30-Deckel, Selbstanzeige der Box, Heap/n-a, 2D- und 3D-Werte, Touch-Proxy, Ladezeiten, JSON-Export |
 | `tests/engine_layers.py` | **14/14** |
 | `tests/engine_contract.py` | **15/15** |
 | `tests/style_switch.py` | **8/8** |
@@ -370,7 +370,7 @@ World 0.99.16 – Messmodus fuer echte Geraete (12.12.2026)
   2D und 3D, mit JSON-Knopf. `?metrics=1` zeigt sie sofort.
 - **Export:** Snapshot `sw:'metrics', v:1` als Datei. Fehlende Browserwerte stehen als
   `null` mit Grund; Safari-Heap und echte Touch-Latenz werden nicht erfunden.
-- **Tests:** `tests/device_metrics.py` **12/12** in der CI; `engine_layers` 14/14,
+- **Tests:** `tests/device_metrics.py` **13/13** in der CI; `engine_layers` 14/14,
   `engine_contract` 15/15, `style_switch` 8/8, `context_loss` 5/5, `world099` 26/26.
   Kein iPhone-/GPU-Test.
 
