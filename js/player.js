@@ -8,10 +8,12 @@ SW.Player = (function () {
   // Sprung 2D (eigene Werte): genau ein Satz, rund eine Kachel hoch (R.tile = 40 px).
   // hopV^2 / (2 * GRAV) = 6.6^2 / 44 = 0,99 Kachel. Die 3D-Werte bleiben unveraendert.
   const JUMP2D = { hopV: 6.6, cost: 8, max: 1 };
-  const V3 = () => (SW.World3D && SW.World3D.heightAt && SW.World3D.active && SW.World3D.active()) ? SW.World3D : null;
+  const V3 = () => (SW.WorldQuery && SW.WorldQuery.active3D && SW.WorldQuery.active3D()) ? SW.WorldQuery
+    : ((SW.World3D && SW.World3D.heightAt && SW.World3D.active && SW.World3D.active()) ? SW.World3D : null);
   // Boden in der 3D-Ansicht: zuerst die Jolt-Physikflaeche (3d/js/phys3d.js), sonst die
   // Welthoehe aus der Anzeige. Fehlt Jolt, ist das Ergebnis exakt wie vorher.
   function ground3D(V, x, y) {
+    if (SW.Physics && SW.Physics.groundAt) return SW.Physics.groundAt(x, y, p.z, RAD);
     let h = V.heightAt(x, y);
     // Offener Innenraum: die sichtbare Bodenplatte liegt ueber dem Gelaende (Hanglage).
     // Ohne das steht die Figur im Haus bis zu einer halben Kachel unter dem Fussboden.

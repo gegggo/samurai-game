@@ -115,7 +115,10 @@ SW.UI = (function () {
   }
   function resizeMini() { const d = SW.dpr || 1; mini.width = mini.height = Math.round(mini.clientWidth * d) || 104; }
   function toggle(on) {
-    open = on; SW.paused = on; menu.classList.toggle('open', on);
+    open = on;
+    if (on) { if (SW.Engine && SW.Engine.pause) SW.Engine.pause('menu'); }
+    else if (SW.Engine && SW.Engine.resume) SW.Engine.resume('menu');
+    menu.classList.toggle('open', on);
     document.body.classList.toggle('menu-open', on); // HUD und Weltknopf nicht durch das Glas zeigen
     if (on) { fitMenu(); SW.Input.reset(); selectTab(tab); }
   }

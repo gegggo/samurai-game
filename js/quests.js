@@ -192,12 +192,12 @@ SW.Quests = (function () {
     if (!n || SW.paused || SW.Combat.active) return false;
     const sc = !skipScene && SW.Dialog && SW.Dialog.find(n); if (sc) { SW.Dialog.play(sc, n, () => Q.open(n, true)); return true; } // Story-Szene beim ersten Ansprechen
     ensure(); cur = n; view = null;
-    SW.paused = true; SW.Input.reset(); root.classList.add('open'); render(); return true;
+    if (SW.Engine && SW.Engine.pause) SW.Engine.pause('quests'); SW.Input.reset(); root.classList.add('open'); render(); return true;
   };
   Q.close = function () {
     if (!cur) return;
     cur = null; view = null; if (root) root.classList.remove('open');
-    SW.paused = false; SW.Input.reset(); SW.Save.touch();
+    if (SW.Engine && SW.Engine.resume) SW.Engine.resume('quests'); SW.Input.reset(); SW.Save.touch();
   };
 
   // ---------- Quest-Menü (Zelda-Stil: Liste links, Details rechts) ----------

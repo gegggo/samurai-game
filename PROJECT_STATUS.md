@@ -1,13 +1,13 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 11.12.2026, Version **0.99.13** (`js/config.js`), Welt 8000×5200.
+Stand: 12.12.2026, Version **0.99.16** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Laufende Teilaufgabe (0.99.13):** UI auf ein Zelda-inspiriertes Design umgestellt (dunkles Glas, Goldkante, 65 % Knopf-Deckkraft), Kartenfenster proportional eingepasst, X-Knopf freigestellt, grobe Kartenflaeche ("Baseplate") von 40 auf 100 Kacheln erweitert und nicht benoetigte Dateien nach `extra/` verschoben. Dialoge blieben unveraendert.
-- **Bearbeitungsstand:** implementiert und am 11.12.2026 headless geprueft (Abschnitt 6); iPhone/Safari und echte GPU weiter offen.
-- **Gesamtstatus:** Funktionen implementiert und im Headless-Chromium geprueft; die Zielhardware (iPhone/Safari, echte GPU) ist nicht geprueft.
+- **Laufende Teilaufgabe (0.99.16):** PR 1 der Release-Liste auf Branch `diag/device-metrics-pr`, direkt auf `origin/engine/phase2-core` (0.99.15): Messmodus fuer echte Geraete. Eine Messstelle liefert FPS, echte Frame-Zeit, Draw-Calls, Dreiecke, Heap, Ladezeiten, Chunks, Qualitaet und Touch; sichtbar in 2D/3D, Export als JSON. Keine Spielregel geaendert, kein Verhalten-ECS enthalten.
+- **Bearbeitungsstand:** implementiert und am 12.12.2026 headless geprueft (Abschnitt 6); iPhone/Safari und echte GPU weiter offen. Der Messmodus ist die Vorbereitung fuer diesen Test.
+- **Gesamtstatus:** Engine-Fassaden und Hauptuhr stehen; die Zielhardware ist nicht geprueft. ECS-Migration bleibt ausserhalb dieses PR.
 
 ## 2. Fertige Funktionen
 
@@ -32,6 +32,7 @@ Stand: 11.12.2026, Version **0.99.13** (`js/config.js`), Welt 8000×5200.
 - Lauf-Protokoll: Spielzeit, Siege, Niederlagen, verdiente Ryō im Spielstand und in den Einstellungen – Node-Harness geprüft.
 - Erste-Schritte-Karte im Quests-Tab (Ältester, Holz, Schrein) – implementiert, DOM nicht geprüft.
 - `tests/ui_screens.py`: Screenshot-Set 852×393 mit Prüfungen für iOS-Zoom, Überlauf, Höhle und Truhe – implementiert, hier nicht ausgeführt.
+- **Messmodus (0.99.16):** `js/engine/performance.js` 0.2.0 misst Wanduhr-Frames (die alte `dt` war auf 1/30 gedeckelt), p95, lange Bilder, Stalls, Heap mit Grenze, Lade- und 3D-Zeit, Chunks, Qualitaet und Touch bis zum naechsten Schritt. `3d/js/perf-overlay.js` ist nur noch die Bruecke; eine Box fuer 2D/3D, JSON-Export. Die eigene Anzeige wird von der Bildzeit abgezogen, damit sie nicht als Spielbild zaehlt. Fehlende Browserwerte stehen als `null` mit Grund. `tests/device_metrics.py` 14/14.
 
 ## 3. Noch offene Funktionen
 
@@ -43,11 +44,47 @@ Stand: 11.12.2026, Version **0.99.13** (`js/config.js`), Welt 8000×5200.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.13. Alle Script-Tags in `index.html` tragen `?v=0.99.13`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
-| `js/config.js` | Version 0.99.13 |
+| `js/config.js` | Version 0.99.16 |
+| `js/engine/core.js` | **neu 0.99.14**: Lebenszyklus, Startpruefung, zentrale Fehler, `dispose` |
+| `js/engine/systems.js` | **neu 0.99.14**: Systemregister, Update/ Render je System abgesichert |
+| `js/engine/pause.js` | **neu 0.99.14**: Pausen-Stapel, `SW.paused` als Getter/Setter |
+| `js/engine/loop.js` | **neu 0.99.14**: eine RAF-Schleife, Uhr, `start/stop/restart`, Metriken |
+| `js/main.js` | **0.99.14**: Engine-Start, `step` als System, Loader-Pause; **0.99.15**: Renderer/Perf/Scenes, `World3D.tick` in der Hauptuhr; **0.99.16**: Zeitmarken fuer Loader/3D, Touch-Messung |
+| `js/ui.js` | **0.99.14**: Menue nutzt `pause('menu')`/`resume('menu')` |
+| `js/combat.js` | **0.99.14**: Kampf nutzt `pause('combat')`/`resume('combat')` |
+| `js/dialog.js` | **0.99.14**: Dialog nutzt `pause('dialog')`/`resume('dialog')` |
+| `js/title.js` | **0.99.14**: Titel nutzt `pause('title')`/`resume('title')` |
+| `js/quests.js` | **0.99.14**: Quests nutzen `pause('quests')`/`resume('quests')` |
+| `js/shops.js` | **0.99.14**: Shop nutzt `pause('shop')`/`resume('shop')` |
+| `js/inscriptions.js` | **0.99.14**: Inschriften nutzen `pause('inscription')`/`resume('inscription')` |
+| `js/arena3d.js` | **0.99.14**: setzt `SW.paused` nicht mehr zwangsweise auf false |
+| `3d/loader.js` | **0.99.14**: Pflichtmodule nach dem Laden pruefen (`World3D.dispose`, Modelle, Kollision); **0.99.16**: Zeitmarken fuer den 3D-Start |
+| `3d/js/world3d.js` | **0.99.14**: `dispose()`; **0.99.15**: Hauptuhr (`tick`), WebGL-Kontextverlust und Wiederaufbau; **0.99.16**: `qualityDebug()` |
+| `3d/js/particles3d.js` | **0.99.14**: `dispose()` fuer Punkte und Textur |
+| `3d/js/phys3d.js` | **0.99.14**: `debrisDetach()` fuer Truemmer-Mesh |
+| `js/weather.js` | **0.99.14**: `detach()` gibt Gruppe und Materialien frei |
+| `tests/engine_contract.py` | **neu 0.99.14**: Lebenszyklus, Schleife, Pausen-Stapel |
+| `tests/pause_stack.py` | **neu 0.99.14**: Menue und Shop pausieren mit Grund |
+| `tests/style_switch.py` | **neu 0.99.14**: 3D aus, Canvas weg, 3D wieder auf |
+| `js/engine/quality.js` | **neu 0.99.15**: Stufe, DPR-Grenze, Budget |
+| `js/engine/scenes.js` | **neu 0.99.15**: Szene `title/world/interior/combat/arena` |
+| `js/engine/worldquery.js` | **neu 0.99.15**: Hoehe, Boden, Kollision, Region, Nav |
+| `js/engine/physics.js` | **neu 0.99.15**: Fassade vor Jolt und Collide3D |
+| `js/engine/renderer.js` | **neu 0.99.15**: Fassade vor Render2D/World3D; **0.99.16**: Draw/Tri oder Grund fuer n/a |
+| `js/engine/inputmap.js` | **neu 0.99.15**: Aktionen auf Tasten |
+| `js/engine/assets.js` | **neu 0.99.15**: Fassade vor Assets3D |
+| `js/engine/audio.js` | **neu 0.99.15**: Fassade vor Audio |
+| `js/engine/animation.js` | **neu 0.99.15**: Clips und Uhr |
+| `js/engine/performance.js` | **neu 0.99.15**: FPS, Frame-Zeit, Budget; **0.99.16**: echte Wanduhr-Frames, p95, Heap-Grenze, Ladezeiten, Chunks, Qualitaet, Touch, Box und JSON-Export |
+| `js/engine/ecs.js` | **neu 0.99.15**: Entities, Komponenten, Systeme (keine Migration) |
+| `tests/engine_layers.py` | **neu 0.99.15**: 14 Pruefungen fuer die Fassaden |
+| `tests/context_loss.py` | **neu 0.99.15**: WebGL-Kontextverlust und Wiederaufbau |
+| `3d/js/perf-overlay.js` | **0.99.16**: nur noch Bruecke auf `SW.Perf`; keine zweite Box |
+| `tests/device_metrics.py` | **neu 0.99.16**: 13 Pruefungen fuer Messmodus, echte Spitze, Selbstanzeige, n/a-Werte, 2D/3D, Touch und Export |
 | `css/main.css` | **0.99.13**: Zelda-UI, 65-%-Knoepfe, Kartenrahmen, HUD-Ausblendung |
 | `js/ui.js` | **0.99.13**: Kartenfit, X-Knopf, Kartentitel, HUD-Klasse |
 | `3d/js/world3d.js` | **0.99.13**: Baseplate 100, Chunk-Ring fuer "Ganze Karte" |
@@ -85,10 +122,43 @@ Stand 0.99.13. Alle Script-Tags in `index.html` tragen `?v=0.99.13`; der Service
 ## 5. Lieferstatus
 
 - **Implementiert:** ja (0.99.0).
-- **Geprueft:** Headless-Chromium auf der Cloud-VM; Ergebnisse in Abschnitt 6.
-- **Nicht geprueft:** iPhone/Safari, echte GPU, Touch auf Geraet.
+- **Geprueft:** Headless-Chromium auf der Cloud-VM und iPhone am 12.12.2026 (iOS 18.6.2, Safari, 2D und 3D); Ergebnisse in Abschnitt 6.
+- **Nicht geprueft:** echte GPU-Leistung auf anderen Geraeten, Speicher (Safari liefert keinen Heap), Display-Latenz.
 
 ## 6. Testergebnisse
+
+**Nachtest 0.99.16 – Messmodus (12.12.2026, Chromium headless, 852x393, Cloud-VM, SwiftShader, kein Geraetetest)**
+
+| Pruefung | Ergebnis |
+|---|---|
+| `tests/device_metrics.py` (neu) | **14/14**: Schema, sichtbare Box, echte Spitze ueber dem 1/30-Deckel, Selbstanzeige der Box, Heap/n-a, 2D- und 3D-Werte, Touch-Proxy, Ladezeiten (auch nach dem 3D-Wechsel), JSON-Export |
+| `tests/engine_layers.py` | **14/14** |
+| `tests/engine_contract.py` | **15/15** |
+| `tests/style_switch.py` | **8/8** |
+| `tests/context_loss.py` | **5/5** |
+| `tests/world099_regression.py` | **26/26** (3D, Karte, Kollision, Innenraum) |
+| `node --check` alle geaenderten JS-Dateien | OK |
+| Offen | echte GPU auf anderen Geraeten, Speicher, Display-Latenz |
+
+**Geraetetest 0.99.16 – Messmodus (12.12.2026, iPhone 14 Pro, iOS 18.6.2, Safari, Standalone, 852x393, echtes Geraet)**
+
+Beide Exporte stammen aus einer Sitzung: 2D nach dem Laden, 3D nach dem Umschalten ohne Neuladen.
+
+| Wert | 2D (20:12) | 3D (20:13) |
+|---|---|---|
+| fps / frameMs | 61 / 16.8 ms | 61 / 16.9 ms |
+| p95 / worst | 20 / 86 ms | 19 / 627 ms |
+| frames / longFrames / stalls | 1807 / 30 / 1 | 3211 / 92 / 3 |
+| heap | `null` (Safari) | `null` (Safari) |
+| draw / tri | `null` (Canvas-2D) | 212 / 333712 |
+| Budget draw / tri | — | 180 / 260000, beide ueberschritten |
+| Qualitaet | tier mid, dpr 2, Schatten an | Three: tier low, dpr 1.1, Schatten aus |
+| Chunks | `null` (3D aus) | 157 geladen, 0 offen, view 3 |
+| Loader / 3D-Laden | 7.3 s / — | 5.5 s / 5.1 s |
+| Touch, Ereignis bis Schritt | ø 1.8 ms, max 7 ms | ø 0.5 ms, max 45 ms |
+| Kollisionskoerper | 0 | 962 |
+
+**Selbstanzeige:** p95 bleibt bei 20 ms (2D) und 19 ms (3D), obwohl die Box in dieser Zeit rund 60- bis 100-mal zeichnet. Headless kostet eine Anzeige rund 140 ms. Waeren diese Anzeigen mitgezaehlt, laege p95 ueber 100 ms. In 2D gibt es 30 lange Bilder, weniger als die rund 60 Anzeigen. Die Box zaehlt sich also nicht mit. Der einzelne 627-ms-Wert in 3D faellt in die 3D-Ladezeit.
 
 **Ausgefuehrt am 09.12.2026 (Chromium headless, 852x393, Cloud-VM, SwiftShader, kein Gerätetest)**
 
@@ -144,6 +214,35 @@ Getestet wurde ein vollständiges Editor-Haus (Fundament, Boden, drei Wände, T�
 - Mesh-Collider hielten den Spieler an internen Dreieckskanten der AABB fest; der Ausgang wird jetzt aus der AABB geschoben. Begehbare Collider mit `blocks:'none'` blockieren nicht mehr.
 - Wird eine GLB-Datei erst nach dem 9-s-Zeitlimit fertig, baut `refreshGlb` die sichtbaren Chunks einmal neu; sonst fehlten Klone und Collider bis zur naechsten Spielerbewegung.
 - Keine neuen Funktionen; die 2D-Box bleibt zusätzlich als Fallback für Gebäude ohne GLB-Klon.
+
+**Nachtest 0.99.15 – Engine-Fassaden und Kontextverlust (11.12.2026, Chromium headless 852x393, Cloud-VM, SwiftShader, kein Geraetetest)**
+
+| Pruefung | Ergebnis |
+|---|---|
+| `tests/engine_layers.py` (neu) | **14/14**: Qualitaet, Szenen, Renderer, WorldQuery, Physics, InputMap, Assets, AudioBus, Animation, ECS, Perf, Engine.health |
+| `tests/context_loss.py` (neu) | **5/5**: `WEBGL_lose_context` stoppt die Welt, Restore baut neu auf, 962 Collider |
+| `tests/world099_regression.py` | **26/26** (3D, Innenraum, Karte, keine JS-Fehler) |
+| `tests/style_switch.py` | **8/8** (3D aus, Dispose, 3D wieder auf) |
+| `tests/regression.py` Teil 8 | **16/16** (3D, Kamera, Klettern, 2D/2,5D) |
+| `tests/regression.py` Teil 1 | **38/38** (Speichern/Laden, Quests, Inschriften, Karte, UI) |
+| `node --check` alle geaenderten JS-Dateien | OK |
+| Offen | ECS-Migration, gemeinsame 3D-Uhr, iPhone/GPU, fuenf Stilwechsel mit Heap-Messung |
+
+**Nachtest 0.99.14 – Engine-Kern (11.12.2026, Chromium headless 852x393, Cloud-VM, SwiftShader, kein Geraetetest)**
+
+| Pruefung | Ergebnis |
+|---|---|
+| `tests/engine_contract.py` (neu) | **15/15**: Startpruefung, eine Schleife, stop/start, Pausen-Stapel, `SW.paused`-Kompatibilitaet, Dispose ohne Modul |
+| `tests/pause_stack.py` (neu) | **8/8**: Menue und Shop oeffnen/schliessen, benannter Grund bleibt bei `SW.paused=false` |
+| `tests/style_switch.py` (neu) | **8/8**: 3D auf, `dispose`, Canvas weg, Hauptschleife laeuft, 3D erneut auf, 962 Collider wieder da |
+| `tests/world099_regression.py` | **26/26** (nach Einbindung der Engine; 3D, Kollisionen, Karte, keine JS-Fehler) |
+| `tests/regression.py` Teil 1 | **38/38** (inkl. Speichern/Laden, Quests, Inschriften, Karte, UI) |
+| `tests/regression.py` Teil 6 | **33/33** (Kampf, Bossphasen, Arena-Start, keine JS-Fehler) |
+| `tests/regression.py` Teil 8 | **16/16** (3D, Stilwechsel, Kamera, Klettern, keine JS-Fehler) |
+| `tests/dialog_regression.py` | **18/18** (Szene pausiert, Ende oeffnet Menue, keine JS-Fehler) |
+| `tests/shop_ui_regression.py` | **9/9** (Shop, unterbrochener Stilwechsel) |
+| `node --check` alle geaenderten JS-Dateien | OK |
+| Offen | 3D hatte hier noch eine eigene RAF (in 0.99.15 geloest); fuenf Stilwechsel mit Heap-Messung nicht gelaufen; iPhone/GPU nicht geprueft. |
 
 **Nachtest 0.99.13 – UI, Karte, Baseplate (11.12.2026, Chromium headless 852x393, kein Geraetetest)**
 
@@ -261,11 +360,16 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 - Die Welt ist mit ~250k Dreiecken im Blick und 962 Kollisionskoerpern schwerer geworden; auf alten Handys kann die Bildrate sinken.
 - Eigene GLB-Häuser bekommen seit 0.99.12 ein automatisches Fundament und bis zu 8 Trittstufen. Prozedurale Häuser behalten die bisherige Platzierung. Bei Klippen über 4,4 m fehlt eine Treppe, und die Stufen sind nicht im Editor gestaltbar.
 - Statusdatei heisst `PROJECT_STATUS.md`, Kap. 33.7 verlangt `Project_Status.md`; es gibt nur diese eine Datei.
+- Messmodus: Safari liefert `performance.memory` nicht; der Wert steht dann als `null` mit Grund. Touch ist nur "Ereignis bis naechster Spielschritt"; Betriebssystem- und Display-Latenz sind im Browser nicht messbar. Canvas-2D hat keine Draw-Call-Zaehlung, daher `null` mit Grund.
+- Messmodus: Ladezeiten beziehen sich auf die erste Ladung. Der Ladebildschirm erscheint beim 3D-Wechsel erneut; die erste Marke bleibt erhalten und `world.afterLoaderMs` bleibt positiv. Die 3D-Ladezeit steht getrennt unter `three`.
+- 3D auf dem iPhone liegt ueber dem Budget: 212 Draw-Calls (Grenze 180) und 333712 Dreiecke (Grenze 260000), trotz Three-Stufe low mit dpr 1.1 und ohne Schatten.
 
 ## 9. Naechster Schritt
 
-1. iPhone/Safari-Test nach `tests/world099_regression.py`-Liste auf echter Hardware (2D, Lite, 3D, Touch, Tueren, Innenraeume, Sichtweite, Speichern/Laden) und fps/Ladezeit hier eintragen.
-2. Danach Release-Tag 0.99.0 setzen.
+1. PR 1 (`diag/device-metrics-pr`) pruefen und mergen; CI mit `device_metrics`.
+2. iPhone-Test erledigt am 12.12.2026 (iPhone 14 Pro, iOS 18.6.2): Werte in Abschnitt 6. Offen bleiben Speicher (Safari liefert keinen Heap) und Display-Latenz.
+3. Danach Messwerte auswerten und ueber Qualitaetsregelung und festen Schritt entscheiden.
+4. Release-Tag erst nach dem Geraetetest setzen. Die ECS-Migration bleibt ein eigener Schritt.
 
 ## 10. Fortsetzungshinweise
 
@@ -278,6 +382,68 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.16 – Messmodus fuer echte Geraete (12.12.2026)
+
+- **Eine Messstelle:** `js/engine/performance.js` 0.2.0 sammelt FPS, echte Wanduhr-Bildzeit,
+  p95, Worst, lange Bilder, Stalls, Heap mit Grenze, Lade- und 3D-Zeit, Chunks,
+  Qualitaetsstufe und Touch. `Perf.frame` misst nicht mehr das auf 1/30 gedeckelte `dt`.
+- **Anzeige:** `3d/js/perf-overlay.js` ist nur noch eine Bruecke; die Box erscheint in
+  2D und 3D, mit JSON-Knopf. `?metrics=1` zeigt sie sofort.
+- **Export:** Snapshot `sw:'metrics', v:1` als Datei. Fehlende Browserwerte stehen als
+  `null` mit Grund; Safari-Heap und echte Touch-Latenz werden nicht erfunden.
+- **Ladezeiten:** Die erste Ladezeit bleibt erhalten, wenn der 3D-Wechsel den
+  Ladebildschirm erneut zeigt; `world.afterLoaderMs` bleibt positiv.
+- **Tests:** `tests/device_metrics.py` **14/14** in der CI; `engine_layers` 14/14,
+  `engine_contract` 15/15, `style_switch` 8/8, `context_loss` 5/5, `world099` 26/26.
+- **Geraetetest 12.12.2026:** iPhone 14 Pro, iOS 18.6.2, Safari: 2D 61 fps, p95 20 ms;
+  3D 61 fps, p95 19 ms, 212 Draw-Calls und 333712 Dreiecke (ueber Budget). Werte in Abschnitt 6.
+
+World 0.99.15 – Engine-Fassaden, Szenen, Kontextverlust und ECS-Grundlage (11.12.2026)
+
+- **Fassaden:** `SW.Renderer`, `SW.WorldQuery`, `SW.Physics`, `SW.Scenes`, `SW.Quality`,
+  `SW.InputMap`, `SW.Assets`, `SW.AudioBus`, `SW.Animation`, `SW.Perf` und `SW.ECS`.
+  Sie leiten an die vorhandenen Systeme weiter; es gibt keine zweite Welt, Physik oder
+  Audio-Engine.
+- **Anbindung:** `main.js` zeichnet ueber `SW.Renderer` und speist `SW.Perf`; `player.js`
+  fragt `SW.Physics.groundAt` (Jolt, Collide3D, Hoehe in gleicher Reihenfolge); Titel,
+  Loader, Innenraum, Kampf und Arena setzen `SW.Scenes`; `main.resize` nutzt die
+  DPR-Grenze aus `SW.Quality`.
+- **Hauptuhr:** `World3D.drawFrame` ist die reine Bildarbeit; `main.step` ruft nach dem
+  Zeichnen `World3D.tick(now)`. Die eigene 3D-RAF startet nur, wenn die Engine nicht
+  laeuft (Fallback). Die Arena behaelt ihre Schleife.
+- **Kontextverlust:** `World3D` stoppt bei `webglcontextlost` und baut bei
+  `webglcontextrestored` neu auf. Die alten Context-Listener werden vor
+  `forceContextLoss()` entfernt; der neue Aufbau wird nicht mehr abgewuergt.
+- **ECS:** `SW.ECS` kann Entities, Komponenten, Queries und Systeme. Spieler, NPCs,
+  Gegner und Objekte bleiben unveraendert; die Migration ist Phase 6.
+- **Version:** `js/config.js` und alle `?v=` in `index.html` auf 0.99.15.
+- **Geprueft:** `engine_layers` **14/14**, `context_loss` **5/5**, `world099` **26/26**,
+  `style_switch` **8/8**, `regression.py` Teil 8 **16/16**, Teil 1 **38/38**,
+  `node --check` OK. Kein iPhone-/GPU-Test.
+- **Offen:** vollstaendige ECS-Migration, Arena-Uhr, adaptive Chunk-Reduktion,
+  iPhone-Messung.
+
+World 0.99.14 – Engine-Kern, Pausen-Stapel, 3D-Dispose (11.12.2026)
+
+- **Engine:** Vier neue Dateien `js/engine/core.js`, `systems.js`, `pause.js` und
+  `loop.js`. `SW.Engine` prueft beim Start die Pflichtmodule, besitzt die einzige
+  Haupt-RAF-Schleife (dt weiter auf 1/30 begrenzt), registriert das Spiel als System
+  `game` und sammelt Fehler je System, ohne die Schleife zu stoppen.
+- **Pause:** `SW.paused` ist jetzt ein Getter auf einen Stapel von Gruenden. Loader,
+  Titel, Menue, Dialog, Quests, Shop, Inschriften und Kampf nennen ihren Grund;
+  `SW.paused = true/false` bleibt als `legacy` kompatibel und loescht keine anderen
+  Gruende. Ein alter `false`-Schreiber kann ein offenes Menue nicht mehr aufwecken.
+- **3D:** `World3D.dispose()` entfernt Canvas und Zuhoerer, gibt Renderer, Chunks,
+  Wasser, Karte, Himmel, Wolken, Partikel, Truemmer und Wetter frei. Geteilte
+  Modellgeometrie bleibt im Cache. `3d/loader.js` prueft nach dem Laden die
+  Pflichtmodule; ein zweiter 3D-Start baut die Welt wieder auf (962 Collider).
+- **Nicht geaendert:** kein ECS, keine neuen Bibliotheken, keine Spielregeln, keine
+  Dateiverschiebung. Die 3D-Welt laeuft in der Hauptuhr; die Arena hat ihre eigene RAF.
+- **Geprueft:** `engine_contract` **15/15**, `pause_stack` **8/8**, `style_switch`
+  **8/8**, `world099_regression` **26/26**, `regression.py` Teil 1 **38/38** und
+  Teil 6 **33/33**, Teil 8 **16/16**, `dialog_regression` **18/18**,
+  `shop_ui_regression` **9/9**, `node --check` OK. Kein iPhone-/GPU-Test.
 
 World 0.99.13 – Zelda-UI, Kartenfenster und 100-Kachel-Baseplate (11.12.2026)
 

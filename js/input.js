@@ -13,6 +13,7 @@ SW.Input = (function () {
     if (m < .15) return { x: 0, y: 0 };
     return { x: dx / (d || 1) * m, y: dy / (d || 1) * m };
   }
+  I.keyDown = function (key) { const k = String(key); return !!keys[k.length === 1 ? k.toLowerCase() : k]; };
   I.reset = function () { I.sprintHeld = false; I.sprint = false; I.climbHeld = false; I.joy.active = false; I.joy.id = -1; for (const k in keys) keys[k] = false; I.vec.x = I.vec.y = 0; };
   I.update = function () {
     I.sprint = !!(I.sprintHeld || keys.Shift);
