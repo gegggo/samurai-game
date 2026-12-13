@@ -85,13 +85,16 @@ SW.Towers = (function () {
   // Ebenheit ueber den ganzen Grundriss (drei Ringe bis 7 Kacheln). Ein Bergpfad mit
   // 40 Hoeheneinheiten Unterschied haette sonst als "flach" gegolten und der Turm
   // steckte zur Haelfte im Fels.
-  function flat(x, y) {
+  function flat(x, y, region) {
     if (!V.height) return false;
     const h = V.height;
     let lo = h(x, y), hi = lo;
-    for (let i = 0; i < 8; i++) {
-      const a = i / 8 * TAU;
-      for (const r of [2, 4, 6]) {
+    // Der Sockel ist ein Quadrat mit Ecken bei (R0*1.42+.3)*s. Genau diesen Radius
+    // pruefen: mit r=6 lag tower_24 auf einer Klippe bei r=7 und stand 21 m im Fels.
+    const s = (HEIGHT[region] || 28) / NATIVE, rad = (R0 * 1.42 + .3) * s;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * TAU;
+      for (const r of [2, rad * .55, rad]) {
         const q = h(x + Math.cos(a) * r, y + Math.sin(a) * r);
         if (q < lo) lo = q;
         if (q > hi) hi = q;
@@ -135,7 +138,7 @@ SW.Towers = (function () {
     if (!w || !w.CEN || !w.CEN[i] || !V.height) return null;   // ohne Gelaende keine Platzierung
     for (const p of candidates(i)) {
       if (!walkable(p[0], p[1])) continue;
-      if (!flat(p[0], p[1])) continue;
+      if (!flat(p[0], p[1], i)) continue;
       if (!free(p[0], p[1])) continue;
       // Stil je Region fest (China in den westlichen/fremden Regionen, sonst Japan).
       const style = hash(i, 3, 9) > .62 ? 'china' : 'japan';

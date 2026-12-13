@@ -1,7 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 13.12.2026, Version **0.99.26** (`js/config.js`), Welt 8000×5200.
+Stand: 13.12.2026, Version **0.99.27** (`js/config.js`), Welt 8000×5200.
+
+## 0.99.27 – CI-Fehler behoben, Terrassen und Reisfelder verbessert (13.12.2026)
+
+- **CI rot auf PR #54:** Der Job "Python and Chromium regression tests" scheiterte in Schritt 19 (`tests/world099_regression.py`). Ursache: `flat()` in `js/towers.js` pruefte die Ebenheit nur bis Radius 6, der quadratische Pagodensockel reicht aber bis rund 8. `tower_24` stand auf einer Klippe; die Basis lag 20,78 Einheiten unter dem Gelaende. `flat()` prueft jetzt den echten Sockelradius. `world099_regression.py` **26/26**, 31 Tuerme, kein tiefer Sockel.
+- **Terrassen B:** Das alte 4-m-Mauerwerk ist weg. Fuenf Reihen zu je fuenf 6×6-Becken steigen von Sued nach Nord; die Hoehe kommt aus dem hoechsten Gelaendepunkt der Reihe, mindestens +0,7 zur Vorreihe. 20 Becken, 14 Kanalstuecke am Suedrand, Treppen am Ostende, Weg auf jeder Stufe, Mauer 0,9 hoch. Eine Reihe entfaellt wegen Grundriss/Ebenheit (4 von 5 gebaut).
+- **Reisfelder optisch:** geschlossene Saatreihen, Bueschel und Aehren statt nur Kegel; helles Wasser, helle Daemmkrone, Fundament. Anlage A behaelt Lage, Becken-, Kanal- und Pickup-Zahl.
+- **Hang-Vorschlag:** `docs/TERRACE_TERRAIN_PROPOSAL.md` beschreibt, was ein echter in den Hang geschnittener Acker braucht (Layout-Eintrag, Gelaendekorrektur, Kollisionsboden, Mauerhoehe aus dem Gelaende). Kein Engine-Neubau.
+- **Geprueft:** `node --check` der geaenderten Dateien; `world099_regression.py` 26/26; `regression.py 8` 16/16; `rig_runtime`, `rig_world`, `style_switch`, `context_loss`, `house_entry`, `room_tiles`, `spritemix`, `pickup`, `dialog`, `chop`, `shop_ui`, `engine_contract`, `pause_stack`, `engine_layers`, `decor`, `props`, `skilltree`, `special_skills`, `enemy_model_map`, `rig_glb`, `visual_assets`, `sprite_assets`, `layout_check` alle Exit 0; `device_metrics.py` 14/14 (der Test liest die Version jetzt aus `js/config.js` statt sie fest zu pinpen); `tools/validate_data.py` 0 Fehler (48 Items, 86 Quests, 65 NPCs); `data/bundle.js` neu gebaut (9 Dateien, 167 KB); Graphify 1656 Knoten, 3671 Kanten, 131 Gruppen; 3D-Sichtpruefung der Terrassen von Sued und der Anlage A bei Mittag (keine JS-Fehler, `Rice.debug` A 6/17, B 20 Becken/14 Kanaele).
+- **Dabei gefunden und behoben:** Der neue Quest `rice1` hatte keine Dialogszenen; `tests/dialog_regression.py` verlangt fuer jede Quest `:accept` oder `:done`. `rice1:accept` und `rice1:done` ergaenzt (DE/EN).
+- **Nicht geprueft:** echtes iPhone/Safari (kein Geraet); Pagodentueren und Kollisionsflaechen nur ueber Code/Node, keine neue Sichtpruefung; die uebrige Python-Suite lief nur als Teilmenge (Ergebnisse unten), nicht vollstaendig.
 
 ## 0.99.26 – Phase 3.1, Validierung und Reisanlagen (13.12.2026)
 

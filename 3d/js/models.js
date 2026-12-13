@@ -228,16 +228,28 @@ SW.Models = (function () {
   // 0.91: Reisfeld (Grundflaeche 1x1 im Modell, Welt skaliert mit 4): zwei Becken mit
   // Schlammdaemmen, getruebtem Wasser und Setzlingen.
   function propPaddy(v) {
-    const L = [], mud = 0x6a563c, mud2 = 0x7b6647, water = 0x5e9a80, rice = 0x74a046, rice2 = 0x8ab04e;
+    const L = [], mud = 0xb09870, mud2 = 0x9a8460, water = 0xa8e0d0, rice = 0xb8d878, rice2 = 0xc8e090, rim = 0xc8b082;
     L.push(part(box(1, 1.2, 1), mud2, 0, -.6, 0));                                        // fester Sockel: kein Schweben am Hang
     const dike = (x, z, w, d) => L.push(part(box(w, .13, d), mud, x, .065, z));
     dike(0, -.44, 1, .12); dike(0, .44, 1, .12); dike(-.44, 0, .12, 1); dike(.44, 0, .12, 1);
+    L.push(part(box(.9, .02, .1), rim, 0, .13, -.4));                                     // helle Daemmkrone
+    L.push(part(box(.9, .02, .1), rim, 0, .13, .4));
     dike(0, 0, .1, .88);                                                                  // Mitteldaemm
-    L.push(part(box(.86, .03, .4), water, 0, .1, -.23));                                  // Wasser
-    L.push(part(box(.86, .03, .4), water, 0, .1, .23));
-    for (const sz of [-1, 1]) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-      const c = (i + j) % 2 ? rice : rice2;
-      L.push(part(cone(.045, .18 + ((i + j) % 3) * .03, 4), c, -.33 + i * .22, .2, sz * .3 + (j - 1) * .09));
+    L.push(part(box(.86, .04, .4), water, 0, .11, -.23));                                 // Wasser
+    L.push(part(box(.86, .04, .4), water, 0, .11, .23));
+    L.push(part(box(.86, .01, .07), 0x7fb8a8, 0, .135, -.23));                            // Lichtkante auf dem Wasser
+    L.push(part(box(.86, .01, .07), 0x7fb8a8, 0, .135, .23));
+    // Reispflanzen: drei geschlossene Saatreihen plus Bueschel. Aus der Ferne
+    // liest sich das als bewachsenes Feld, nicht als Kegelreihe.
+    for (const sz of [-1, 1]) for (let r = 0; r < 3; r++) {
+      const c = (r + (sz > 0 ? 1 : 0)) % 2 ? rice : rice2;
+      L.push(part(box(.74, .07, .05), c, 0, .19, sz * .18 + (r - 1) * .09));
+    }
+    for (const sz of [-1, 1]) for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) {
+      const c = (i + j) % 2 ? rice : rice2, x = -.32 + i * .16, z = sz * .2 + (j - .5) * .24;
+      L.push(part(box(.028, .2, .028), c, x - .02, .22, z, 0, 0, .18));
+      L.push(part(box(.028, .2, .028), c, x + .02, .22, z, 0, 0, -.18));
+      L.push(part(box(.05, .03, .05), 0xb9b05a, x, .32, z));                               // Aehre
     }
     L.push(part(box(.1, .16, .3), 0x8f7a52, .42, .16, .3, .2, 0, 0));                     // Reishaufen
     return merge(L);
@@ -259,16 +271,34 @@ SW.Models = (function () {
   // hohe Steinmauer. Die Welt dreht die Mauer zum Hang und setzt die Stufe auf
   // die Gelaendehoehe; die Mauer deckt den Hoehensprung zur naechsten Stufe ab.
   function propTerrace(v) {
-    const L = [], mud = 0x6a563c, stone = 0x7d7a70, stone2 = 0x8a8578, water = 0x5e9a80, rice = 0x74a046, rice2 = 0x8ab04e;
-    L.push(part(box(1, .1, 1), 0x6f6b60, 0, -.03, 0));                                    // fester Beckenboden
-    L.push(part(box(1, 4.0, .06), stone, 0, -1.9, .47));                                  // Stuetzmauer
-    L.push(part(box(.06, 3.8, 1), stone, -.47, -1.8, 0));
-    L.push(part(box(.06, 3.8, 1), stone, .47, -1.8, 0));
-    L.push(part(box(1, .16, .08), mud, 0, .06, -.46));                                    // Damm am Berg
-    L.push(part(box(.8, .035, .7), water, 0, .1, .02));
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
-      L.push(part(cone(.05, .18 + ((i + j) % 3) * .03, 4), (i + j) % 2 ? rice : rice2, -.26 + i * .26, .19, -.24 + j * .24));
-    L.push(part(box(.22, .1, .22), stone2, .3, .08, .4));                                 // Trittstein
+    const L = [], mud = 0xb09870, stone = 0xe0d8c4, stone2 = 0xefe8d6, water = 0xa8e0d0, rice = 0xb8d878, rice2 = 0xc8e090;
+    L.push(part(box(1, .9, 1), 0xc9c2b0, 0, -.45, 0));                                    // Fundament bis unter den Boden
+    L.push(part(box(1, .1, 1), 0x757166, 0, -.02, 0));                                    // fester Beckenboden
+    // Stuetzmauer zur Talseite (-z): nur eine Stufe hoch, kein 4-m-Block.
+    L.push(part(box(1, .9, .14), stone, 0, -.45, -.44));
+    L.push(part(box(1.02, .09, .2), stone2, 0, .015, -.44));                              // Mauerabdeckung
+    for (const sx of [-1, 1]) L.push(part(box(.08, .8, .2), stone2, sx * .46, -.4, -.44)); // Eckpfeiler
+    L.push(part(box(1, .22, .08), mud, 0, .1, .46));                                      // Damm am Berg
+    L.push(part(box(.2, .1, .2), stone, .34, .04, .33));                                  // Trittstein
+    L.push(part(box(.84, .04, .78), water, 0, .1, 0));                                    // Wasser
+    for (const z of [-.22, 0, .22]) L.push(part(box(.72, .01, .06), 0x7fb8a8, 0, .125, z)); // Lichtkanten
+    for (const z of [-.16, 0, .16]) L.push(part(box(.72, .07, .05), rice, 0, .2, z));     // Saatreihen
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+      const c = (i + j) % 2 ? rice : rice2, x = -.27 + i * .18, z = -.14 + j * .14;
+      L.push(part(box(.028, .2, .028), c, x - .02, .22, z, 0, 0, .16));
+      L.push(part(box(.028, .2, .028), c, x + .02, .22, z, 0, 0, -.16));
+      L.push(part(box(.05, .03, .05), 0xb9b05a, x, .32, z));
+    }
+    return merge(L);
+  }
+  // Steintreppe zwischen zwei Terrassenstufen: drei Stufen, 0,69 hoch.
+  function propTerrStair(v) {
+    const L = [], stone = 0xe0d8c4, stone2 = 0xefe8d6;
+    for (let i = 0; i < 3; i++) {
+      const y = .115 + i * .23, z = .34 - i * .23;
+      L.push(part(box(1, .23, .36), i % 2 ? stone2 : stone, 0, y, z));
+    }
+    for (const sx of [-1, 1]) L.push(part(box(.1, .1, .12), stone, sx * .45, .62, -.25));
     return merge(L);
   }
   // Wirtschaftsweg (1x1 im Modell, Welt skaliert 2x2): festgetretener Lehm.
@@ -933,6 +963,7 @@ SW.Models = (function () {
     if (kind === 'paddy') return propPaddy(v);
     if (kind === 'canal') return propCanal(v);
     if (kind === 'terrace') return propTerrace(v);
+    if (kind === 'terrstair') return propTerrStair(v);
     if (kind === 'farmpath') return propFarmpath(v);
     if (kind === 'windmill') return propWindmill(v);
     if (kind === 'sekisho') return propSekisho(v);

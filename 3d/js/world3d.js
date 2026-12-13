@@ -26,7 +26,7 @@ SW.World3D = (function () {
   // Platz je Sorte. Gezeichnet wird nach Naehe zum Spieler, damit keine Kollisionsflaeche
   // ohne sichtbares Modell in der Naehe steht (sonst unsichtbare Waende im Wald).
   const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200, birch: 260, maple: 260, grass: 900, flower: 420, snowcap: 160, blossom: 320, petal: 420, snowpatch: 520,
-    paddy: 60, canal: 60, terrace: 240, farmpath: 200, windmill: 6, jizo: 70, teahouse: 4, sekisho: 2, komainu: 90, chozuya: 50,
+    paddy: 60, canal: 80, terrace: 240, terrstair: 40, farmpath: 200, windmill: 6, jizo: 70, teahouse: 4, sekisho: 2, komainu: 90, chozuya: 50,
     matsuri: 60, onsen: 3, palisade: 60 };
   const capFor = k => CAP[k] || PROP_LIM;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;

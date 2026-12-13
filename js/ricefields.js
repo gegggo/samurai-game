@@ -36,7 +36,7 @@ SW.Rice = (function () {
   // der Questfortschritt selbst steckt im Beutel und im Queststand.
   const SPOTS = [
     [1683.5, 1297.5], [1691.5, 1297.5], [1697.5, 1293.5], [1702.5, 1304.5],
-    [3241.5, 1532.5], [3253.5, 1532.5], [3265.5, 1532.5]
+    [3242.5, 1545.5], [3253.5, 1545.5], [3264.5, 1545.5]
   ];
   function freeSpot(x, y) {
     const wd = W();
@@ -121,25 +121,37 @@ SW.Rice = (function () {
     add(out, 'windmill', 1703, 1285, H(1703, 1285) - .1, 1, 1, 1, .35);
     R.solids = [{ x: 1703, z: 1285, w: 2.4, d: 2.4, h: 5.6 }];
 
-    // B: vier Terrassenstufen am Hang, jede mit Stuetzmauer zur Talseite (-x).
-    // Fuenf Stufen auf einer ebenen Geländeterrasse am Bergfuss. Feste
-    // Steigungen (0,7 je Stufe) statt Geländehöhe: auf dem welligen Hang
-    // verschwanden die Becken sonst hinter dem Grat.
-    const bx = [3238, 3244, 3250, 3256, 3262], bz = [1518];
-    const base = H(3238, 1521) + .2;
-    for (let i = 0; i < bx.length; i++) {
-      for (const z0 of bz) {
-        const cx = bx[i] + 3, cz = z0 + 3;
-        if (wd.solid(bx[i], z0) || wd.solid(cx, cz) || wd.solid(bx[i] + 5, z0 + 5)) continue;
-        if (span(H, cx, cz, 3.2).d > 2.0) continue;
-        add(out, 'terrace', cx, cz, base + i * .7, 6, 1, 6, -Math.PI / 2);
+    // B: fuenf Terrassenstufen, von Sued nach Nord aufsteigend. Jede Stufe
+    // nimmt die hoechste Stelle unter ihrem Grundriss und steigt mindestens 0,7.
+    // Die Mauer deckt genau den Sprung; Treppen und Wege verbinden die Ebenen.
+    const bz = [1512, 1518, 1524, 1530, 1536], bx0 = 3238, cols = 5, colsW = 6;
+    let prevTop = -Infinity;
+    for (let row = 0; row < bz.length; row++) {
+      const z0 = bz[row], cz = z0 + 3;
+      let hmax = -Infinity, blocked = false, span2 = 0;
+      for (let c = 0; c < cols; c++) {
+        const x0 = bx0 + c * colsW;
+        if (wd.solid(x0, z0) || wd.solid(x0 + 5, z0) || wd.solid(x0, z0 + 5) || wd.solid(x0 + 5, z0 + 5)) blocked = true;
+        const sp = span(H, x0 + 3, cz, 3.2);
+        if (sp.d > span2) span2 = sp.d;
+        if (sp.hi > hmax) hmax = sp.hi;
+      }
+      if (blocked || span2 > 3.2) continue;
+      const top = Math.max(hmax + .08, prevTop + .7);
+      prevTop = top;
+      for (let c = 0; c < cols; c++) {
+        add(out, 'terrace', bx0 + c * colsW + 3, cz, top, 6, 1, 6, 0);
         R.B.terraces++;
       }
+      // Treppe am Ostende, Weg auf der Stufe. Die unterste Stufe hat keine Treppe.
+      if (row > 0) add(out, 'terrstair', bx0 + cols * colsW - 1.6, z0 + .1, top - .7, 1.6, 1, 1.2, 0);
+      add(out, 'farmpath', bx0 + cols * colsW - 2.2, cz + 1.2, top + .02, 1.3, 1, 1.3, 0);
     }
-    // Kein Kanal quer ueber die Stufen: ein durchgehender Streifen lag auf den
-    // hoeheren Becken in der Luft. Das Wasser steht sichtbar in jeder Terrasse.
-    // Keine flachen Wegkacheln auf der Steigung: sie lagen sichtbar in der Luft.
-    // Die Stuetzmauern selbst bilden die Stufen; der Weg bleibt der Wiesengrund.
+    // Zulauf am Suedrand: Holzrinne auf dem Boden, kein Balken in der Luft.
+    for (let x = 3240; x <= 3266; x += 2) {
+      add(out, 'canal', x, 1543, H(x, 1543) + .02, 2.2, 1, 1, 0);
+      R.B.canals++;
+    }
     R.terraceProps = out.length;
     return out;
   }
@@ -157,7 +169,7 @@ SW.Rice = (function () {
   // nur die Anlage ab; daneben bleibt der Wald stehen.
   const ZONES = [
     { x0: 1668, x1: 1708, z0: 1280, z1: 1314 },
-    { x0: 3228, x1: 3272, z0: 1508, z1: 1534 }
+    { x0: 3228, x1: 3276, z0: 1504, z1: 1548 }
   ];
   R.inside = (x, y) => ZONES.some(z => x >= z.x0 && x <= z.x1 && y >= z.z0 && y <= z.z1);
   if (W().clearRect) for (const z of ZONES) {
