@@ -61,9 +61,11 @@ Code, Daten und Tests schlagen die Dokumentation.
 
 - `models.json` registriert eigene statische GLBs. Ohne Eintrag bleibt das prozedurale Modell.
 - Statische GLB: kein Skelett, keine Animation, kein Draco/Meshopt. 8-Punkte-Reimport ist Pflicht.
-- Animations-Pilot (0.99.19): `3d/js/rig3d.js` nutzt den lokalen GLTFLoader r160 über
+- Animations-Pilot (0.99.20): `3d/js/rig3d.js` nutzt den lokalen GLTFLoader r160 über
   `3d/js/three-global.js` und die Importmap. Drei Testfiguren, 20 Knochen, sechs Clips.
-  NPCs, Gegner, Oni-Arena und Spieler geriggt.
+  NPCs, Gegner, Oni-Arena und Spieler geriggt. Phase 2.1 geprüft: `rig_visual`,
+  `rig_game_validation`, `workshop_rig_validation`; Bericht `3d/VALIDATION_2_1.md`.
+  Death, Tempo-Kopplung und Bone-Textur-Freigabe sind nachgerüstet.
 - Die Werkstatt zeigt Rigs mit Clips an (Play/Pause/Stop), sperrt aber Bearbeitung und Export.
   Statische Modelle behalten den 8-Punkte-Weg.
 - `M.figureKind` ist die eine Gegner-zu-Körper-Zuordnung (Oni vor Wächter).

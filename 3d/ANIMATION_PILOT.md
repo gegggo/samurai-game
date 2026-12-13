@@ -1,8 +1,8 @@
 # Animations-Pilot – technische Prüfung (Phase 2)
 
 Stand: 13.12.2026, Branch `feat/animation-pilot`, Basis `feat/completion-phase1`
-(Phase 1, PR #52). **Umsetzung 0.99.19:** Der Pilot laeuft mit drei Testfiguren und
-sechs Clips; auch der Spieler ist seit 0.99.19 geriggt. Abschnitt 1–4 beschreiben den geprueften
+(Phase 1, PR #52). **Umsetzung 0.99.20:** Der Pilot laeuft mit drei Testfiguren und
+sechs Clips; auch der Spieler ist seit 0.99.20 geriggt. Abschnitt 1–4 beschreiben den geprueften
 Ausgangsstand, Abschnitt 6–7 die freigegebenen Entscheidungen und das Ergebnis.
 
 ## 1. Ist-Stand (geprüft im Code)
@@ -120,9 +120,9 @@ Ein gemeinsames humanoides Rig, drei Körper, sechs Clips.
    bearbeitung, kein Rig-Export. Der Export ist fuer Rigs gesperrt; statische Modelle
    behalten den 8-Punkte-Weg.
 3. **Reihenfolge:** NPC und Gegner zuerst, Spieler danach. Der Pilot war stabil; seit
-   0.99.19 nutzt auch der Spieler das Rig.
+   0.99.20 nutzt auch der Spieler das Rig.
 
-## 7. Umsetzung 0.99.19
+## 7. Umsetzung 0.99.20
 
 | Punkt | Ergebnis |
 |---|---|
@@ -135,11 +135,16 @@ Ein gemeinsames humanoides Rig, drei Körper, sechs Clips.
 | Spieler | geriggt; Idle/Walk/Run aus dem Tempo, Attack/Hit als Overlays; kein Sprung-/Kletterclip |
 | Arena | Oni-Boss geriggt; Idle, Attack, Hit, Death; Materialien kopiert, Geometrie geteilt |
 | Werkstatt | Clip-Liste, Play/Pause/Stop, Wechsel; Export fuer Rigs gesperrt |
-| Tests | `verify_rig_glb.py` alle gruen; `rig_runtime.py` 15/15; `rig_world.py` 12/12; `world099_regression` 26/26; Regression Teil 8 16/16 |
+| Tests | `verify_rig_glb.py` alle gruen; `rig_runtime.py` 15/15; `rig_world.py` 12/12; `rig_visual.py` 72 Posen + Uebergaenge + 1–12 Figuren; `rig_game_validation.py` alle Zustaende inkl. Death; `workshop_rig_validation.py` 109/109; `world099_regression` 26/26; Regression Teil 8 16/16 |
+| Phase 2.1 | Bericht `3d/VALIDATION_2_1.md`, iPhone-Plan `docs/IPHONE_ANIMATION_TEST.md`; Bilder `docs/validation/` |
 | Messung | 1 SkinnedMesh = 1 Draw-Call, 12 Figuren = 12 Draw-Calls, < 5.000 Tris; 9 Figuren gleichzeitig in der Welt; Headless-FPS 4 (Software, **kein** iPhone-Wert) |
 
-**Offen:** 16 Clips, Sprung/Klettern fuer den Spieler, eigene Koerper fuer Waechter/Moench/Schatten,
-iPhone-Messung, Fussrutschen-Test mit echter Laufbewegung, Sonne/Schatten auf SkinnedMesh.
+**Behoben in 0.99.20:** Spieler- und NPC-Death, Fussrutschen (Tempo-Kopplung),
+Bone-Textur-Freigabe, Werkstatt-Nullfehler bei statischem Import.
+
+**Offen:** 16 Clips, Sprung/Klettern fuer den Spieler, Walk/Run fuer NPCs,
+Death-Bodenkontakt (Hand/Waffe bis 18 cm unter Boden), iPhone-Messung,
+Sonne/Schatten auf SkinnedMesh.
 **Grenze:** Die Werkstatt zeigt nur die zuletzt importierte Figur steuerbar; frueher
 importierte Rigs bleiben in Bind-Pose. WebGL-Kontextverlust verwirft die geladenen
 Prototypen bis zum Neuladen (Fallback prozedural).

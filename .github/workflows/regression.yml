@@ -92,6 +92,15 @@ jobs:
       - name: Verify animated figures in the 3D world
         run: python tests/rig_world.py
 
+      - name: Verify rig visuals for all four figures
+        run: python tests/rig_visual.py
+
+      - name: Verify rig game states and multi-figure performance
+        run: python tests/rig_game_validation.py
+
+      - name: Verify rig workshop import and export lock
+        run: python tests/workshop_rig_validation.py
+
       - name: Verify engine layers and context loss
         run: |
           python tests/engine_contract.py

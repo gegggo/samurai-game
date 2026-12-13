@@ -96,12 +96,12 @@ export function activeRoot() { return active ? active.root : null; }
 
 // Kurzer Zustand fuer Tests und Konsole (keine Three-Objekte nach aussen).
 export function previewState() {
-  if (!active) return null;
+  if (!active || (!active.clips.length && !active.mixer)) return null;
   const a = active.actions[active.current];
   return {
     current: active.current || '', playing: !!active.playing,
     time: a ? Number(a.time.toFixed(3)) : 0,
-    mixerTime: Number(active.mixer.time.toFixed(3)),
+    mixerTime: active.mixer ? Number(active.mixer.time.toFixed(3)) : 0,
     running: a ? a.isRunning() : false,
     clips: active.clips.map(c => c.name)
   };

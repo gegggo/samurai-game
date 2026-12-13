@@ -12,3 +12,6 @@ artifacts/test/
 graphify-out/cache/
 graphify-out/manifest.json
 graphify-out/.graphify_*
+
+# Testbilder und Rohdaten (nur docs/validation wird versioniert)
+tests/artifacts/

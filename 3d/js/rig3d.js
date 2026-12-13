@@ -1,5 +1,5 @@
 'use strict';
-// Animations-Pilot (0.99.19): geriggte GLB-Figuren ueber den vorhandenen GLTFLoader.
+// Animations-Pilot (0.99.20): geriggte GLB-Figuren ueber den vorhandenen GLTFLoader.
 // Statische Modelle bleiben bei SW.GLB3D. Dieser Pfad ist optional: fehlt der Loader,
 // eine Datei oder ein Clip, nimmt die Welt das prozedurale Modell.
 //
@@ -13,7 +13,7 @@
 // die Figur sichtbar ist. Quell-Geometrie, Material und Textur werden geteilt; jedes
 // Exemplar bekommt ein eigenes Skelett (sonst bewegt eine Drehung alle Figuren).
 SW.Rig3D = (function () {
-  const R = { version: '0.99.19' };
+  const R = { version: '0.99.20' };
   const DIR = '3d/assets/models/';
   const FILES = { npc: 'pilot_npc.glb', bandit: 'pilot_bandit.glb', oni: 'pilot_oni.glb', player: 'pilot_player.glb' };
   const SCALE = { npc: .75, bandit: .75, oni: 1.05, player: .75 };
@@ -35,6 +35,7 @@ SW.Rig3D = (function () {
     return import(url).then(m => { loader = new m.GLTFLoader(); return loader; });
   }
 
+  const clampNum = (v, a, b) => v < a ? a : v > b ? b : v;
   function countTris(root) {
     let n = 0;
     root.traverse(o => {
@@ -135,11 +136,25 @@ SW.Rig3D = (function () {
         base = name;
         if (!dead && (!active || active === 'Idle' || active === 'Walk' || active === 'Run')) rig.play(name);
       },
+      // Tempo an die echte Geschwindigkeit koppeln: weniger Fussrutschen.
+      // 1 = Clip wie gebaut; 2 = doppelt so schnell.
+      tempo: function (v) {
+        const a = actions[active];
+        if (a) a.setEffectiveTimeScale(clampNum(v, .4, 2.4));
+      },
+      rate: function () { const a = actions[active]; return a ? a.getEffectiveTimeScale() : 0; },
       revive: function () { dead = false; base = 'Idle'; rig.play('Idle', { restart: true }); },
       update: function (dt) { if (wrap.visible) mixer.update(Math.min(dt || 0, .05)); },
       dispose: function () {
         live.delete(rig);
         try { mixer.stopAllAction(); mixer.uncacheRoot(root); } catch (e) { /* schon weg */ }
+        // Jede Kopie hat ein eigenes Skeleton mit eigener Bone-Textur. Ohne dispose
+        // bleibt die Textur im GPU-Speicher, auch wenn die Figur laengst weg ist.
+        wrap.traverse(o => {
+          if (o.isSkinnedMesh && o.skeleton && o.skeleton.dispose) {
+            try { o.skeleton.dispose(); } catch (e) { /* schon weg */ }
+          }
+        });
       }
     };
     const actionName = new Map();

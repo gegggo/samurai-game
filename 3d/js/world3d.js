@@ -1083,7 +1083,10 @@ SW.World3D = (function () {
     const C = SW.Combat, I = SW.Inv, S = SW.Shop, Sh = SW.Shrines, Ga = SW.Gather, Se = SW.Seals, In = SW.Inscriptions;
     try {
       if (C && C.spots) for (const e of C.spots) {
-        if (!near(e.x, e.y) || (C.on && !C.on(e))) continue;
+        // Tote Gegner bleiben 1,4 s als Leiche stehen; danach raeumt recycle() sie weg.
+        const dying = e.dead && (!deadAt.has(e) || t - deadAt.get(e) < 1.4);
+        if (e.dead && !deadAt.has(e)) deadAt.set(e, t);
+        if (!near(e.x, e.y) || (C.on && !C.on(e) && !dying)) continue;
         const fk = enemyKey(e.type).slice(6);
         // Animations-Pilot: nur NPC, Bandit und Oni haben geriggte Pilotmodelle.
         const rk = (SW.Rig3D && SW.Rig3D.has) ? (SW.Rig3D.has(fk) ? fk : '') : '';
@@ -1378,7 +1381,7 @@ SW.World3D = (function () {
     glow.count = 0; glow.frustumCulled = false; glow.visible = false;
     scene.add(glow);
 
-    // Animations-Pilot (0.99.19): Spielerfigur geriggt, sonst prozedural.
+    // Animations-Pilot (0.99.20): Spielerfigur geriggt, sonst prozedural.
     player = (SW.Rig3D && SW.Rig3D.figure('player')) || SW.Models.figure('player');
     player.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(player);
@@ -1414,7 +1417,7 @@ SW.World3D = (function () {
     // Spieler-Rig fuer Tests: Zustand und Clip, ohne Spiellogik zu aendern.
     V.playerState = () => {
       const u = player && player.userData, r = u && u.rig;
-      return { rig: !!r, clip: r ? r.state() : '', visible: !!(player && player.visible), x: player ? player.position.x : 0 };
+      return { rig: !!r, clip: r ? r.state() : '', rate: r ? +r.rate().toFixed(2) : 0, visible: !!(player && player.visible), x: player ? player.position.x : 0 };
     };
     // Kam das Spieler-Rig erst nach dem Weltaufbau (Zeitlimit), wird die prozedurale
     // Figur hier ersetzt. Position und Drehung bleiben, der Klingenfeger entfaellt.
@@ -1591,18 +1594,35 @@ SW.World3D = (function () {
   // Spieler-Rig: Grundgang aus Tempo, Attack/Hit als kurze Overlays. Kein Clip fuer
   // Sprung oder Klettern; dort bleibt Idle, bis eigene Clips existieren.
   let rigPm = null, rigHurt = 0;
-  function animatePlayerRig(p, moving) {
+  function animatePlayerRig(p, moving, spd) {
     const rig = player && player.userData && player.userData.rig;
-    if (!rig) return;
-    const X = SW.WCombat, P = (X && X.active && X.pose) ? X.pose() : null;
+    if (!rig) return false;
+    const X = SW.WCombat, P = (X && X.pose) ? X.pose() : null;
+    if (P && P.deadT > 0) { rig.play('Death', { once: true, clamp: true }); return true; }
+    if (rig.state() === 'Death') rig.revive();
     const pm = P && P.pm, hurt = P ? (P.hurt || 0) : 0;
     const air = (p.jumpT || 0) > 0 || p.climbing;
     const mode = air ? 'Idle' : (moving > .06 ? (p.sprinting ? 'Run' : 'Walk') : 'Idle');
     rig.setBase(mode);
+    // Gemessene Fussgeschwindigkeit je Modellskala: Walk ~3,5 u/s, Run ~8,95 u/s.
+    // Bei Spieltempo 5 bzw. 8,25 laeuft der Clip sonst zu langsam (Fussrutschen).
+    if (!air && (mode === 'Walk' || mode === 'Run')) {
+      const nominal = (mode === 'Run' ? 8.95 : 3.5) * (player.userData.rigScale || 1);
+      rig.tempo((spd || 0) / nominal);
+    }
     if (pm && pm !== rigPm) rig.play('Attack', { once: true, fade: .1 });
     else if (hurt > .2 && rigHurt <= .2) rig.play('Hit', { once: true, fade: .08 });
     rigPm = pm || null; rigHurt = hurt;
+    return true;
   }
+  // Kurzer Tod-Clip im 3D-Bild. Rueckgabe false: kein Rig, alter Sofort-Respawn.
+  V.playerDeath = function () {
+    const P = SW.WCombat && SW.WCombat.pose ? SW.WCombat.pose() : null;
+    if (!V.active || !V.active()) return false;   // 2D bleibt beim Sofort-Respawn
+    if (!P || !(P.deadT > 0) || !(player && player.userData && player.userData.rig)) return false;
+    animatePlayerRig(SW.Player || {}, 0);
+    return true;
+  };
 
   function animateBody(p, u, dt, phase) {
     if (!u) return;
@@ -1715,7 +1735,7 @@ SW.World3D = (function () {
   // Alle Effekte lesen nur Spielwerte und schreiben keine. Der Vorrat ist fest, ein
   // voller Speicher kostet also nie ein Bild: es kommen dann einfach weniger Punkte.
   let stepAcc = 0, climbAcc = 0, ambT = 0, steamT = 0, wetT = 0;
-  const flashSeen = new WeakMap(), deadSeen = new WeakSet();
+  const flashSeen = new WeakMap(), deadSeen = new WeakSet(), deadAt = new WeakMap();
   const onsenPts = [];
   function emit(kind, x, y, z, o) { if (SW.Particles3D) SW.Particles3D.emit(kind, x, y, z, o); }
   // Holzhacken und Aufsammeln haengen sich einmal an die echten Funktionen; kein
@@ -2085,7 +2105,7 @@ SW.World3D = (function () {
     const u = player.userData;
     if (u && u.idle) u.idle(t, moving);
     animateBody(p, u, dt, walkPhase);
-    animatePlayerRig(p, moving);
+    animatePlayerRig(p, moving, spd);
     animateCombat(dt);
     // Innenraum zuerst bestimmen: die Kamera muss in die Naehe ruecken, sonst haengt sie
     // im 3D-Bild hinter der Aussenwand und der Spieler sieht nur Dunkelheit.
