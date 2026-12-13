@@ -899,6 +899,42 @@ SW.Models = (function () {
     return buildHouse(kind, v);
   }
 
+  // Schrein nach fernoestlichem Vorbild (Nagare-/Kasuga-zukuri): Steinpodest, Treppe,
+  // freie Holzpfosten, geschwungenes Dach mit Chigi und Katsuogi. 1x1-Grundriss.
+  function buildShrine(v) {
+    const L = [], big = v > .5, stone = 0x8a8578, stone2 = 0x9a9488, wood = 0x6a4a2e, verm = 0x9a3a2c;
+    const tile = big ? 0x4a4a52 : 0x5a5248, paper = 0xd8cfb8;
+    L.push(part(box(1.02, .1, 1.02), stone, 0, .05, 0));                                        // Podest
+    L.push(part(box(.94, .08, .98), stone2, 0, .13, 0));
+    for (let i = 0; i < 3; i++) L.push(part(box(.3, .05, .16), stone2, 0, .03 + i * .05, .51 + (2 - i) * .12)); // Treppe
+    L.push(part(box(.84, .12, .78), wood, 0, .22, 0));                                          // Bodenplatte
+    for (const sx of [-1, 0, 1]) for (const sz of [-1, 1])                                         // je drei Pfosten vorn/hinten
+      L.push(part(cyl(.035, .04, .46, 6), verm, sx * .32, .46, sz * .27));
+    for (const sx of [-1, 1]) L.push(part(box(.05, .46, .05), verm, sx * .32, .46, 0));
+    L.push(part(box(.72, .26, .04), paper, 0, .42, -.3));                                        // Rueckwand
+    for (const sx of [-1, 1]) L.push(part(box(.04, .26, .6), paper, sx * .38, .42, 0));           // Seitenwaende
+    L.push(part(box(.82, .05, .05), wood, 0, .7, .27));                                           // Kopfriegel
+    L.push(part(box(.82, .05, .05), wood, 0, .7, -.27));
+    if (big) {                                                                                    // Kasuga: breiter, mehr Gebaelk
+      L.push(part(box(.9, .04, .66), wood, 0, .66, 0));
+      for (const sx of [-.54, .54]) L.push(part(box(.03, .5, .03), verm, sx, .2, .4));
+    }
+    // Geschwungenes Dach: mehrere kleine Ebenen statt einer geraden Platte.
+    L.push(part(box(1.12, .05, .3), tile, 0, .6, .5, -.18, 0, 0));                                // weite Traufe vorn
+    L.push(part(box(1.08, .05, .32), tile, 0, .68, .32, -.32, 0, 0));
+    L.push(part(box(1.02, .05, .34), tile, 0, .78, .12, -.42, 0, 0));
+    L.push(part(box(.98, .05, .34), tile, 0, .78, -.12, .42, 0, 0));                              // Rueckseite kuerzer
+    L.push(part(box(1.02, .05, .3), tile, 0, .68, -.3, .3, 0, 0));
+    L.push(part(box(1.14, .05, .1), tile, 0, .84, 0));                                            // First
+    for (const sx of [-1, 1]) {                                                                   // Chigi (gekreuzt)
+      L.push(part(box(.035, .3, .025), wood, sx * .52, .92, 0, .55, 0, 0));
+      L.push(part(box(.035, .3, .025), wood, sx * .52, .92, 0, -.55, 0, 0));
+    }
+    for (const x of [-.24, 0, .24]) L.push(part(cyl(.022, .022, .12, 5), wood, x, .9, 0, Math.PI / 2, 0, 0)); // Katsuogi
+    if (big) for (const sx of [-.32, .32]) L.push(part(box(.02, .16, .02), 0xd8c48a, sx, .56, .44, -.2, 0, 0)); // Zierbaender
+    return merge(L);
+  }
+
   // Haeuser: Grundflaeche 1x1, Wand .55, Dach bis 1.0 -> Instanz skaliert auf echte Groesse.
   function buildHouse(type, v) {
     const L = [];
@@ -919,6 +955,7 @@ SW.Models = (function () {
       L.push(part(box(.56, .1, .05), 0x8a7a5a, 0, .5, .6, -.18, 0, 0));
       return merge(L);
     }
+    if (type === 'shrine') return buildShrine(v); // eigener Schrein, kein umgefaerbtes Haus
     if (type === 'cave') {
       L.push(part(ico(.98), 0x5a5750, 0, .42, 0, 0, v, 0, 1.25, .78, 1));                   // Felsmasse
       L.push(part(ico(.62), 0x4e4b46, .78, .3, -.28, .3, v, 0));

@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 13.12.2026, Version **0.99.21** (`js/config.js`), Welt 8000×5200.
+Stand: 13.12.2026, Version **0.99.22** (`js/config.js`), Welt 8000×5200.
 
 ## 0.99.21 – Phase 3, Runde 1 (13.12.2026)
 
@@ -14,7 +14,8 @@ Stand: 13.12.2026, Version **0.99.21** (`js/config.js`), Welt 8000×5200.
 - **Rueckwaerts:** Lock-on/Free rueckwaerts 28 % schneller; Ausweichen unveraendert.
 - **Daten:** Audit 0 Fehler; `data/bundle.js` aus den Quellen neu gebaut, keine Abweichung.
 - **Geprueft:** `node --check` aller geaenderten Dateien; `special_skills_runtime.js` PASS; `enemy_model_map.js` PASS; Browser 3D (Cloud-Chromium, SwiftShader). 2D-Regression und echtes iPhone offen.
-- **Offen:** Schreine, begehbare Pagoden, Reisfeldanlagen, Tueranimation, Animationsfeinschliff; Draw/Tri ueber Budget (siehe 0.99.20).
+- **Schreine (0.99.22):** eigenes Modell nach Nagare-/Kasuga-Vorbild: Steinpodest, Treppe, sechs bis acht Holzpfosten, geschwungenes Dach mit Chigi und Katsuogi, zwei Groessen. Das alte Schrein-Haus entfaellt. Geometrie im Node-Harness geprueft (480/540 Tris, keine NaN, Masse 1,14 x 1,05 x 1,34). **Sichtpruefung im Browser steht aus.**
+- **Offen:** begehbare Pagoden, Reisfeldanlagen, Tueranimation, Animationsfeinschliff; Draw/Tri ueber Budget (siehe 0.99.20).
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
