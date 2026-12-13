@@ -1084,7 +1084,10 @@ SW.World3D = (function () {
     try {
       if (C && C.spots) for (const e of C.spots) {
         if (!near(e.x, e.y) || (C.on && !C.on(e))) continue;
-        const key = enemyKey(e.type);
+        const fk = enemyKey(e.type).slice(6);
+        // Animations-Pilot: nur NPC, Bandit und Oni haben geriggte Pilotmodelle.
+        const rk = (SW.Rig3D && SW.Rig3D.has) ? (SW.Rig3D.has(fk) ? fk : '') : '';
+        const key = enemyKey(e.type) + (rk ? ':rig' : '');
         // Trefferfunken und der letzte Atemzug eines Gegners: nur Anzeige, kein Spielwert.
         const fl = e.w ? (e.w.flash || 0) : 0, lastFl = flashSeen.get(e) || 0;
         if (fl > .08 && lastFl <= .08 && !e.dead) emit('spark', e.x, H(e.x, e.y) + 1.05, e.y, { n: 9 });
@@ -1095,9 +1098,16 @@ SW.World3D = (function () {
           emit('glow', e.x, H(e.x, e.y) + 1, e.y, { n: 12 });
           if (SW.Phys3D && SW.Phys3D.debris) SW.Phys3D.debris(e.x, H(e.x, e.y) + .9, e.y, 4, { color: 0x8a3a2a, size: .10, life: 1.6 });
         }
-        const m = put(key, () => SW.Models.figure(e.type === 'shadow' ? 'shadow' : e.type), e.x, e.y, H(e.x, e.y), faceTo(p.x - e.x, p.y - e.y));
-        if (m.userData.legs && m.userData.legs.length) { const s = Math.sin(t * 3 + e.x) * .18; m.userData.legs[0].rotation.x = s; m.userData.legs[1].rotation.x = -s; }
-        if (m.userData.idle) m.userData.idle(t, 0);
+        const m = put(key, () => (rk ? SW.Rig3D.figure(rk) : null) || SW.Models.figure(e.type === 'shadow' ? 'shadow' : e.type), e.x, e.y, H(e.x, e.y), faceTo(p.x - e.x, p.y - e.y));
+        const rig = m.userData && m.userData.rig;
+        if (rig) {
+          // Tod und Treffer sind einmalige Clips; Idle laeuft als Grundlage weiter.
+          if (e.dead) rig.play('Death', { once: true, clamp: true });
+          else if (rig.state() === 'Death') rig.revive();
+          else if (fl > .08 && lastFl <= .08) rig.play('Hit', { once: true });
+          else if (rig.state() === '') rig.play('Idle');
+        } else if (m.userData.legs && m.userData.legs.length) { const s = Math.sin(t * 3 + e.x) * .18; m.userData.legs[0].rotation.x = s; m.userData.legs[1].rotation.x = -s; }
+        if (!rig && m.userData.idle) m.userData.idle(t, 0);
       }
       if (I && I.chests) for (const e of I.chests) {
         if (!near(e.x, e.y)) continue;
@@ -1110,7 +1120,9 @@ SW.World3D = (function () {
         // darunter (sonst verschwindet er bei Hanglage im Boden).
         const rf = V.roomFloorAt(e.x, e.y);
         const ny = rf === null ? H(e.x, e.y) : Math.max(H(e.x, e.y), rf + .1);
-        put('npc' + v, () => SW.Models.figure('npc', { v }), e.x, e.y, ny, (W().h(Math.floor(e.x), Math.floor(e.y), 6) || 0) * 6.28);
+        const nrig = !!(SW.Rig3D && SW.Rig3D.has && SW.Rig3D.has('npc'));
+        const nm = put('npc' + v + (nrig ? ':rig' : ''), () => (nrig ? SW.Rig3D.figure('npc', { v: v }) : null) || SW.Models.figure('npc', { v }), e.x, e.y, ny, (W().h(Math.floor(e.x), Math.floor(e.y), 6) || 0) * 6.28);
+        if (nm.userData && nm.userData.rig && nm.userData.rig.state() !== 'Idle') nm.userData.rig.play('Idle');
         // Questmarker ueber dem Kopf (2D: js/render.js). Innen nur, wenn der Raum offen ist.
         const mk = SW.Quests && SW.Quests.mark ? SW.Quests.mark(e.id) : 0;
         if (mk && (!e.in || rf !== null)) put('qmark' + mk, () => questMarker(mk), e.x, e.y, ny + 2.0, 0);
@@ -2082,6 +2094,7 @@ SW.World3D = (function () {
     cam.lookAt(px - Math.sin(camOff) * look, lookY, py - Math.cos(camOff) * look);
     if (lodPending && SW.Lod3D && SW.Lod3D.ready()) refreshFar();
     recycle(); updateThings(t);
+    if (SW.Rig3D && SW.Rig3D.tick) SW.Rig3D.tick(dt);
     updateTowers(dt, t); updateFx(dt);
     if (SW.Weather) {
       SW.Weather.update(dt);
@@ -2337,6 +2350,7 @@ SW.World3D = (function () {
         }
       } catch (e) { /* Truemmer optional */ }
       try { if (SW.Particles3D && SW.Particles3D.dispose) SW.Particles3D.dispose(); } catch (e) { /* Partikel optional */ }
+      try { if (SW.Rig3D && SW.Rig3D.dispose) SW.Rig3D.dispose(); } catch (e) { /* Rigs optional */ }
       try { if (SW.Towers && SW.Towers.dispose) SW.Towers.dispose(); } catch (e) { /* Tuerme optional */ }
 
       if (chunkGrp) chunkGrp.traverse(dropGeometry);

@@ -1,6 +1,7 @@
 // Export mit Pflichtprüfung: GLB schreiben, wieder einlesen, vergleichen.
 // Erst bei bestandener Prüfung wird die Datei als Erfolg heruntergeladen.
 import { state } from '../core/scene-state.js';
+import { hasAnimation } from '../anim-preview.js';
 import { toast, openModal, escapeHtml, formatBytes } from './panels.js';
 
 let last = null;
@@ -14,6 +15,16 @@ export async function exportNow(selectionOnly = false) {
     const { exportSource, exportGLB, download, exportFileName } = await import('../io/export-gltf.js');
     const { validateExport } = await import('../io/validate-export.js');
     const source = exportSource(selectionOnly);
+    // Geriggte Modelle sind Vorschau: der Export wuerde Skelett und Clips verlieren.
+    if (hasAnimation(source)) {
+      wait.remove();
+      toast('Geriggtes Modell: Export gesperrt.', 'bad', 5200);
+      openModal({
+        title: 'Export gesperrt',
+        body: '<div class="warnbox">Das Modell hat ein Skelett oder Animationen. Die Werkstatt kann Rigs nur ansehen und Clips abspielen. Ein Re-Export wuerde Skelettbindung und Animationen zerstoeren und ist deshalb gesperrt. Statische Modelle lassen sich wie bisher exportieren.</div>'
+      });
+      return null;
+    }
     const fileName = exportFileName(selectionOnly ? source.name : state.projectName, selectionOnly);
     const buffer = await exportGLB(source, { maxTextureSize: state.textureCap });
     const report = await validateExport(source, buffer);

@@ -634,7 +634,7 @@ Die Auftragsliste und die Arbeitspakete darunter. Die Paket-IDs bleiben stabil, 
 
 ### P4-01 – Animations-Pilot: Spieler, NPC, Gegner (erstes Projekt)
 
-- **Vorarbeit (0.99.17):** `3d/ANIMATION_PILOT.md` – Ist-Stand, Werkstatt-Grenze, minimaler Eingriff (eigener Leser + `rig3d.js`), Prototyp-Plan mit 3 Figuren und 6 Clips, Prüfungen. **Wartet auf Freigabe** für drei Entscheidungen (Leser, Werkstatt, Reihenfolge).
+- **Stand 0.99.18 (Pilot umgesetzt):** Drei geriggte Testfiguren (NPC, Bandit, Oni), je 20 Knochen und sechs Clips. `3d/js/rig3d.js` nutzt den vorhandenen GLTFLoader r160 ueber eine ES-Bruecke zum globalen Three; `glb3d.js` bleibt fuer statische Modelle. Geriggte NPCs/Gegner in der Welt, Oni in der Arena, Vorschau in der Werkstatt. Spieler bleibt prozedural. Tests: `verify_rig_glb.py`, `rig_runtime.py`, `rig_world.py`. Offen: 16 Clips, Spieler, iPhone-Messung.
 - **Priorität:** P1 · **Klasse:** Jetzt notwendig
 - **Ist-Stand:** Der GLB-Leser `3d/js/glb3d.js` kann kein Skelett und keine Animation. Figuren sind prozedurale Körper. Die Werkstatt kann animierte Modelle weder importieren noch exportieren.
 - **Änderung:** Technischen Prototyp bauen, **bevor** hunderte Modelle entstehen:
@@ -660,6 +660,7 @@ Die Auftragsliste und die Arbeitspakete darunter. Die Paket-IDs bleiben stabil, 
 
 - **Priorität:** P1 · **Klasse:** Jetzt notwendig
 - **Ist-Stand:** Der Editor nutzt bereits den lokalen GLTFLoader r160; das Spiel nutzt einen eigenen Leser ohne Animation. Zwei Leser sind doppelte Pflege.
+- **Entscheidung 0.99.18:** Der eigene Leser bleibt fuer statische Modelle. Fuer geriggte/animierte GLBs nutzt das Spiel denselben GLTFLoader r160, angebunden ueber `3d/js/three-global.js` (Importmap) an die eine globale Three-Instanz. Kein zweites Three, kein CDN.
 - **Änderung:** Messvergleich: Ladezeit, Speicher, Funktionsumfang, Fehlerverhalten. Danach **ein** Pfad für animierte Modelle, der andere bleibt Fallback für statische GLBs.
 - **Pfade:** `3d/js/glb3d.js`, `3d/vendor/`, `editor/vendor/addons/loaders/GLTFLoader.js`, `sw.js`.
 - **Abhängigkeiten:** P4-01.

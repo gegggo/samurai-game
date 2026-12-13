@@ -70,6 +70,22 @@
   border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.45; margin: 8px 0;
 }
 
+/* Animations-Vorschau: nur Ansehen, kein Rig-Export */
+.anim-panel {
+  flex: 0 0 auto; max-height: 45%; overflow-y: auto; padding: 9px 10px 10px;
+  border-bottom: 1px solid var(--line); background: rgba(20, 17, 14, .7);
+}
+.anim-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+.anim-head h3 { margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#anim-note { margin-left: auto; color: var(--gold); font-size: 10.5px; text-align: right; }
+.anim-clips { display: flex; flex-wrap: wrap; gap: 5px; }
+.anim-clip { min-height: 32px; font-size: 11px; }
+.anim-clip.on { color: #fff3e8; border-color: var(--accent); background: rgba(200, 84, 58, .18); }
+.anim-empty { font-size: 11.5px; line-height: 1.4; }
+.anim-controls { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+.anim-controls .mini { flex: 1 1 auto; min-height: 32px; font-size: 11px; }
+.anim-status { margin-top: 6px; color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+
 /* library + modules */
 .lib-tabs { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
 .lib-tabs .mini[aria-pressed="true"] { color: #fff; }

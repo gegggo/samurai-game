@@ -1,6 +1,8 @@
 # Modellstandard – Gebäude (Phase 3, Stand 13.12.2026)
 
-Gilt für eigene GLB-Modelle unter `3d/assets/models/`. Keine Massenproduktion.
+Gilt für eigene statische GLB-Modelle unter `3d/assets/models/`. Keine Massenproduktion.
+Figuren-Rigs und Animationen: siehe `3d/ANIMATION_PILOT.md`; sie laufen nicht über
+`models.json`, sondern über `3d/js/rig3d.js` und den GLTFLoader.
 Quellen: `3d/README.md`, `3d/assets/models/README.md`, `3d/js/models.js`,
 `3d/js/world3d.js`, `3d/js/glbcollide3d.js`, `3d/js/assets3d.js`, `js/config.js`,
 `js/world.js`, `editor/README.md`, `GAME_COMPLETION_ROADMAP.md` (P3-01, P3-02).

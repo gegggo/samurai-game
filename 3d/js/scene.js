@@ -114,8 +114,13 @@
   // Ausholen und Schlag (auch in den Tests).
   function makeBoss(kind) {
     let g = null;
-    try { if (SW.Models && SW.Models.figure) g = SW.Models.figure(kind || 'boss'); } catch (e) { g = null; }
-    bossSource = g ? 'models' : 'placeholder';
+    // Animations-Pilot: geriggte Figur zuerst (Oni), sonst das prozedurale Modell.
+    try {
+      const fk = SW.Models && SW.Models.figureKind ? SW.Models.figureKind(kind || 'boss') : kind;
+      if (SW.Rig3D && SW.Rig3D.has && SW.Rig3D.has(fk)) g = SW.Rig3D.figure(fk);
+    } catch (e) { g = null; }
+    if (!g) try { if (SW.Models && SW.Models.figure) g = SW.Models.figure(kind || 'boss'); } catch (e) { g = null; }
+    bossSource = g ? (g.userData && g.userData.pilot ? 'rig' : 'models') : 'placeholder';
     if (!g) g = SW.View3D.placeholders.fighter({ color: 0x5a2a6e, horns: true, height: 2.1 });
     // models.js teilt EIN Material ueber alle Figuren der Welt. Fuer den Boss wird es kopiert,
     // sonst wuerde das Trefferrot auch den Spieler und alle Buesche faerben.
@@ -138,7 +143,15 @@
       // Alter Boss: Geometrie und die kopierten Materialien freigeben, sonst waechst der
       // Grafikspeicher mit jedem Bosswechsel.
       scene.remove(bossMesh);
-      bossMesh.traverse(o => { if (!o.isMesh) return; if (o.geometry && o.geometry.dispose) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); });
+      // Geriggte Figuren teilen Geometrie mit dem Prototyp: nur Mixer und die
+      // kopierten Materialien freigeben, sonst bricht die naechste Figur.
+      const pilot = !!(bossMesh.userData && bossMesh.userData.pilot);
+      if (pilot && bossMesh.userData.rig) bossMesh.userData.rig.dispose();
+      bossMesh.traverse(o => {
+        if (!o.isMesh) return;
+        if (!pilot && o.geometry && o.geometry.dispose) o.geometry.dispose();
+        if (o.material && o.material.dispose) o.material.dispose();
+      });
     }
     bossKind = kind || '';
     winFade = 0;
@@ -267,7 +280,15 @@
     const wind = b.st === 'wind' ? Math.min(1, (b.t || 0) / Math.max(.01, b.dur || 1)) : 0;
     bossMesh.rotation.x = -wind * .22;
     bossMesh.rotation.z = b.st === 'stagger' ? Math.sin(t * 18) * .06 : 0;
-    bossMesh.scale.setScalar((b.st === 'stagger' ? .97 : 1) * (1 - winFade * .92));
+    const rig = bossMesh.userData && bossMesh.userData.rig;
+    bossMesh.scale.setScalar((bossMesh.userData.rigScale || 1) * (b.st === 'stagger' ? .97 : 1) * (1 - winFade * .92));
+    if (rig) {
+      if (view.state === 'win') rig.play('Death', { once: true, clamp: true });
+      else if (b.st === 'stagger') rig.play('Hit', { once: true });
+      else if (b.st === 'wind' || view.fswing > 0) rig.play('Attack', { once: true });
+      else rig.play('Idle');
+      rig.update(dt);
+    }
     // Ausserhalb des Kampfes (Sieg/Niederlage/Einleitung) darf kein Trefferrot stehen bleiben:
     // die Simulation laesst `flash` dort nicht mehr auslaufen.
     const fight = view.state === 'fight';
@@ -362,6 +383,7 @@
 
   V.dispose = function () {
     stop();
+    try { if (bossMesh && bossMesh.userData && bossMesh.userData.rig) bossMesh.userData.rig.dispose(); } catch (e) { /* Rig optional */ }
     if (renderer) { renderer.dispose(); renderer = null; }
     if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
     window.removeEventListener('resize', V.resize);

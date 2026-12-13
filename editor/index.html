@@ -59,6 +59,19 @@
         <h2>Eigenschaften</h2>
         <button class="mini closepanel" data-close="panel-right" aria-label="Schließen">✕</button>
       </div>
+      <section id="anim-preview" class="anim-panel" hidden aria-label="Animations-Vorschau">
+        <div class="anim-head">
+          <h3>Animation</h3>
+          <span id="anim-note">Nur Vorschau · Export gesperrt</span>
+        </div>
+        <div id="anim-clips" class="anim-clips"></div>
+        <div class="anim-controls">
+          <button id="anim-play" class="mini" disabled>▶ Abspielen</button>
+          <button id="anim-pause" class="mini" disabled>⏸ Pause</button>
+          <button id="anim-stop" class="mini" disabled>⏹ Stopp</button>
+        </div>
+        <div id="anim-status" class="anim-status"></div>
+      </section>
       <div id="properties" class="panel-body"></div>
     </aside>
 

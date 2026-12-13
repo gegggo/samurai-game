@@ -1,5 +1,5 @@
 // Offline-Grundfunktion nach dem ersten Laden. Nur der Editor-Bereich.
-const CACHE = 'werkstatt-0.1.6';
+const CACHE = 'werkstatt-0.1.7';
 const SHELL = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const SHELL = [
   './css/base.css',
   './css/panels.css',
   './js/main.js',
+  './js/anim-preview.js',
   './js/core/viewport.js',
   './js/core/touch.js',
   './js/core/scene-state.js',

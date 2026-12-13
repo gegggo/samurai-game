@@ -1,8 +1,9 @@
 # Animations-Pilot – technische Prüfung (Phase 2)
 
-Stand: 13.12.2026, Branch `feat/completion-phase1`, Basis `main` (`cd9cf06`).
-Keine Modellproduktion, kein Engine-Umbau. Dieses Dokument beantwortet nur, **was heute
-geht, was fehlt und welcher Eingriff minimal nötig ist**. Die Umsetzung wartet auf Freigabe.
+Stand: 13.12.2026, Branch `feat/animation-pilot`, Basis `feat/completion-phase1`
+(Phase 1, PR #52). **Umsetzung 0.99.18:** Der Pilot laeuft mit drei Testfiguren und
+sechs Clips; der Spieler bleibt prozedural. Abschnitt 1–4 beschreiben den geprueften
+Ausgangsstand, Abschnitt 6–7 die freigegebenen Entscheidungen und das Ergebnis.
 
 ## 1. Ist-Stand (geprüft im Code)
 
@@ -110,11 +111,34 @@ Ein gemeinsames humanoides Rig, drei Körper, sechs Clips.
 - **Daten:** `models.json` bleibt statisch; Figuren werden nicht über `models.json`
   registriert, sondern über eine eigene Figurenliste (Typ → Datei).
 
-## 6. Entscheidungen, die auf Freigabe warten
+## 6. Entscheidungen (freigegeben 13.12.2026)
 
-1. **Leser:** eigenen Leser erweitern (empfohlen) oder GLTFLoader ins Spiel holen?
-2. **Werkstatt:** geriggte Modelle nur ansehen (empfohlen) oder Animationsvorschau
-   und Pass-through exportieren (deutlich mehr Aufwand)?
-3. **Reihenfolge:** NPC und Gegner zuerst, Spieler zuletzt (empfohlen), oder Spieler zuerst?
+1. **Leser:** Der eigene Leser bleibt fuer statische Modelle. Geriggte GLBs nutzen den
+   vorhandenen GLTFLoader r160. Die Importmap zeigt `three` auf
+   `3d/js/three-global.js`; damit bleibt es bei einer Three-Instanz. Kein CDN, kein neues Three.
+2. **Werkstatt:** Import, Skelett, Materialien und Clip-Vorschau ja. Keine Knochen-
+   bearbeitung, kein Rig-Export. Der Export ist fuer Rigs gesperrt; statische Modelle
+   behalten den 8-Punkte-Weg.
+3. **Reihenfolge:** NPC und Gegner zuerst. Der Spieler bleibt prozedural, bis der Pilot
+   stabil ist.
 
-Ohne diese drei Entscheidungen wird kein Loader-Code und kein Charakter-GLB gebaut.
+## 7. Umsetzung 0.99.18
+
+| Punkt | Ergebnis |
+|---|---|
+| Ladeweg | `3d/js/rig3d.js` importiert `editor/vendor/addons/loaders/GLTFLoader.js` dynamisch; `three-global.js` reicht die 67 benoetigten Namen aus `window.THREE` weiter |
+| Statisch | `glb3d.js` unveraendert; `torii.glb` bleibt ohne Skin und Clips |
+| Figuren | `pilot_npc.glb`, `pilot_bandit.glb`, `pilot_oni.glb`: je 20 Knochen, 216/240/264 Tris, 6 Clips, eine 64x64-Textur |
+| Klone | eigene Knochen und eigenes Skelett je Figur; Geometrie, Material und Textur geteilt |
+| Mixer | einer je Figur, nur bei sichtbaren Figuren geupdated; Crossfade 0,15 s; Death clamp |
+| Welt | NPC und menschliche Gegner geriggt; Idle, Hit, Death; Fallback prozedural |
+| Arena | Oni-Boss geriggt; Idle, Attack, Hit, Death; Materialien kopiert, Geometrie geteilt |
+| Werkstatt | Clip-Liste, Play/Pause/Stop, Wechsel; Export fuer Rigs gesperrt |
+| Tests | `verify_rig_glb.py` alle gruen; `rig_runtime.py` 15/15; `rig_world.py` 8/8; `world099_regression` 26/26; Regression Teil 8 16/16 |
+| Messung | 1 SkinnedMesh = 1 Draw-Call, 12 Figuren = 12 Draw-Calls, < 5.000 Tris; 9 Figuren gleichzeitig in der Welt; Headless-FPS 4 (Software, **kein** iPhone-Wert) |
+
+**Offen:** 16 Clips, Spieler-Rig, eigene Koerper fuer Waechter/Moench/Schatten, iPhone-Messung,
+Fussrutschen-Test mit echter Laufbewegung, Sonne/Schatten auf SkinnedMesh.
+**Grenze:** Die Werkstatt zeigt nur die zuletzt importierte Figur steuerbar; frueher
+importierte Rigs bleiben in Bind-Pose. WebGL-Kontextverlust verwirft die geladenen
+Prototypen bis zum Neuladen (Fallback prozedural).

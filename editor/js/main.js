@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { init as initViewport, view, focusObject, invalidate } from './core/viewport.js';
 import {
-  init as initState, state, addObject, select, emit, ensureUniqueNames,
+  init as initState, state, addObject, select, emit, ensureUniqueNames, uniqueName,
   onState, stats, removeObjects
 } from './core/scene-state.js';
 import { initTouch } from './core/touch.js';
@@ -11,13 +11,14 @@ import { initHierarchy, renderHierarchy } from './ui/hierarchy.js';
 import { initProperties, renderProperties } from './ui/properties.js';
 import { initToolbar } from './ui/toolbar.js';
 import { importFiles, importUrl } from './io/import-gltf.js';
+import { initAnimPreview, setModel as setAnimModel, clearAnimation, pruneAnimation, previewState } from './anim-preview.js';
 import { undo, redo, clear as clearHistory } from './core/history.js';
 import { disposeObject } from './core/dispose.js';
 import {
   toast, confirmDialog, openDrawer, toggleDrawer, closeDrawer, closeDrawers, closeModal
 } from './ui/panels.js';
 
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 let root = null;
 
 boot();
@@ -35,6 +36,7 @@ function boot() {
   if (savedName) state.projectName = savedName;
 
   initTouch(canvas);
+  initAnimPreview();
   initToolbar();
   initHierarchy();
   initProperties();
@@ -74,6 +76,7 @@ function boot() {
       if (obj) select([obj]);
       return obj || null;
     },
+    animation: { setModel: setAnimModel, clear: clearAnimation, state: previewState },
     async addModule(kind, x = 0, z = 0, y = 0) {
       const { startPlacement, placement, cancelPlacement } = await import('./building/modules.js');
       startPlacement(kind, new THREE.Vector3(x, 0, z));
@@ -97,6 +100,7 @@ function boot() {
 
 function handleState(reason) {
   if (reason === 'init' || reason === 'structure' || reason === 'select') {
+    if (reason === 'structure') pruneAnimation();
     renderHierarchy();
     updateStats();
     updateHint();
@@ -153,12 +157,18 @@ async function handleFiles(fileList) {
   const wait = toast('Import läuft…', 'wait', 0);
   try {
     const res = await importFiles(files);
-    ensureUniqueNames(state.root);
+    // Bei Rigs bleiben die Knochennamen unveraendert: Clips binden ueber Namen.
+    if (res.clips && res.clips.length) res.root.name = uniqueName(res.root.name);
+    else ensureUniqueNames(state.root);
     addObject(res.root, { label: 'Modell importieren' });
     focusObject(res.root);
+    setAnimModel(res.root, res.clips);
     for (const w of res.warnings) toast(w, 'wait', 6000);
     toast(`${res.root.name}: ${fmt(res.info.triangles)} Dreiecke, ${res.info.meshes} Meshes`, 'ok', 3600);
-    closeDrawers();
+    if (res.clips && res.clips.length) toast(`${res.clips.length} Animation(en): nur Vorschau, Export gesperrt.`, 'wait', 5600);
+    // Bei Rigs die Animationsliste zeigen; sonst wie bisher die Ansicht freimachen.
+    if (res.clips && res.clips.length) openDrawer('panel-right');
+    else closeDrawers();
   } catch (err) {
     console.error('[Editor] Import', err);
     toast(`Import fehlgeschlagen: ${err.message}`, 'bad', 5200);
@@ -196,6 +206,7 @@ async function newScene() {
     disposeObject(child);
   }
   clearHistory();
+  clearAnimation();
   ensureUniqueNames(root);
   select([]);
   emit('structure');
