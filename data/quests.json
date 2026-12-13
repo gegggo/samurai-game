@@ -1525,6 +1525,23 @@
       },
       "ed": "lite",
       "tier": 3
+    },
+    {
+      "id": "rice1",
+      "giver": "n_rice",
+      "obj": {
+        "type": "have",
+        "item": "rice",
+        "n": 4
+      },
+      "rew": {
+        "coins": 70,
+        "xp": 60,
+        "ess": 1,
+        "karma": 3
+      },
+      "ed": "lite",
+      "tier": 2
     }
   ]
 }

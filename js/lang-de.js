@@ -115,6 +115,7 @@ Object.assign(SW.TEXT.de, {
   it_nodachi_reaper: 'Schnitter-Nodachi', itd_nodachi_reaper: 'Langsam, aber jeder kritische Treffer schneidet tiefer.',
   it_wood: 'Holz', itd_wood: 'Baumaterial für Reparaturen.', it_iron: 'Eisen', itd_iron: 'Roheisen für den Schmied.',
   it_stone: 'Stein', itd_stone: 'Baumaterial.', it_herb: 'Heilkraut', itd_herb: 'Wird von Heilern und Dorfbewohnern gebraucht.',
+  it_rice: 'Reis', itd_rice: 'Ein Bündel reifer Reishalme.',
   buy: 'Kaufen', sell: 'Verkaufen', shop_upgrade: 'Verbessern', shop_craft: 'Herstellen', craft: 'Herstellen', upgrade: 'Verbessern',
   shop_repair: 'Reparieren', repair_none: 'Alle Waffen sind in gutem Zustand.', repair_bag: 'Im Beutel',
   cannot_sell: 'Nicht verkäuflich', nothing_sell: 'Nichts zu verkaufen.', cost: 'Kosten', owned: 'Besitz',

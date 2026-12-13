@@ -153,6 +153,12 @@ SW.Towers = (function () {
         }
         if (best !== null) yaw = best;
       }
+      // Baeume und Felsen im Grundriss entfernen. Die Flaeche deckt Sockel und
+      // Dachueberstand ab, nicht mehr: daneben bleibt der Wald stehen.
+      if (w.clearRect) {
+        const sc = (HEIGHT[i] || 28) / NATIVE;
+        w.clearRect(p[0] + .5, p[1] + .5, (R0 + 1.6) * sc + .4);
+      }
       return { id: idx(i), region: i, x: p[0] + .5, y: p[1] + .5, h: HEIGHT[i] || 28, name: nameOf(i), yaw, style, stories: STYLE[style].stories };
     }
     return null;

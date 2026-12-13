@@ -1394,6 +1394,13 @@ SW.Render = (function () {
         poly([bx - 1.2, by2 - 2.3, bx + 1.2, by2 - 2.6, bx, by2 - 1.4], '#4f8c3c', null);
       };
       berry(5.2, 9.8); berry(10.0, 9.2); berry(7.4, 12.3);
+    } else if (kind === 'rice') {                 // Rebuendel: drei goldene Halme
+      for (const q of [[-3.2, 12.5], [0, 12.8], [3.2, 12.4]]) {
+        rect(q[0] + 7.7, 5.2, .55, 7.4, '#6f7d35');
+        for (let i = 0; i < 4; i++) rect(q[0] + 7.2 + (i % 2 ? .55 : 0), 4.6 + i * 1.05, 1.0, 1.4, i % 2 ? '#d8b04a' : '#c69a38');
+      }
+      rect(5.0, 10.2, 6.2, 1.0, '#6a4a2e');
+      rect(5.4, 10.4, 5.4, .35, '#8a6532');
     } else if (kind === 'iron') {                 // dunkler Erzklumpen mit Rostflecken
       poly([2.4, 12, 1.8, 7.8, 5.2, 4.8, 11.2, 5.4, 13.6, 9.0, 12.6, 12], '#4f5361', '#1c1410');
       poly([5.2, 5.6, 10.8, 5.9, 12.2, 8.4, 6.4, 8.2], '#6d7183', null);
@@ -1470,7 +1477,7 @@ SW.Render = (function () {
       if (it.k === -11) {
         // Bekannte Arten mit eigener Silhouette; unbekannte Arten bleiben beim Atlas.
         const kind = it.s.kind, px = Math.round((it.s.x + .5) * u + ox), py = Math.round((it.s.y + .9) * u + oy);
-        if (kind === 'coin' || kind === 'berry' || kind === 'stone' || kind === 'iron') { pickupArt(c, kind, px, py, u * .9); continue; }
+        if (kind === 'coin' || kind === 'berry' || kind === 'stone' || kind === 'iron' || kind === 'rice') { pickupArt(c, kind, px, py, u * .9); continue; }
         if (IMG_DRAW_OK) { const s = u * .9, i = SW.Gather.KINDS.indexOf(kind); c.imageSmoothingEnabled = false; c.drawImage(ART.pickups, i * 16, 0, 16, 16, px - s / 2, py - s, s, s); }
         continue;
       }

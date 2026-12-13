@@ -1344,3 +1344,7 @@ body.dead #cb-block, body.dead #cb-dodge, body.dead #cb-lock { display: none !im
 #death-screen .death-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
 #death-screen .death-btn { min-height: 50px; font-size: 17px; }
 #death-screen .death-btn.primary { border-color: #f2c14e; color: #f2c14e; }
+
+/* Weicher Uebergang beim Betreten/Verlassen eines Hauses (3D, Phase 4). */
+#room-fade{position:fixed;inset:0;background:#0a0806;opacity:0;pointer-events:none;z-index:30;transition:opacity .30s ease}
+#room-fade.on{opacity:1;transition:opacity .10s ease}

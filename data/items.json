@@ -714,6 +714,18 @@
         "The strongest armor, awarded after the final postgame trial."
       ],
       "ed": "lite"
+    },
+    {
+      "fx": {},
+      "id": "rice",
+      "rar": "common",
+      "slot": null,
+      "type": "res",
+      "en": [
+        "Rice",
+        "A bundle of ripe rice stalks."
+      ],
+      "ed": "lite"
     }
   ]
 }

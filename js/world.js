@@ -550,6 +550,25 @@ SW.World = (function () {
     PROJECT_STRUCTURES[id] = s;
     return s;
   }
+  // Festes Gebaeude nach dem Weltaufbau einsetzen (Reisanlagen, 0.99.26).
+  // Anders als addProjectStructure ist es solide: Land, freie Flaeche und kein
+  // Weg davor werden geprueft, danach kommt der Grundriss in den Index.
+  function addFixedStructure(type, x, y, w, hh) {
+    x = Math.floor(x); y = Math.floor(y); w = Math.floor(w); hh = Math.floor(hh);
+    if (!type || w < 1 || hh < 1) return null;
+    for (let yy = y; yy < y + hh; yy++) for (let xx = x; xx < x + w; xx++) {
+      if (xx < 1 || yy < 1 || xx >= WW - 1 || yy >= HH - 1) return null;
+      if (!land(xx, yy) || terrainSolid(xx, yy)) return null;
+      if (roadDist(xx, yy) < 2.5) return null;
+    }
+    for (const s of S) if (s.solid && x < s.x + s.w + 1 && x + w > s.x - 1 && y < s.y + s.h + 1 && y + hh > s.y - 1) return null;
+    // keep=true: Hütten werden sonst nur als Deko zurueckgegeben und nicht in S
+    // eingetragen. Ein Bauernhaus braucht Grundriss, Tuer und Kollision.
+    const s = add(type, x, y, w, hh, true, true);
+    if (!s) return null;
+    indexStructure(s);
+    return s;
+  }
   function removeProjectStructure(id) {
     const s = PROJECT_STRUCTURES[id] || S.find(q => q.projectId === id);
     if (!s) return false;
@@ -734,8 +753,24 @@ SW.World = (function () {
     return c;
   }
   function t(x, y) { if (x < 0 || y < 0 || x >= WW || y >= HH) return T.SEA; return chunk(x >> 4, y >> 4).t[(y & 15) * 16 + (x & 15)]; }
+  // Freihaltezonen fuer grosse Bauwerke (Pagoden, 0.99.26): Baeume und Felsen
+  // wachsen nicht in den Grundriss hinein. Geprueft wird im Zugriff, nicht im
+  // Chunk-Cache: die Tuerme werden erst nach dem Gelaende platziert.
+  const CLEAR = [];
+  function clearRect(cx, cy, half) {
+    if (!(half > 0)) return;
+    CLEAR.push([cx, cy, half]);
+  }
+  function cleared(x, y) {
+    for (let i = 0; i < CLEAR.length; i++) {
+      const c = CLEAR[i];
+      if (Math.abs(x + .5 - c[0]) < c[2] && Math.abs(y + .5 - c[1]) < c[2]) return true;
+    }
+    return false;
+  }
   function o(x, y) {
     if (x < 0 || y < 0 || x >= WW || y >= HH) return 0;
+    if (CLEAR.length && cleared(x, y)) return 0;
     if (SW.Gather && SW.Gather.isDepleted && SW.Gather.isDepleted(x, y)) return 0;
     return chunk(x >> 4, y >> 4).o[(y & 15) * 16 + (x & 15)];
   }
@@ -776,7 +811,7 @@ SW.World = (function () {
     return (terrainSolid(tx, ty) && !treePass(x, y)) || structSolidAt(x, y);
   }
   build();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, solid, solidAt, nearStruct,
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct,
     roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, roomInDoorway, trackRooms, trackRoom,
-    buildVillageFence, addProjectStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
+    buildVillageFence, addProjectStructure, addFixedStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();

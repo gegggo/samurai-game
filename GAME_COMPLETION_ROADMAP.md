@@ -1,11 +1,12 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
 **Stand:** 13.12.2026
-**Spielversion:** 0.99.25 (`js/config.js`)
+**Spielversion:** 0.99.26 (`js/config.js`)
 **Basis-Commit:** `5c1b2bf` (Merge PR #47/#48, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
-**Runde 3 (13.12.2026):** Phase 3, Runde 1 auf `feat/iphone-phase3` (Basis PR #53): Sprung ueber Zaeune, Waffenanzeige, Tod/Respawn, Touch-Layout, Zelte, Holz-Zaun, Sammelobjekte, Rueckwaerts. Runde 2 brachte eigene Schrein-Modelle, Runde 3 quadratische, begehbare Pagoden mit zentraler Treppe. Details in `PROJECT_STATUS.md`, Abschnitte 0.99.21 bis 0.99.23. Offen bleiben Reisfeldanlagen, Tueranimation und Animationsfeinschliff.
+**Runde 3 (13.12.2026):** Phase 3, Runde 1 auf `feat/iphone-phase3` (Basis PR #53): Sprung ueber Zaeune, Waffenanzeige, Tod/Respawn, Touch-Layout, Zelte, Holz-Zaun, Sammelobjekte, Rueckwaerts. Runde 2 brachte eigene Schrein-Modelle, Runde 3 quadratische, begehbare Pagoden mit zentraler Treppe. Details in `PROJECT_STATUS.md`, Abschnitte 0.99.21 bis 0.99.23.
+**Runde 4 (13.12.2026, 0.99.26):** Phase 3.1 auf `feat/iphone-phase3` (PR #54): Pagodentreppe im Browser bis zur Plattform begangen, Turm-Freihaltung und Kletterausnahme, Schrein-GLB an allen Plaetzen, Reisanlage A (6 Becken, Kanaele, Windmuehle, Bauernhaus, Bauer), Terrassen B (5 Stufen am Bergfuss), Quest `rice1` mit Speicherung und ohne Doppelbelohnung, Tueroeffnung mit Fade, GLB-Export/Reimport von `shrine` und `windmill`. Volle Python-Regression und echtes iPhone offen (Playwright-Systemlibs fehlen in der Sandbox).
 
 **Zweite Runde (12.12.2026):** Graphify-CI auf PR #50 geprüft; drei unabhängige Read-only-Audits (Modelle, Weltdaten, Systeme); jede Kernaussage am Code nachgeprüft. Zwei Agentenaussagen waren falsch und sind korrigiert: Das Duell in `js/combat.js` ist ein bewusster Rückfall, kein toter Code; HP und Ki gelten je Kampf und werden deshalb nicht gespeichert.
 
@@ -47,13 +48,13 @@ Ziel ist ein vollständiges Open-World-Action-RPG auf Basis des bestehenden Spie
 | Weltgröße | 8000 × 5200 | `PROJECT_STATUS.md` |
 | Regionen | 32 (Index 0–31) | `js/towers.js`, `REGIONS` |
 | Wege / Flüsse | 26 / 3 | `PROJECT_STATUS.md` |
-| Quests | 82 | `data/quests.json` |
-| NPCs | 64 | `data/world.json` |
+| Quests | 86 | `data/quests.json` |
+| NPCs | 65 | `data/world.json` |
 | Gegnerpunkte | 257 | `data/world.json` |
 | Schreine | 39 | `data/world.json` |
 | Truhen | 78 | `data/world.json` |
 | Inschriften | 12 | `data/world.json` |
-| Items | 47 (20 Waffen, 17 Rüstung, 10 Ressourcen) | `data/items.json` |
+| Items | 48 (20 Waffen, 17 Rüstung, 11 Ressourcen) | `data/items.json` |
 | Ausrüstungsslots | 8, Seltenheiten 5 | `data/items.json` |
 | Rezepte | 8, Aufwertung max. 3 (Lite) | `data/shops.json`, `data/balance.json` |
 | Skillknoten | 83 (63 passiv, 20 aktiv) in 4 Zweigen | `data/skills.json`, `tests/skilltree_phase24.py` |

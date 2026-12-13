@@ -1,7 +1,19 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 13.12.2026, Version **0.99.25** (`js/config.js`), Welt 8000×5200.
+Stand: 13.12.2026, Version **0.99.26** (`js/config.js`), Welt 8000×5200.
+
+## 0.99.26 – Phase 3.1, Validierung und Reisanlagen (13.12.2026)
+
+- **Pagode begehbar:** Mit synthetischen WASD-Tasten im Cloud-Chromium (SwiftShader, 2–3 FPS) von Etage 0 bis zur Plattform begangen; Ende bei z 28,74, `Towers.groundAt` 28,777. Die Berg-Kletter-Sperre hielt auf der Treppe an und ueberspringt jetzt Turmflaechen (`js/player.js`). Freihaltezone je Turm (`js/towers.js`, `js/world.js` `clearRect`), kein Baum im Grundriss, kein Gras auf der Plattform (`3d/js/world3d.js`). Dauer rund 110 s; das ist kein Fluessigkeitsurteil.
+- **Schrein:** `buildShrine` war toter Code, weil `M.buildingKind('shrine')` auf `temple_hall` zeigt. Die 156 Schreinplaetze nutzen jetzt `SW.Models.prop('shrine')` bzw. den GLB-Klon. Im Browser an einem Platz gesehen: Steinsockel, Treppe, rote Pfosten, Papierwaende, geschwungenes Dach mit Chigi; steht auf dem Boden, kein Blockier-Collider (Andachtsort).
+- **Reisanlage A (Fluss):** 6 erhöhte Becken (6×6, Sockel gegen Schweben), 17 Kanalstuecke am Suedrand und als Zulauf, Windmühle (GLB), zwei Bauernhäuser (`ricefarm`), Bauer `n_rice` bei 1687,5/1310,5. Im Browser bei Mittag gesehen; keine Baeume/Felsen in der Anlage, Gras bleibt aussen.
+- **Terrassen B (Berg):** 5 Stufen à 6×6 auf einer ebenen Geländeterrasse am Bergfuss (3238–3268, 1518), feste Steigung 0,7, Stuetzmauer 4 m, Wasser und Reis in jeder Stufe. Im Browser von der Seite gesehen. **Einschraenkung:** Die Stufen folgen keinem Hang, weil die wellige Prozedurhanglage die Becken hinter dem Grat versteckte; die Anlage ist eine gebaute Terrasse am Bergfuss, kein in den Hang geschnittenes Feld.
+- **Quest `rice1`:** Bauer gibt „Reis für Ryō sammeln“ (4 Reis, 70 Ryō). Im Browser: `avail` → `accept` → 4 Reis → `ready` → `complete` = 70 Ryō, Status `done`; zweite Abgabe `false`, kein zweites Geld; `done` bleibt nach Reload. Jedes Reisbuendel ist pro Tag einmal sammelbar (zweiter Aufruf `null`), Respawn ueber `SW.Time.day`. Texte DE/EN, Icon `rice.png`.
+- **Türanimation:** Beim Betreten oeffnet das Tuerblatt (1,35 rad), `#room-fade` blendet ein/aus, Innenraum mit 14 Materialien und Licht; beim Verlassen schliesst alles. Im Browser ueber `roomDebug` und einen MutationObserver auf `#room-fade` geprueft (`on`, ``, `on`, ``), keine JS-Fehler.
+- **GLB-Standard:** `tools/export_models.mjs` exportiert `shrine.glb` (540 Tris, 1,14×1,10×1,34) und `windmill.glb` (240 Tris, 3,1×5,82×3,1) aus den prozeduralen Modellen; je 1 Node/Mesh/Material, Fuß y=0, keine Animation/Skins/Extensions. Reimport im Browser: `loaded` shrine 540, windmill 240, `missing:0`; `models.json` registriert beide, 2D-Fallback unveraendert.
+- **Geprueft:** `node --check` aller geaenderten JS-Dateien; 2D-Smoke im Browser (Lite, Haus betreten, Reis sammeln, Quest `done`, DE/EN-Texte); 3D-Browser (Pagode, Schrein, A/B, Tuer, GLB); `data/bundle.js` neu gebaut, unveraendert (9 Dateien, 166 KB).
+- **Nicht geprueft:** `tools/validate_data.py` und die Python-Regressionen brauchen Playwright; im Sandbox fehlen die Chromium-Systembibliotheken (`libglib-2.0.so.0`) und Root-Rechte. Echtes iPhone/Safari weiter offen. Die volle 2D-/3D-Regression aus Phase 2 ist damit **nicht** gelaufen.
 
 ## 0.99.21 – Phase 3, Runde 1 (13.12.2026)
 

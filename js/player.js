@@ -195,7 +195,12 @@ SW.Player = (function () {
     // Berge (3D): steile Haenge brauchen Klettern (Taste/Knopf) und Ausdauer.
     if (V) {
       const ux = v.x / m, uy = v.y / m, dh = V.heightAt(p.x + ux * .7, p.y + uy * .7) - V.heightAt(p.x, p.y);
-      if (dh > .5) {
+      // Pagodentreppen (js/towers.js) sind absichtlich steile, begehbare Rampen.
+      // Ohne Ausnahme hielt die Bergsperre den Spieler auf halber Treppe an, weil
+      // 0,7 Einheiten voraus mehr als 0,5 Hoehenunterschied lagen.
+      const TW = SW.Towers;
+      const onTowerStair = !!(TW && TW.groundAt && TW.groundAt(p.x, p.y) != null);
+      if (dh > .5 && !onTowerStair) {
         // Springen ersetzt kein Klettern: nur die Klettertaste bringt den Hang hoch.
         const can = SW.Input.climbHeld && p.stamina > 0;
         if (!can) { p.anim = 0; p.stepT = 0; return; } // Wand ohne Klettern: kein Schritt

@@ -228,22 +228,24 @@ SW.Models = (function () {
   // 0.91: Reisfeld (Grundflaeche 1x1 im Modell, Welt skaliert mit 4): zwei Becken mit
   // Schlammdaemmen, getruebtem Wasser und Setzlingen.
   function propPaddy(v) {
-    const L = [], mud = 0x6a563c, mud2 = 0x7b6647, water = 0x4f7f6a, rice = 0x74a046, rice2 = 0x8ab04e;
+    const L = [], mud = 0x6a563c, mud2 = 0x7b6647, water = 0x5e9a80, rice = 0x74a046, rice2 = 0x8ab04e;
+    L.push(part(box(1, 1.2, 1), mud2, 0, -.6, 0));                                        // fester Sockel: kein Schweben am Hang
     const dike = (x, z, w, d) => L.push(part(box(w, .13, d), mud, x, .065, z));
     dike(0, -.44, 1, .12); dike(0, .44, 1, .12); dike(-.44, 0, .12, 1); dike(.44, 0, .12, 1);
     dike(0, 0, .1, .88);                                                                  // Mitteldaemm
     L.push(part(box(.86, .03, .4), water, 0, .1, -.23));                                  // Wasser
     L.push(part(box(.86, .03, .4), water, 0, .1, .23));
-    for (const sz of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+    for (const sz of [-1, 1]) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
       const c = (i + j) % 2 ? rice : rice2;
-      L.push(part(cone(.05, .2 + ((i + j) % 3) * .03, 4), c, -.28 + i * .28, .21, sz * .28 + (j - .5) * .12));
+      L.push(part(cone(.045, .18 + ((i + j) % 3) * .03, 4), c, -.33 + i * .22, .2, sz * .3 + (j - 1) * .09));
     }
     L.push(part(box(.1, .16, .3), 0x8f7a52, .42, .16, .3, .2, 0, 0));                     // Reishaufen
     return merge(L);
   }
   // Holzzulauf (Wasserkanal) fuer die Felder, 1x1 im Modell, laengs skaliert.
   function propCanal(v) {
-    const L = [], wood = 0x5a4630, wood2 = 0x6d573c, water = 0x4f7f6a;
+    const L = [], wood = 0x5a4630, wood2 = 0x6d573c, water = 0x5e9a80;
+    L.push(part(box(1, .5, .3), wood2, 0, -.22, 0));                                       // Sockel
     L.push(part(box(1, .16, .09), wood, 0, .08, -.13));
     L.push(part(box(1, .16, .09), wood, 0, .08, .13));
     L.push(part(box(.98, .05, .18), water, 0, .11, 0));
@@ -251,6 +253,48 @@ SW.Models = (function () {
     L.push(part(box(.14, .34, .3), wood2, .42, .14, 0));
     L.push(part(box(1.04, .06, .04), wood2, 0, .2, -.14));
     L.push(part(box(1.04, .06, .04), wood2, 0, .2, .14));
+    return merge(L);
+  }
+  // Reisterrasse (1x1 im Modell): Becken mit Wasser und Reis, zur Talseite eine
+  // hohe Steinmauer. Die Welt dreht die Mauer zum Hang und setzt die Stufe auf
+  // die Gelaendehoehe; die Mauer deckt den Hoehensprung zur naechsten Stufe ab.
+  function propTerrace(v) {
+    const L = [], mud = 0x6a563c, stone = 0x7d7a70, stone2 = 0x8a8578, water = 0x5e9a80, rice = 0x74a046, rice2 = 0x8ab04e;
+    L.push(part(box(1, .1, 1), 0x6f6b60, 0, -.03, 0));                                    // fester Beckenboden
+    L.push(part(box(1, 4.0, .06), stone, 0, -1.9, .47));                                  // Stuetzmauer
+    L.push(part(box(.06, 3.8, 1), stone, -.47, -1.8, 0));
+    L.push(part(box(.06, 3.8, 1), stone, .47, -1.8, 0));
+    L.push(part(box(1, .16, .08), mud, 0, .06, -.46));                                    // Damm am Berg
+    L.push(part(box(.8, .035, .7), water, 0, .1, .02));
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
+      L.push(part(cone(.05, .18 + ((i + j) % 3) * .03, 4), (i + j) % 2 ? rice : rice2, -.26 + i * .26, .19, -.24 + j * .24));
+    L.push(part(box(.22, .1, .22), stone2, .3, .08, .4));                                 // Trittstein
+    return merge(L);
+  }
+  // Wirtschaftsweg (1x1 im Modell, Welt skaliert 2x2): festgetretener Lehm.
+  function propFarmpath(v) {
+    const L = [], dirt = 0x8a7452, dirt2 = 0x9a8460, stone = 0x8f8a80;
+    L.push(part(box(1, .05, 1), dirt, 0, .025, 0));
+    L.push(part(box(.22, .025, .94), dirt2, -.38, .04, 0));
+    L.push(part(box(.22, .025, .94), dirt2, .38, .04, 0));
+    for (const q of [[-.3, -.25], [.22, .3], [.34, -.36], [-.12, .42]]) L.push(part(ico(.055), stone, q[0], .04, q[1]));
+    return merge(L);
+  }
+  // Windmuehle am Fluss: Steinfuss, Holzturm, vier Segel. In Welteinheiten gebaut.
+  function propWindmill(v) {
+    const L = [], stone = 0x8a8578, wood = 0x6a4a2e, wood2 = 0x533d28, sail = 0xd8cfb8;
+    L.push(part(cyl(1.25, 1.55, .7, 8), stone, 0, .35, 0));
+    L.push(part(cyl(.8, 1.2, 3.4, 8), wood, 0, 2.3, 0));
+    L.push(part(cyl(.72, .88, .22, 8), wood2, 0, 4.05, 0));
+    L.push(part(cone(1.25, .95, 8), 0x7a6a42, 0, 4.6, 0));
+    L.push(part(box(.7, 1.15, .08), 0x2e2116, 0, 1.15, 1.0));                              // Tuer
+    L.push(part(box(.5, .3, .1), 0x8a7a52, 0, 2.1, 1.02));                                 // Luke
+    for (const a of [.62, -.62]) {
+      L.push(part(box(.14, 3.5, .06), wood2, 0, 4.35, 1.12, 0, 0, a));
+      L.push(part(box(.55, 1.1, .04), sail, -Math.sin(a) * 1.0, 4.35 + Math.cos(a) * 1.0, 1.16, 0, 0, a));
+      L.push(part(box(.55, 1.1, .04), sail, Math.sin(a) * 1.0, 4.35 - Math.cos(a) * 1.0, 1.16, 0, 0, a));
+    }
+    L.push(part(cyl(.1, .1, .3, 6), wood2, 0, 4.35, 1.18, Math.PI / 2, 0, 0));              // Nabe
     return merge(L);
   }
   // Sekisho (Grenzposten): Tor mit Dach, Palisade und Wachhütte. In Welteinheiten gebaut.
@@ -888,6 +932,9 @@ SW.Models = (function () {
     if (kind === 'lantern') return propLantern(v);
     if (kind === 'paddy') return propPaddy(v);
     if (kind === 'canal') return propCanal(v);
+    if (kind === 'terrace') return propTerrace(v);
+    if (kind === 'farmpath') return propFarmpath(v);
+    if (kind === 'windmill') return propWindmill(v);
     if (kind === 'sekisho') return propSekisho(v);
     if (kind === 'teahouse') return propTeahouse(v);
     if (kind === 'komainu') return propKomainu(v);
@@ -1041,6 +1088,7 @@ SW.Models = (function () {
   // eine Sorte lokal vorhanden ist (kein stiller Platzhalter).
   const PROP_KINDS = ['snowcap', 'snowpatch', 'petal', 'blossom', 'grass', 'flower', 'birch', 'maple',
     'pine', 'broad', 'sakura', 'dead', 'bamboo', 'rock', 'pillar', 'torii', 'lantern', 'paddy', 'canal',
+    'terrace', 'farmpath', 'windmill',
     'sekisho', 'teahouse', 'komainu', 'jizo', 'chozuya', 'matsuri', 'onsen', 'palisade',
     'house', 'hut', 'hall', 'shrine', 'tent', 'cave'];
   M.kinds = function () { return PROP_KINDS.concat(Object.keys(BUILDING_KINDS), Object.keys(DECOR_KINDS)); };
@@ -1283,11 +1331,18 @@ SW.Models = (function () {
       L.push(part(ico(.16), 0x7a7a72, -.06, .12, .02, .2, .6, 0));
       L.push(part(ico(.11), 0x8a8a80, .12, .09, -.03, .4, .2, 0));
       L.push(part(ico(.08), 0x66665e, .02, .06, .13, 0, .9, 0));
-    } else if (k === 'iron') {
+    } else     if (k === 'iron') {
       L.push(part(ico(.17), 0x4a4e55, 0, .13, 0, .3, .5, 0));
       L.push(part(ico(.045), 0x8a5a2a, -.05, .18, .08));
       L.push(part(ico(.04), 0x9a6a32, .09, .11, .06));
       L.push(part(ico(.035), 0x7a4a22, 0, .08, -.11));
+    } else if (k === 'rice') {
+      // Rebuendel: drei Halme mit goldenen Koernern.
+      for (const q of [[-.1, 0], [0, .02], [.1, 0]]) {
+        L.push(part(cyl(.012, .012, .27, 4), 0x7f8a3a, q[0], .135, q[1]));
+        for (let i = 0; i < 4; i++) L.push(part(sph(.03), 0xd8b04a, q[0] + (i % 2 ? .03 : -.03), .22 + i * .025, q[1]));
+      }
+      L.push(part(box(.3, .035, .07), 0x6a4a2e, 0, .1, 0));
     } else {
       for (let i = 0; i < 3; i++) L.push(part(cyl(.16, .16, .035, 14), i === 1 ? 0xd8a838 : 0xf2c14e, 0, .025 + i * .035, 0));
       L.push(part(cyl(.1, .1, .036, 14), 0xffe9a8, .15, .03, .1));
