@@ -1,7 +1,20 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 13.12.2026, Version **0.99.20** (`js/config.js`), Welt 8000×5200.
+Stand: 13.12.2026, Version **0.99.21** (`js/config.js`), Welt 8000×5200.
+
+## 0.99.21 – Phase 3, Runde 1 (13.12.2026)
+
+- **Sprung ueber Zaeune:** Zaun-Collider auf 1,35 Hoehe, Koerperpruefung auf Knie und Brust plus Sprunghoehe; Dorfzaun in 3D nicht mehr als volle 2D-Kachelsperre. Im Browser geprueft: Laufen stoppt am Zaun (Y 1486,33), Sprung kreuzt ihn (Y 1483,2, Peak 2,67).
+- **Waffe:** 2D-Arena zeichnet ohne ausgeruestete Waffe keine Klinge; 3D-Arena blendet die Ego-Waffe ohne `SW.Inv.eq.main` aus. Ausruestung ist die einzige Quelle.
+- **Tod/Respawn:** Todesschleier mit „Respawn“ und „Back to Menu“ fuer Weltkampf und Arena. Respawn setzt Position, HP, Ki, Gegner und Tasten zurueck. Der 3D-Death-Clip bleibt.
+- **Touch:** Joystick nur im unteren linken Viertel, Kamera im Rest; Sprung und Chop getauscht; Knoepfe tiefer und in den Ecken, Safe-Area beachtet.
+- **Welt:** Zelte ohne 18-cm-Absenkung, mit Bodenschuerze; Holz-Zaun (Pfosten, zwei Querbalken, drei Varianten) statt Bambus; senkrechte Zaunabschnitte gedreht und auf die lange Seite skaliert.
+- **Sammelobjekte:** 2D und 3D je eigene Silhouette (Muenze, Beere, Stein, Eisen); keine goldene Pyramide mehr.
+- **Rueckwaerts:** Lock-on/Free rueckwaerts 28 % schneller; Ausweichen unveraendert.
+- **Daten:** Audit 0 Fehler; `data/bundle.js` aus den Quellen neu gebaut, keine Abweichung.
+- **Geprueft:** `node --check` aller geaenderten Dateien; `special_skills_runtime.js` PASS; `enemy_model_map.js` PASS; Browser 3D (Cloud-Chromium, SwiftShader). 2D-Regression und echtes iPhone offen.
+- **Offen:** Schreine, begehbare Pagoden, Reisfeldanlagen, Tueranimation, Animationsfeinschliff; Draw/Tri ueber Budget (siehe 0.99.20).
 
 ## 1. Aktuelle Phase und Teilaufgabe
 

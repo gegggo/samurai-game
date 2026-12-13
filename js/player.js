@@ -95,13 +95,16 @@ SW.Player = (function () {
     // Turmwaende (js/towers.js): nur in der 3D-Welt, auf Kniehoehe geprueft.
     const TW = SW.Towers;
     if (TW && TW.wallHit && SW.World3D && SW.World3D.active && SW.World3D.active()) {
-      const yh = (p.z === null ? 0 : p.z) + .8;
+      const yh = (p.z === null ? 0 : p.z) + .8 + (p.hopY || 0);
       if (TW.wallHit(x, y, yh)) return true;
     }
     // Gemeldete 3D-Koerper (Haeuser, Waende, Daecher, Zaeune, Tuerme) und NPC-Koerper.
     const C = C3();
     if (C && p.z !== null) {
-      if (C.block(x, y, p.z + .9, RAD)) return true;
+      // Zwei Hoehen (Knie und Brust) und die Sprunghoehe: ein niedriger Zaun blockiert
+      // am Boden, aber nicht mehr, wenn die Fuesse darueber sind.
+      const hy = p.hopY || 0;
+      if (C.block(x, y, p.z + .55 + hy, RAD) || C.block(x, y, p.z + 1.15 + hy, RAD)) return true;
       if (npcBlocked(x, y, p.z)) return true;
     }
     return false;
@@ -220,7 +223,7 @@ SW.Player = (function () {
     // Dann genau so weit herausschieben, dass die neue Stelle auch wirklich frei ist.
     const CC = C3();
     if (CC && p.z !== null) {
-      const r = CC.resolve(p.x, p.y, p.z + .9, RAD);
+      const r = CC.resolve(p.x, p.y, p.z + .9 + (p.hopY || 0), RAD);
       if (r && r.hit && isFinite(r.x) && isFinite(r.z) && !blocked(r.x, r.z)) {
         p.x = r.x; p.y = r.z;
         if (W.trackRooms) W.trackRooms(p.x, p.y);

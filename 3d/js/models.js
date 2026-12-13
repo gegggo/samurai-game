@@ -388,17 +388,27 @@ SW.Models = (function () {
     L.push(part(box(.16, .5, .16), 0x7a7568, -1.6, .25, 1.6));                             // Steinlaterne
     return merge(L);
   }
-  // 0.92: Bambus-Palisade (Dorfrand): angespitzte Stangen, zwei Querriemen.
+  // Holz-Zaun im japanisch/chinesischen Stil: Pfosten mit Querbalken.
+  // Drei Varianten (schlicht, gekreuzt, mit kleinem Ziegeldach) je nach Ortswert.
   function propPalisade(v) {
-    const L = [], bam = 0x8a8a4a, bam2 = 0x9a9a58, rope = 0x6a5a3a;
-    for (let i = 0; i < 7; i++) {
-      const x = -1.5 + i * .5, h = 1.8 + (i % 3) * .18;
-      L.push(part(cyl(.085, .095, h, 5), i % 2 ? bam : bam2, x, h / 2, 0));
-      L.push(part(cone(.09, .18, 5), bam2, x, h + .08, 0));                                 // Spitze
+    const L = [], post = 0x6a4a2e, post2 = 0x7a5836, rail = 0x9a7a4a, rail2 = 0x8a6a3e, stone = 0x8a8578;
+    const variant = Math.floor((v || 0) * 3) % 3, top = 1.28 + (variant === 2 ? .06 : 0);
+    // Die Welt skaliert den Zaun auf die Segmentlaenge. Pfosten bleiben deshalb duenn:
+    // bei 19 Kacheln wird aus .022 rund .13 Breite, Abstand rund 1,2 Kacheln.
+    for (let i = 0; i < 17; i++) {
+      const x = -1.6 + i * .2, h = top - (i % 2 ? .04 : 0);
+      L.push(part(box(.022, h, .05), i % 2 ? post : post2, x, h / 2, 0));
+      L.push(part(box(.03, .08, .07), stone, x, .04, 0));                                      // Steinfuss
     }
-    L.push(part(box(3.1, .1, .07), rope, 0, 1.2, .09));
-    L.push(part(box(3.1, .1, .07), rope, 0, .6, .09));
-    for (const s of [-1.5, 0, 1.5]) L.push(part(box(.14, .14, .3), 0x6f5334, s, .07, 0));   // Fusslatten
+    L.push(part(box(3.26, .1, .07), rail, 0, .94, .04));                                      // oberer Querbalken
+    L.push(part(box(3.26, .08, .06), rail2, 0, .56, .04));                                     // unterer Querbalken
+    if (variant === 1) {                                                                       // gekreuzte Latten
+      L.push(part(box(3.26, .07, .05), rail2, 0, .3, .04));
+      for (let i = 0; i < 9; i++) L.push(part(box(.02, .58, .03), post2, -1.5 + i * .38, .74, .045, 0, 0, .55));
+    } else if (variant === 2) {                                                                // kleines Ziegeldach
+      L.push(part(box(3.3, .06, .3), 0x5a4a3a, 0, top + .04, 0));
+      L.push(part(box(3.34, .05, .36), 0x7a6a52, 0, top + .09, 0));
+    }
     return merge(L);
   }
 
@@ -896,6 +906,7 @@ SW.Models = (function () {
     const roof = type === 'hall' ? 0x8a3a2e : type === 'shrine' ? 0x9a3a34 : type === 'hut' ? 0x8a7a4a : type === 'tent' ? 0xa89878 : [0x5a5e66, 0x6a5248, 0x50605a, 0x63525c][v % 4];
     const wall = type === 'shrine' ? PAPER : type === 'hall' ? 0xcfc3a4 : type === 'hut' ? 0xbc9f72 : PLASTER;
     if (type === 'tent') {
+      L.push(part(cyl(.86, .9, .05, 12), 0x8a7a58, 0, .012, 0));                             // Bodenschuerze: kein Spalt am Hang
       L.push(part(cone(.8, 1.04, 6), 0xa89878, 0, .52, 0, 0, v, 0));                        // Zeltbahn
       L.push(part(cone(.66, .5, 6), 0x9a8a6c, 0, .28, 0, 0, v + .4, 0));                    // untere Lage
       L.push(part(cyl(.028, .028, 1.4, 4), WOOD, 0, .68, 0));                               // Mittelstange
@@ -1221,6 +1232,31 @@ SW.Models = (function () {
     if (k === 'oni') return humanoid({ kimono: 0x7a2a26, pants: 0x3a1c1a, skin: 0xa0442f, accent: 0x3a1c1a, mask: 0x8a3a2a, horns: true, tusks: true, weapon: 'club', scale: 1.05, hair: false, kind: 'oni', phase: o.phase });
     if (k === 'warden') return humanoid({ kimono: 0x4a2a5e, pants: 0x2a1c34, armor: 0x5a3a6e, accent: 0x2a1c34, mask: 0x2a1c34, horns: true, spikes: true, crest: true, weapon: 'club', bodyColor: 0x3a2448, scale: 1.15, kind: 'warden', phase: o.phase });
     return humanoid({ kimono: 0x7a5a3a, pants: 0x3a2e26, accent: 0x4a3a26, headband: 0x8a2a2a, weapon: 'katana', scale: .75, kind: 'bandit', phase: o.phase });
+  };
+
+  // Sammelobjekte mit eigener Silhouette (3D). Vorher war jedes Fundstueck eine
+  // goldene Pyramide. Groesse bleibt wie beim alten Octahedron (Radius .2).
+  M.pickup = function (kind) {
+    const g = new (G().Group)(), L = [], k = String(kind || 'coin');
+    if (k === 'berry') {
+      for (const q of [[-.11, .13, 0, 0xc03a3a], [.1, .15, .03, 0xb03a52], [0, .23, -.05, 0xa8323c]]) L.push(part(sph(.085), q[3], q[0], q[1], q[2]));
+      L.push(part(cyl(.012, .012, .22, 4), 0x4a6a3a, 0, .1, 0));
+      L.push(part(box(.16, .02, .08), 0x5a8a3a, .06, .21, .02, 0, 0, .5));
+    } else if (k === 'stone') {
+      L.push(part(ico(.16), 0x7a7a72, -.06, .12, .02, .2, .6, 0));
+      L.push(part(ico(.11), 0x8a8a80, .12, .09, -.03, .4, .2, 0));
+      L.push(part(ico(.08), 0x66665e, .02, .06, .13, 0, .9, 0));
+    } else if (k === 'iron') {
+      L.push(part(ico(.17), 0x4a4e55, 0, .13, 0, .3, .5, 0));
+      L.push(part(ico(.045), 0x8a5a2a, -.05, .18, .08));
+      L.push(part(ico(.04), 0x9a6a32, .09, .11, .06));
+      L.push(part(ico(.035), 0x7a4a22, 0, .08, -.11));
+    } else {
+      for (let i = 0; i < 3; i++) L.push(part(cyl(.16, .16, .035, 14), i === 1 ? 0xd8a838 : 0xf2c14e, 0, .025 + i * .035, 0));
+      L.push(part(cyl(.1, .1, .036, 14), 0xffe9a8, .15, .03, .1));
+    }
+    g.add(figureMesh(L));
+    return g;
   };
 
   // Kleine Dinge (S2-Rest): Truhe, Schrein, Altar, Portal, Inschrift, Tor, Pickup.

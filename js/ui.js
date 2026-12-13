@@ -176,6 +176,38 @@ SW.UI = (function () {
     } catch (e) { /* egal */ }
     if (open && tab === 'map' && mapC) { sizeMap(); drawMap(); }
   };
+  // Tod: klare Auswahl statt automatischem Sprung. Wird von Weltkampf und Arena genutzt.
+  let deathEl = null;
+  U.death = function (opt) {
+    opt = opt || {};
+    if (!deathEl) {
+      deathEl = document.createElement('div'); deathEl.id = 'death-screen';
+      deathEl.innerHTML = '<div class="death-box"><div class="death-title"></div><div class="death-actions"></div></div>';
+      document.body.appendChild(deathEl);
+    }
+    const title = deathEl.querySelector('.death-title'); if (title) title.textContent = SW.t('combat_defeat');
+    const act = deathEl.querySelector('.death-actions');
+    if (act) {
+      act.innerHTML = '';
+      const mk = (label, fn, primary) => {
+        const b = document.createElement('button');
+        b.className = 'btn death-btn' + (primary ? ' primary' : '');
+        b.textContent = label;
+        b.onclick = () => { U.hideDeath(); if (fn) fn(); };
+        act.appendChild(b);
+      };
+      mk(SW.t('respawn'), opt.onRespawn || opt.respawn, true);
+      mk(SW.t('back_to_menu'), opt.onMenu || opt.menu);
+    }
+    deathEl.classList.add('open'); document.body.classList.add('dead');
+    if (SW.Engine && SW.Engine.pause) SW.Engine.pause('death');
+    SW.Input.reset();
+  };
+  U.hideDeath = function () {
+    if (deathEl) deathEl.classList.remove('open');
+    document.body.classList.remove('dead');
+    if (SW.Engine && SW.Engine.resume) SW.Engine.resume('death');
+  };
   U.isOpen = () => open;
   U.open = function (k) { if (!open) toggle(true); selectTab(k); };
   // Schnellreise: Tipp auf Schrein wählt ihn, Knopf reist dorthin

@@ -1,10 +1,12 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
-**Stand:** 12.12.2026
-**Spielversion:** 0.99.16 (`js/config.js`)
+**Stand:** 13.12.2026
+**Spielversion:** 0.99.21 (`js/config.js`)
 **Basis-Commit:** `5c1b2bf` (Merge PR #47/#48, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Runde 3 (13.12.2026):** Phase 3, Runde 1 auf `feat/iphone-phase3` (Basis PR #53): Sprung ueber Zaeune, Waffenanzeige, Tod/Respawn, Touch-Layout, Zelte, Holz-Zaun, Sammelobjekte, Rueckwaerts. Details in `PROJECT_STATUS.md`, Abschnitt 0.99.21. Offen bleiben Schreine, begehbare Pagoden, Reisfeldanlagen, Tueranimation und Animationsfeinschliff.
+
 **Zweite Runde (12.12.2026):** Graphify-CI auf PR #50 geprüft; drei unabhängige Read-only-Audits (Modelle, Weltdaten, Systeme); jede Kernaussage am Code nachgeprüft. Zwei Agentenaussagen waren falsch und sind korrigiert: Das Duell in `js/combat.js` ist ein bewusster Rückfall, kein toter Code; HP und Ki gelten je Kampf und werden deshalb nicht gespeichert.
 
 ---

@@ -631,6 +631,9 @@ SW.World = (function () {
     for (let i = 0; i < l.length; i++) {
       const s = l[i];
       if (!s.solid || x < s.x || x >= s.x + s.w || y < s.y || y >= s.y + s.h) continue;
+      // 3D: Zaeune sind niedrige Collide3D-Koerper (1,2 hoch) und damit ueberspringbar.
+      // Die volle 2D-Kachelsperre bleibt nur fuer Pixel/Lite.
+      if ((s.type === 'fence' || s.type === 'palisade') && in3D()) continue;
       if (!s.door) return true;
       if (!s.entered) { // Außenansicht: nur sichtbarer Körper, Türkanal bleibt frei
         if (in3D()) { // 3D-Modell: volle Grundflaeche, gleiche Tueroeffnung wie innen

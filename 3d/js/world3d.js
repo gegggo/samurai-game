@@ -856,7 +856,8 @@ SW.World3D = (function () {
       // Die 2D-Waende bleiben trotzdem ab dem tiefsten Punkt stehen: sonst koennte
       // der Spieler unter dem angehobenen Haus durchlaufen. Das Dach kommt aus dem GLB.
       const useGlb = !!(A3 && A3.glb && A3.glb(kind));
-      const y0 = groundUnder(s) - .3, y1 = y0 + Math.max(1.2, spec.sy);
+      // Der Holz-Zaun ist rund 1,35 Einheiten hoch; der Collider muss dazu passen.
+      const y0 = groundUnder(s) - .3, y1 = y0 + (kind === 'palisade' ? 1.35 : Math.max(1.2, spec.sy));
       const hx = Math.max(.6, s.w * .96) / 2, hz = Math.max(.6, s.h * .96) / 2;
       if (kind === 'pillar') { C.addBox(cx, cz, .8, .8, 0, y0, y1, 'world'); n++; continue; }
       if (!s.door) {
@@ -987,10 +988,14 @@ SW.World3D = (function () {
       const sy = spec.sy;
       if (!/palisade|torii|pillar/.test(kind)) lastHouseSy = sy;
       // Fuss in die tiefste Stelle unter dem Modell: kein Schweben am Hang, kein Spalt.
-      const by = groundUnder(s) - .18;
+      // Zelte stehen auf ihrer Bodenschuerze, nicht 18 cm im Boden.
+      const by = groundUnder(s) - (kind === 'tent' ? 0 : .18);
       const A3 = window.SW && SW.Assets3D;
       const useGlb = !!(A3 && A3.glb && A3.glb(kind));
-      pushProp(kind, kind, { x: cx, y: by, z: cz, sx: spec.sx, sy, sz: spec.sz, r: 0, slope: useGlb, doorW: s.door ? s.d1 + 1 - s.d0 : 0 }, v);
+      // Zaeune liegen laengs: senkrechte Abschnitte werden gedreht und auf die lange Seite skaliert.
+      const pal = kind === 'palisade';
+      const long = Math.max(s.w, s.h);
+      pushProp(kind, kind, { x: cx, y: by, z: cz, sx: pal ? Math.max(1, long / 3.2) : spec.sx, sy, sz: spec.sz, r: pal && s.h > s.w ? Math.PI / 2 : 0, slope: useGlb, doorW: s.door ? s.d1 + 1 - s.d0 : 0 }, v);
       // Winter: weisse Schneehaube auf dem Dach (nur echte Gebaeude).
       if (winter && kind !== 'cave' && kind !== 'tent' && !/palisade|torii|pillar/.test(kind))
         pushProp('snowcap', 'snowcap', { x: cx, y: by + sy * .68, z: cz, sx: Math.max(1.1, s.w) * 1.04, sy: sy * .5, sz: Math.max(1.1, s.h) * 1.04, r: 0 });
@@ -1143,7 +1148,8 @@ SW.World3D = (function () {
         const list = Ga.pickups(p.x - R, p.x + R, p.y - R, p.y + R) || [];
         for (const e of list) {
           if (!loaded(e.x, e.y)) continue; // Boden noch nicht geladen: nichts anzeigen
-          const m = put('pickup', () => SW.Models.thing('pickup'), e.x + .5, e.y + .5, H(e.x + .5, e.y + .5) + Math.sin(t * 2 + e.y) * .06, t * 1.2);
+          const pk = e.kind || 'coin';
+          const m = put('pickup-' + pk, () => (SW.Models.pickup ? SW.Models.pickup(pk) : SW.Models.thing('pickup')), e.x + .5, e.y + .5, H(e.x + .5, e.y + .5) + Math.sin(t * 2 + e.y) * .06, t * 1.2);
           if (m) m.rotation.y = t * 1.4;
         }
       }

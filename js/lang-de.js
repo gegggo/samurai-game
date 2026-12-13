@@ -2,6 +2,7 @@
 // Deutsche Texte (Phase 6a). Fehlende Schlüssel fallen automatisch auf Englisch zurück (SW.t).
 // Chunk 1: Menü, Orte, Kampf, Gegner, Charakterwerte, Zeit. Chunk 2: Gegenstände, Skills, Händler. Chunk 3: Quests, Dialoge, Schreine.
 SW.TEXT.de = Object.assign(SW.TEXT.de || {}, {
+  respawn: 'Wiederbeleben', back_to_menu: 'Zum Menü',
   menu: 'Menü', close: 'Schließen', locked: 'Kommt in Phase {n}', enter_final_portal: 'Portal betreten',
   reg_19: 'Flüsterklamm', poi_mist: 'Flüsterklamm', shr_mist: 'Nebel-Schrein', reg_20: 'Drachenwall', reg_21: 'Tal der Geister', reg_22: 'Frostwall', reg_23: 'Wolkensteppe', reg_24: 'Jadehochland', reg_25: 'Grünes Becken', poi_dragonwall: 'Drachenwall', poi_spiritvalley: 'Tal der Geister', poi_frostwall: 'Frostwall', poi_cloudsteppe: 'Wolkensteppe', poi_jadehighlands: 'Jadehochland', poi_gaptemple: 'Gezeitentempel', poi_pilotcamp: 'Räuberlager', poi_pilotdungeon: 'Versunkener Schrein-Dungeon', poi_fortruin: 'Alte Wacht',
   it_berry: 'Wilde Beeren', itd_berry: 'Süß und herb. Dein wichtigster Weg zu heilen: außerhalb des Kampfs bis zu 3 auf einmal essen.',

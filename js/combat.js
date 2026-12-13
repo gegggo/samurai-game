@@ -568,6 +568,7 @@ SW.Combat = (function () {
     return o;
   }
   function blade(c, cw, ch, o, al, glow, hands, wid) {
+    if (wid == null) return; // keine Waffe ausgeruestet: keine Klinge zeichnen
     const hx = o.hx * cw, hy = o.hy * ch, L = o.l * ch, dx = Math.cos(o.a), dy = Math.sin(o.a), tx = hx + dx * L, ty = hy + dy * L;
     c.save(); c.lineCap = 'round'; c.globalAlpha = al;
     if (glow) { c.globalAlpha = al * .45; c.strokeStyle = glow; c.lineWidth = ch * .06; c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx, ty); c.stroke(); c.globalAlpha = al; }

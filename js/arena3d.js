@@ -80,7 +80,14 @@ SW.Arena = (function () {
     });
     { const lb = $('cb-lock'); if (lb) { lb.textContent = T('lock_on_short'); lb.classList.add('lk'); } }
     K.active = true; A.active = true; if (SW.Scenes) SW.Scenes.set('arena'); SW.Input.reset();
+    if (SW.UI && SW.UI.hideDeath) SW.UI.hideDeath();
     document.body.classList.add('combat');
+  };
+  // Knopf Respawn in der Arena: zurueck zum Speicherpunkt, Gegnerzustand verwerfen.
+  A.respawn = function () {
+    if (SW.UI && SW.UI.hideDeath) SW.UI.hideDeath();
+    if (S && S.state === 'lose') finish();
+    return true;
   };
   function finish() {
     const won = S.state === 'win';
@@ -258,7 +265,10 @@ SW.Arena = (function () {
     let mx = 0, my = 0;
     if (S.dodgeT > 0) { mx = S.dvx * ROLL; my = S.dvy * ROLL; }
     else if (S.hurt <= 0) {
-      const k = S.charging ? .48 : S.pm ? .25 : S.block ? .4 : S.breath ? .3 : 1, fw = -v.y, rt = v.x, sp = S.lockOn ? PSPD : FREE_SPD;
+      const k = S.charging ? .48 : S.pm ? .25 : S.block ? .4 : S.breath ? .3 : 1, fw = -v.y, rt = v.x;
+      // Rueckwaerts war zu langsam (Phase 3, Punkt 14). Moderat schneller, Ausweichen unveraendert.
+      let sp = S.lockOn ? PSPD : FREE_SPD;
+      if (fw < -.3) sp *= 1.28;
       mx = (fw * c - rt * s) * sp * k; my = (fw * s + rt * c) * sp * k;
     }
     if (S.pm && S.pm.m.dash && S.pm.t <= (S.pm.m.dashTime || .28)) {
@@ -298,7 +308,16 @@ SW.Arena = (function () {
     // Zelda-artige Zielsperre: automatisch verfolgen oder Kamera per Wischbewegung frei drehen.
     if (S.lockOn) { const ta = Math.atan2(S.boss.y - S.py, S.boss.x - S.px); let da = ta - S.yaw; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; S.yaw += da * Math.min(1, dt * 12); }
     if (S.state === 'intro') { if (S.t > 1.3) { S.state = 'fight'; S.t = 0; } return; }
-    if (S.state === 'win' || S.state === 'lose') { if (S.t > outT()) finish(); return; }
+    if (S.state === 'lose') {
+      // Kein automatischer Ausstieg: Respawn oder Menue waehlt der Spieler.
+      if (!S.deadUI) {
+        S.deadUI = true;
+        if (SW.UI && SW.UI.death) SW.UI.death({ onRespawn: () => A.respawn(), onMenu: () => { A.respawn(); if (SW.UI.open) SW.UI.open('map'); } });
+        else A.respawn();
+      }
+      return;
+    }
+    if (S.state === 'win') { if (S.t > outT()) finish(); return; }
     fight(dt);
   };
   window.addEventListener('keydown', e => {

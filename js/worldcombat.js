@@ -176,9 +176,17 @@ SW.WCombat = (function () {
     const sp = d.speed || 1;
     if (w.hits > 0) { w.t = 0; w.dur = (A.gap || .3) / sp; } else { w.st = 'rec'; w.t = 0; w.dur = A.rec / sp; }
   }
-  // 3D: kurzer Tod-Clip am Sterbeort, dann Respawn. 2D bleibt beim alten Sprung.
+  // Auswahl nach dem Tod: Respawn am Speicherpunkt oder zurueck ins Menue.
+  function showDeath() {
+    if (P.deathUI) return;
+    P.deathUI = true; P.deadT = 0;
+    if (SW.UI && SW.UI.death) SW.UI.death({ onRespawn: X.respawn, onMenu: () => { X.respawn(); if (SW.UI.open) SW.UI.open('map'); } });
+    else X.respawn();
+  }
+  // 3D: kurzer Tod-Clip am Sterbeort, dann Auswahl. 2D springt direkt zur Auswahl.
   function finishDeath() {
-    P.deadT = 0;
+    P.deadT = 0; P.deathUI = false;
+    if (SW.UI && SW.UI.hideDeath) SW.UI.hideDeath();
     K.spots.forEach(s => { if (s.w) { if (s.amb) s.dead = true; else { s.x = s.w.hx; s.y = s.w.hy; } s.w = null; } });
     const p = SW.Player; p.x = W.spawn.x; p.y = W.spawn.y; SW.cam.x = p.x; SW.cam.y = p.y;
     P.pm = null; P.buf = null; P.dodgeT = 0; P.hurt = 0; P.block = false; held.block = held.breath = false; X.active = false; P.idle = 99;
@@ -194,8 +202,10 @@ SW.WCombat = (function () {
     // Nur mit sichtbarem Rig: sonst sofort wie bisher zuruecksetzen.
     P.deadT = 1.5;   // ganzer Death-Clip (1,4 s) plus ein Frame
     if (SW.World3D && SW.World3D.playerDeath && SW.World3D.playerDeath()) return;
-    finishDeath();
+    showDeath();
   }
+  // Oeffentlicher Respawn (Death-Screen, Tests): Position, HP, Ki, Gegner zurueck.
+  X.respawn = function () { finishDeath(); return true; };
   function los(x, y, tx, ty) { const n = Math.ceil(Math.hypot(tx - x, ty - y) / .4); for (let i = 1; i < n; i++) if (!freeAt(x + (tx - x) * i / n, y + (ty - y) * i / n)) return false; return true; }
   // 0.13.0 A*: Gitter um Start/Ziel (Rand 6), 8 Richtungen ohne Ecken schneiden, max 900 Knoten; null = kein Weg -> alter Umweg
   function astar(sx, sy, tx, ty) {
@@ -279,7 +289,7 @@ SW.WCombat = (function () {
   X.update = function (dt) {
     if (P.deadT > 0) {
       P.deadT -= dt;
-      if (P.deadT <= 0) finishDeath();
+      if (P.deadT <= 0) showDeath();
       return;
     }
     if (K.ensureMountainGuards) K.ensureMountainGuards(); // Berg-Wachen, sobald 3D-Hoehen da sind
