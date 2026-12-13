@@ -1812,8 +1812,10 @@ try:
         const p = SW.Player, start = W2(0, rin * .95);
         p.x = start.x; p.y = start.z; p.z = V.heightAt(p.x, p.y);
         let maxZ = -99;
-        for (let k = 0; k < 5; k++) { const dir = k % 2 === 0 ? -1 : 1;
-          for (let i = 0; i <= 16; i++) { const u = i / 16, zz = dir > 0 ? -rin + 2 * rin * u : rin - 2 * rin * u;
+        // Quadratische Pagode: jede Etage ist kleiner, der Lauf endet an ihrer Bodenkante.
+        for (let k = 0; k < (t.stories || 5); k++) { const dir = k % 2 === 0 ? -1 : 1;
+          const rk = R - k * .22 * s, rinK = rk - .6 * s;
+          for (let i = 0; i <= 16; i++) { const u = i / 16, zz = (u * 2 * rinK - rinK) / dir;
             const q = W2(0, zz); p.x = q.x; p.y = q.z; p.snapGround(); if (p.z > maxZ) maxZ = p.z; } }
         const wall = W2(R * .98, 0);
         p.x = SW.World.spawn.x; p.y = SW.World.spawn.y; p.z = V.heightAt(p.x, p.y);

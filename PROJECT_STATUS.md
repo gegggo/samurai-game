@@ -1,7 +1,7 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 13.12.2026, Version **0.99.22** (`js/config.js`), Welt 8000×5200.
+Stand: 13.12.2026, Version **0.99.23** (`js/config.js`), Welt 8000×5200.
 
 ## 0.99.21 – Phase 3, Runde 1 (13.12.2026)
 
@@ -14,6 +14,7 @@ Stand: 13.12.2026, Version **0.99.22** (`js/config.js`), Welt 8000×5200.
 - **Rueckwaerts:** Lock-on/Free rueckwaerts 28 % schneller; Ausweichen unveraendert.
 - **Daten:** Audit 0 Fehler; `data/bundle.js` aus den Quellen neu gebaut, keine Abweichung.
 - **Geprueft:** `node --check` aller geaenderten Dateien; `special_skills_runtime.js` PASS; `enemy_model_map.js` PASS; Browser 3D (Cloud-Chromium, SwiftShader). 2D-Regression und echtes iPhone offen.
+- **Pagoden (0.99.23):** die 32 Wachtuerme sind jetzt quadratisch: Steinsockel mit Treppe, vier bis fuenf zurueckgesetzte Etagen mit Roeckpfosten und Balken, weit auskragende Daecher mit hochgezogenen Ecken, offene Aussichtsplattform mit Gelaender, Pavillon und Goldspitze. Innen weiter begehbar: zentrale Treppe bis zur Plattform, Tuer auf der +z-Seite, Waende und Gelaender fest. Node-Harness: 32 Tuerme, Treppe endet exakt auf der Plattform (36,26 = 36,26), kein Rueckfall, Tuer offen, Seitenwand fest, keine NaN, alle 32 Laternen. **Sichtpruefung im Browser steht aus.**
 - **Schreine (0.99.22):** eigenes Modell nach Nagare-/Kasuga-Vorbild: Steinpodest, Treppe, sechs bis acht Holzpfosten, geschwungenes Dach mit Chigi und Katsuogi, zwei Groessen. Das alte Schrein-Haus entfaellt. Geometrie im Node-Harness geprueft (480/540 Tris, keine NaN, Masse 1,14 x 1,05 x 1,34). **Sichtpruefung im Browser steht aus.**
 - **Offen:** begehbare Pagoden, Reisfeldanlagen, Tueranimation, Animationsfeinschliff; Draw/Tri ueber Budget (siehe 0.99.20).
 
