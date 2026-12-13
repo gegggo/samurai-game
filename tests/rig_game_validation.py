@@ -128,7 +128,14 @@ try:
             check("Spieler kehrt nach Hit in den Grundgang zurueck", back["clip"] in ("Idle", "Walk", "Run"), back)
 
             # Tod: HP auf 1 setzen, auf den naechsten Gegnertreffer warten.
-            page.evaluate("SW.WCombat.pose().php = 1")
+            # Die Sonde merkt sich deadT am Animationsframe; bei 1 FPS im Software-Renderer
+            # reicht das Abtasten alle 25 ms sonst am kurzen Death-Clip vorbei.
+            page.evaluate("""() => {
+              window.__deathProbe = false;
+              const X = SW.WCombat, pose = X.pose;
+              X.pose = () => { const p = pose(); if (p && p.deadT > 0) window.__deathProbe = true; return p; };
+              X.pose().php = 1;
+            }""")
             seen_death, saw_defeat, mid_shot = False, False, False
             for _ in range(160):
                 state = page.evaluate("() => ({clip: SW.World3D.playerState().clip, active: SW.WCombat.active, php: SW.WCombat.pose().php, deadT: SW.WCombat.pose().deadT})")
@@ -142,12 +149,25 @@ try:
                     saw_defeat = True
                     break
                 page.wait_for_timeout(25)
-            page.wait_for_timeout(150)
+            # Seit 0.99.21 kein Auto-Respawn mehr: Todesschleier mit Respawn und Menue.
+            shown = False
+            try:
+                page.wait_for_selector("#death-screen.open .death-btn.primary", timeout=6000)
+                shown = True
+            except Exception:
+                shown = False
+            btns = page.evaluate("() => document.querySelectorAll('#death-screen.open .death-btn').length")
+            if shown:
+                page.click("#death-screen.open .death-btn.primary")
+                page.wait_for_timeout(400)
+            check("Todesschleier zeigt Respawn und Menue", shown and btns >= 2, {"shown": shown, "buttons": btns})
             respawn = page.evaluate("() => ({clip: SW.World3D.playerState().clip, hp: SW.WCombat.hp().hp, max: SW.WCombat.hp().max})")
             check("Spieler respawnt nach Death mit voller HP", respawn["clip"] in ("Idle", "Walk", "Run") and respawn["hp"] == respawn["max"], respawn)
+            probed = page.evaluate("() => !!window.__deathProbe")
+            seen_death = seen_death or probed
             if not seen_death:
                 shot(page, "07_player_death_missing")
-            check("Spieler Death beim Tod", seen_death, "Tod ohne Death-Clip; sofortiger Respawn" if saw_defeat else "kein Tod ausgeloest")
+            check("Spieler Death beim Tod", seen_death, {"clip": seen_death, "deadT": probed, "defeat": saw_defeat})
             if not seen_death:
                 notes.append("Spieler-Tod: animatePlayerRig kennt keinen Death-Pfad; worldcombat.die() setzt sofort zurueck.")
 
@@ -155,13 +175,16 @@ try:
         page.evaluate("""() => {
           const spots = (SW.Combat && SW.Combat.spots) || [];
           const P = SW.Player;
-          const s = spots.filter(e => !e.dead && !/^boss_/.test(e.type))
+          // Nur Figuren mit Rig spielen Death; andere Gegnertypen haben keinen Clip.
+          // Dieselbe Zuordnung wie die Welt: Models.figureKind liefert bandit/npc/oni.
+          const kind = t => (SW.Models && SW.Models.figureKind) ? SW.Models.figureKind(t) : t;
+          const s = spots.filter(e => !e.dead && !/^boss_/.test(e.type) && (!SW.Rig3D || !SW.Rig3D.has || SW.Rig3D.has(kind(e.type))))
             .sort((a,b) => Math.hypot(a.x-P.x,a.y-P.y) - Math.hypot(b.x-P.x,b.y-P.y))[0];
           // Leiche vor die Kamera legen, damit der Screenshot sie sicher zeigt.
           if (s) { P.x = s.x - 2.6; P.y = s.y; P.z = null; s.x = P.x; s.y = P.y - 2.2; s.dead = true; if (SW.cam) { SW.cam.x = P.x; SW.cam.y = P.y; } }
         }""")
         try:
-            page.wait_for_function("() => SW.Rig3D.info().states.Death > 0", timeout=4000)
+            page.wait_for_function("() => SW.Rig3D.info().states.Death > 0", timeout=6000)
         except Exception:
             pass
         npc = page.evaluate("() => SW.Rig3D.info().states")
