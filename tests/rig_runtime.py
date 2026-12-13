@@ -90,7 +90,7 @@ try:
           out.liveAfter = SW.Rig3D.info().live;
           return out;
         }""")
-        check("drei Figuren vorgeladen", len(info["pre"]["loaded"]) == 3, info["pre"])
+        check("vier Figuren vorgeladen", len(info["pre"]["loaded"]) == 4, info["pre"])
         check("sechs Clips je Figur", info["clips"] == ["Idle", "Walk", "Run", "Attack", "Hit", "Death"], info["clips"])
         check("Zustandswechsel Idle/Walk/Run/Attack/Hit/Death", [s[1] for s in info["states"]] == ["Idle", "Walk", "Run", "Attack", "Hit", "Death"], info["states"])
         check("Death setzt sich zurueck (revive)", info["revived"] == "Idle", info["revived"])

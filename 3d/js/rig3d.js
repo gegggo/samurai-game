@@ -1,5 +1,5 @@
 'use strict';
-// Animations-Pilot (0.99.18): geriggte GLB-Figuren ueber den vorhandenen GLTFLoader.
+// Animations-Pilot (0.99.19): geriggte GLB-Figuren ueber den vorhandenen GLTFLoader.
 // Statische Modelle bleiben bei SW.GLB3D. Dieser Pfad ist optional: fehlt der Loader,
 // eine Datei oder ein Clip, nimmt die Welt das prozedurale Modell.
 //
@@ -13,10 +13,10 @@
 // die Figur sichtbar ist. Quell-Geometrie, Material und Textur werden geteilt; jedes
 // Exemplar bekommt ein eigenes Skelett (sonst bewegt eine Drehung alle Figuren).
 SW.Rig3D = (function () {
-  const R = { version: '0.99.18' };
+  const R = { version: '0.99.19' };
   const DIR = '3d/assets/models/';
-  const FILES = { npc: 'pilot_npc.glb', bandit: 'pilot_bandit.glb', oni: 'pilot_oni.glb' };
-  const SCALE = { npc: .75, bandit: .75, oni: 1.05 };
+  const FILES = { npc: 'pilot_npc.glb', bandit: 'pilot_bandit.glb', oni: 'pilot_oni.glb', player: 'pilot_player.glb' };
+  const SCALE = { npc: .75, bandit: .75, oni: 1.05, player: .75 };
   const CLIPS = ['Idle', 'Walk', 'Run', 'Attack', 'Hit', 'Death'];
   const LOOP = { Idle: true, Walk: true, Run: true, Attack: false, Hit: false, Death: false };
   const proto = new Map();       // kind -> { scene, clips, tris }
@@ -60,6 +60,9 @@ SW.Rig3D = (function () {
       if (!skinned) throw new Error('kein SkinnedMesh');
       scene.traverse(o => { if (o.isBone) o.userData.isBone = true; });
       proto.set(kind, { scene: scene, clips: clips, tris: countTris(scene), bones: bones });
+      if (window.SW && SW.World3D && SW.World3D.upgradePlayer) {
+        try { SW.World3D.upgradePlayer(); } catch (e) { /* Welt noch nicht bereit */ }
+      }
       return { kind: kind, clips: names, bones: bones, tris: countTris(scene) };
     }).catch(err => {
       failed.push({ kind: kind, reason: String(err && err.message || err) });
@@ -73,6 +76,9 @@ SW.Rig3D = (function () {
   // zugeordnet und das Mesh neu gebunden (gleiche inverse Bind-Matrizen, geteilt).
   function cloneRig(src) {
     const T = window.THREE, root = src.clone(true);
+    // Das Spiel dreht Figuren so, dass -Z nach vorn zeigt (models.js). Die Pilotdateien
+    // sind mit +Z nach vorn gebaut; einmal um 180 Grad drehen, dann passt dieselbe Logik.
+    root.rotation.y = Math.PI;
     const srcBones = [], dstBones = [];
     src.traverse(o => { if (o.isBone) srcBones.push(o); });
     root.traverse(o => { if (o.isBone) dstBones.push(o); });
@@ -127,7 +133,7 @@ SW.Rig3D = (function () {
       },
       setBase: function (name) {
         base = name;
-        if (!dead && (active === 'Idle' || active === 'Walk' || active === 'Run')) rig.play(name);
+        if (!dead && (!active || active === 'Idle' || active === 'Walk' || active === 'Run')) rig.play(name);
       },
       revive: function () { dead = false; base = 'Idle'; rig.play('Idle', { restart: true }); },
       update: function (dt) { if (wrap.visible) mixer.update(Math.min(dt || 0, .05)); },

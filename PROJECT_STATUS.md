@@ -1,11 +1,11 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 13.12.2026, Version **0.99.18** (`js/config.js`), Welt 8000×5200.
+Stand: 13.12.2026, Version **0.99.19** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Laufende Teilaufgabe (0.99.18):** Animations-Pilot auf `feat/animation-pilot`: GLTFLoader fuer geriggte GLB, `3d/js/rig3d.js` mit Skelett, Mixer und sechs Clips, geriggte NPCs/Gegner in der Welt, Oni in der Arena, Vorschau in der Werkstatt. Der Spieler bleibt prozedural (freigegebene Reihenfolge).
+- **Laufende Teilaufgabe (0.99.19):** Animations-Pilot auf `feat/animation-pilot`: GLTFLoader fuer geriggte GLB, `3d/js/rig3d.js` mit Skelett, Mixer und sechs Clips, geriggte NPCs/Gegner in der Welt, Oni in der Arena, Vorschau in der Werkstatt. Der Spieler ist seit 0.99.19 ebenfalls geriggt.
 - **Bearbeitungsstand:** Phase 1 und Phase 2 mit Node-, Python-, Browser- und CI-Tests geprueft; iPhone/Safari offen.
 - **Gesamtstatus:** 85 Quests, drei Spezialskills freischaltbar, Oni in Welt und Arena korrekt; NPCs und menschliche Gegner tragen in 3D geriggte Pilotmodelle, statische Modelle nutzen weiter `GLB3D`.
 
@@ -20,7 +20,7 @@ Stand: 13.12.2026, Version **0.99.18** (`js/config.js`), Welt 8000×5200.
 - Kartenansicht mit denselben Weglinien – geprüft.
 - Canvas-Kachelrenderer, Lite- und Pixel-Modus (Umschalten mit Ladebildschirm), Tag/Nacht, Sprite-Atlas (WebP) mit Deko pro Chunk, animierte Truhen/Lagerfeuer – im Browser geprüft; Atlas-Ladevorgang geprüft.
 - Dorf mit Gebäuden, Steinlaternen nur an Dörfern/Schreinen, keine freistehenden Säulen – geprüft.
-- **Animations-Pilot (0.99.18):** Drei geriggte GLB (NPC, Bandit, Oni) mit je 20 Knochen und sechs Clips (Idle, Walk, Run, Attack, Hit, Death). Das Spiel nutzt den vorhandenen GLTFLoader r160 ueber eine ES-Bruecke auf die eine globale Three-Instanz; `GLB3D` bleibt fuer statische Modelle. Geriggte Figuren in Welt und Oni-Arena, je ein SkinnedMesh (ein Draw-Call), eigenes Skelett pro Exemplar, Fallback prozedural. Geprueft: `tests/rig_runtime.py` 15/15, `tests/rig_world.py` 8/8, `tools/verify_rig_glb.py`; 9 Figuren gleichzeitig in der Welt, 2D-Fallback unveraendert. Headless-FPS 4 (Software-Renderer, nicht iPhone); Mixer laufen nur bei sichtbaren Figuren.
+- **Animations-Pilot (0.99.19):** Vier geriggte GLB (NPC, Bandit, Oni, Spieler) mit je 20 Knochen und sechs Clips (Idle, Walk, Run, Attack, Hit, Death). Der Spieler nutzt Idle/Walk/Run aus dem Tempo und Attack/Hit im Kampf. Das Spiel nutzt den vorhandenen GLTFLoader r160 ueber eine ES-Bruecke auf die eine globale Three-Instanz; `GLB3D` bleibt fuer statische Modelle. Geriggte Figuren in Welt und Oni-Arena, je ein SkinnedMesh (ein Draw-Call), eigenes Skelett pro Exemplar, Fallback prozedural. Geprueft: `tests/rig_runtime.py` 15/15, `tests/rig_world.py` 12/12, `tools/verify_rig_glb.py`; 9+ Figuren gleichzeitig in der Welt inkl. Spieler, 2D-Fallback unveraendert. Headless-FPS 4 (Software-Renderer, nicht iPhone); Mixer laufen nur bei sichtbaren Figuren.
 
 **Spielsysteme**
 - Spieler, Touch- und Tastatursteuerung, Kamera/Zoom, Kampf in der Welt, Boss-Arena als Pseudo-3D (`js/arena3d.js`, Simulation und Ansicht getrennt) – implementiert, Arena im Browser gespielt.
@@ -39,13 +39,13 @@ Stand: 13.12.2026, Version **0.99.18** (`js/config.js`), Welt 8000×5200.
 
 - **iPhone-/Safari-Test** (2D, Lite, 3D, Touch, fps, Speicher) – offen, kein Geraet verfuegbar. Headless-Chromium ersetzt das nicht.
 - **"Ganze Karte" auf schwachen Geraeten:** Die 100-Kachel-Baseplate laedt rund 150 Chunks (183–236 Draw-Calls, ~300k Dreiecke in der VM). Auf dem iPhone messen; bei Ruckeln die Chunk-Zahl oder den Kartenausschnitt senken.
-- **Eigene GLB-Modelle:** Statische Modelle laufen unveraendert ueber `GLB3D` (`3d/js/glb3d.js`, `SW.Assets3D.preloadGLB`, `3d/assets/models/`). Geriggte Figuren laufen getrennt ueber `GLTFLoader` und `3d/js/rig3d.js`. Noch offen: 16 Clips statt sechs, Spieler-Rig, Waechter/Moench/Schatten mit eigenen Koerpern, Draco/Meshopt, iPhone-Messung.
+- **Eigene GLB-Modelle:** Statische Modelle laufen unveraendert ueber `GLB3D` (`3d/js/glb3d.js`, `SW.Assets3D.preloadGLB`, `3d/assets/models/`). Geriggte Figuren laufen getrennt ueber `GLTFLoader` und `3d/js/rig3d.js`. Noch offen: 16 Clips statt sechs, Sprung/Klettern beim Spieler, Waechter/Moench/Schatten mit eigenen Koerpern, Draco/Meshopt, iPhone-Messung.
 - **Balance-Feinschliff** – offen.
 - **Schmale Wege / weicher Bodenuebergang** – geplant, nicht umgesetzt.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.18. Alle Script-Tags in `index.html` tragen `?v=0.99.18`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.19. Alle Script-Tags in `index.html` tragen `?v=0.99.19`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
@@ -64,25 +64,26 @@ Stand 0.99.18. Alle Script-Tags in `index.html` tragen `?v=0.99.18`; der Service
 | `3d/assets/models/STANDARDS.md` | **neu 0.99.17**: Modellstandard und Bauplan `house_a_kit` |
 | `3d/ANIMATION_PILOT.md` | **neu 0.99.17**: technische Pruefung, Entscheidungen offen |
 | `WORLD_CONTENT_GAPS.md` | **neu 0.99.17**: Regions- und Questluecken |
-| `3d/js/rig3d.js` | **neu 0.99.18**: GLTFLoader-Pfad, Skelettklone, Mixer, Idle/Walk/Run/Attack/Hit/Death, Freigabe |
-| `3d/js/three-global.js` | **neu 0.99.18**: ES-Bruecke `three` -> `window.THREE` fuer den GLTFLoader |
-| `3d/js/world3d.js` | **0.99.18**: geriggte NPCs/Gegner, Hit/Death, `Rig3D.tick` und `dispose` |
-| `3d/js/scene.js` | **0.99.18**: Oni-Arena mit Rig, Attack/Hit/Death, Materialschutz beim Bosswechsel |
-| `3d/loader.js` | **0.99.18**: `rig3d.js` laden, Figuren vor dem Weltaufbau vorladen |
-| `index.html` | **0.99.18**: Importmap `three` -> `3d/js/three-global.js`, `?v=0.99.18` |
-| `sw.js` | **0.99.18**: Rig-Dateien und GLTFLoader offline vorladen |
-| `3d/assets/models/pilot_npc.glb` | **neu 0.99.18**: 20 Knochen, 6 Clips, 216 Tris |
-| `3d/assets/models/pilot_bandit.glb` | **neu 0.99.18**: 20 Knochen, 6 Clips, 240 Tris |
-| `3d/assets/models/pilot_oni.glb` | **neu 0.99.18**: eigener Koerper, 20 Knochen, 6 Clips, 264 Tris |
-| `tools/make_pilot_rigs.py` | **neu 0.99.18**: GLB-Generator fuer die drei Pilotfiguren, ohne Fremdbibliothek |
-| `tools/verify_rig_glb.py` | **neu 0.99.18**: Skelett, Weights, Clips, Material, Fuss, Budget, Statik-Regression |
-| `tests/rig_runtime.py` | **neu 0.99.18**: 6 Clips, Wechsel, 6/12 Figuren, eigenes Skelett, 20x laden/freigeben |
-| `tests/rig_world.py` | **neu 0.99.18**: Figuren in der Welt, Idle, 2D-Fallback, Rueckkehr |
-| `tests/rig_harness.html` | **neu 0.99.18**: Testseite fuer den Laufzeit-Test |
-| `editor/js/anim-preview.js` | **neu 0.99.18**: Clip-Liste, Mixer, Play/Pause/Stop, Export-Sperre |
-| `editor/js/io/import-gltf.js` | **0.99.18**: Animationen behalten und zurueckgeben |
-| `editor/js/main.js` | **0.99.18**: Rig-Import, Knochennamen erhalten, Vorschau verdrahten |
-| `editor/js/ui/export-flow.js` | **0.99.18**: Export fuer Riggs sperren, statisch unveraendert |
+| `3d/js/rig3d.js` | **neu 0.99.19**: GLTFLoader-Pfad, Skelettklone, Mixer, Idle/Walk/Run/Attack/Hit/Death, Freigabe |
+| `3d/js/three-global.js` | **neu 0.99.19**: ES-Bruecke `three` -> `window.THREE` fuer den GLTFLoader |
+| `3d/js/world3d.js` | **0.99.19**: geriggte NPCs/Gegner, Hit/Death, `Rig3D.tick` und `dispose` |
+| `3d/js/scene.js` | **0.99.19**: Oni-Arena mit Rig, Attack/Hit/Death, Materialschutz beim Bosswechsel |
+| `3d/loader.js` | **0.99.19**: `rig3d.js` laden, Figuren vor dem Weltaufbau vorladen |
+| `index.html` | **0.99.19**: Importmap `three` -> `3d/js/three-global.js`, `?v=0.99.19` |
+| `sw.js` | **0.99.19**: Rig-Dateien und GLTFLoader offline vorladen |
+| `3d/assets/models/pilot_npc.glb` | **neu 0.99.19**: 20 Knochen, 6 Clips, 216 Tris |
+| `3d/assets/models/pilot_bandit.glb` | **neu 0.99.19**: 20 Knochen, 6 Clips, 240 Tris |
+| `3d/assets/models/pilot_oni.glb` | **neu 0.99.19**: eigener Koerper, 20 Knochen, 6 Clips, 264 Tris |
+| `tools/make_pilot_rigs.py` | **neu 0.99.19**: GLB-Generator fuer die vier Pilotfiguren, ohne Fremdbibliothek |
+| `3d/assets/models/pilot_player.glb` | **neu 0.99.19**: Spieler, 20 Knochen, 6 Clips, 264 Tris |
+| `tools/verify_rig_glb.py` | **neu 0.99.19**: Skelett, Weights, Clips, Material, Fuss, Budget, Statik-Regression |
+| `tests/rig_runtime.py` | **neu 0.99.19**: 6 Clips, Wechsel, 6/12 Figuren, eigenes Skelett, 20x laden/freigeben |
+| `tests/rig_world.py` | **neu 0.99.19**: Figuren in der Welt, Idle, 2D-Fallback, Rueckkehr |
+| `tests/rig_harness.html` | **neu 0.99.19**: Testseite fuer den Laufzeit-Test |
+| `editor/js/anim-preview.js` | **neu 0.99.19**: Clip-Liste, Mixer, Play/Pause/Stop, Export-Sperre |
+| `editor/js/io/import-gltf.js` | **0.99.19**: Animationen behalten und zurueckgeben |
+| `editor/js/main.js` | **0.99.19**: Rig-Import, Knochennamen erhalten, Vorschau verdrahten |
+| `editor/js/ui/export-flow.js` | **0.99.19**: Export fuer Riggs sperren, statisch unveraendert |
 | `js/engine/core.js` | **neu 0.99.14**: Lebenszyklus, Startpruefung, zentrale Fehler, `dispose` |
 | `js/engine/systems.js` | **neu 0.99.14**: Systemregister, Update/ Render je System abgesichert |
 | `js/engine/pause.js` | **neu 0.99.14**: Pausen-Stapel, `SW.paused` als Getter/Setter |

@@ -1378,7 +1378,8 @@ SW.World3D = (function () {
     glow.count = 0; glow.frustumCulled = false; glow.visible = false;
     scene.add(glow);
 
-    player = SW.Models.figure('player');
+    // Animations-Pilot (0.99.19): Spielerfigur geriggt, sonst prozedural.
+    player = (SW.Rig3D && SW.Rig3D.figure('player')) || SW.Models.figure('player');
     player.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(player);
     // Klingenfeger: ein transparenter Bogen am Schwertarm, Farbe nach ausgeruesteter Waffe.
@@ -1410,6 +1411,32 @@ SW.World3D = (function () {
     bindInput();
     if (!V._resizeBound) { V._resizeBound = true; window.addEventListener('resize', resize); }
     V.propColor = k => { const m = insts.get(k); return m && m.material ? m.material.color.getHex() : null; }; // Jahreszeitfarbe je Baumart (Tests, Debug)
+    // Spieler-Rig fuer Tests: Zustand und Clip, ohne Spiellogik zu aendern.
+    V.playerState = () => {
+      const u = player && player.userData, r = u && u.rig;
+      return { rig: !!r, clip: r ? r.state() : '', visible: !!(player && player.visible), x: player ? player.position.x : 0 };
+    };
+    // Kam das Spieler-Rig erst nach dem Weltaufbau (Zeitlimit), wird die prozedurale
+    // Figur hier ersetzt. Position und Drehung bleiben, der Klingenfeger entfaellt.
+    V.upgradePlayer = function () {
+      if (!scene || !player) return false;
+      if (player.userData && player.userData.rig) return false;
+      if (!(SW.Rig3D && SW.Rig3D.has && SW.Rig3D.has('player'))) return false;
+      const g = SW.Rig3D.figure('player');
+      if (!g) return false;
+      const pos = player.position.clone(), rot = player.rotation.clone();
+      g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      scene.remove(player);
+      try {
+        player.traverse(o => { if (o.isMesh && o.geometry && o.geometry.dispose) o.geometry.dispose(); });
+        if (slash) { if (slash.parent) slash.parent.remove(slash); if (slash.geometry) slash.geometry.dispose(); }
+        if (slashMat) slashMat.dispose();
+      } catch (e) { /* alte Figur ist optional */ }
+      slash = null; slashMat = null;
+      g.position.copy(pos); g.rotation.copy(rot);
+      player = g; scene.add(player);
+      return true;
+    };
     V.propCount = k => { const m = insts.get(k), f = farInsts.get(k); return (m ? m.count : 0) + (f ? f.count : 0); }; // Instanzen je Sorte inkl. Ferngruppe (Tests, Debug)
     V.paddyAt = (x, y) => paddyAt(x & ~3, y & ~3); // Reisfeld an dieser Stelle? (Tests, Debug)
     V.ready = true;
@@ -1561,6 +1588,22 @@ SW.World3D = (function () {
   // Den Sprung hebt p.jumpY schon an; hier kommen die Glieder dazu: Beine angezogen,
   // Arme hoch, beim Aufkommen ein kurzes Abfedern. Klettern greift abwechselnd.
   let landT = 0, wasAir = false;
+  // Spieler-Rig: Grundgang aus Tempo, Attack/Hit als kurze Overlays. Kein Clip fuer
+  // Sprung oder Klettern; dort bleibt Idle, bis eigene Clips existieren.
+  let rigPm = null, rigHurt = 0;
+  function animatePlayerRig(p, moving) {
+    const rig = player && player.userData && player.userData.rig;
+    if (!rig) return;
+    const X = SW.WCombat, P = (X && X.active && X.pose) ? X.pose() : null;
+    const pm = P && P.pm, hurt = P ? (P.hurt || 0) : 0;
+    const air = (p.jumpT || 0) > 0 || p.climbing;
+    const mode = air ? 'Idle' : (moving > .06 ? (p.sprinting ? 'Run' : 'Walk') : 'Idle');
+    rig.setBase(mode);
+    if (pm && pm !== rigPm) rig.play('Attack', { once: true, fade: .1 });
+    else if (hurt > .2 && rigHurt <= .2) rig.play('Hit', { once: true, fade: .08 });
+    rigPm = pm || null; rigHurt = hurt;
+  }
+
   function animateBody(p, u, dt, phase) {
     if (!u) return;
     const air = (p.jumpT || 0) > 0;
@@ -2033,7 +2076,8 @@ SW.World3D = (function () {
     if (mapCut) { mapCut.value.x = px; mapCut.value.y = py; }
     // Spieler: Fuesse auf der gefallenen Hoehe (p.z), Sprungbogen darueber.
     const feet = p.z === null ? heightAt(px, py) : p.z;
-    player.position.set(px, feet + (p.jumpY || 0) + moving * Math.abs(Math.sin(walkPhase)) * .045, py);
+    const bob = (player.userData && player.userData.rig) ? 0 : moving * Math.abs(Math.sin(walkPhase)) * .045;
+    player.position.set(px, feet + (p.jumpY || 0) + bob, py);
     // Drehung weich nachziehen (kuerzester Weg), sonst schnappt die Figur bei jeder Richtungsaenderung.
     const wantYaw = -face - Math.PI / 2; // Modell schaut nach -z; face 0 = Osten
     let dyaw = ((wantYaw - player.rotation.y + Math.PI) % TAU + TAU) % TAU - Math.PI;
@@ -2041,6 +2085,7 @@ SW.World3D = (function () {
     const u = player.userData;
     if (u && u.idle) u.idle(t, moving);
     animateBody(p, u, dt, walkPhase);
+    animatePlayerRig(p, moving);
     animateCombat(dt);
     // Innenraum zuerst bestimmen: die Kamera muss in die Naehe ruecken, sonst haengt sie
     // im 3D-Bild hinter der Aussenwand und der Spieler sieht nur Dunkelheit.

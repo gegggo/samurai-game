@@ -12,8 +12,8 @@ Pixel zurück.
   loader.js               lädt Three.js + Module erst bei Stil „3D“ (ohne ?v=, Cache über js/config.js)
   js/scene.js             aktiver Renderer: Arena, Kamera, Boss, Waffe, Treffersektor
   js/glb3d.js             eigener GLB-Leser (glTF 2.0), lokal, ohne GLTFLoader (0.99.9)
-  js/rig3d.js             Animations-Pilot: GLTFLoader, Skelett, Klone, Mixer, 6 Clips (0.99.18)
-  js/three-global.js      ES-Bruecke fuer GLTFLoader auf die globale Three-Instanz (0.99.18)
+  js/rig3d.js             Animations-Pilot: GLTFLoader, Skelett, Klone, Mixer, 6 Clips (0.99.19)
+  js/three-global.js      ES-Bruecke fuer GLTFLoader auf die globale Three-Instanz (0.99.19)
   js/collide3d.js         zentrale 3D-Kollision: Boxen, Zylinder, Mesh-Dreiecke
   js/glbcollide3d.js      liest COL_*-Collider und Extras aus GLBs (0.99.9)
   js/models.js            Modelle aus Primitiven: Bäume, Häuser, Figuren, Truhen, Schrein (S3/S4)
@@ -36,12 +36,12 @@ Die Fassung aus 0.72.0–0.72.4 (`view3d.js`) ist mit 0.72.5 verworfen. Sie war
 die Blickrichtung mit `sin`/`cos` vertauscht. `view3d.js` steht nur noch in der
 Git-Historie.
 
-## Animationen (ab 0.99.18)
+## Animationen (ab 0.99.19)
 
 Geriggte Figuren nutzen den vorhandenen GLTFLoader r160 aus
 `editor/vendor/addons/loaders/`. Er importiert `three`; die Importmap in
 `index.html` zeigt auf `js/three-global.js`. Damit gibt es **eine** Three-Instanz.
-`3d/js/rig3d.js` laedt die drei Pilotdateien, klont Skelette sicher, spielt
+`3d/js/rig3d.js` laedt die vier Pilotdateien, klont Skelette sicher, spielt
 Idle/Walk/Run/Attack/Hit/Death und gibt Mixer wieder frei. Fehlt eine Datei oder
 ein Clip, bleibt die prozedurale Figur. Statische Modelle laufen unveraendert
 ueber `glb3d.js`. Figuren stehen nicht in `models.json`.

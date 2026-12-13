@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut die drei geriggten Testmodelle fuer den Animations-Pilot (Phase 2).
+"""Baut die vier geriggten Testmodelle fuer den Animations-Pilot (Phase 2).
 
 Reine Standardbibliothek, kein Blender, kein pip. Erzeugt GLB 2.0 mit:
   - einem SkinnedMesh (Kaesten, ein Material, ein 64x64-PNG-Atlas)
@@ -187,10 +187,14 @@ def human_geo(palette, kind):
         box('thigh.' + side, (sx * 0.11, 0.62, 0), (0.13, 0.34, 0.15), 'dark')
         box('shin.' + side, (sx * 0.11, 0.28, 0), (0.11, 0.30, 0.13), 'dark')
         box('foot.' + side, (sx * 0.11, 0.04, 0.04), (0.12, 0.08, 0.24), 'accent')
-    if kind == 'bandit':
+    if kind in ('bandit', 'player'):
         # Katana am rechten Handknochen: Klinge nach unten, Griff in der Faust.
         box('hand.R', (-0.32, 0.55, 0.10), (0.035, 0.62, 0.035), 'accent')
         box('hand.R', (-0.32, 0.84, 0.10), (0.10, 0.035, 0.10), 'dark')
+    if kind == 'player':
+        # Reisstrohhut: breite Krempe, flache Krone.
+        box('head', (0, 1.62, 0), (0.46, 0.04, 0.46), 'accent')
+        box('head', (0, 1.67, 0), (0.20, 0.07, 0.20), 'accent')
     if kind == 'oni':
         # Keule am rechten Handknochen, dick und kurz.
         box('hand.R', (-0.40, 0.46, 0.08), (0.12, 0.62, 0.12), 'dark')
@@ -468,8 +472,9 @@ PALETTES = {
     'npc': {'kimono': (62, 104, 148), 'skin': (214, 178, 138), 'dark': (48, 50, 62), 'accent': (206, 186, 140)},
     'bandit': {'kimono': (124, 86, 54), 'skin': (198, 158, 118), 'dark': (58, 44, 36), 'accent': (168, 44, 36)},
     'oni': {'kimono': (122, 42, 38), 'skin': (172, 72, 48), 'dark': (56, 28, 26), 'accent': (222, 200, 150)},
+    'player': {'kimono': (181, 53, 43), 'skin': (214, 178, 138), 'dark': (38, 38, 46), 'accent': (201, 177, 131)},
 }
-FILES = {'npc': 'pilot_npc.glb', 'bandit': 'pilot_bandit.glb', 'oni': 'pilot_oni.glb'}
+FILES = {'npc': 'pilot_npc.glb', 'bandit': 'pilot_bandit.glb', 'oni': 'pilot_oni.glb', 'player': 'pilot_player.glb'}
 
 
 def main():

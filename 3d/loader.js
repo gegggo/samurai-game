@@ -58,6 +58,10 @@
         if (SW.Rig3D && SW.Rig3D.preload) return SW.Rig3D.preload({ ms: 6000 });
       })
       .then(() => {
+        // Welt stand schon, als die Rigs kamen: Spielerfigur einmal ersetzen.
+        if (SW.World3D && SW.World3D.upgradePlayer) SW.World3D.upgradePlayer();
+      })
+      .then(() => {
         const missing = missingModules();
         if (missing.length) throw 'module:' + missing.join(',');
         V.init(); ready = true; pending = null; V.error = null;

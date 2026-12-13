@@ -57,8 +57,8 @@ Die vollständige Liste steht in `SW.Models.kinds()`.
 - Texturen stecken in der GLB (PNG/JPEG). Keine externen Bilddateien nötig.
 - Figuren (`player`, `npc`, `wolf` …) stehen **nicht** in `models.json`. Der
   Animations-Pilot nutzt eigene Dateien (`pilot_npc.glb`, `pilot_bandit.glb`,
-  `pilot_oni.glb`) ueber `GLTFLoader` und `3d/js/rig3d.js`. Der Spieler bleibt
-  vorerst prozedural.
+  `pilot_oni.glb`, `pilot_player.glb`) ueber `GLTFLoader` und `3d/js/rig3d.js`.
+  Auch der Spieler ist geriggt.
 - Budget je Modell: unter 2.000 Dreiecken, eine Textur, kantig ist billig.
 
 ## Beispiel

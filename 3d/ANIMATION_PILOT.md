@@ -1,8 +1,8 @@
 # Animations-Pilot – technische Prüfung (Phase 2)
 
 Stand: 13.12.2026, Branch `feat/animation-pilot`, Basis `feat/completion-phase1`
-(Phase 1, PR #52). **Umsetzung 0.99.18:** Der Pilot laeuft mit drei Testfiguren und
-sechs Clips; der Spieler bleibt prozedural. Abschnitt 1–4 beschreiben den geprueften
+(Phase 1, PR #52). **Umsetzung 0.99.19:** Der Pilot laeuft mit drei Testfiguren und
+sechs Clips; auch der Spieler ist seit 0.99.19 geriggt. Abschnitt 1–4 beschreiben den geprueften
 Ausgangsstand, Abschnitt 6–7 die freigegebenen Entscheidungen und das Ergebnis.
 
 ## 1. Ist-Stand (geprüft im Code)
@@ -119,26 +119,27 @@ Ein gemeinsames humanoides Rig, drei Körper, sechs Clips.
 2. **Werkstatt:** Import, Skelett, Materialien und Clip-Vorschau ja. Keine Knochen-
    bearbeitung, kein Rig-Export. Der Export ist fuer Rigs gesperrt; statische Modelle
    behalten den 8-Punkte-Weg.
-3. **Reihenfolge:** NPC und Gegner zuerst. Der Spieler bleibt prozedural, bis der Pilot
-   stabil ist.
+3. **Reihenfolge:** NPC und Gegner zuerst, Spieler danach. Der Pilot war stabil; seit
+   0.99.19 nutzt auch der Spieler das Rig.
 
-## 7. Umsetzung 0.99.18
+## 7. Umsetzung 0.99.19
 
 | Punkt | Ergebnis |
 |---|---|
 | Ladeweg | `3d/js/rig3d.js` importiert `editor/vendor/addons/loaders/GLTFLoader.js` dynamisch; `three-global.js` reicht die 67 benoetigten Namen aus `window.THREE` weiter |
 | Statisch | `glb3d.js` unveraendert; `torii.glb` bleibt ohne Skin und Clips |
-| Figuren | `pilot_npc.glb`, `pilot_bandit.glb`, `pilot_oni.glb`: je 20 Knochen, 216/240/264 Tris, 6 Clips, eine 64x64-Textur |
+| Figuren | `pilot_npc.glb`, `pilot_bandit.glb`, `pilot_oni.glb`, `pilot_player.glb`: je 20 Knochen, 216/240/264/264 Tris, 6 Clips, eine 64x64-Textur |
 | Klone | eigene Knochen und eigenes Skelett je Figur; Geometrie, Material und Textur geteilt |
 | Mixer | einer je Figur, nur bei sichtbaren Figuren geupdated; Crossfade 0,15 s; Death clamp |
 | Welt | NPC und menschliche Gegner geriggt; Idle, Hit, Death; Fallback prozedural |
+| Spieler | geriggt; Idle/Walk/Run aus dem Tempo, Attack/Hit als Overlays; kein Sprung-/Kletterclip |
 | Arena | Oni-Boss geriggt; Idle, Attack, Hit, Death; Materialien kopiert, Geometrie geteilt |
 | Werkstatt | Clip-Liste, Play/Pause/Stop, Wechsel; Export fuer Rigs gesperrt |
-| Tests | `verify_rig_glb.py` alle gruen; `rig_runtime.py` 15/15; `rig_world.py` 8/8; `world099_regression` 26/26; Regression Teil 8 16/16 |
+| Tests | `verify_rig_glb.py` alle gruen; `rig_runtime.py` 15/15; `rig_world.py` 12/12; `world099_regression` 26/26; Regression Teil 8 16/16 |
 | Messung | 1 SkinnedMesh = 1 Draw-Call, 12 Figuren = 12 Draw-Calls, < 5.000 Tris; 9 Figuren gleichzeitig in der Welt; Headless-FPS 4 (Software, **kein** iPhone-Wert) |
 
-**Offen:** 16 Clips, Spieler-Rig, eigene Koerper fuer Waechter/Moench/Schatten, iPhone-Messung,
-Fussrutschen-Test mit echter Laufbewegung, Sonne/Schatten auf SkinnedMesh.
+**Offen:** 16 Clips, Sprung/Klettern fuer den Spieler, eigene Koerper fuer Waechter/Moench/Schatten,
+iPhone-Messung, Fussrutschen-Test mit echter Laufbewegung, Sonne/Schatten auf SkinnedMesh.
 **Grenze:** Die Werkstatt zeigt nur die zuletzt importierte Figur steuerbar; frueher
 importierte Rigs bleiben in Bind-Pose. WebGL-Kontextverlust verwirft die geladenen
 Prototypen bis zum Neuladen (Fallback prozedural).

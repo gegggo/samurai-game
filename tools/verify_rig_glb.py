@@ -11,7 +11,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS = os.path.join(ROOT, '3d', 'assets', 'models')
-RIGS = ['pilot_npc.glb', 'pilot_bandit.glb', 'pilot_oni.glb']
+RIGS = ['pilot_npc.glb', 'pilot_bandit.glb', 'pilot_oni.glb', 'pilot_player.glb']
 CLIPS = {'Idle': 2.0, 'Walk': 0.9, 'Run': 0.6, 'Attack': 0.7, 'Hit': 0.35, 'Death': 1.4}
 STATIC = 'torii.glb'
 FMT = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}

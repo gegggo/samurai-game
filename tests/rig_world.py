@@ -29,10 +29,22 @@ try:
         page.wait_for_function("() => window.SW && SW.Rig3D && SW.Rig3D.info().live > 0", timeout=45000)
         page.wait_for_timeout(1200)
         info = page.evaluate("() => ({ rig: SW.Rig3D.info(), active: SW.World3D.active(), err: window.__e || [] })")
-        check("drei Pilotmodelle im Spiel geladen", len(info["rig"]["loaded"]) == 3, info["rig"])
+        check("vier Pilotmodelle im Spiel geladen", len(info["rig"]["loaded"]) == 4, info["rig"])
         check("animierte Figuren in der Welt", info["rig"]["live"] > 0, info["rig"]["live"])
         check("Figuren laufen im Zustand Idle", info["rig"].get("states", {}).get("Idle", 0) > 0, info["rig"].get("states"))
         check("3D aktiv", info["active"] is True)
+        page.wait_for_function("() => window.SW && SW.World3D && SW.World3D.playerState().rig === true", timeout=15000)
+        p0 = page.evaluate("SW.World3D.playerState()")
+        check("Spieler nutzt das Rig", p0["rig"] is True and p0["visible"] is True, p0)
+        check("Spieler startet mit Idle", p0["clip"] == "Idle", p0)
+        page.keyboard.down("w")
+        page.wait_for_timeout(700)
+        walk = page.evaluate("SW.World3D.playerState()")
+        page.keyboard.up("w")
+        page.wait_for_timeout(700)
+        idle = page.evaluate("SW.World3D.playerState()")
+        check("Spieler wechselt beim Laufen auf Walk/Run", walk["clip"] in ("Walk", "Run"), walk)
+        check("Spieler kehrt zu Idle zurueck", idle["clip"] == "Idle", idle)
         fps = page.evaluate("""() => new Promise(res => {
           let n = 0; const t0 = performance.now();
           function f(){ n++; if (performance.now() - t0 < 1000) requestAnimationFrame(f); else res(n); }
