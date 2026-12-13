@@ -19,6 +19,7 @@ JS = r"""() => {
     ['qn_', 'qd_', 'qo_', 'qdone_'].forEach(p => tx(p + q.id, 'Quest')); });
   D.chests.forEach(c => { const g = c.give || {}; if (g.item && !its.has(g.item)) E.push('Truhe ' + c.id + ': Item fehlt ' + g.item); });
   D.skills.forEach(s => (s.req || []).forEach(r => { if (!sk.has(r)) E.push('Skill ' + s.id + ': Voraussetzung fehlt ' + r); }));
+  (D.specials || []).forEach(s => { if (s.unlock === 'quest' && !qs.has(s.quest)) E.push('Spezialskill ' + s.id + ': Quest fehlt ' + s.quest); });
   if (!D.balance || !D.balance.tierMul || !D.balance.editions || !D.balance.editions[D.balance.edition] || !(D.balance.xpMul > 0)) E.push('balance.json unvollstaendig');
   if (!D.balance.upgradeMax || D.balance.upgradeMax.lite !== 3 || D.balance.upgradeMax.pc !== 10) E.push('balance.json upgradeMax unvollstaendig');
   if (!D.balance.priceFactor || !(D.balance.priceFactor.lite > 0) || !(D.balance.priceFactor.pc > 0)) E.push('balance.json priceFactor unvollstaendig');

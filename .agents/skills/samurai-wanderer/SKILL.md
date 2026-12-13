@@ -10,6 +10,9 @@ description: Arbeit am Repo gegggo/samurai-game (Samurai Wanderer), einem Vanill
 1. `GAME_COMPLETION_ROADMAP.md` – Audit, Prioritäten, erstes Projekt.
 2. `PROJECT_STATUS.md` – Stand, Tests, offene Punkte.
 3. `ENGINE_ARCHITECTURE.md`, `3d/README.md`, `editor/README.md` – Technik.
+4. `3d/ANIMATION_PILOT.md` – Animations-Entscheidungen (offen).
+5. `3d/assets/models/STANDARDS.md` – Modellnorm für Gebäude.
+6. `WORLD_CONTENT_GAPS.md` – Regions- und Questlücken.
 
 Code, Daten und Tests schlagen die Dokumentation.
 
@@ -29,9 +32,9 @@ Code, Daten und Tests schlagen die Dokumentation.
 
 - 47 Items: 20 Waffen, 17 Rüstung, 10 Ressourcen.
 - 83 Skillknoten in 4 Zweigen: 63 passiv, 20 aktiv. Dazu 10 Spezial, 4 Geheim, 2 Schriftrollen.
-- 252 Dialogszenen, 82 Quests, 64 NPCs, 257 Gegnerpunkte, 39 Schreine, 32 Regionen.
+- 252 Dialogszenen, 85 Quests, 64 NPCs, 257 Gegnerpunkte, 39 Schreine, 32 Regionen.
 - `PROJECT_STATUS.md` nennt 61 Items, 108 Skills in 7 Zweigen und 196 Dialoge. Diese Zahlen sind veraltet.
-- **Gesperrt:** `sm_s3`, `sw_s2`, `km_s3` – ihre Quests `sm_will`, `sw_escape`, `km_enlightenment` fehlen in `data/quests.json` (P1-13).
+- **Spezialskills (0.99.17):** `sm_s3`, `sw_s2`, `km_s3` hängen an den Quests `sm_will`, `sw_escape`, `km_enlightenment`. Abschluss setzt das Flag in `SW.Skills`. Die Effekte selbst sind noch Platzhalter.
 
 ## Checks
 
@@ -58,7 +61,10 @@ Code, Daten und Tests schlagen die Dokumentation.
 
 - `models.json` registriert eigene GLBs. Ohne Eintrag bleibt das prozedurale Modell.
 - GLB ohne Skelett, Animation, Draco oder Meshopt. 8-Punkte-Reimport ist Pflicht.
-- Figuren sind prozedural, bis der Animations-Pilot (P4-01) grün ist.
+- Figuren sind prozedural, bis der Animations-Pilot (P4-01) grün ist. Der Leser liest
+  Skinning/Animation still falsch (Bind-Pose); erst `3d/ANIMATION_PILOT.md` entscheiden.
+- Die Werkstatt kann Rigs nur ansehen, nicht bearbeiten oder exportieren.
+- `M.figureKind` ist die eine Gegner-zu-Körper-Zuordnung (Oni vor Wächter).
 - GLTFLoader r160 liegt lokal unter `editor/vendor/addons/loaders/`.
 
 ## Stil

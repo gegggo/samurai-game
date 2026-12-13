@@ -252,7 +252,7 @@ Die Auftragsliste und die Arbeitspakete darunter. Die Paket-IDs bleiben stabil, 
 |---|---|---|---|
 | 1 | Spielsysteme vervollständigen | P1-03 bis P1-10, P1-13, P1-14 | Kern steht; 3 Spezialskills gesperrt |
 | 2 | Welt und Regionen ausarbeiten | P2-01 bis P2-09 | 32 Regionen, sehr ungleiche Dichte |
-| 3 | Quests, NPCs und Dialoge | P1-01, P1-02, P1-07, P1-11, P1-12, P2-04, P2-06 | 82 Quests gültig; 44 NPCs statisch |
+| 3 | Quests, NPCs und Dialoge | P1-01, P1-02, P1-07, P1-11, P1-12, P2-04, P2-06 | 85 Quests gültig; 44 NPCs statisch |
 | 4 | 3D-Modellbibliothek erweitern | P3-01 bis P3-08 | 50 prozedurale Sorten, 1 GLB |
 | 5 | Animationspipeline entwickeln | P4-01 bis P4-09 | keine Animation, kein Rig |
 | 6 | Gebäude und Innenräume erweitern | P3-02 bis P3-05, P6-03 | 52 Räume, 5 Vorlagen |
@@ -404,24 +404,24 @@ Die Auftragsliste und die Arbeitspakete darunter. Die Paket-IDs bleiben stabil, 
 ### P1-13 – Drei Spezialskills freischalten
 
 - **Priorität:** P0 · **Klasse:** Jetzt notwendig
-- **Ist-Stand:** `data/skills.json` gatet `sm_s3` (Unbezwingbarer Wille) über `sm_will`, `sw_s2` (Fluchtmeister) über `sw_escape` und `km_s3` (Erleuchtung) über `km_enlightenment`. Keine dieser drei Quests existiert in `data/quests.json` (geprüft). `SW.Skills.markSpecialQuest` (`js/skills.js:41`) hat keinen Aufrufer. Die drei Knoten sind dauerhaft gesperrt, obwohl der Baum sie anzeigt.
-- **Änderung:** Entweder drei kurze Quests anlegen und `markSpecialQuest` beim Questabschluss aufrufen, oder die Gates auf vorhandene Quests umstellen. Danach prüft ein Test, dass jedes `quest`-Feld in `specials` eine existierende Quest nennt.
-- **Pfade:** `data/skills.json`, `data/quests.json`, `data/dialogs.json`, `js/skills.js`, `js/quests.js`.
+- **Erledigt (0.99.17):** Drei Quests in `data/quests.json`: `sm_will` (n_master, nach `main_final`, Stufe 35, besiegt `e_temple2`), `sw_escape` (n_campscout, nach `camp1`, Stufe 30, besiegt `e_east3`), `km_enlightenment` (n_spiritguide, nach `spirit1`, Stufe 40, erweckt Schrein `gaptemple`). `Q.complete` ruft `SW.Skills.markSpecialQuest` nur beim einmaligen Abschluss. Die Skillanzeige nennt die Quest beim Namen (`req_special_quest`). EN/DE-Texte vorhanden.
+- **Offen:** Die Spezialeffekte selbst sind weiter Platzhalter; `js/menus.js` sagt das im Detail. Das war nicht Teil von P1-13.
+- **Pfade:** `data/skills.json`, `data/quests.json`, `js/skills.js`, `js/quests.js`, `js/config.js`, `js/lang-de.js`, `tools/validate_data.py`.
 - **Abhängigkeiten:** P1-11.
 - **Aufwand:** S · **Risiko:** niedrig
-- **Akzeptanz:** Alle 10 Spezialknoten sind über eine existierende Quest erreichbar. Kein `quest`-Feld zeigt ins Leere.
-- **Tests:** `tests/skilltree_phase24.py` erweitern; neuer `tests/skill_gates.py`; `tests/regression.py` Teil 4.
+- **Akzeptanz:** Erfüllt für die Freischaltung: 3/3 Quests, Freischaltung und Speichern/Laden getestet, keine Doppelbelohnung.
+- **Tests:** `tests/special_skills_regression.py`, `tests/special_skills_runtime.js` (beide in der CI); `tools/validate_data.py` prüft jedes `quest`-Feld.
 
 ### P1-14 – Bosskörper im Weltkampf korrigieren
 
 - **Priorität:** P1 · **Klasse:** Jetzt notwendig
-- **Ist-Stand:** `SW.Models.figure` prüft `/warden|boss/i` vor `/oni/i` (`3d/js/models.js:1253/1255`). `boss_oni` bekommt in der Welt deshalb den Wächterkörper. Die Arena prüft in anderer Reihenfolge (`js/arena3d.js:51-58`) und zeigt den Oni. Derselbe Boss sieht je nach Modus anders aus.
-- **Änderung:** Reihenfolge vereinheitlichen; je Gegnertyp eine Zuordnungstabelle statt Regex-Kette. `boss_monk` und `boss_mist` mitprüfen.
-- **Pfade:** `3d/js/models.js`, `js/arena3d.js`.
+- **Erledigt (0.99.17):** `SW.Models.figureKind` ist die eine Zuordnung; Oni steht vor Wächter/Boss. `3d/js/world3d.js:enemyKey` nutzt sie statt einer zweiten Regex-Kette. `M.figure` und `M.colorOf` prüfen Oni zuerst. `boss_oni` erhält in Welt und Arena den Oni, `boss_warden` bleibt der Wächter.
+- **Offen (bewusst unverändert):** `boss_monk` und `boss_mist` bekommen in der Welt weiter den Wächterkörper, in der Arena Mönch/Schatten. Eine volle Typentabelle ist ein eigener Schritt.
+- **Pfade:** `3d/js/models.js`, `3d/js/world3d.js`, `js/arena3d.js`.
 - **Abhängigkeiten:** keine.
 - **Aufwand:** S · **Risiko:** niedrig
-- **Akzeptanz:** Jeder Boss zeigt in Welt, Arena und Postgame denselben Körper. Der Test deckt alle Boss-IDs ab.
-- **Tests:** neuer `tests/model_kind.py`; `tests/regression.py` Teil 6.
+- **Akzeptanz:** Für Oni und Wächter erfüllt: Welt und Arena zeigen denselben Körper. Der Test deckt die Boss- und Gegner-IDs ab.
+- **Tests:** `tests/enemy_model_map.js` (CI); `tests/regression.py` Teil 6.
 
 ---
 
@@ -532,6 +532,7 @@ Die Auftragsliste und die Arbeitspakete darunter. Die Paket-IDs bleiben stabil, 
 
 ### P3-01 – Verbindliche Modellstandards
 
+- **Erledigt (0.99.17):** `3d/assets/models/STANDARDS.md` – Einheiten, Raster, Ursprung, +Z, Benennung, Collider, Budgets, Bauteilkatalog, Bauplan `house_a_kit`, Variantenregeln, Prüfplan.
 - **Priorität:** P0 · **Klasse:** Jetzt notwendig
 - **Ist-Stand:** Es gibt Regeln in `3d/assets/models/README.md` (GLB, kein Skelett, unter 2.000 Dreiecke, Fuß auf y=0), aber keine vollständige Norm für Maßstab, Blickrichtung, Benennung, Collider und LOD.
 - **Änderung:** Neues Dokument `3d/assets/models/STANDARDS.md` mit:
@@ -633,6 +634,7 @@ Die Auftragsliste und die Arbeitspakete darunter. Die Paket-IDs bleiben stabil, 
 
 ### P4-01 – Animations-Pilot: Spieler, NPC, Gegner (erstes Projekt)
 
+- **Vorarbeit (0.99.17):** `3d/ANIMATION_PILOT.md` – Ist-Stand, Werkstatt-Grenze, minimaler Eingriff (eigener Leser + `rig3d.js`), Prototyp-Plan mit 3 Figuren und 6 Clips, Prüfungen. **Wartet auf Freigabe** für drei Entscheidungen (Leser, Werkstatt, Reihenfolge).
 - **Priorität:** P1 · **Klasse:** Jetzt notwendig
 - **Ist-Stand:** Der GLB-Leser `3d/js/glb3d.js` kann kein Skelett und keine Animation. Figuren sind prozedurale Körper. Die Werkstatt kann animierte Modelle weder importieren noch exportieren.
 - **Änderung:** Technischen Prototyp bauen, **bevor** hunderte Modelle entstehen:

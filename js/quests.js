@@ -81,6 +81,9 @@ SW.Quests = (function () {
     if (rew.karma) SW.Karma.add('quest_' + id, rew.karma);
     if (SW.Relations) SW.Relations.add(q.giver, (Number(rew.karma) || 1) * 2);
     Q.st[id] = 'done'; if (ch) Q.ch[id] = ch.id;
+    // Spezialskills (sm_s3, sw_s2, km_s3) haengen an genau diesen drei Quests. Nur der
+    // einmalige Abschluss setzt das Flag; Q.complete lehnt jeden zweiten Aufruf ab.
+    if (SW.Skills && SW.Skills.markSpecialQuest) SW.Skills.markSpecialQuest(id);
     if (id === 'elder2' && SW.World.buildVillageFence) SW.World.buildVillageFence();
     if (id === 'main_glyphs' && SW.Inscriptions) SW.Inscriptions.unlockGate();
     if (SW.Village) vt = SW.Village.update(true);

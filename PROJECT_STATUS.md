@@ -1,13 +1,13 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 12.12.2026, Version **0.99.16** (`js/config.js`), Welt 8000×5200.
+Stand: 13.12.2026, Version **0.99.17** (`js/config.js`), Welt 8000×5200.
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
-- **Laufende Teilaufgabe (0.99.16):** PR 1 der Release-Liste auf Branch `diag/device-metrics-pr`, direkt auf `origin/engine/phase2-core` (0.99.15): Messmodus fuer echte Geraete. Eine Messstelle liefert FPS, echte Frame-Zeit, Draw-Calls, Dreiecke, Heap, Ladezeiten, Chunks, Qualitaet und Touch; sichtbar in 2D/3D, Export als JSON. Keine Spielregel geaendert, kein Verhalten-ECS enthalten.
-- **Bearbeitungsstand:** implementiert und am 12.12.2026 headless geprueft (Abschnitt 6); iPhone/Safari und echte GPU weiter offen. Der Messmodus ist die Vorbereitung fuer diesen Test.
-- **Gesamtstatus:** Engine-Fassaden und Hauptuhr stehen; die Zielhardware ist nicht geprueft. ECS-Migration bleibt ausserhalb dieses PR.
+- **Laufende Teilaufgabe (0.99.17):** Erste Umsetzungsphase nach dem Game-Completion-Audit auf `feat/completion-phase1`: drei Spezialquests (P1-13), Oni-Modellzuordnung (P1-14), Vorarbeit fuer den Animations-Pilot (P4-01), Modellstandard (P3-01) und Regions-/Questluecken (P2-01). Kein Spielregel- oder Engine-Umbau.
+- **Bearbeitungsstand:** Phase 1 mit Node- und Python-Tests geprueft (Abschnitt 6); Browser-/CI-Lauf und iPhone offen. Die Phasen 2–4 sind Dokumente und warten auf Freigabe.
+- **Gesamtstatus:** 85 Quests, drei Spezialskills freischaltbar, Oni in Welt und Arena korrekt; Figuren bleiben prozedural, bis der Pilot freigegeben ist.
 
 ## 2. Fertige Funktionen
 
@@ -44,11 +44,25 @@ Stand: 12.12.2026, Version **0.99.16** (`js/config.js`), Welt 8000×5200.
 
 ## 4. Geänderte und neue Dateien (aktueller Stand)
 
-Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
+Stand 0.99.17. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.17`; der Service Worker benennt seinen Cache nach der Version aus `js/config.js`.
 
 | Pfad | Zweck |
 |---|---|
-| `js/config.js` | Version 0.99.16 |
+| `js/config.js` | Version 0.99.17; EN-Texte fuer die drei Spezialquests |
+| `data/quests.json` | **0.99.17**: `sm_will`, `sw_escape`, `km_enlightenment` |
+| `js/quests.js` | **0.99.17**: Abschluss meldet die Spezialquest an `SW.Skills.markSpecialQuest` |
+| `js/skills.js` | **0.99.17**: Anzeige nennt die Quest beim Namen (`req_special_quest`) |
+| `js/lang-de.js` | **0.99.17**: DE-Texte fuer die drei Spezialquests |
+| `tools/validate_data.py` | **0.99.17**: prueft jedes `quest`-Feld der Spezialskills |
+| `3d/js/models.js` | **0.99.17**: `M.figureKind`, Oni vor Waechter, `colorOf` gleich |
+| `3d/js/world3d.js` | **0.99.17**: `enemyKey` nutzt `figureKind` statt eigener Regex-Kette |
+| `index.html` | **0.99.17**: `?v=0.99.17` |
+| `tests/special_skills_runtime.js` | **neu 0.99.17**: drei Quests, Freischaltung, Save/Load, keine Doppelbelohnung |
+| `tests/special_skills_regression.py` | **neu 0.99.17**: Geber, Ziele, Stufe, EN/DE, Hook |
+| `tests/enemy_model_map.js` | **neu 0.99.17**: Oni/Waechter-Zuordnung |
+| `3d/assets/models/STANDARDS.md` | **neu 0.99.17**: Modellstandard und Bauplan `house_a_kit` |
+| `3d/ANIMATION_PILOT.md` | **neu 0.99.17**: technische Pruefung, Entscheidungen offen |
+| `WORLD_CONTENT_GAPS.md` | **neu 0.99.17**: Regions- und Questluecken |
 | `js/engine/core.js` | **neu 0.99.14**: Lebenszyklus, Startpruefung, zentrale Fehler, `dispose` |
 | `js/engine/systems.js` | **neu 0.99.14**: Systemregister, Update/ Render je System abgesichert |
 | `js/engine/pause.js` | **neu 0.99.14**: Pausen-Stapel, `SW.paused` als Getter/Setter |
@@ -126,6 +140,18 @@ Stand 0.99.16. Alle 82 Script-Tags in `index.html` tragen `?v=0.99.16`; der Serv
 - **Nicht geprueft:** echte GPU-Leistung auf anderen Geraeten, Speicher (Safari liefert keinen Heap), Display-Latenz.
 
 ## 6. Testergebnisse
+
+**Phase 1 (0.99.17, 13.12.2026, Node/Python ohne Browser)**
+
+| Pruefung | Ergebnis |
+|---|---|
+| `tests/special_skills_runtime.js` | **PASS**: 3/3 Quests, Freischaltung, Speichern/Laden, genau eine Belohnung |
+| `tests/special_skills_regression.py` | **PASS**: Geber, Ziele, Stufe, EN/DE-Texte, Abschluss-Hook |
+| `tests/skilltree_phase24.py` | **PASS**: 63 passiv, 20 aktiv, 10 spezial; Kosten unveraendert (182 SP / 202 Essence) |
+| `tests/enemy_model_map.js` | **PASS**: `boss_oni` -> oni, Waechter bleibt Waechter, Welt nutzt `figureKind` |
+| `node --check` (quests, skills, config, models, world3d) | OK |
+| `data/bundle.js` neu gebaut | 9 Dateien, 165 KB |
+| Offen | Browser-/CI-Lauf (Playwright fehlt lokal), iPhone, Sichtpruefung des Oni |
 
 **Nachtest 0.99.16 – Messmodus (12.12.2026, Chromium headless, 852x393, Cloud-VM, SwiftShader, kein Geraetetest)**
 
@@ -382,6 +408,22 @@ Jede Zeile ist durch eine Codestelle oder einen Test belegt. Nichts erfunden.
 ---
 
 # Changelog (neueste oben)
+
+World 0.99.17 – Spezialskills, Oni-Modell und Vorarbeit (13.12.2026)
+
+- **P1-13:** Drei Quests `sm_will`, `sw_escape`, `km_enlightenment` schalten `sm_s3`, `sw_s2`
+  und `km_s3` frei. Abschluss meldet sich genau einmal an `SW.Skills`; die Skillanzeige
+  nennt die Quest beim Namen. Belohnungen und Ziele in `data/quests.json`.
+- **P1-14:** `SW.Models.figureKind` ist die eine Zuordnung. `boss_oni` erhaelt den Oni,
+  `boss_warden` bleibt der Waechter; die offene Welt nutzt dieselbe Funktion.
+- **P3-01:** `3d/assets/models/STANDARDS.md` mit Einheiten, Rastern, Benennung, Collidern,
+  Budgets, Bauteilkatalog und Bauplan `house_a_kit` (ca. 900 Tris).
+- **P4-01:** `3d/ANIMATION_PILOT.md` beantwortet Leser, Werkstatt und minimalen Eingriff.
+  Kein Animationscode; drei Entscheidungen warten auf Freigabe.
+- **Phase 4:** `WORLD_CONTENT_GAPS.md` bestaetigt 20 Regionen ohne Raum, korrigiert
+  „5 ohne Schrein“ auf 10 (Block 20–24 plus 7, 26–29) und „4 ohne POI“ auf 5.
+- **Tests:** `special_skills_runtime` und `enemy_model_map` laufen in der CI;
+  `special_skills_regression` prueft Daten und Texte. Browser und iPhone nicht geprueft.
 
 World 0.99.16 – Messmodus fuer echte Geraete (12.12.2026)
 
