@@ -1468,6 +1468,63 @@
       },
       "ed": "lite",
       "tier": 3
+    },
+    {
+      "id": "sm_will",
+      "giver": "n_master",
+      "req": {
+        "done": "main_final",
+        "level": 35
+      },
+      "obj": {
+        "type": "kill",
+        "spot": "e_temple2"
+      },
+      "rew": {
+        "coins": 120,
+        "xp": 600,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "sw_escape",
+      "giver": "n_campscout",
+      "req": {
+        "done": "camp1",
+        "level": 30
+      },
+      "obj": {
+        "type": "kill",
+        "spot": "e_east3"
+      },
+      "rew": {
+        "coins": 100,
+        "xp": 450,
+        "karma": 2
+      },
+      "ed": "lite",
+      "tier": 3
+    },
+    {
+      "id": "km_enlightenment",
+      "giver": "n_spiritguide",
+      "req": {
+        "done": "spirit1",
+        "level": 40
+      },
+      "obj": {
+        "type": "shrine",
+        "shrine": "gaptemple"
+      },
+      "rew": {
+        "xp": 700,
+        "ess": 2,
+        "karma": 4
+      },
+      "ed": "lite",
+      "tier": 3
     }
   ]
 }

@@ -1191,8 +1191,21 @@ SW.Models = (function () {
     return g;
   }
 
+  // Eine Zuordnung fuer 3D-Welt und Modelle. Oni steht VOR Boss/Waechter: "boss_oni"
+  // und "boss_warden" enthalten beide Woerter; die Reihenfolge entscheidet das Modell.
+  M.figureKind = function (kind) {
+    const k = String(kind || '');
+    if (k === 'player' || k === 'npc' || k === 'wolf' || k === 'monk' || k === 'shadow') return k;
+    if (/oni/i.test(k)) return 'oni';
+    if (/warden|boss/i.test(k)) return 'warden';
+    if (/monk|templ/i.test(k)) return 'monk';
+    if (/wolf|dog|beast/i.test(k)) return 'wolf';
+    if (/shadow|ninja|assassin/i.test(k)) return 'shadow';
+    return 'bandit';
+  };
+
   M.figure = function (kind, opt) {
-    const k = String(kind || ''), o = Object.assign({}, opt || {});
+    const k = M.figureKind(kind), o = Object.assign({}, opt || {});
     o.phase = o.v != null ? (o.v % 7) / 7 : Math.random();
     // Spieler und Menschen 0.75: Gesamthoehe ~1,1 Einheiten, Baeume wirken dadurch gross.
     if (k === 'player') return humanoid({ kimono: 0xb5352b, pants: 0x26262e, armor: 0x6d6f78, accent: 0x2a2a30, mask: 0x3b3b44, hat: { r: .32, h: .15, c: 0xc9b183 }, weapon: 'katana', scabbard: true, topknot: true, scale: .75, kind: 'player', phase: o.phase });
@@ -1205,11 +1218,8 @@ SW.Models = (function () {
     if (k === 'monk') return humanoid({ kimono: 0x8a6a3a, pants: 0x6a5228, accent: 0xb08a4a, hat: { r: .24, h: .11, c: 0xc9b183 }, staff: true, hair: false, scale: .75, kind: 'monk', phase: o.phase });
     if (k === 'shadow') return humanoid({ kimono: 0x2a2a38, pants: 0x1c1c26, accent: 0x16161e, mask: 0x12121a, hood: 0x22222e, weapon: 'katana', sash: 0x8a2a3a, scale: .75, kind: 'shadow', phase: o.phase });
     // Bosse bleiben deutlich groesser als der kleinere Spieler (1,15 bzw. 1,05 gegen 0,75).
-    if (/warden|boss/i.test(k)) return humanoid({ kimono: 0x4a2a5e, pants: 0x2a1c34, armor: 0x5a3a6e, accent: 0x2a1c34, mask: 0x2a1c34, horns: true, spikes: true, crest: true, weapon: 'club', bodyColor: 0x3a2448, scale: 1.15, kind: 'warden', phase: o.phase });
-    if (/oni/i.test(k)) return humanoid({ kimono: 0x7a2a26, pants: 0x3a1c1a, skin: 0xa0442f, accent: 0x3a1c1a, mask: 0x8a3a2a, horns: true, tusks: true, weapon: 'club', scale: 1.05, hair: false, kind: 'oni', phase: o.phase });
-    if (/monk|templ/i.test(k)) return M.figure('monk', opt);
-    if (/wolf|dog|beast/i.test(k)) return wolf();
-    if (/shadow|ninja|assassin/i.test(k)) return M.figure('shadow', opt);
+    if (k === 'oni') return humanoid({ kimono: 0x7a2a26, pants: 0x3a1c1a, skin: 0xa0442f, accent: 0x3a1c1a, mask: 0x8a3a2a, horns: true, tusks: true, weapon: 'club', scale: 1.05, hair: false, kind: 'oni', phase: o.phase });
+    if (k === 'warden') return humanoid({ kimono: 0x4a2a5e, pants: 0x2a1c34, armor: 0x5a3a6e, accent: 0x2a1c34, mask: 0x2a1c34, horns: true, spikes: true, crest: true, weapon: 'club', bodyColor: 0x3a2448, scale: 1.15, kind: 'warden', phase: o.phase });
     return humanoid({ kimono: 0x7a5a3a, pants: 0x3a2e26, accent: 0x4a3a26, headband: 0x8a2a2a, weapon: 'katana', scale: .75, kind: 'bandit', phase: o.phase });
   };
 
@@ -1275,7 +1285,7 @@ SW.Models = (function () {
 
   M.colorOf = function (kind) { // Ersatzfarbe fuer alte Kapsel-Pfade
     const k = String(kind || '');
-    return /warden|boss/i.test(k) ? 0x5a2a6e : /oni/i.test(k) ? 0x8a2a2a : /wolf/i.test(k) ? 0x555555 : 0x8f3b2e;
+    return /oni/i.test(k) ? 0x8a2a2a : /warden|boss/i.test(k) ? 0x5a2a6e : /wolf/i.test(k) ? 0x555555 : 0x8f3b2e;
   };
   return M;
 })();

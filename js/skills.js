@@ -29,7 +29,7 @@ SW.Skills = (function () {
     (n.req || []).forEach(p => r.push({ ok: !!S.learned[p], text: T('req_skill', p) }));
     if (n.unlock === 'karma') r.push({ ok: SW.Karma.v >= n.karma, text: T('req_karma', n.karma) });
     if (n.unlock === 'yinyang') r.push({ ok: SW.YinYang.balanced(n.balance), text: T('req_balance', n.balance) });
-    if (n.unlock === 'quest') r.push({ ok: !!S.specialQuest[n.quest], text: 'Spezialquest abgeschlossen' });
+    if (n.unlock === 'quest') r.push({ ok: !!S.specialQuest[n.quest], text: T('req_special_quest', T('qn_' + n.quest)) });
     return r;
   };
   S.canSpecial = id => S.taught && !!S.special(id) && !S.specialLearned[id] && S.specialReqs(id).every(x => x.ok);

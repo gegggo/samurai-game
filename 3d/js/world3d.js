@@ -1052,14 +1052,11 @@ SW.World3D = (function () {
   }
   function recycle() { for (const k in pool) { const p = pool[k]; for (let i = p.n; i < p.arr.length; i++) p.arr[i].visible = false; p.n = 0; } }
   const faceTo = (dx, dz) => Math.atan2(-dx, -dz);
+  // Dieselbe Zuordnung wie SW.Models.figure: eine Quelle fuer Welt und Modell.
+  // So bekommt boss_oni den Oni-Koerper, boss_warden bleibt der Waechter.
   function enemyKey(t) {
-    const s = String(t || '');
-    if (/wolf|beast|dog/i.test(s)) return 'enemy:wolf';
-    if (/warden|boss/i.test(s)) return 'enemy:warden';
-    if (/oni/i.test(s)) return 'enemy:oni';
-    if (/monk|templ/i.test(s)) return 'enemy:monk';
-    if (/shadow|ninja|assassin/i.test(s)) return 'enemy:shadow';
-    return 'enemy:bandit';
+    const M = SW.Models;
+    return 'enemy:' + (M && M.figureKind ? M.figureKind(t) : 'bandit');
   }
   // Quest-Marker in 3D (0.99.0): dieselbe Regel wie in js/render.js (Q.mark), nur als
   // Sprite ueber dem Kopf. Zwei Texturen (! neu, ? abgeben), kein Light, keine Saeule.

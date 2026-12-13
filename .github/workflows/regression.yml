@@ -49,6 +49,14 @@ jobs:
       - name: Verify skilltree data
         run: python tests/skilltree_phase24.py
 
+      - name: Verify special skill quests
+        run: |
+          python tests/special_skills_regression.py
+          node tests/special_skills_runtime.js
+
+      - name: Verify enemy model mapping
+        run: node tests/enemy_model_map.js
+
       - name: Regenerate and verify pickup sprites
         run: |
           python tools/build_pickups.py
