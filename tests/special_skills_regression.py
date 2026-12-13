@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 skills = json.loads((ROOT / "data/skills.json").read_text(encoding="utf-8"))
 quests = json.loads((ROOT / "data/quests.json").read_text(encoding="utf-8"))["quests"]
 world = json.loads((ROOT / "data/world.json").read_text(encoding="utf-8"))
+dialogs = json.loads((ROOT / "data/dialogs.json").read_text(encoding="utf-8"))["dialogs"]
 
 specials = {n["id"]: n for n in skills["specials"]}
 qmap = {q["id"]: q for q in quests}
@@ -36,6 +37,8 @@ for sp, qid in PAIRS.items():
         raise AssertionError((qid, "unexpected objective", obj["type"]))
     assert q.get("ed") == "lite" and q.get("tier") in (1, 2, 3), qid
     assert "item" not in q.get("rew", {}), (qid, "Item-Belohnung kann doppelt wirken")
+    # Jede Quest braucht ihre Dialogszene (dialog_regression.py prueft das global).
+    assert qid + ":accept" in dialogs and qid + ":done" in dialogs, (qid, "Dialogszene fehlt")
 
 # Beide Sprachtabellen brauchen alle vier Quest-Texte und den Anzeigetext der Bedingung.
 en = (ROOT / "js/config.js").read_text(encoding="utf-8")
