@@ -374,7 +374,16 @@ SW.Towers = (function () {
       box(st.wall, t, WH, 2 * Rk, Rk, y0 + WH / 2, 0);
       box(st.wall, t, WH, 2 * Rk, -Rk, y0 + WH / 2, 0);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(st.pillar, .24, WH, .24, sx * Rk, y0 + WH / 2, sz * Rk);
+      // Mittelpfosten je Seite: die Wand ist sonst eine leere Flaeche.
+      for (const sz of [-1, 1]) box(st.pillar, .2, WH, .2, 0, y0 + WH / 2, sz * Rk);
+      if (!(k === 0)) for (const sx of [-1, 1]) box(st.pillar, .2, WH, .2, sx * Rk, y0 + WH / 2, 0);
       if (k === 0) for (const sx of [-1, 1]) box(st.pillar, .2, WH, .2, sx * DOORW / 2, y0 + WH / 2, Rk);
+      // Dunkle Fensterfelder zwischen den Pfosten, auf allen vier Seiten.
+      const wy = y0 + WH * .54, ww = .7, whh = 1.0;
+      for (const s2 of [-1, 1]) {
+        if (!(k === 0 && s2 > 0)) for (const sx of [-1, 1]) box(st.roof2, ww, whh, .07, sx * Rk * .52, wy, s2 * (Rk + .12));
+        for (const sz of [-1, 1]) box(st.roof2, .07, whh, ww, s2 * (Rk + .12), wy, sz * Rk * .52);
+      }
       for (const yy of [y0 + .1, y0 + WH - .1]) {
         box(st.beam, 2 * Rk + .1, .18, .22, 0, yy, Rk);
         box(st.beam, 2 * Rk + .1, .18, .22, 0, yy, -Rk);
@@ -396,7 +405,7 @@ SW.Towers = (function () {
         box(st.roof, 2 * (e - .55), .3, 2 * (e - .55), 0, ry + .62, 0);
         for (let i = 0; i < 4; i++) {
           const sx = i < 2 ? -1 : 1, sz = i % 2 ? -1 : 1;
-          box(st.eave, 1.15, .16, .5, sx * (e - .55), ry + .72, sz * (e - .55), 0, sx * sz * Math.PI / 4, sz * .22);
+          box(st.eave, 1.0, .14, .38, sx * (e - .55), ry + .76, sz * (e - .55), 0, sx * sz * Math.PI / 4, sz * .55);
         }
       }
     }

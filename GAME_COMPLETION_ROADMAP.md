@@ -1,7 +1,7 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
 **Stand:** 13.12.2026
-**Spielversion:** 0.99.23 (`js/config.js`)
+**Spielversion:** 0.99.25 (`js/config.js`)
 **Basis-Commit:** `5c1b2bf` (Merge PR #47/#48, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
