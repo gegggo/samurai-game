@@ -124,7 +124,7 @@ export async function importFiles(fileList, { name } = {}) {
   const ext = (main.name.split('.').pop() || '').toLowerCase();
   const { manager, urls } = resources(files);
   const warnings = [];
-  let root;
+  let root, clips = [];
 
   try {
     if (ext === 'glb' || ext === 'gltf') {
@@ -133,6 +133,8 @@ export async function importFiles(fileList, { name } = {}) {
       const gltf = await loader.parseAsync(buffer, '');
       root = gltf.scene || gltf.scenes[0];
       if (!root) throw new Error('Die Datei enthält keine Szene.');
+      // Animationen bleiben an der Datei: nur ansehen, nicht exportieren.
+      clips = Array.isArray(gltf.animations) ? gltf.animations.slice() : [];
       // Ein GLB mit genau einem Wurzelknoten wird direkt übernommen; sonst
       // entsteht eine sinnlose Hülle namens „AuxScene“ um das eigentliche Modell.
       if (root.children.length === 1 && /^(AuxScene|Scene)$/i.test(root.name || '')) root = root.children[0];
@@ -182,7 +184,7 @@ export async function importFiles(fileList, { name } = {}) {
     triangles: info.triangles
   };
 
-  return { root, warnings, info, format: ext, fileName: main.name };
+  return { root, warnings, info, format: ext, fileName: main.name, clips };
 }
 
 export async function importUrl(url, name) {

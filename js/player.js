@@ -162,6 +162,7 @@ SW.Player = (function () {
     if (p.z === null || p.z < gh - .05) { p.z = Math.max(p.z === null ? gh : p.z, gh); p.vz = 0; }
   };
   p.update = function (dt, v) {
+    if ((SW.WCombat && SW.WCombat.pose && SW.WCombat.pose().deadT) > 0) { p.moving = false; p.sprinting = false; return; }
     const m = Math.hypot(v.x, v.y);
     p.moving = m > .01;
     const V = V3();

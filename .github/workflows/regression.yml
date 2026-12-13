@@ -57,6 +57,9 @@ jobs:
       - name: Verify enemy model mapping
         run: node tests/enemy_model_map.js
 
+      - name: Verify rig GLB structure
+        run: python tools/verify_rig_glb.py
+
       - name: Regenerate and verify pickup sprites
         run: |
           python tools/build_pickups.py
@@ -82,6 +85,21 @@ jobs:
 
       - name: Verify 3D world
         run: python tests/world099_regression.py
+
+      - name: Verify rig animation runtime
+        run: python tests/rig_runtime.py
+
+      - name: Verify animated figures in the 3D world
+        run: python tests/rig_world.py
+
+      - name: Verify rig visuals for all four figures
+        run: python tests/rig_visual.py
+
+      - name: Verify rig game states and multi-figure performance
+        run: python tests/rig_game_validation.py
+
+      - name: Verify rig workshop import and export lock
+        run: python tests/workshop_rig_validation.py
 
       - name: Verify engine layers and context loss
         run: |

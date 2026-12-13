@@ -55,8 +55,10 @@ Die vollständige Liste steht in `SW.Models.kinds()`.
   Häuser, Tore, Schreine und Deko ist es gedacht. Mehr Objekte nehmen wieder
   das instanzierte Modell.
 - Texturen stecken in der GLB (PNG/JPEG). Keine externen Bilddateien nötig.
-- Figuren (`player`, `npc`, `wolf` …) bleiben vorerst prozedural: sie brauchen
-  Lauf- und Kampfpose.
+- Figuren (`player`, `npc`, `wolf` …) stehen **nicht** in `models.json`. Der
+  Animations-Pilot nutzt eigene Dateien (`pilot_npc.glb`, `pilot_bandit.glb`,
+  `pilot_oni.glb`, `pilot_player.glb`) ueber `GLTFLoader` und `3d/js/rig3d.js`.
+  Auch der Spieler ist geriggt.
 - Budget je Modell: unter 2.000 Dreiecken, eine Textur, kantig ist billig.
 
 ## Beispiel

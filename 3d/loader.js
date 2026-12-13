@@ -9,7 +9,7 @@
   // Kein ?v= mehr (0.98.0): der Service Worker benennt seinen Cache nach der Version in
   // js/config.js. Der Abfrageteil des eigenen Skript-Tags (Q) wird weiter angehaengt.
   // 0.99.0: assets3d.js vor models.js (zentrale Asset-Pipeline), collide3d.js vor world3d.js/player (Kollision).
-  const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/glb3d.js', 'js/assets3d.js', 'js/models.js', 'js/lod3d.js',
+  const FILES = ['vendor/three.min.js', 'js/placeholders.js', 'js/perf-overlay.js', 'js/glb3d.js', 'js/assets3d.js', 'js/rig3d.js', 'js/models.js', 'js/lod3d.js',
     'js/collide3d.js', 'js/glbcollide3d.js', 'js/scene.js', 'js/world3d.js', 'js/fx3d.js', 'js/nav3d.js', 'js/phys3d.js', 'js/particles3d.js']; // 0.98.0: placeholders.js nur noch Rueckfall fuer die Boss-Figur (scene.js nimmt SW.Models.figure)
   let pending = null, ready = false;
 
@@ -51,6 +51,15 @@
         // 0.99.8: eigene GLB-Modelle vor dem ersten Weltaufbau holen. Zeitlimit in
         // preloadGLB; fehlt eine Datei, bleibt das prozedurale Modell.
         if (SW.Assets3D && SW.Assets3D.preloadGLB) return SW.Assets3D.preloadGLB({ ms: 9000 });
+      })
+      .then(() => {
+        // Animations-Pilot: geriggte Figuren vor dem Weltaufbau holen. Fehler und
+        // Zeitlimit sind erlaubt, dann bleibt die prozedurale Figur.
+        if (SW.Rig3D && SW.Rig3D.preload) return SW.Rig3D.preload({ ms: 6000 });
+      })
+      .then(() => {
+        // Welt stand schon, als die Rigs kamen: Spielerfigur einmal ersetzen.
+        if (SW.World3D && SW.World3D.upgradePlayer) SW.World3D.upgradePlayer();
       })
       .then(() => {
         const missing = missingModules();

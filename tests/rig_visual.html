@@ -1,0 +1,283 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rig-Pilot — visuelle Pruefung</title>
+<style>
+  html,body{margin:0;background:#20242b;overflow:hidden;font:14px/1.3 system-ui,sans-serif}
+  canvas{display:block}
+  #label{position:fixed;left:14px;top:12px;color:#eef3f8;background:#0008;padding:6px 10px;border-radius:6px;letter-spacing:.02em}
+  #note{position:fixed;right:14px;bottom:12px;color:#9aa7b4;background:#0006;padding:4px 8px;border-radius:4px;font-size:12px}
+</style>
+<div id="label">lade Rigs …</div>
+<div id="note">Testbild · keine Spielansicht</div>
+<script type="importmap">{"imports":{"three":"../3d/js/three-global.js"}}</script>
+<script>window.SW = {};</script>
+<script src="../3d/vendor/three.min.js"></script>
+<script src="../3d/js/rig3d.js"></script>
+<script>
+'use strict';
+// Nahaufnahme der vier Pilotfiguren. Keine Spiellogik: nur laden, Pose setzen,
+// zeichnen und messen. Screenshots macht tests/rig_visual.py.
+window.Visual = (function () {
+  const T = window.THREE;
+  const W = 960, H = 540;
+  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x20242b);
+  scene.fog = new T.Fog(0x20242b, 10, 22);
+  const cam = new T.PerspectiveCamera(38, W / H, .1, 100);
+  scene.add(new T.HemisphereLight(0xdfe8ff, 0x33322c, 2.6));
+  const sun = new T.DirectionalLight(0xfff1d8, 3.2);
+  sun.position.set(3.5, 7, -4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -5; sun.shadow.camera.right = 5;
+  sun.shadow.camera.top = 5; sun.shadow.camera.bottom = -5;
+  sun.shadow.camera.far = 25;
+  scene.add(sun);
+  const rim = new T.DirectionalLight(0xb9d4ff, 1.1);
+  rim.position.set(-4, 3, 5);
+  scene.add(rim);
+  const ground = new T.Mesh(new T.PlaneGeometry(50, 50), new T.MeshStandardMaterial({ color: 0x3b4149, roughness: .96 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const grid = new T.GridHelper(16, 32, 0x66717d, 0x363d45);
+  grid.position.y = .003;
+  scene.add(grid);
+  const stage = new T.Group();
+  scene.add(stage);
+  const label = document.getElementById('label');
+  const figures = new Set();
+  const LOOPS = new Set(['Idle', 'Walk', 'Run']);
+  const GAME_WALK = 5, GAME_RUN = 8.25;   // js/config.js SPEED * 1 bzw. 1.65
+  let info = null;
+
+  function cameraFor(kind) {
+    const far = kind === 'oni' ? 5.1 : 4.25, y = kind === 'oni' ? .95 : .82;
+    cam.position.set(0, y + .55, -far);
+    cam.lookAt(0, y, 0);
+  }
+  function clear() {
+    for (const f of figures) {
+      if (f.data && f.data.dispose) f.data.dispose();
+      if (f.obj.parent) f.obj.parent.remove(f.obj);
+    }
+    figures.clear();
+    stage.clear();
+  }
+  function add(kind) {
+    const obj = SW.Rig3D.figure(kind);
+    if (!obj) return null;
+    obj.position.set(0, 0, 0);
+    stage.add(obj);
+    const rec = { kind: kind, obj: obj, data: obj.userData.rig };
+    figures.add(rec);
+    return rec;
+  }
+  function setPose(rec, clip, u) {
+    const rig = rec.data;
+    rig.play(clip, { restart: true, once: !LOOPS.has(clip), clamp: true });
+    const a = rig.actions[clip];
+    if (a) {
+      // Einzelpose ohne Mischgewicht: sonst bleibt der vorherige Clip sichtbar.
+      a.stopFading();
+      a.setEffectiveWeight(1);
+      a.enabled = true;
+      a.play();
+      a.time = Math.max(0, Math.min(a.getClip().duration - 1e-4, u * a.getClip().duration));
+      a.paused = false;
+      rig.mixer.update(1e-5);
+      a.paused = true;
+    }
+    rec.obj.updateMatrixWorld(true);
+    return { clip: clip, time: a ? +a.time.toFixed(3) : 0, dur: a ? +a.getClip().duration.toFixed(3) : 0 };
+  }
+  function setYaw(deg) { for (const f of figures) f.obj.rotation.y = deg * Math.PI / 180; }
+  function sceneUpdate() {
+    stage.updateMatrixWorld(true);
+    scene.updateMatrixWorld(true);
+    renderer.render(scene, cam);
+  }
+  // Verformte Huelle aus dem SkinnedMesh: computeBoundingBox() wendet die Knochen an.
+  function bounds() {
+    scene.updateMatrixWorld(true);
+    const box = new T.Box3();
+    let meshes = 0, tris = 0, finite = true, maxBone = 0;
+    for (const f of figures) {
+      f.obj.updateMatrixWorld(true);
+      f.obj.traverse(o => {
+        if (o.isBone) {
+          const e = o.matrixWorld.elements;
+          for (let i = 0; i < 16; i++) if (!Number.isFinite(e[i])) finite = false;
+          const d = Math.hypot(e[12], e[13], e[14]);
+          if (d > maxBone) maxBone = d;
+        }
+        if (o.isSkinnedMesh) {
+          meshes++;
+          const g = o.geometry, pos = g.attributes.position;
+          tris += (g.index ? g.index.count : pos.count) / 3;
+          o.computeBoundingBox();
+          if (o.boundingBox) {
+            const b = o.boundingBox.clone().applyMatrix4(o.matrixWorld);
+            if (!b.isEmpty()) box.union(b);
+          }
+        }
+      });
+    }
+    const size = box.getSize(new T.Vector3());
+    return {
+      meshes: meshes, tris: Math.round(tris), finite: finite,
+      minY: +box.min.y.toFixed(4), maxY: +box.max.y.toFixed(4),
+      sx: +size.x.toFixed(4), sy: +size.y.toFixed(4), sz: +size.z.toFixed(4),
+      cx: +((box.min.x + box.max.x) / 2).toFixed(4), cz: +((box.min.z + box.max.z) / 2).toFixed(4),
+      maxBone: +maxBone.toFixed(3)
+    };
+  }
+  function metrics() {
+    sceneUpdate();
+    const r = renderer.info.render, m = renderer.info.memory;
+    return {
+      calls: r.calls, tris: r.triangles, geometries: m.geometries, textures: m.textures,
+      live: SW.Rig3D.info().live, bounds: bounds(),
+      heap: (performance.memory && performance.memory.usedJSHeapSize) || null,
+      label: label.textContent
+    };
+  }
+  function footData(kind, clip, steps) {
+    clear();
+    const rec = add(kind);
+    cameraFor(kind);
+    const rig = rec.data, a = rig.actions[clip], dur = a.getClip().duration;
+    const foot = { L: null, R: null };
+    // GLTFLoader entfernt die Punkte aus den Knotennamen: foot.L -> footL.
+    rec.obj.traverse(o => { if (o.isBone && /^foot[._]?L$/.test(o.name)) foot.L = o; if (o.isBone && /^foot[._]?R$/.test(o.name)) foot.R = o; });
+    const samples = [];
+    for (let i = 0; i <= steps; i++) {
+      setPose(rec, clip, i / steps);
+      rec.obj.updateMatrixWorld(true);
+      const p = new T.Vector3(), q = new T.Vector3();
+      if (foot.L) foot.L.getWorldPosition(p);
+      if (foot.R) foot.R.getWorldPosition(q);
+      samples.push({ t: i / steps * dur, lz: p.z, ly: p.y, rz: q.z, ry: q.y });
+    }
+    const zs = samples.map(s => s.lz), ys = samples.map(s => s.ly);
+    const minY = Math.min(...ys), maxZ = Math.max(...zs), minZ = Math.min(...zs);
+    // Standbein: Fuss nahe der tiefsten Stelle. Seine Rueckwaertsgeschwindigkeit
+    // zeigt, wie schnell der Boden unter ihm weg muesste. Nur zusammenhaengende
+    // Bodenphasen zaehlen, sonst mittelt man zwei Kontakte mit gleicher Position.
+    const speeds = [];
+    for (let i = 1; i < samples.length; i++) {
+      const a = samples[i - 1], b = samples[i];
+      if (a.ly < minY + .05 && b.ly < minY + .05) {
+        const dt = Math.max(1e-4, b.t - a.t);
+        speeds.push(Math.abs(b.lz - a.lz) / dt);
+      }
+    }
+    speeds.sort((a, b) => a - b);
+    const footSpeed = speeds.length ? speeds[speeds.length - 1] : 0;
+    const stride = maxZ - minZ;
+    return {
+      kind: kind, clip: clip, dur: +dur.toFixed(3), stride: +stride.toFixed(3),
+      footSpeed: +footSpeed.toFixed(3), stanceFrames: speeds.length,
+      cycleSpeed: +(stride / dur).toFixed(3),
+      gameSpeed: clip === 'Run' ? GAME_RUN : GAME_WALK,
+      slideFactor: footSpeed > 0 ? +(((clip === 'Run' ? GAME_RUN : GAME_WALK) - footSpeed) / footSpeed).toFixed(2) : null
+    };
+  }
+
+  const api = { W: W, H: H };
+  api.ready = (async function () {
+    const t0 = performance.now();
+    info = await SW.Rig3D.preload({ ms: 20000, dir: '../3d/assets/models/' });
+    api.loadMs = Math.round(performance.now() - t0);
+    api.loaded = SW.Rig3D.info();
+    api.resource = performance.getEntriesByType('resource')
+      .filter(e => /pilot_.*\.glb/.test(e.name))
+      .map(e => ({ name: e.name.split('/').pop(), ms: Math.round(e.duration), bytes: e.transferSize || 0 }));
+    return api;
+  })();
+  api.kinds = () => SW.Rig3D.kinds();
+  api.clips = kind => SW.Rig3D.clipNames(kind);
+  api.show = (kind, yaw) => {
+    clear(); cameraFor(kind); const rec = add(kind); setYaw(yaw || 0);
+    label.textContent = kind + ' · Idle';
+    setPose(rec, 'Idle', .25); sceneUpdate(); return !!rec;
+  };
+  api.pose = (kind, clip, u, yaw) => {
+    clear(); cameraFor(kind); const rec = add(kind); setYaw(yaw || 0);
+    if (!rec) return null;
+    const p = setPose(rec, clip, u);
+    label.textContent = kind + ' · ' + clip + ' · ' + Math.round(u * 100) + '%';
+    sceneUpdate();
+    return Object.assign({ bounds: bounds() }, p);
+  };
+  // Uebergang: von Clip A in Clip B mit dem echten Crossfade (0,15 s).
+  api.transition = (kind, from, to, u) => {
+    clear(); cameraFor(kind); const rec = add(kind);
+    if (!rec) return null;
+    const rig = rec.data;
+    rig.revive(); rig.play(from, { restart: true });
+    rig.mixer.update(from === 'Idle' ? .6 : .25);
+    rig.play(to, { restart: true, once: !LOOPS.has(to), clamp: true, fade: .15 });
+    rig.mixer.update(Math.max(0, u) * .15);
+    rec.obj.updateMatrixWorld(true);
+    label.textContent = kind + ' · ' + from + ' → ' + to + ' · ' + Math.round(u * 100) + '%';
+    sceneUpdate();
+    return { bounds: bounds(), from: from, to: to, u: u };
+  };
+  api.yaw = deg => { setYaw(deg); sceneUpdate(); return bounds(); };
+  api.crowd = (n, clipName) => {
+    clear();
+    const kinds = ['npc', 'bandit', 'oni', 'player'];
+    const cols = Math.ceil(Math.sqrt(n * 1.6));
+    for (let i = 0; i < n; i++) {
+      const kind = kinds[i % kinds.length];
+      const rec = add(kind);
+      if (!rec) continue;
+      const row = Math.floor(i / cols), col = i % cols;
+      rec.obj.position.set((col - (cols - 1) / 2) * 1.55, 0, (row - 1) * 1.55);
+      rec.obj.rotation.y = Math.PI + (i % 3 - 1) * .35;
+      setPose(rec, clipName || (i % 3 === 0 ? 'Attack' : i % 3 === 1 ? 'Walk' : 'Idle'), (i * .17) % 1);
+    }
+    cam.position.set(0, 3.4, -9.2);
+    cam.lookAt(0, .8, 0);
+    label.textContent = n + ' Figuren · gemischt';
+    sceneUpdate();
+    return metrics();
+  };
+  api.direction = (kind, deg) => { api.show(kind, deg); return bounds(); };
+  api.bounds = bounds;
+  api.metrics = metrics;
+  api.foot = footData;
+  // Fussgeschwindigkeit mit dem Tempo, das die Welt fuer diese Bewegung setzt.
+  api.footTempo = (kind, clip, rate) => {
+    const g = footData(kind, clip, 48);
+    const rec = Array.from(figures)[0];
+    if (rec) rec.data.tempo(rate);
+    return Object.assign(g, { rate: rate, footAtRate: +(g.footSpeed * rate).toFixed(2), gameSpeed: g.gameSpeed });
+  };
+  api.disposeCheck = n => {
+    clear();
+    const before = { g: renderer.info.memory.geometries, t: renderer.info.memory.textures, live: SW.Rig3D.info().live };
+    const made = [];
+    for (let i = 0; i < n; i++) {
+      const f = SW.Rig3D.figure('npc');
+      if (f) { stage.add(f); made.push(f); }
+    }
+    sceneUpdate();
+    const peak = { g: renderer.info.memory.geometries, t: renderer.info.memory.textures, live: SW.Rig3D.info().live };
+    for (const f of made) { f.userData.rig.dispose(); stage.remove(f); }
+    sceneUpdate();
+    const after = { g: renderer.info.memory.geometries, t: renderer.info.memory.textures, live: SW.Rig3D.info().live };
+    return { n: n, made: made.length, before: before, peak: peak, after: after };
+  };
+  return api;
+})();
+</script>
+</body>

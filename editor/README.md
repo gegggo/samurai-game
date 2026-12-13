@@ -51,9 +51,16 @@ Ein Export gilt nur als bestanden, wenn das zurückgelesene GLB alle acht Prüfu
 
 Bei einem Fehler zeigt der Bericht die Abweichung. Die Datei wird dann nicht automatisch als Erfolg heruntergeladen.
 
+## Animationen (Pilot)
+
+Geriggte GLB-Dateien werden importiert, mit Skelett und Materialien angezeigt und im Panel „Animation“ aufgelistet. Jeder Clip lässt sich einzeln abspielen, pausieren und stoppen. Der AnimationMixer läuft nur während der Wiedergabe und wird beim Löschen oder beim nächsten Import freigegeben. Steuern lässt sich immer das zuletzt importierte Rig.
+
+- Keine Knochen-Bearbeitung, keine Rig-Manipulation und kein Rig-Export.
+- Ein Modell mit Skelett oder Clips ist nur Vorschau. Der Export ist gesperrt und nennt den Grund. Statische Modelle exportieren unverändert mit den acht Prüfungen.
+
 ## Grenzen
 
-- Kein Draco, Meshopt, KTX2, keine Animation, kein Skelett.
+- Kein Draco, Meshopt, KTX2. Geriggte Modelle: nur Vorschau, kein Bearbeiten oder Export.
 - Automatische Trennung ist eine Heuristik. Ergebnisse prüfen und von Hand korrigieren.
 - Ebenenschnitt erzeugt keine Kappen; die Schnittfläche bleibt offen.
 - Collider werden vom Spiel gelesen, wenn das GLB in `3d/assets/models/` liegt und in `models.json` steht. Mesh-Collider sind 2,5D; die 2D-Box bleibt als Fallback.

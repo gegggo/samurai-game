@@ -59,11 +59,15 @@ Code, Daten und Tests schlagen die Dokumentation.
 
 ## 3D und Modelle
 
-- `models.json` registriert eigene GLBs. Ohne Eintrag bleibt das prozedurale Modell.
-- GLB ohne Skelett, Animation, Draco oder Meshopt. 8-Punkte-Reimport ist Pflicht.
-- Figuren sind prozedural, bis der Animations-Pilot (P4-01) grün ist. Der Leser liest
-  Skinning/Animation still falsch (Bind-Pose); erst `3d/ANIMATION_PILOT.md` entscheiden.
-- Die Werkstatt kann Rigs nur ansehen, nicht bearbeiten oder exportieren.
+- `models.json` registriert eigene statische GLBs. Ohne Eintrag bleibt das prozedurale Modell.
+- Statische GLB: kein Skelett, keine Animation, kein Draco/Meshopt. 8-Punkte-Reimport ist Pflicht.
+- Animations-Pilot (0.99.20): `3d/js/rig3d.js` nutzt den lokalen GLTFLoader r160 über
+  `3d/js/three-global.js` und die Importmap. Drei Testfiguren, 20 Knochen, sechs Clips.
+  NPCs, Gegner, Oni-Arena und Spieler geriggt. Phase 2.1 geprüft: `rig_visual`,
+  `rig_game_validation`, `workshop_rig_validation`; Bericht `3d/VALIDATION_2_1.md`.
+  Death, Tempo-Kopplung und Bone-Textur-Freigabe sind nachgerüstet.
+- Die Werkstatt zeigt Rigs mit Clips an (Play/Pause/Stop), sperrt aber Bearbeitung und Export.
+  Statische Modelle behalten den 8-Punkte-Weg.
 - `M.figureKind` ist die eine Gegner-zu-Körper-Zuordnung (Oni vor Wächter).
 - GLTFLoader r160 liegt lokal unter `editor/vendor/addons/loaders/`.
 

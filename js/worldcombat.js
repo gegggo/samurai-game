@@ -9,7 +9,7 @@ SW.WCombat = (function () {
   const X = { active: false };
   const held = { block: false, breath: false };
   const P = { ps: null, php: 1, pmax: 1, ki: 1, kmax: 1, regenWait: 0, pm: null, buf: null, chain: 0, chainT: 0, counterT: 0, block: false, blockT: 0, noBlockT: 1, parryOk: false,
-    dodgeT: 0, dodgeCd: 0, invT: 0, hurt: 0, dx: 1, dy: 0, fa: 0, swing: 0, spark: 0, msg: '', msgT: 0, msgCol: '#fff', refT: 0, idle: 99, st: { heavy: 0, special: 0, counter: 0, parry: 0, dodge: 0, block: 0, breath: 0 } };
+    dodgeT: 0, dodgeCd: 0, invT: 0, hurt: 0, deadT: 0, dx: 1, dy: 0, fa: 0, swing: 0, spark: 0, msg: '', msgT: 0, msgCol: '#fff', refT: 0, idle: 99, st: { heavy: 0, special: 0, counter: 0, parry: 0, dodge: 0, block: 0, breath: 0 } };
   const floats = [];
   const T = (k, n) => SW.t(k, n), $ = id => document.getElementById(id);
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -176,15 +176,25 @@ SW.WCombat = (function () {
     const sp = d.speed || 1;
     if (w.hits > 0) { w.t = 0; w.dur = (A.gap || .3) / sp; } else { w.st = 'rec'; w.t = 0; w.dur = A.rec / sp; }
   }
-  function die() {
-    if (SW.Save && SW.Save.bump) SW.Save.bump('deaths');
-    P.php = 0;
+  // 3D: kurzer Tod-Clip am Sterbeort, dann Respawn. 2D bleibt beim alten Sprung.
+  function finishDeath() {
+    P.deadT = 0;
     K.spots.forEach(s => { if (s.w) { if (s.amb) s.dead = true; else { s.x = s.w.hx; s.y = s.w.hy; } s.w = null; } });
     const p = SW.Player; p.x = W.spawn.x; p.y = W.spawn.y; SW.cam.x = p.x; SW.cam.y = p.y;
     P.pm = null; P.buf = null; P.dodgeT = 0; P.hurt = 0; P.block = false; held.block = held.breath = false; X.active = false; P.idle = 99;
     P.php = P.pmax; P.ki = P.kmax;
-    if (SW.UI && SW.UI.banner) SW.UI.banner(T('combat_defeat'));
     SW.Save.save();
+  }
+  function die() {
+    if (P.deadT > 0) return;
+    if (SW.Save && SW.Save.bump) SW.Save.bump('deaths');
+    P.php = 0;
+    P.pm = null; P.buf = null; P.dodgeT = 0; P.hurt = 0; P.block = false; held.block = held.breath = false; X.active = false; P.idle = 99;
+    if (SW.UI && SW.UI.banner) SW.UI.banner(T('combat_defeat'));
+    // Nur mit sichtbarem Rig: sonst sofort wie bisher zuruecksetzen.
+    P.deadT = 1.5;   // ganzer Death-Clip (1,4 s) plus ein Frame
+    if (SW.World3D && SW.World3D.playerDeath && SW.World3D.playerDeath()) return;
+    finishDeath();
   }
   function los(x, y, tx, ty) { const n = Math.ceil(Math.hypot(tx - x, ty - y) / .4); for (let i = 1; i < n; i++) if (!freeAt(x + (tx - x) * i / n, y + (ty - y) * i / n)) return false; return true; }
   // 0.13.0 A*: Gitter um Start/Ziel (Rand 6), 8 Richtungen ohne Ecken schneiden, max 900 Knoten; null = kein Weg -> alter Umweg
@@ -267,6 +277,11 @@ SW.WCombat = (function () {
 
   // ---------- Update ----------
   X.update = function (dt) {
+    if (P.deadT > 0) {
+      P.deadT -= dt;
+      if (P.deadT <= 0) finishDeath();
+      return;
+    }
     if (K.ensureMountainGuards) K.ensureMountainGuards(); // Berg-Wachen, sobald 3D-Hoehen da sind
     if (K.active || (SW.Trials && SW.Trials.active)) { held.block = held.breath = false; X.active = false; return; }
     const p = SW.Player;
