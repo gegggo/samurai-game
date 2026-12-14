@@ -834,7 +834,7 @@ SW.World = (function () {
       if (nearStruct(site.x, site.y, 2)) continue;
       const s = add(m[0], x, y, w, h, true, true);
       if (!s) continue;
-      s.btype = site.type; s.landmark = site.id; s.turn = 0;
+      s.btype = site.type; s.landmark = site.id; s.turn = 0; s.grp = 'landmark';
       indexStructure(s); n++;
     }
     return n;
