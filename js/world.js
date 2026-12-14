@@ -810,7 +810,37 @@ SW.World = (function () {
     // footprint solid and preventing the player from walking around the exterior.
     return (terrainSolid(tx, ty) && !treePass(x, y)) || structSolidAt(x, y);
   }
+  // Phase 4 (0.99.30): neue Gebaeudetypen aus 3d/js/buildings.js in die Welt setzen.
+  // Sie laufen als normale Struktur (Grundriss, Tuer, Innenraum, 2D-Sprite); das 3D-Modell
+  // kommt aus dem modularen Baukasten, s.btype sagt world3d.js, welcher Typ gezeichnet wird.
+  const LANDMARK_TYPES = {
+    house_small: ['house', 4, 4], house_medium: ['house', 5, 5], house_tall: ['house', 5, 6],
+    chinese_block: ['hall', 6, 6], smithy: ['house', 5, 5],
+    merchant_general: ['house', 5, 4], merchant_herb: ['house', 5, 4], merchant_weapon: ['house', 5, 4], merchant_armor: ['house', 5, 4],
+    temple: ['hall', 8, 7], monastery: ['hall', 9, 7],
+    ruin_house: ['hut', 4, 4], ruin_fort: ['hut', 5, 5], ruin_village: ['hut', 4, 4], fort_tower: ['hall', 6, 6]
+  };
+  function addLandmarks() {
+    if (!SW.Buildings || !SW.Buildings.sites) return 0;
+    let list = [];
+    try { list = SW.Buildings.sites() || []; } catch (e) { return 0; }
+    let n = 0;
+    for (let i = 0; i < list.length && n < 44; i++) {
+      const site = list[i], m = LANDMARK_TYPES[site.type];
+      if (!m) continue;
+      const w = m[1], h = m[2], x = Math.round(site.x - w / 2), y = Math.round(site.y - h / 2);
+      if (x < 2 || y < 2 || x + w >= WW - 2 || y + h >= HH - 2) continue;
+      if (!land(x, y) || !land(x + w - 1, y) || !land(x, y + h - 1) || !land(x + w - 1, y + h - 1)) continue;
+      if (nearStruct(site.x, site.y, 2)) continue;
+      const s = add(m[0], x, y, w, h, true, true);
+      if (!s) continue;
+      s.btype = site.type; s.landmark = site.id; s.turn = 0;
+      indexStructure(s); n++;
+    }
+    return n;
+  }
   build();
+  addLandmarks();
   return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct,
     roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, roomInDoorway, trackRooms, trackRoom,
     buildVillageFence, addProjectStructure, addFixedStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };

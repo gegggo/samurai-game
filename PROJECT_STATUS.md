@@ -1,7 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 13.12.2026, Version **0.99.27** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.30** (`js/config.js`), Welt 8000×5200.
+
+## 0.99.30 – Phase 4: modulare Gebaeudewelt (14.12.2026)
+
+- **Baukasten:** `3d/js/buildings.js` baut 14 Typen aus Modulen (Fundament, Wandfelder, Ecken, Fenster, Tuerblatt, Balken, Pfeiler, Boeden, Treppen, Gelaender, Daecher, Innenausstattung): Wohnhaus klein/mittel/hoch, chinesisches Blockhaus mit zwei bis drei Etagen und Wehrplattform, Schmiede mit Esse und Amboss, vier Haendlerhaeuser, Tempel, Kloster, drei Ruinentypen und Bergfried. Jedes Gebaeude ist ein verschmolzenes Geometriestueck mit Vertexfarben (ein Draw-Call), verwittert je Saat und steht mit dem Fuss auf y=0.
+- **Welt:** `js/world.js` setzt die Standorte aus `data/buildings.json` als normale Strukturen in die Welt: Grundriss, Tuer, Innenraum mit Moebeln, Kollision, 2D-Sprite. 44 von 64 Standorten passen (Land, kein Weg, kein anderes Gebaeude); alle 14 Typen sind vertreten. Das 3D-Modell kommt aus dem Baukasten (`s.btype`), der 2D-Stil behaelt seine Sprites (house/hall/hut).
+- **Daten:** `data/buildings.json` mit 64 Standorten ueber alle 32 Regionen, je Typ Grundriss und Hoehe.
+- **Behoben:** `window.SW` war im Browser leer, weil `js/config.js` den Namespace nur als `const SW` anlegte. `window.SW = SW` macht die in vielen Modulen benutzte Pruefung `window.SW && ...` wirksam.
+- **Geprueft:** `node --check` der geaenderten Dateien; `tests/buildings_runtime.js` 1144/1144; `tests/landmarks_runtime.js` 8/8 (44 Gebaeude, alle mit Tuer und Innenraum, kein Wasser); `data/bundle.js` neu gebaut. Keine Sichtpruefung im Browser, kein iPhone.
+
+## 0.99.27 – CI-Fehler behoben, Terrassen und Reisfelder verbessert (13.12.2026)
 
 ## 0.99.27 – CI-Fehler behoben, Terrassen und Reisfelder verbessert (13.12.2026)
 

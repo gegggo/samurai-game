@@ -4,8 +4,8 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 1656 nodes · 3671 edges · 131 communities (53 shown, 78 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 120 edges (avg confidence: 0.76)
+- 1739 nodes · 3832 edges · 139 communities (61 shown, 78 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 127 edges (avg confidence: 0.77)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
@@ -67,8 +67,10 @@
 - Community 50
 - Community 51
 - Community 52
+- Community 53
 - Community 54
 - Community 55
+- Community 56
 - Community 57
 - Community 58
 - Community 59
@@ -76,26 +78,33 @@
 - Community 61
 - Community 62
 - Community 63
-- Community 64
 - Community 65
+- Community 66
 - Community 67
+- Community 68
+- Community 69
+- Community 70
+- Community 71
 - Community 72
-- Community 73
 - Community 74
-- Community 78
-- Community 79
+- Community 75
 - Community 80
 - Community 81
+- Community 82
+- Community 86
 - Community 87
 - Community 88
+- Community 89
+- Community 95
+- Community 96
 
 ## God Nodes (most connected - your core abstractions)
 1. `part()` - 63 edges
-2. `emit()` - 51 edges
-3. `merge()` - 51 edges
-4. `box()` - 48 edges
-5. `push()` - 35 edges
-6. `invalidate()` - 35 edges
+2. `merge()` - 51 edges
+3. `emit()` - 51 edges
+4. `box()` - 47 edges
+5. `invalidate()` - 35 edges
+6. `push()` - 35 edges
 7. `cyl()` - 34 edges
 8. `buildProp()` - 33 edges
 9. `bindObjectPanel()` - 31 edges
@@ -106,93 +115,93 @@
   3d/js/world3d.js → js/trials.js
 - `arena()` --indirect_call--> `weapon()`  [INFERRED]
   3d/js/scene.js → js/arena3d.js
-- `ensure()` --indirect_call--> `box()`  [INFERRED]
-  js/dialog.js → 3d/js/models.js
 - `sync()` --indirect_call--> `roll()`  [INFERRED]
   3d/js/scene.js → js/weather.js
 - `cancelDrag()` --calls--> `emit()`  [EXTRACTED]
   editor/js/tools/transform.js → editor/js/core/scene-state.js
+- `ensure()` --indirect_call--> `body()`  [INFERRED]
+  js/quests.js → js/combat.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (131 total, 78 thin omitted)
+## Communities (139 total, 78 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.06
-Nodes (114): countObject(), disposeMaterial(), disposeObject(), seen, push(), addObject(), allObjects(), centerSelection() (+106 more)
-
-### Community 1 - "Community 1"
-Cohesion: 0.06
+Cohesion: 0.07
 Nodes (77): addDecor(), ampAt(), ampFast(), animateBody(), animateCombat(), animatePlayerRig(), applyDist(), applyPropSeason() (+69 more)
 
-### Community 2 - "Community 2"
+### Community 1 - "Community 1"
 Cohesion: 0.13
 Nodes (73): box(), buildHouse(), buildProp(), buildShrine(), cnDoor(), cnLanternSmall(), cnRailing(), cnRoof() (+65 more)
 
-### Community 3 - "Community 3"
-Cohesion: 0.06
-Nodes (57): hasAnimation(), cancelPlacement(), ghostMaterial(), MODULES, placement, startPlacement(), triangles(), cloneForExport() (+49 more)
-
-### Community 4 - "Community 4"
+### Community 2 - "Community 2"
 Cohesion: 0.03
 Nodes (67): AnimationClip, Bone, Box3, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, ColorManagement (+59 more)
 
-### Community 5 - "Community 5"
+### Community 3 - "Community 3"
+Cohesion: 0.07
+Nodes (3): name, main(), shoot()
+
+### Community 4 - "Community 4"
 Cohesion: 0.07
 Nodes (63): atmosphere(), bamboo(), boulder(), building(), cage(), caveRoom(), chest(), drawActorSprite() (+55 more)
 
+### Community 5 - "Community 5"
+Cohesion: 0.07
+Nodes (48): hasAnimation(), cancelPlacement(), ghostMaterial(), MODULES, placement, startPlacement(), triangles(), cloneForExport() (+40 more)
+
 ### Community 6 - "Community 6"
-Cohesion: 0.08
-Nodes (3): name, main(), shoot()
+Cohesion: 0.14
+Nodes (50): disposeObject(), push(), addObject(), allObjects(), centerSelection(), duplicateSelection(), emit(), focusBox() (+42 more)
 
 ### Community 7 - "Community 7"
+Cohesion: 0.09
+Nodes (53): add(), addFixedStructure(), addLandmarks(), addProjectStructure(), biome(), blendRegion(), build(), buildVillageFence() (+45 more)
+
+### Community 8 - "Community 8"
 Cohesion: 0.06
 Nodes (36): body(), detail(), ensure(), render(), assignHome(), doorPoints(), ensure(), free() (+28 more)
 
-### Community 8 - "Community 8"
-Cohesion: 0.09
-Nodes (52): add(), addFixedStructure(), addProjectStructure(), biome(), blendRegion(), build(), buildVillageFence(), chaikin() (+44 more)
-
 ### Community 9 - "Community 9"
-Cohesion: 0.08
-Nodes (23): add_box(), build_glb(), Builder, clip_defs(), human_geo(), box(), loop_tracks(), main() (+15 more)
+Cohesion: 0.13
+Nodes (39): clearAnimation(), previewState(), pruneAnimation(), setModel(), clear(), fire(), onHistory(), redo() (+31 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.11
-Nodes (31): belongsToSelection(), gestureData(), initTouch(), isDescendant(), lastTap, pointers, pointOf(), setPlacementHandler() (+23 more)
+Cohesion: 0.13
+Nodes (33): block(), build(), buildPanel(), dataSites(), doorFrame(), draw2d(), fort(), gableRoof() (+25 more)
 
 ### Community 11 - "Community 11"
+Cohesion: 0.15
+Nodes (36): onState(), setFaceHandler(), buildFromPolygons(), clearFaceSelection(), clipPolygon(), countLooseParts(), extractTriangles(), faceSelectionCount() (+28 more)
+
+### Community 12 - "Community 12"
 Cohesion: 0.14
 Nodes (33): anvil(), assemble(), barrel(), beam(), bed(), BUILDERS, bx(), chair() (+25 more)
 
-### Community 12 - "Community 12"
+### Community 13 - "Community 13"
 Cohesion: 0.06
 Nodes (35): if, name, permissions, runs-on, steps, timeout-minutes, concurrency, cancel-in-progress (+27 more)
 
-### Community 13 - "Community 13"
-Cohesion: 0.09
-Nodes (14): clean(), edge(), fit(), front(), lava_from(), mul(), overlay(), px() (+6 more)
-
 ### Community 14 - "Community 14"
+Cohesion: 0.10
+Nodes (20): add_box(), build_glb(), Builder, clip_defs(), human_geo(), box(), loop_tracks(), main() (+12 more)
+
+### Community 15 - "Community 15"
+Cohesion: 0.11
+Nodes (27): belongsToSelection(), gestureData(), initTouch(), isDescendant(), lastTap, pointers, pointOf(), setPlacementHandler() (+19 more)
+
+### Community 16 - "Community 16"
 Cohesion: 0.09
 Nodes (13): chunkInfo(), deviceInfo(), duration(), ensureBox(), P, loadInfo(), maybeAuto(), p95() (+5 more)
 
-### Community 15 - "Community 15"
-Cohesion: 0.07
-Nodes (22): cases, ctx, fs, vm, world, fs, saved, SW (+14 more)
-
-### Community 16 - "Community 16"
-Cohesion: 0.11
-Nodes (8): main(), check_grid(), compact(), describe(), js(), main(), render(), render_meta()
-
 ### Community 17 - "Community 17"
-Cohesion: 0.13
-Nodes (19): animateBoss(), animateWeapon(), applyPalette(), arena(), bossSpot(), build(), frame(), makeBoss() (+11 more)
+Cohesion: 0.15
+Nodes (31): countObject(), primary(), stats(), setGrid(), setLighting(), setResolutionScale(), materialColor(), materialEntries() (+23 more)
 
 ### Community 18 - "Community 18"
-Cohesion: 0.22
-Nodes (23): previewState(), ensureUniqueNames(), init(), focusObject(), boot(), fmt(), handleFiles(), handleState() (+15 more)
+Cohesion: 0.13
+Nodes (19): animateBoss(), animateWeapon(), applyPalette(), arena(), bossSpot(), build(), frame(), makeBoss() (+11 more)
 
 ### Community 19 - "Community 19"
 Cohesion: 0.17
@@ -203,152 +212,184 @@ Cohesion: 0.16
 Nodes (20): act(), astar(), die(), dodge(), flt(), foeIdle(), foes(), foeUpdate() (+12 more)
 
 ### Community 21 - "Community 21"
+Cohesion: 0.13
+Nodes (8): main(), check_grid(), compact(), describe(), js(), main(), render(), render_meta()
+
+### Community 22 - "Community 22"
+Cohesion: 0.14
+Nodes (13): clean(), edge(), fit(), front(), lava_from(), mul(), overlay(), px() (+5 more)
+
+### Community 23 - "Community 23"
 Cohesion: 0.15
 Nodes (15): act(), ambush(), dodge(), fight(), flt(), foeIdle(), foeStrike(), free() (+7 more)
 
-### Community 22 - "Community 22"
+### Community 24 - "Community 24"
+Cohesion: 0.12
+Nodes (3): burst(), shot(), split()
+
+### Community 25 - "Community 25"
 Cohesion: 0.20
 Nodes (17): clampView(), content(), drawMap(), explore(), fitMenu(), mapEvents(), mapLater(), mapTap() (+9 more)
 
-### Community 23 - "Community 23"
+### Community 26 - "Community 26"
 Cohesion: 0.14
 Nodes (8): main(), node(), pt(), load_layout(), main(), fix(), snap(), old_region()
 
-### Community 24 - "Community 24"
+### Community 27 - "Community 27"
 Cohesion: 0.19
 Nodes (17): boot(), fitH(), frames(), hide(), log(), p2dAt(), p2dEvents(), preload() (+9 more)
 
-### Community 25 - "Community 25"
-Cohesion: 0.23
-Nodes (16): clearAnimation(), clipInfo, hasSkinned(), initAnimPreview(), isLoop(), LOOPS, pauseClip(), playClip() (+8 more)
-
-### Community 26 - "Community 26"
-Cohesion: 0.20
-Nodes (16): clear(), fire(), onHistory(), redo(), redoStack, undo(), undoStack, onState() (+8 more)
-
-### Community 27 - "Community 27"
+### Community 28 - "Community 28"
 Cohesion: 0.21
 Nodes (15): currentMood(), dip(), init(), musicTick(), play(), restartMusic(), save(), setMusic() (+7 more)
 
-### Community 28 - "Community 28"
+### Community 29 - "Community 29"
 Cohesion: 0.16
 Nodes (12): altar(), build(), challengeProfile(), claim(), glow(), grant(), lantern(), say() (+4 more)
 
-### Community 29 - "Community 29"
-Cohesion: 0.22
-Nodes (15): snapAngle(), snapOn(), snapPointToGrid(), snapScaleValue(), snapValue(), snapVector(), beginDrag(), cancelDrag() (+7 more)
-
 ### Community 30 - "Community 30"
+Cohesion: 0.11
+Nodes (4): adv(), check(), check_connected_mainland(), ev()
+
+### Community 31 - "Community 31"
+Cohesion: 0.22
+Nodes (15): state, snapAngle(), snapOn(), snapPointToGrid(), snapScaleValue(), snapValue(), snapVector(), beginDrag() (+7 more)
+
+### Community 32 - "Community 32"
+Cohesion: 0.12
+Nodes (14): B, byType, ctx, data, files, fs, path, placed (+6 more)
+
+### Community 33 - "Community 33"
 Cohesion: 0.23
 Nodes (12): add(), cellsFor(), closestOnTri(), compact(), hit(), insert(), meshContains(), meshHit() (+4 more)
 
-### Community 31 - "Community 31"
-Cohesion: 0.13
-Nodes (4): adv(), check(), check_connected_mainland(), ev()
+### Community 34 - "Community 34"
+Cohesion: 0.25
+Nodes (13): clipInfo, hasSkinned(), initAnimPreview(), isLoop(), LOOPS, pauseClip(), playClip(), renderPanel() (+5 more)
 
-### Community 32 - "Community 32"
+### Community 35 - "Community 35"
 Cohesion: 0.23
 Nodes (9): main(), build_png(), build_svg(), cell_svg(), horizontal_jag(), main(), patterns_svg(), pts() (+1 more)
 
-### Community 33 - "Community 33"
+### Community 36 - "Community 36"
+Cohesion: 0.22
+Nodes (11): disposeMaterial(), seen, clampTextures(), convertMaterial(), importFiles(), importUrl(), normalizeMaterials(), releaseResources() (+3 more)
+
+### Community 37 - "Community 37"
+Cohesion: 0.22
+Nodes (13): toggleSelect(), toggleVisibility(), view, collapsed, findObject(), host(), idOf(), ids (+5 more)
+
+### Community 38 - "Community 38"
 Cohesion: 0.22
 Nodes (11): baseOf(), candidates(), flat(), free(), mergeGroup(), place(), prim(), scaleOf() (+3 more)
 
-### Community 35 - "Community 35"
-Cohesion: 0.26
-Nodes (11): toggleSelect(), collapsed, findObject(), host(), idOf(), ids, initHierarchy(), matches() (+3 more)
+### Community 39 - "Community 39"
+Cohesion: 0.14
+Nodes (9): cases, ctx, fs, vm, world, fs, saved, SW (+1 more)
 
-### Community 37 - "Community 37"
+### Community 40 - "Community 40"
+Cohesion: 0.14
+Nodes (13): counts, ctx, Data, dump, fs, on, PAIRS, questsData (+5 more)
+
+### Community 42 - "Community 42"
+Cohesion: 0.14
+Nodes (5): concurrency, cancel-in-progress, group, permissions, contents
+
+### Community 43 - "Community 43"
 Cohesion: 0.26
 Nodes (8): cell(), flipped(), main(), mixed(), soft(), tinted(), patches(), plain()
 
-### Community 38 - "Community 38"
+### Community 44 - "Community 44"
 Cohesion: 0.36
 Nodes (10): accessor(), buffersOf(), dataBuffer(), fail(), makeGeometry(), makeMaterial(), makeTexture(), nodeObject() (+2 more)
 
-### Community 39 - "Community 39"
+### Community 45 - "Community 45"
 Cohesion: 0.18
 Nodes (11): name, runs-on, steps, timeout-minutes, jobs, browser-regression, name, run (+3 more)
 
-### Community 40 - "Community 40"
+### Community 46 - "Community 46"
 Cohesion: 0.29
 Nodes (7): build(), dropDeb(), freeSlot(), H(), load(), setup(), syncDebris()
 
-### Community 43 - "Community 43"
+### Community 49 - "Community 49"
+Cohesion: 0.20
+Nodes (6): ctx, fortB, path, sites, TYPES, used
+
+### Community 50 - "Community 50"
 Cohesion: 0.39
 Nodes (5): activeCollider(), extrasOf(), isCollider(), topCollider(), walkableOf()
 
-### Community 44 - "Community 44"
+### Community 51 - "Community 51"
 Cohesion: 0.50
 Nodes (7): choose(), end(), ensure(), finish(), next(), portrait(), show()
 
-### Community 51 - "Community 51"
+### Community 58 - "Community 58"
+Cohesion: 0.33
+Nodes (3): b36(), load(), rle()
+
+### Community 60 - "Community 60"
 Cohesion: 0.48
 Nodes (5): future(), keep(), migrate(), read(), unpack()
 
-### Community 52 - "Community 52"
+### Community 61 - "Community 61"
 Cohesion: 0.43
 Nodes (4): add(), build(), heightAt(), span()
 
-### Community 54 - "Community 54"
+### Community 62 - "Community 62"
 Cohesion: 0.43
 Nodes (4): berry(), coin(), iron(), px()
 
-### Community 55 - "Community 55"
+### Community 63 - "Community 63"
 Cohesion: 0.67
 Nodes (5): boot(), canvas(), fail(), load(), resize()
 
-### Community 57 - "Community 57"
+### Community 65 - "Community 65"
 Cohesion: 0.47
 Nodes (3): countTris(), loaderOf(), loadOne()
 
-### Community 60 - "Community 60"
+### Community 68 - "Community 68"
 Cohesion: 0.70
 Nodes (4): build(), initModules(), maybeBuild(), terrain()
 
-### Community 61 - "Community 61"
-Cohesion: 0.30
-Nodes (5): concurrency, cancel-in-progress, group, permissions, contents
-
-### Community 62 - "Community 62"
+### Community 69 - "Community 69"
 Cohesion: 0.40
 Nodes (5): on, pull_request, push, workflow_dispatch, branches
 
-### Community 67 - "Community 67"
+### Community 74 - "Community 74"
 Cohesion: 0.60
 Nodes (4): blocked(), ground3D(), npcBlocked(), vertical()
 
-### Community 72 - "Community 72"
+### Community 80 - "Community 80"
 Cohesion: 1.00
 Nodes (3): bins(), missing(), chromium_deps.sh script
 
-### Community 73 - "Community 73"
+### Community 81 - "Community 81"
 Cohesion: 0.50
 Nodes (3): FONTCONFIG_FILE, FONTCONFIG_PATH, dev_headless_fonts.sh script
 
-### Community 74 - "Community 74"
+### Community 82 - "Community 82"
 Cohesion: 0.83
 Nodes (3): check(), run(), test-game.sh script
 
 ## Knowledge Gaps
 - **2 isolated node(s):** `FONTCONFIG_FILE`, `FONTCONFIG_PATH`
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 541 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 575 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **78 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `sp()` connect `Community 11` to `Community 15`?**
-  _High betweenness centrality (0.098) - this node is a cross-community bridge._
+- **Why does `sp()` connect `Community 12` to `Community 40`?**
+  _High betweenness centrality (0.108) - this node is a cross-community bridge._
 - **What connects `FONTCONFIG_FILE`, `FONTCONFIG_PATH` to the rest of the system?**
   _2 weakly-connected nodes found - possible missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.06011748531433571 - nodes in this community are weakly interconnected._
-- **Why does `emit()` connect `Community 0` to `Community 3`, `Community 11`, `Community 18`, `Community 26`, `Community 29`?**
-  _High betweenness centrality (0.013) - this node is a cross-community bridge._
+  _Cohesion score 0.06523855890944498 - nodes in this community are weakly interconnected._
+- **Why does `t()` connect `Community 7` to `Community 49`?**
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.06491398896462187 - nodes in this community are weakly interconnected._
-- **Why does `invalidate()` connect `Community 10` to `Community 0`, `Community 26`, `Community 18`, `Community 11`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
-- **Should `Community 2` be split into smaller, more focused modules?**
   _Cohesion score 0.13228070175438597 - nodes in this community are weakly interconnected._
+- **Why does `jobs` connect `Community 45` to `Community 3`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **Should `Community 2` be split into smaller, more focused modules?**
+  _Cohesion score 0.029411764705882353 - nodes in this community are weakly interconnected._

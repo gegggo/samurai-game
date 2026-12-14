@@ -1,7 +1,7 @@
 'use strict';
 // Globaler Namespace, Konstanten, zentrale Texte (Sprachsystem folgt Phase 6).
 const SW = {
-  version: '0.99.27',
+  version: '0.99.30',
   CFG: { W: 8000, H: 5200, SPEED: 5, OV: 8 }, // Welt wächst nach rechts/unten (Ursprung oben links); neue Regionen als Segment js/layout-<name>.js
   lang: (function () { try { const l = localStorage.getItem('sw_lang'); return l === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } })(),
   paused: false,
@@ -70,3 +70,6 @@ const SW = {
   }
 };
 SW.CFG.OV = Math.max(8, Math.ceil(Math.max(SW.CFG.W, SW.CFG.H) / 640)); // Kartenauflösung (Kacheln je Bildpunkt) wächst mit der Welt
+// 0.99.30: window.SW sichtbar machen. Module pruefen haeufig `window.SW && ...`;
+// ohne diese Zeile war der Namespace dort leer und solche Pruefungen schlugen fehl.
+window.SW = SW;
