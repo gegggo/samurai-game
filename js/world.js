@@ -848,6 +848,33 @@ SW.World = (function () {
   }
   build();
   addLandmarks();
+  // PR 6: Bossgebaeude. Der Boss steht in einer begehbaren Halle statt im Freien.
+  // Erster Schritt nur der Oni; weitere Bosse folgen in PR 7.
+  const BOSS_HALLS = { boss_oni: { kind: 'oni', w: 11, h: 9 } };
+  function addBossHalls() {
+    let n = 0;
+    const spots = (SW.Data && SW.Data.spots) || [];
+    for (let i = 0; i < spots.length; i++) {
+      const spot = spots[i], def = BOSS_HALLS[spot.type];
+      if (!def || spot.seal === 'final') continue; // Endboss steht am eigenen Tor (PR 7)
+      const w = def.w, hh = def.h, cands = [[0, 0], [0, 1], [2, 0], [-2, 0], [0, 2], [0, -1], [3, 1], [-3, 1], [0, 4]];
+      let s = null;
+      for (let c = 0; c < cands.length && !s; c++) {
+        const x = Math.round(spot.x - w / 2 + cands[c][0]), y = Math.round(spot.y - hh / 2 + cands[c][1]);
+        if (x < 2 || y < 2 || x + w >= WW - 2 || y + hh >= HH - 2) continue;
+        // Fels ist erlaubt: der Oni sitzt in der Hoehlenregion auf Stein. Wasser, Lava und Waende nicht.
+        const okGround = (gx, gy) => { const t = terrain(gx, gy); return t !== T.WATER && t !== T.DEEP && t !== T.LAVA && t !== T.SEA && t !== T.WALL; };
+        if (!okGround(x, y) || !okGround(x + w - 1, y) || !okGround(x, y + hh - 1) || !okGround(x + w - 1, y + hh - 1)) continue;
+        if (!okGround(x + (w >> 1), y + (hh >> 1))) continue;
+        if (nearStruct(spot.x, spot.y, 2) || nearStruct(x + w / 2, y + hh / 2, 3)) continue;
+        if (spot.x <= x + .5 || spot.x >= x + w - .5 || spot.y <= y + .5 || spot.y >= y + hh - .5) continue; // Boss muss drinnen stehen
+        s = add('hall', x, y, w, hh, true, true);
+        if (s) { s.btype = 'temple'; s.bossHall = def.kind; s.bossSpot = spot.id; s.landmark = 'boss_' + spot.id; s.grp = 'boss'; s.turn = 0; s.roomItems = []; indexStructure(s); n++; }
+      }
+    }
+    return n;
+  }
+  addBossHalls();
   return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct, dungeonGate: DUNGEON_GATE,
     roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, roomInDoorway, trackRooms, trackRoom,
     buildVillageFence, addProjectStructure, addFixedStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
