@@ -1,10 +1,12 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
 **Stand:** 14.12.2026
-**Spielversion:** 0.99.39 (`js/config.js`)
+**Spielversion:** 0.99.40 (`js/config.js`)
 **Basis-Commit:** `be147d9` (Merge PR #61, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Runde 8 (14.12.2026, 0.99.40):** PR 4: GitHub Pages wird auf `main` (Root) umgestellt, `.nojekyll` verhindert Jekyll, die Live-URL und die Quelle stehen in `README.md`. Cache-Name kommt weiter aus der Version. Naechster Schritt: PR 5 (Ego-/Third-Person-Kamera).
+
 **Runde 7 (14.12.2026, 0.99.39):** PR 3: Set-Boni stecken in `SW.Inv.bonus()`, das Parade-Fenster kommt aus `SW.Progression.parry()`, der Craft-Tab filtert nach Station (Schmied/Ruestungsschmied/Kraeuterkundiger), Kombos und Gegnerphasen wirken im Weltkampf und in der Arena. Neuer Browsertest `tests/progression_hooks.py` 13/13, `progression_runtime` 171/171; CI ruft die neuen Tests auf. Naechster Schritt: PR 4 (GitHub Pages).
 
 **Runde 6 (14.12.2026, 0.99.38):** PR 2: NPCs folgen ihrem Zeitplan auch ohne Haus (kleiner Weg zum Anker, Stillstand in Spielernähe), `SW.Characters` speichert Position und Aufenthalt je NPC im vorhandenen Feld `characters`. Neuer Test `tests/characters_persist.js` 23/23; Browser: 47/62 bewegt, 17 nachts im Haus, keine ungültigen Positionen. Naechster Schritt: PR 3 (Progression).

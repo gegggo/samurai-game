@@ -1,9 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.39** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.40** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.40 – PR 4: GitHub Pages auf `main` (14.12.2026)
+
+- **Quelle:** GitHub Pages lieferte bisher den Branch `feat/animation-pilot` (0.99.35). Die Quelle wird nach dem Merge auf `main` (Root) gestellt. Damit zeigt die Live-Seite denselben Stand wie der Code.
+- **Jekyll:** neue leere Datei `.nojekyll` im Root. GitHub baut die Dateien damit unveraendert aus (wichtig fuer `3d/`, `editor/` und Dateinamen mit Sonderzeichen).
+- **Cache:** `sw.js` arbeitet netz-zuerst und nimmt den Cache-Namen aus `js/config.js`. Mit 0.99.40 entsteht ein neuer Cache, der alte wird geloescht. Alte Spielstaende bleiben in `localStorage`.
+- **Doku:** `README.md` nennt die Live-URL und die Quelle `main`; `docs/IPHONE_ANIMATION_TEST.md` ist aktualisiert.
+- **Nicht geprueft:** Der Umschaltvorgang braucht Admin-Rechte im Repo; er laeuft nach dem Merge. Die Live-Pruefung (HTTP 200, Version 0.99.40, keine 404 fuer `data/bundle.js`) folgt danach. iPhone bleibt offen.
 
 ## 0.99.39 – PR 3: Progression im Spiel (14.12.2026)
 
