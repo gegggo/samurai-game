@@ -1,7 +1,16 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.31** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.32** (`js/config.js`), Welt 8000×5200.
+
+## 0.99.32 – Phase 6: RPG-Systeme (14.12.2026)
+
+- **Skilltree:** 90 Knoten in 4 Zweigen (70 passiv, 20 aktiv). Sieben neue Knoten nutzen nur Effekte, die der Code schon anwendet (`dmg`, `crit`, `ambush`, `dodgeWindow`, `kiRegen`, `kiCost`, `kiDamage`); Voraussetzungen und Kosten sind geprueft. Die drei Spezialskills und ihre Questsperren bleiben.
+- **Ausrüstung:** 56 Items statt 48, davon 8 neue Set-Teile. Zwei Sets (Ronin, Yamabushi) mit Bonus bei 2 und 4 Teilen; `js/progression.js` liefert `statsOf`, `setBonus`, `compare`, `score`, `canUpgrade`, `upgradeCost`, `stationFor`, `recipesFor`, `comboFor`, `phaseFor`, `parry`.
+- **Handwerk:** 14 Rezepte statt 8, mit Station (Schmiede, Ruestungsschmied, Kraeuterkundiger). Alle Materialien existieren.
+- **Quests:** 89 statt 86 mit der Kette `ronin1 -> ronin2 -> ronin3` (Geber `n_watch`, drei Gegnerziele, zwei Set-Teile als Belohnung) und sechs Dialogszenen (DE/EN).
+- **Kampf- und Bossdaten:** `data/progression.json` beschreibt Kombos (leicht-leicht-schwer), Parade-Fenster, Gegnerangriffsphasen und Setboni.
+- **Geprueft:** `node --check`; `tests/progression_runtime.js` 169/169; `skilltree_phase24.py` PASS; `skilltree_runtime_phase24.js` PASS; `special_skills_runtime.js` PASS; alle sechs JSON mit `json.tool` gueltig. **Nicht angewendet:** Setboni im Inventarwert, Kombos/Parade im Kampf, Rezept-Gating im Laden - Daten und Helfer liegen bereit, die Hooks in Kampf und Laden fehlen noch. `validate_data.py` und die Browserregression liefen lokal nicht (kein Playwright).
 
 ## 0.99.31 – Phase 5: Charaktervarianten und Tagesablaeufe (14.12.2026)
 

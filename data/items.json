@@ -726,6 +726,134 @@
         "A bundle of ripe rice stalks."
       ],
       "ed": "lite"
+    },
+    {
+      "id": "ronin_blade",
+      "rar": "rare",
+      "slot": "main",
+      "type": "weapon",
+      "set": "ronin",
+      "fx": {
+        "atk": 0.2,
+        "crit": 2
+      },
+      "en": [
+        "Ronin Blade",
+        "A blade carried by a masterless warrior. Part of the Ronin set."
+      ],
+      "ed": "lite"
+    },
+    {
+      "id": "ronin_kabuto",
+      "rar": "rare",
+      "slot": "helm",
+      "type": "armor",
+      "set": "ronin",
+      "fx": {
+        "def": 1.0,
+        "hp": 6
+      },
+      "en": [
+        "Ronin Kabuto",
+        "A battered helmet with a dented crest."
+      ],
+      "ed": "lite"
+    },
+    {
+      "id": "ronin_kote",
+      "rar": "rare",
+      "slot": "gloves",
+      "type": "armor",
+      "set": "ronin",
+      "fx": {
+        "def": 0.6,
+        "counter": 0.05
+      },
+      "en": [
+        "Ronin Kote",
+        "Armoured sleeves, patched many times."
+      ],
+      "ed": "lite"
+    },
+    {
+      "id": "ronin_hakama",
+      "rar": "rare",
+      "slot": "boots",
+      "type": "armor",
+      "set": "ronin",
+      "fx": {
+        "def": 0.5,
+        "dodge": 0.03
+      },
+      "en": [
+        "Ronin Hakama",
+        "Wide trousers that never slow the step."
+      ],
+      "ed": "lite"
+    },
+    {
+      "id": "yamabushi_hood",
+      "rar": "epic",
+      "slot": "helm",
+      "type": "armor",
+      "set": "yamabushi",
+      "fx": {
+        "def": 1.4,
+        "kiRegen": 0.1
+      },
+      "en": [
+        "Yamabushi Hood",
+        "A hood of rough cloth, scented with mountain herbs."
+      ],
+      "ed": "lite"
+    },
+    {
+      "id": "yamabushi_robe",
+      "rar": "epic",
+      "slot": "armor",
+      "type": "armor",
+      "set": "yamabushi",
+      "fx": {
+        "def": 2.4,
+        "hp": 24
+      },
+      "en": [
+        "Yamabushi Robe",
+        "A wanderer robe woven for long climbs."
+      ],
+      "ed": "lite"
+    },
+    {
+      "id": "yamabushi_wraps",
+      "rar": "epic",
+      "slot": "gloves",
+      "type": "armor",
+      "set": "yamabushi",
+      "fx": {
+        "def": 0.8,
+        "kiCost": 0.05
+      },
+      "en": [
+        "Yamabushi Wraps",
+        "Herb-soaked hand wraps that steady the breath."
+      ],
+      "ed": "lite"
+    },
+    {
+      "id": "yamabushi_mask",
+      "rar": "epic",
+      "slot": "mask",
+      "type": "armor",
+      "set": "yamabushi",
+      "fx": {
+        "def": 1.1,
+        "parry": 0.02
+      },
+      "en": [
+        "Yamabushi Mask",
+        "A carved mask of a mountain spirit."
+      ],
+      "ed": "lite"
     }
   ]
 }

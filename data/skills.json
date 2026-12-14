@@ -1712,6 +1712,168 @@
         "berryHeal": 0.15
       },
       "ed": "lite"
+    },
+    {
+      "id": "sm_p6_1",
+      "br": "sm",
+      "type": "passive",
+      "line": 6,
+      "rank": 1,
+      "name": "Klingenschärfe I",
+      "desc": "Schaden +2 %, Kritische Trefferchance +1 %.",
+      "lvl": 25,
+      "tier": 1,
+      "req": [
+        "sm_p5_3"
+      ],
+      "cost": {
+        "sp": 2,
+        "ess": 2
+      },
+      "fx": {
+        "dmg": 0.02,
+        "crit": 1
+      },
+      "ed": "lite"
+    },
+    {
+      "id": "sm_p6_2",
+      "br": "sm",
+      "type": "passive",
+      "line": 6,
+      "rank": 2,
+      "name": "Klingenschärfe II",
+      "desc": "Schaden +4 %, Kritische Trefferchance +2 %.",
+      "lvl": 35,
+      "tier": 2,
+      "req": [
+        "sm_p6_1"
+      ],
+      "cost": {
+        "sp": 3,
+        "ess": 3
+      },
+      "fx": {
+        "dmg": 0.04,
+        "crit": 2
+      },
+      "ed": "lite"
+    },
+    {
+      "id": "sm_p6_3",
+      "br": "sm",
+      "type": "passive",
+      "line": 6,
+      "rank": 3,
+      "name": "Klingenschärfe III",
+      "desc": "Schaden +6 %, Kritische Trefferchance +3 %.",
+      "lvl": 45,
+      "tier": 3,
+      "req": [
+        "sm_p6_2"
+      ],
+      "cost": {
+        "sp": 4,
+        "ess": 4
+      },
+      "fx": {
+        "dmg": 0.06,
+        "crit": 3
+      },
+      "ed": "lite"
+    },
+    {
+      "id": "sw_p6_1",
+      "br": "sw",
+      "type": "passive",
+      "line": 6,
+      "rank": 1,
+      "name": "Lautloser Schnitt I",
+      "desc": "Hinterhalt-Schaden +5 %, Ausweichfenster +0,02 s.",
+      "lvl": 25,
+      "tier": 1,
+      "req": [
+        "sw_p5_3"
+      ],
+      "cost": {
+        "sp": 3,
+        "ess": 3
+      },
+      "fx": {
+        "ambush": 0.05,
+        "dodgeWindow": 0.02
+      },
+      "ed": "lite"
+    },
+    {
+      "id": "sw_p6_2",
+      "br": "sw",
+      "type": "passive",
+      "line": 6,
+      "rank": 2,
+      "name": "Lautloser Schnitt II",
+      "desc": "Hinterhalt-Schaden +10 %, Ausweichfenster +0,04 s.",
+      "lvl": 35,
+      "tier": 2,
+      "req": [
+        "sw_p6_1"
+      ],
+      "cost": {
+        "sp": 4,
+        "ess": 4
+      },
+      "fx": {
+        "ambush": 0.1,
+        "dodgeWindow": 0.04
+      },
+      "ed": "lite"
+    },
+    {
+      "id": "sw_p6_3",
+      "br": "sw",
+      "type": "passive",
+      "line": 6,
+      "rank": 3,
+      "name": "Lautloser Schnitt III",
+      "desc": "Hinterhalt-Schaden +15 %, Ausweichfenster +0,06 s.",
+      "lvl": 45,
+      "tier": 3,
+      "req": [
+        "sw_p6_2"
+      ],
+      "cost": {
+        "sp": 5,
+        "ess": 5
+      },
+      "fx": {
+        "ambush": 0.15,
+        "dodgeWindow": 0.06
+      },
+      "ed": "lite"
+    },
+    {
+      "id": "km_p6_1",
+      "br": "km",
+      "type": "passive",
+      "line": 6,
+      "rank": 1,
+      "name": "Atem des Berges",
+      "desc": "Ki-Regeneration +10 %, Ki-Kosten -5 %, Ki-Schaden +5 %.",
+      "lvl": 40,
+      "tier": 1,
+      "req": [
+        "km_p5_3"
+      ],
+      "cost": {
+        "sp": 5,
+        "ess": 5
+      },
+      "fx": {
+        "kiRegen": 0.1,
+        "kiCost": 0.05,
+        "kiDamage": 0.05
+      },
+      "ed": "lite"
     }
   ],
   "specials": [
