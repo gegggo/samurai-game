@@ -1,10 +1,12 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
 **Stand:** 14.12.2026
-**Spielversion:** 0.99.37 (`js/config.js`)
+**Spielversion:** 0.99.38 (`js/config.js`)
 **Basis-Commit:** `be147d9` (Merge PR #61, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Runde 6 (14.12.2026, 0.99.38):** PR 2: NPCs folgen ihrem Zeitplan auch ohne Haus (kleiner Weg zum Anker, Stillstand in Spielernähe), `SW.Characters` speichert Position und Aufenthalt je NPC im vorhandenen Feld `characters`. Neuer Test `tests/characters_persist.js` 23/23; Browser: 47/62 bewegt, 17 nachts im Haus, keine ungültigen Positionen. Naechster Schritt: PR 3 (Progression).
+
 **Runde 5 (14.12.2026, 0.99.37):** PR 1: Datenlader mit Dateisicht. Jede JSON-Datei liegt unter `SW.Data.files['<name>.json']`; `characters`, `schedules` und `progression` sind wieder echte Bereiche. Gegnerwerte kommen fest aus `combat.json`, Aussehen aus `characters.json`; die Reihenfolge in `data/index.json` aendert das nicht mehr. Neuer Test `tests/dataload_namespaces.js` 108/108 mit echtem Buendel und XHR, auch in umgekehrter Reihenfolge. Naechster Schritt: PR 2 (NPC-Zeitplaene, Bewegung, `SW.Characters`).
 
 **Runde 4 (14.12.2026, 0.99.36):** Main-CI-Ursache gefunden: `data/characters.json` ueberschrieb beim Buendeln die Kampftabelle `enemies` aus `data/combat.json`, deshalb griffen Gegner nie an und der Rig-Test scheiterte am Spielertod. `js/dataload.js` setzt Schluessel jetzt nur einmal. Zusaetzlich ist Phase 8 angeschlossen: Dungeon-Tor beim Startdorf, Panel mit HUD, Raetselsteuerung, Raumwechsel, Belohnungen, Bossraum, Rueckkehr und Speicherung (`js/dungeon-run.js`). Offen bleiben `SW.Progression` ohne Aufrufer, NPC-Tagesablaeufe ohne Bewegung (`Schedules.step`) und das leere Speicherfeld `characters`.
