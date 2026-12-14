@@ -158,6 +158,23 @@ SW.Shop = (function () {
     n.pathInside = inside;
     n.mode = inside ? 'in' : 'out';
   };
+  // PR 2: kleiner Weg zum Anker des Zeitplans. Gilt auch fuer NPCs ohne Haus.
+  // In Spielernaehe steht der NPC still, damit Dialog und Reden-Knopf ruhig bleiben.
+  function anchorMove(n, sc, step, dt) {
+    if (!sc || !sc.anchor || !(sc.speed > 0)) return false;
+    const p = SW.Player;
+    if (p && Math.hypot(p.x - n.x, p.y - n.y) < 4) return false;
+    const ax = sc.anchor.x, ay = sc.anchor.y;
+    if (!stepFree(ax, ay)) return false;
+    const d = Math.hypot(ax - n.x, ay - n.y);
+    if (d <= .12) return false;
+    const bx = n.x, by = n.y;
+    walk(n, ax, ay, Math.min(step, Math.max(.2, sc.speed) * dt));
+    // Der Ausweichschritt kann naeher an eine Wand fuehren als der Standplatz
+    // erlaubt. Dann bleibt der NPC am letzten freien Punkt stehen (Welt-Test).
+    if (!spotOk(n.x, n.y, n)) { n.x = bx; n.y = by; return false; }
+    return true;
+  }
   let lastTick = 0;
   S.tick = function (now) {
     const t = (now === undefined ? (typeof performance !== 'undefined' ? performance.now() : Date.now()) : now) / 1000;
@@ -167,13 +184,28 @@ SW.Shop = (function () {
     const step = 1.1 * dt;
     for (let i = 0; i < S.npcs.length; i++) {
       const n = S.npcs[i];
-      if (!n.home) continue;
+      if (!n.home) {
+        // Ohne Haus gibt es keinen Innenweg. Der Zeitplan bewegt den NPC trotzdem
+        // ein Stueck um seinen festen Platz (Arbeit, Wache, Wanderung).
+        let sc0 = null;
+        if (SW.Schedules && SW.Schedules.state) {
+          try { sc0 = SW.Schedules.state({ id: n.id, role: n.role, x: n.hx === undefined ? n.x : n.hx, y: n.hy === undefined ? n.y : n.hy }, SW.Time.h, SW.Time.day); } catch (e) { sc0 = null; }
+        }
+        if (!sc0 || sc0.inside) continue;
+        anchorMove(n, sc0, step, dt);
+        continue;
+      }
       // Phase 5 (0.99.31): Tagesablauf je Rolle (arbeiten, essen, schlafen, Wache)
       // bestimmt, ob der NPC drinnen oder draussen ist. Ohne Daten gilt die alte Regel.
-      let inside = wantInside(SW.Time.h, n);
+      // PR 2 (0.99.38): Der Anker wird um den Heimatplatz gerechnet, nicht um die
+      // laufende Position. Sonst wandert das Ziel mit und der NPC laeuft endlos.
+      let sc = null;
       if (SW.Schedules && SW.Schedules.state) {
-        try { const sc = SW.Schedules.state(n, SW.Time.h, SW.Time.day); if (sc && typeof sc.inside === 'boolean') inside = sc.inside; } catch (e) { /* alte Regel */ }
+        const base = { id: n.id, role: n.role, x: n.hx === undefined ? n.x : n.hx, y: n.hy === undefined ? n.y : n.hy, home: n.home };
+        try { sc = SW.Schedules.state(base, SW.Time.h, SW.Time.day); } catch (e) { sc = null; }
       }
+      let inside = wantInside(SW.Time.h, n);
+      if (sc && typeof sc.inside === 'boolean') inside = sc.inside;
       if (n.mode === undefined) { n.in = inside; n.mode = inside ? 'in' : 'out'; n.x = inside ? n.home.inside.x : n.home.outside.x; n.y = inside ? n.home.inside.y : n.home.outside.y; continue; }
       if (inside !== (n.mode === 'in')) S.route(n, inside);
       if (n.path && n.path.length) {
@@ -193,6 +225,8 @@ SW.Shop = (function () {
         // Kleine Bewegung im Raum, bleibt vom Tuerkanal und den Moebeln weg.
         const s = n.home.s, ox = Math.sin(t * .37 + n.id.length) * .5, oy = Math.cos(t * .29 + n.id.length) * .35;
         if (roomFree(s, n.home.inside.x + ox, n.home.inside.y + oy, .3)) walk(n, n.home.inside.x + ox, n.home.inside.y + oy, step * .5);
+      } else {
+        anchorMove(n, sc, step, dt);
       }
     }
   };

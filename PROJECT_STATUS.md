@@ -1,9 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.37** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.38** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.38 – PR 2: NPC-Zeitpläne, Bewegung und Charakter-Persistenz (14.12.2026)
+
+- **Bewegung:** `js/shops.js` bewegt NPCs jetzt auch ohne Haus zum Anker ihres Zeitplans (Arbeit, Wache, Wanderung). Der Anker wird um den festen Heimatplatz gerechnet, nicht um die laufende Position. In Spielernähe (unter 4 Kacheln) steht der NPC still, damit Dialog und Reden-Knopf ruhig bleiben. Innenräume und der Weg durch die Tür bleiben unverändert.
+- **Ein Speicherort:** 2D, 3D, Shops und Dialoge lesen weiterhin dieselbe Liste `SW.Shop.npcs`. 3D setzt die Figur jedes Bild auf die aktuelle Position.
+- **Persistenz:** neu `js/characters.js` mit `SW.Characters.dump/load`. Gespeichert werden Position und drinnen/draußen je NPC. Alte Stände ohne Feld laden unverändert; ungültige Punkte (außerhalb, Wand, drinnen ohne Haus, NaN) werden übersprungen. Das Speicherformat v4 bleibt gleich, das Feld `characters` wird jetzt gefüllt.
+- **Tests:** `tests/characters_persist.js` (neu) 23/23 mit echten NPC-Daten aus `data/world.json`: Rundlauf, altes Format, ungültige Punkte, drinnen mit Haus, kaputter Stand. Browser-Prüfung: 47 von 62 NPCs bewegt, 17 gehen um 23 Uhr ins Haus, keine Figur in Wand oder Wasser, keine JS-Fehler. Bestehende Node-Tests grün, `validate_data` 0 Fehler, Bundle unverändert.
+- **Nicht geprüft:** iPhone, volle Python-Regression (läuft in der CI), Sichtprüfung der Bewegung über längere Zeit.
 
 ## 0.99.37 – PR 1: Datenlader mit Dateisicht und klaren Bereichen (14.12.2026)
 
