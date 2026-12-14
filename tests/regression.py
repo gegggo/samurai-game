@@ -428,10 +428,11 @@ try:
         const k0=P.ki; X.press('dodge'); o.dodgeKi=Math.round(k0-P.ki); o.expKi=Math.ceil(SW.Combat.D? SW.Combat.D.dodgeKi*P.ps.kiCostMul : 0); P.dodgeT=0; P.dodgeCd=0; P.ki=1; X.press('dodge'); o.noKi=P.ki===1; X.active=false; return o; }""")
       rec('Weltkampf: Lock AN zielt auf Gegner, AUS auf Blickrichtung; Ausweichen kostet Ki, bei zu wenig Ki gesperrt', r['lockOn'] and r['lockOff'] and r['noKi'] and r['dodgeKi'] > 0, json.dumps(r))
       # 10 Touch-Joystick
-      pg.mouse.move(120, 200); pg.mouse.down(); pg.mouse.move(180, 200, steps=4); pg.wait_for_timeout(150); v = ev(pg, "[SW.Input.vec.x, SW.Input.vec.y, SW.Input.joy.active]")
+      # Joystick-Zone seit 0.99.21: linkes unteres Viertel (x < 45 %, y > 55 %).
+      pg.mouse.move(120, 260); pg.mouse.down(); pg.mouse.move(180, 260, steps=4); pg.wait_for_timeout(150); v = ev(pg, "[SW.Input.vec.x, SW.Input.vec.y, SW.Input.joy.active]")
       pg.mouse.up(); pg.wait_for_timeout(150); v2 = ev(pg, "[SW.Input.vec.x, SW.Input.vec.y, SW.Input.joy.active]")
-      pg.mouse.move(120, 200); pg.mouse.down(); pg.mouse.move(125, 200); pg.wait_for_timeout(150); dz = ev(pg, "SW.Input.vec.x"); pg.mouse.up()
-      pg.mouse.move(700, 200); pg.mouse.down(); pg.wait_for_timeout(100); right = ev(pg, "SW.Input.joy.active"); pg.mouse.up()
+      pg.mouse.move(120, 260); pg.mouse.down(); pg.mouse.move(125, 260); pg.wait_for_timeout(150); dz = ev(pg, "SW.Input.vec.x"); pg.mouse.up()
+      pg.mouse.move(700, 260); pg.mouse.down(); pg.wait_for_timeout(100); right = ev(pg, "SW.Input.joy.active"); pg.mouse.up()
       rec('Joystick: links dynamisch, Loslassen stoppt, Deadzone, rechte Seite startet keinen Joystick', v[0] > .3 and v[2] and v2 == [0, 0, False] and dz == 0 and not right, '%s %s dz=%s right=%s' % (v, v2, dz, right))
       # 11 Karte/Schnellreise-Daten
       r = ev(pg, "() => ({poi: SW.World.POI.length, shr: SW.Data.shrines.length})")
@@ -769,8 +770,8 @@ try:
       rec('Phase 21: Schnellreise: nur zu erweckten Schreinen, Ankunft am Schrein', r['off'] is False and r['ok'] and r['d'] < 2.5, json.dumps(r))
       # 21 Multitouch: zweiter Finger stoert Joystick nicht, rechte Seite startet keinen
       r = ev(pg, """() => { const el = document.querySelector('canvas'), I = SW.Input, ev = (t, id, x, y) => el.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: y, bubbles: true, cancelable: true }));
-        I.reset(); const W = window.innerWidth; ev('pointerdown', 1, 80, 200); ev('pointermove', 1, 140, 200); ev('pointerdown', 2, 60, 250); ev('pointermove', 2, 10, 10); ev('pointerdown', 3, W - 50, 200);
-        I.update(); const a = { id: I.joy.id, x: I.vec.x > .3 }; ev('pointerup', 2, 60, 250); const still = I.joy.active; ev('pointerup', 1, 140, 200); return { a, still, end: I.joy.active }; }""")
+        I.reset(); const W = window.innerWidth; ev('pointerdown', 1, 80, 260); ev('pointermove', 1, 140, 260); ev('pointerdown', 2, 60, 300); ev('pointermove', 2, 10, 10); ev('pointerdown', 3, W - 50, 260);
+        I.update(); const a = { id: I.joy.id, x: I.vec.x > .3 }; ev('pointerup', 2, 60, 300); const still = I.joy.active; ev('pointerup', 1, 140, 260); return { a, still, end: I.joy.active }; }""")
       rec('Phase 21: Multitouch: Joystick bleibt bei 1. Finger, 2. Finger/rechte Seite ohne Wirkung, Loslassen stoppt', r['a']['id'] == 1 and r['a']['x'] and r['still'] and not r['end'], json.dumps(r))
       # 22 Questkette elder2 -> 7 -> 8 -> 9 -> 3
       r = ev(pg, """() => { const Q = SW.Quests, S = () => ['elder7', 'elder8', 'elder9', 'elder3'].map(i => Q.status(i)).join(','); SW.Karma.add('t', 20); SW.Char.addXp(3000); const o = [S()]; Q.st.elder1 = 'done'; Q.st.elder2 = 'done'; o.push(S()); Q.st.elder7 = 'done'; o.push(S()); Q.st.elder8 = 'done'; o.push(S()); Q.st.elder9 = 'done'; o.push(S()); return o; }""")
@@ -1812,8 +1813,10 @@ try:
         const p = SW.Player, start = W2(0, rin * .95);
         p.x = start.x; p.y = start.z; p.z = V.heightAt(p.x, p.y);
         let maxZ = -99;
-        for (let k = 0; k < 5; k++) { const dir = k % 2 === 0 ? -1 : 1;
-          for (let i = 0; i <= 16; i++) { const u = i / 16, zz = dir > 0 ? -rin + 2 * rin * u : rin - 2 * rin * u;
+        // Quadratische Pagode: jede Etage ist kleiner, der Lauf endet an ihrer Bodenkante.
+        for (let k = 0; k < (t.stories || 5); k++) { const dir = k % 2 === 0 ? -1 : 1;
+          const rk = R - k * .22 * s, rinK = rk - .6 * s;
+          for (let i = 0; i <= 16; i++) { const u = i / 16, zz = (u * 2 * rinK - rinK) / dir;
             const q = W2(0, zz); p.x = q.x; p.y = q.z; p.snapGround(); if (p.z > maxZ) maxZ = p.z; } }
         const wall = W2(R * .98, 0);
         p.x = SW.World.spawn.x; p.y = SW.World.spawn.y; p.z = V.heightAt(p.x, p.y);

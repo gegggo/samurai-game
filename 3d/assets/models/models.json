@@ -1,3 +1,5 @@
 {
-  "torii": {}
+  "torii": {},
+  "shrine": { "file": "shrine.glb", "height": 1.104 },
+  "windmill": { "file": "windmill.glb", "height": 5.815 }
 }

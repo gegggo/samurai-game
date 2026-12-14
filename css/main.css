@@ -1303,3 +1303,48 @@ body:has(#shop.open) #menu-btn { display: none !important; }
   #menu-close { width: 52px; height: 52px; }
   .map-title { font-size: 15px; top: 16px; letter-spacing: .18em; }
 }
+
+/* --- 0.99.21: Touch-Layout Querformat, Respawn-Auswahl ------------------- */
+/* Sprung und Chop getauscht: Sprung sitzt in der rechten unteren Ecke,
+   die kontextuelle Aktion daneben. Alles tiefer, mit iPhone-Safe-Area. */
+#world-jump {
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  width: 92px; height: 92px; border-radius: 50%;
+}
+#act-btn {
+  right: calc(126px + env(safe-area-inset-right, 0px));
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  width: 74px; height: 74px;
+}
+.world-climb {
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  width: 64px; height: 52px;
+}
+.world-sprint {
+  right: calc(126px + env(safe-area-inset-right, 0px));
+  bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  width: 64px; height: 52px;
+}
+#world-stamina {
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(182px + env(safe-area-inset-bottom, 0px));
+}
+body.dead .world-sprint, body.dead .world-aux, body.dead #act-btn,
+body.dead #cb-attack, body.dead #cb-heavy, body.dead #cb-special,
+body.dead #cb-block, body.dead #cb-dodge, body.dead #cb-lock { display: none !important; }
+
+#death-screen { display: none; position: fixed; inset: 0; z-index: 45; background: rgba(6, 6, 10, .82);
+  align-items: center; justify-content: center; padding: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
+#death-screen.open { display: flex; }
+#death-screen .death-box { width: min(420px, 92vw); text-align: center; color: #f4ecd8; font-family: Georgia, serif;
+  background: rgba(16, 15, 19, .92); border: 1px solid rgba(232, 224, 208, .45); border-radius: 14px; padding: 22px 18px 18px; }
+#death-screen .death-title { font-size: 30px; letter-spacing: .12em; color: #e0452f; text-shadow: 0 2px 6px #000; }
+#death-screen .death-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+#death-screen .death-btn { min-height: 50px; font-size: 17px; }
+#death-screen .death-btn.primary { border-color: #f2c14e; color: #f2c14e; }
+
+/* Weicher Uebergang beim Betreten/Verlassen eines Hauses (3D, Phase 4). */
+#room-fade{position:fixed;inset:0;background:#0a0806;opacity:0;pointer-events:none;z-index:30;transition:opacity .30s ease}
+#room-fade.on{opacity:1;transition:opacity .10s ease}

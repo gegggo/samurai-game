@@ -38,7 +38,7 @@ Bäume: `pine`, `broad`, `sakura`, `dead`, `birch`, `maple`, `bamboo`.
 Gebäude: `house`, `house_a`, `house_b`, `hut`, `hall_big`, `temple_hall`,
 `pagoda_tower`, `warehouse`, `tent`, `cave`, `gate_arch`, `bridge_wood`,
 `fence_stone`, `lantern_stone`, `well_stone`, `market_stall`, `watchtower_small`.
-Deko: `torii`, `lantern`, `rock`, `pillar`, `teahouse`, `sekisho`, `jizo`,
+Deko: `torii`, `lantern`, `rock`, `pillar`, `teahouse`, `sekisho`, `jizo`, `shrine`, `windmill`,
 `komainu`, `chozuya`, `matsuri`, `onsen`, `palisade`, `paddy`, `canal`.
 Die vollständige Liste steht in `SW.Models.kinds()`.
 
@@ -66,3 +66,10 @@ Die vollständige Liste steht in `SW.Models.kinds()`.
 `torii.glb` liegt bei (5,5 KB, 124 Dreiecke, 2 Materialien, gebaut mit
 [Sculta](https://github.com/wrong-nebula/sculta), nur das Bau-Werkzeug, nicht im
 Spiel). Der Eintrag `"torii": {}` zeigt: Datei reicht, mehr braucht es nicht.
+
+`shrine.glb` (540 Dreiecke, 1,14×1,10×1,34) und `windmill.glb` (240 Dreiecke,
+3,1×5,82×3,1) kommen aus den prozeduralen Modellen in `3d/js/models.js`.
+`node tools/export_models.mjs` schreibt sie neu und prueft dabei 8 Punkte:
+Gueltigkeit, 1 Node, 1 Mesh, 1 Material, keine Animation/Skins/Extensions,
+Fuß auf y=0 und Dreiecke. Reimport im Browser ueber `SW.Assets3D.glbInfo()`:
+`loaded` mit Dreiecken und Massen, `missing: 0`.

@@ -146,7 +146,16 @@
   "qn_tide2": "Wood for the Boats",
   "qd_tide2": "The boats need new planks. Bring 6 wood.",
   "qo_tide2": "Bring 6 wood to the Tide Warden",
-  "qdone_tide2": "The boats will sail again."
+  "qdone_tide2": "The boats will sail again.",
+  "npc_farmer": "Rice Farmer",
+  "dl_farmer_neu": "The paddies are heavy with rice this year. My back is not what it was.",
+  "dl_farmer_pos": "You again! The fields are safer with you around.",
+  "dl_farmer_neg": "I know your name. These fields are not for you.",
+  "qn_rice1": "Rice for Ryō",
+  "qd_rice1": "The river paddies and the mountain terraces are ripe. Bring me 4 bundles of rice and I pay fair coin.",
+  "qo_rice1": "Bring 4 rice to the farmer",
+  "qdone_rice1": "Clean stalks, dry grain. Here is your pay.",
+  "rice_spot": "Rice bundle"
 };
   const G = {
   "npc_bamboo": "Bambuswächter",
@@ -292,7 +301,16 @@
   "qn_tide2": "Holz für die Boote",
   "qd_tide2": "Die Boote brauchen neue Planken. Bring 6 Holz.",
   "qo_tide2": "Bring 6 Holz zum Gezeitenwächter",
-  "qdone_tide2": "Die Boote werden wieder fahren."
+  "qdone_tide2": "Die Boote werden wieder fahren.",
+  "npc_farmer": "Reisbauer",
+  "dl_farmer_neu": "Die Felder stehen voll Reis in diesem Jahr. Mein Rücken ist nicht mehr der alte.",
+  "dl_farmer_pos": "Du schon wieder! Mit dir sind die Felder sicherer.",
+  "dl_farmer_neg": "Ich kenne deinen Namen. Diese Felder sind nichts für dich.",
+  "qn_rice1": "Reis für Ryō",
+  "qd_rice1": "Die Reisfelder am Fluss und die Bergterrassen sind reif. Bring mir 4 Bündel Reis, ich zahle fair.",
+  "qo_rice1": "Bring 4 Reis zum Bauern",
+  "qdone_rice1": "Saubere Halme, trockenes Korn. Hier ist dein Lohn.",
+  "rice_spot": "Reisbündel"
 };
   Object.assign(en, E); Object.assign(de, G);
 })();

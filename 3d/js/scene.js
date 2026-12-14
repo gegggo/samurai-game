@@ -366,7 +366,7 @@
     }
     if (view.kind && view.kind !== bossKind) setBoss(view.kind); // neuer Boss = neue Figur
     if (bossMesh) animateBoss(t, dtArg);
-    if (weapon) { weapon.visible = view.state !== 'win' && view.state !== 'lose'; animateWeapon(t); }
+    if (weapon) { weapon.visible = view.state !== 'win' && view.state !== 'lose' && !!(SW.Inv && SW.Inv.eq && SW.Inv.eq.main); animateWeapon(t); }
   }
 
   function frame(now) {

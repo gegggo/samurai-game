@@ -6,11 +6,13 @@ klare n/a-Werte, Ladezeiten, Touch-Proxy, 2D/3D-Werte, sichtbare Box und
 den JSON-Export. Headless Chromium, 852x393, Cloud-VM. Kein Geraetetest.
 """
 import json
+import re
 import subprocess
 import sys
 import time
 from playwright.sync_api import sync_playwright
 
+VER = re.search(r"version:\s*'([^']+)'", open('js/config.js', encoding='utf-8').read()).group(1)
 PORT = 8141
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -118,7 +120,7 @@ try:
         heap_ok = ((r['heap'].get('available') is True and isinstance(r['heap'].get('usedMB'), (int, float)))
                    or (r['heap'].get('available') is False and bool(r['heap'].get('reason'))))
         checks = {
-            'Version und Schema 0.99.20 / 0.2.0': r['version'] == '0.99.20' and r['perf'] == '0.2.0' and r['sw'] == 'metrics' and r['schema'] == 1,
+            'Version und Schema %s / 0.2.0' % VER: r['version'] == VER and r['perf'] == '0.2.0' and r['sw'] == 'metrics' and r['schema'] == 1,
             'Box und JSON-Knopf sichtbar': r['visible'] and r['box'] and r['button'] and 'FPS' in r['text'] and 'heap' in r['text'],
             'FPS, Bildzeit und echte Spitze': r['fps'] >= 0 and r['frames'] > 0 and r['frameMs'] > 0 and r['worst'] > 0 and r['p95'] >= 0,
             'Messbox zaehlt ihre Anzeige nicht als Spielbild': self['worst'] < 100,
@@ -130,7 +132,7 @@ try:
             '3D liefert Draw/Tri, Chunks und Qualitaet': 'err' not in r3 and r3['mode'] == '3d' and r3['draw'] > 0 and r3['tri'] > 0 and r3['chunks']['available'] and r3['three']['available'] and r3['three']['dpr'] > 0,
             '3D-Ladezeit ist messbar': r3['load']['available'] and r3['load']['durationMs'] is not None,
             'Zweiter Ladevorgang aendert die erste Ladezeit nicht': reload['before'] is not None and reload['after'] == reload['before'] and reload['after'] >= 0 and reload['durAfter'] == reload['durBefore'],
-            'JSON-Export ist gueltig und vollstaendig': exported.get('sw') == 'metrics' and exported.get('v') == 1 and exported.get('version') == '0.99.20' and 'fps' in exported and 'load' in exported and 'touch' in exported,
+            'JSON-Export ist gueltig und vollstaendig': exported.get('sw') == 'metrics' and exported.get('v') == 1 and exported.get('version') == VER and 'fps' in exported and 'load' in exported and 'touch' in exported,
             'keine Laufzeitfehler': not errs,
         }
         for n, ok in checks.items():

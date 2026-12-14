@@ -1358,6 +1358,66 @@ SW.Render = (function () {
   const items = [];
   R.resize = function (w, h) { vign = null; vw = w; vh = h; };
   R.resume = function () { glowSpr = null; vign = null; }; // iOS verwirft Offscreen-Canvas
+  // Bodenobjekte (0.99.18): eigene Silhouette je Art statt eines gleichen Atlas-Bildes.
+  // Gezeichnet auf einem 16x16-Raster, Groesse und Fusspunkt wie vorher (Mitte x, Boden y).
+  function pickupArt(c, kind, cx, by, s) {
+    const q = s / 16, X = x => Math.round(cx - s / 2 + x * q), Y = y => Math.round(by - s + y * q);
+    const rect = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(X(x), Y(y), Math.max(1, Math.round(w * q)), Math.max(1, Math.round(h * q))); };
+    const poly = (pts, col, edge) => {
+      c.beginPath(); for (let i = 0; i < pts.length; i += 2) c.lineTo(X(pts[i]), Y(pts[i + 1])); c.closePath();
+      c.fillStyle = col; c.fill();
+      if (edge) { c.strokeStyle = edge; c.lineWidth = Math.max(1, q * .6); c.lineJoin = 'round'; c.stroke(); }
+    };
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(cx, by - q * .5, s * .3, s * .08, 0, 0, TAU); c.fill();
+    if (kind === 'coin') {                       // kleiner goldener Muenzstapel + lose Muenze
+      const disc = (y, top) => {
+        c.fillStyle = '#8a641a'; c.beginPath(); c.ellipse(cx, Y(y), q * 4.5, q * 1.7, 0, 0, TAU); c.fill();
+        c.fillStyle = top ? '#f0cf5e' : '#d8a934'; c.beginPath(); c.ellipse(cx, Y(y) - q * .8, q * 4.3, q * 1.5, 0, 0, TAU); c.fill();
+        c.strokeStyle = '#3a2a0c'; c.lineWidth = Math.max(1, q * .45); c.stroke();
+      };
+      disc(12.6); disc(10.9); disc(9.2, true);
+      rect(5.3, 8.4, 2.6, .8, '#f7e39a');            // Glanz auf der obersten Muenze
+      rect(7.6, 8.6, 1.1, 1.1, '#6b4c12');            // quadratisches Loch
+      c.fillStyle = '#d8a934'; c.beginPath(); c.ellipse(X(13.2), Y(11.8), q * 1.9, q * .9, 0, 0, TAU); c.fill();
+      c.strokeStyle = '#3a2a0c'; c.lineWidth = Math.max(1, q * .4); c.stroke();
+      rect(12.7, 10.9, .9, .5, '#f7e39a');            // lose Muenze, Kante
+    } else if (kind === 'berry') {                // Strauchzweig mit drei Beeren
+      rect(7.6, 3.6, .9, 3.6, '#3f6d33');
+      poly([8.4, 4.2, 12.1, 3.0, 11.2, 6.0], '#4f8c3c', '#20361a');
+      poly([7.5, 5.0, 4.2, 4.4, 5.6, 7.0], '#35602c', '#20361a');
+      const berry = (bx, by2) => {
+        c.fillStyle = '#b8283c'; c.beginPath(); c.arc(X(bx), Y(by2), q * 2.45, 0, TAU); c.fill();
+        c.strokeStyle = '#2a0f14'; c.lineWidth = Math.max(1, q * .45); c.stroke();
+        rect(bx - 1.5, by2 - 1.7, .9, .9, '#ff8a9a');
+        rect(bx - .4, by2 - 2.2, .6, .5, '#ffc2cc');
+        poly([bx - 1.2, by2 - 2.3, bx + 1.2, by2 - 2.6, bx, by2 - 1.4], '#4f8c3c', null);
+      };
+      berry(5.2, 9.8); berry(10.0, 9.2); berry(7.4, 12.3);
+    } else if (kind === 'rice') {                 // Rebuendel: drei goldene Halme
+      for (const q of [[-3.2, 12.5], [0, 12.8], [3.2, 12.4]]) {
+        rect(q[0] + 7.7, 5.2, .55, 7.4, '#6f7d35');
+        for (let i = 0; i < 4; i++) rect(q[0] + 7.2 + (i % 2 ? .55 : 0), 4.6 + i * 1.05, 1.0, 1.4, i % 2 ? '#d8b04a' : '#c69a38');
+      }
+      rect(5.0, 10.2, 6.2, 1.0, '#6a4a2e');
+      rect(5.4, 10.4, 5.4, .35, '#8a6532');
+    } else if (kind === 'iron') {                 // dunkler Erzklumpen mit Rostflecken
+      poly([2.4, 12, 1.8, 7.8, 5.2, 4.8, 11.2, 5.4, 13.6, 9.0, 12.6, 12], '#4f5361', '#1c1410');
+      poly([5.2, 5.6, 10.8, 5.9, 12.2, 8.4, 6.4, 8.2], '#6d7183', null);
+      poly([3.0, 9.2, 5.4, 8.8, 6.0, 11.4, 3.6, 11.6], '#3f4351', null);
+      rect(4.8, 6.6, 1.1, 1.1, '#c47840'); rect(9.4, 7.4, 1.0, 1.0, '#9a5528');
+      rect(3.4, 9.6, .9, .9, '#c47840'); rect(10.4, 10.2, .8, .8, '#9a5528');
+      rect(6.2, 9.6, .7, .6, '#a9b0c0'); rect(11.2, 6.2, .6, .6, '#a9b0c0');
+    } else {                                     // Stein: zwei graue, kantige Brocken
+      poly([2.2, 12, 2.6, 9.0, 5.4, 6.2, 9.8, 6.0, 12.8, 8.8, 12.2, 12], '#7a7e86', '#1c1410');
+      poly([5.0, 7.2, 9.6, 6.9, 10.9, 8.7, 5.7, 8.9], '#a6aab2', null);
+      rect(3.9, 11.1, 7.8, .8, '#4c4e56');
+      poly([11.6, 12, 11.3, 10.2, 13.2, 9.4, 14.9, 10.8, 14.5, 12], '#6b6f78', '#1c1410');
+      rect(12.5, 10.3, 1.2, .5, '#969aa2');
+    }
+    c.restore();
+  }
+
   function drawScene(c, cw, ch, time) {
     // Stil '3d': der Weltboden kommt aus 3d/world3d.js (eigener Canvas unter #game),
     // hier bleibt nur Overlay (Joystick). HUD/Menues zeichnen weiter wie immer.
@@ -1398,7 +1458,7 @@ SW.Render = (function () {
       // Nach dem Einsetzen der fünf Edelsteine ersetzt das Endportal das alte Tor an exakt derselben Stelle.
       if (SW.Inscriptions.gateVisible() && !(SW.Seals && SW.Seals.isOpen())) { const e = SW.Inscriptions.gate; if (e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 2) { items.push({ k: -8, s: e, key: e.y + .3 }); glows.push(e.x, e.y - 1, SW.Inscriptions.isGateOpened() ? 4 : 1.6); } }
     }
-    if (SW.Gather && SW.Gather.pickups && artLoaded(ART.pickups)) SW.Gather.pickups(x0, x1, y0, y1).forEach(e => items.push({ k: -11, s: e, key: e.y + .6 }));
+    if (SW.Gather && SW.Gather.pickups) SW.Gather.pickups(x0, x1, y0, y1).forEach(e => items.push({ k: -11, s: e, key: e.y + .6 }));
     if (SW.Decor && SW.Visual && SW.Visual.isPixel()) SW.Decor.list(x0, x1, y0, y1).forEach(e => items.push({ k: -12, s: e, key: e.y + .5 }));
     items.push({ k: -2, key: p.y + .3 });
     items.sort((a, b) => a.key - b.key);
@@ -1414,7 +1474,13 @@ SW.Render = (function () {
         if (R.drawSprite(c, 'prop_campfire_' + frame, fx, fy, it.s.w, u)) continue;
       }
       if (it.k === -12) { R.drawSprite(c, it.s.id, Math.round((it.s.x + .5) * u + ox), Math.round((it.s.y + .9) * u + oy), it.s.w, u); continue; }
-      if (it.k === -11 && IMG_DRAW_OK) { const s = u * .9, i = SW.Gather.KINDS.indexOf(it.s.kind); c.imageSmoothingEnabled = false; c.drawImage(ART.pickups, i * 16, 0, 16, 16, Math.round((it.s.x + .5) * u + ox - s / 2), Math.round((it.s.y + .9) * u + oy - s), s, s); continue; }
+      if (it.k === -11) {
+        // Bekannte Arten mit eigener Silhouette; unbekannte Arten bleiben beim Atlas.
+        const kind = it.s.kind, px = Math.round((it.s.x + .5) * u + ox), py = Math.round((it.s.y + .9) * u + oy);
+        if (kind === 'coin' || kind === 'berry' || kind === 'stone' || kind === 'iron' || kind === 'rice') { pickupArt(c, kind, px, py, u * .9); continue; }
+        if (IMG_DRAW_OK) { const s = u * .9, i = SW.Gather.KINDS.indexOf(kind); c.imageSmoothingEnabled = false; c.drawImage(ART.pickups, i * 16, 0, 16, 16, px - s / 2, py - s, s, s); }
+        continue;
+      }
       if (it.k === -10) { SW.Seals.drawPortal(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,time); continue; }
       if (it.k === -9) { SW.Seals.drawAltar(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,time); continue; }
       if (it.k === -8) { forgottenGate(c,Math.round(it.s.x*u+ox),Math.round((it.s.y+.3)*u+oy),u,SW.Inscriptions.isGateOpened(),time); continue; }

@@ -26,7 +26,7 @@ SW.World3D = (function () {
   // Platz je Sorte. Gezeichnet wird nach Naehe zum Spieler, damit keine Kollisionsflaeche
   // ohne sichtbares Modell in der Naehe steht (sonst unsichtbare Waende im Wald).
   const CAP = { pine: 520, broad: 520, sakura: 400, dead: 300, bamboo: 320, rock: 340, pillar: 200, birch: 260, maple: 260, grass: 900, flower: 420, snowcap: 160, blossom: 320, petal: 420, snowpatch: 520,
-    paddy: 60, canal: 60, jizo: 70, teahouse: 4, sekisho: 2, komainu: 90, chozuya: 50,
+    paddy: 60, canal: 80, terrace: 240, terrstair: 40, farmpath: 200, windmill: 6, jizo: 70, teahouse: 4, sekisho: 2, komainu: 90, chozuya: 50,
     matsuri: 60, onsen: 3, palisade: 60 };
   const capFor = k => CAP[k] || PROP_LIM;
   let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
@@ -856,7 +856,8 @@ SW.World3D = (function () {
       // Die 2D-Waende bleiben trotzdem ab dem tiefsten Punkt stehen: sonst koennte
       // der Spieler unter dem angehobenen Haus durchlaufen. Das Dach kommt aus dem GLB.
       const useGlb = !!(A3 && A3.glb && A3.glb(kind));
-      const y0 = groundUnder(s) - .3, y1 = y0 + Math.max(1.2, spec.sy);
+      // Der Holz-Zaun ist rund 1,35 Einheiten hoch; der Collider muss dazu passen.
+      const y0 = groundUnder(s) - .3, y1 = y0 + (kind === 'palisade' ? 1.35 : Math.max(1.2, spec.sy));
       const hx = Math.max(.6, s.w * .96) / 2, hz = Math.max(.6, s.h * .96) / 2;
       if (kind === 'pillar') { C.addBox(cx, cz, .8, .8, 0, y0, y1, 'world'); n++; continue; }
       if (!s.door) {
@@ -878,6 +879,11 @@ SW.World3D = (function () {
         C.addBox(cx, cz, hx * 2, hz * 2, 0, y0 + Math.max(.4, spec.sy * .74), y1, 'world-roof'); n++;
       }
     }
+    // Windmuehle der Reisanlage (js/ricefields.js): eigener fester Koerper.
+    if (SW.Rice && SW.Rice.solids) for (const s of SW.Rice.solids) {
+      const y0 = heightAt(s.x, s.z) - .3;
+      C.addBox(s.x, s.z, s.w, s.d, 0, y0, y0 + s.h, 'world'); n++;
+    }
     colliderSig = sig; V.colliders = n;
     return true;
   }
@@ -886,7 +892,7 @@ SW.World3D = (function () {
     const Wd = W(), T = Wd.T, glowList = [];
     registerColliders();
     const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [], birch: [], maple: [], grass: [], flower: [], snowcap: [], blossom: [], petal: [], snowpatch: [],
-      paddy: [], canal: [], jizo: [], teahouse: [], sekisho: [], matsuri: [], onsen: [], palisade: [] };
+      paddy: [], canal: [], terrace: [], farmpath: [], windmill: [], jizo: [], teahouse: [], sekisho: [], matsuri: [], onsen: [], palisade: [] };
     const sk = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : '';
     const winter = sk === 'winter', spring = sk === 'spring';
     const near2 = (x, y) => (x + .5 - px) * (x + .5 - px) + (y + .5 - py) * (y + .5 - py);
@@ -896,6 +902,11 @@ SW.World3D = (function () {
         const h = Wd.h(x, y, 7), xf = x + .5, zf = y + .5;
         const sf = surf(xf, zf), y0h = sf.h;
         if (!o) {
+          // Im Turmgrundriss waechst kein Bodendekor. heightAt liefert dort die
+          // Etagenhoehe; ohne diese Sperre standen Gras und Blumen auf der Plattform.
+          if (SW.Towers && SW.Towers.towerAt && SW.Towers.towerAt(xf, zf)) continue;
+          // Reisflaechen bleiben frei von Gras und Blumen (js/ricefields.js).
+          if (SW.Rice && SW.Rice.inside && SW.Rice.inside(xf, zf)) continue;
           const tt = Wd.t(x, y);
           // 0.91: Reisfeld als Plot mit Zulauf, nur flach und in Wassernaehe (0.92: 6x6).
           if ((x % PADDY) === 0 && (y % PADDY) === 0 && paddyAt(x, y)) {
@@ -967,6 +978,14 @@ SW.World3D = (function () {
         }
       }
     }
+    // Reisanlagen (js/ricefields.js): Felder, Terrassen, Kanaele, Wege, Windmuehle.
+    if (SW.Rice && SW.Rice.props) {
+      const rp = SW.Rice.props(x0, x1, y0, y1);
+      for (let i = 0; i < rp.length; i++) {
+        const p = rp[i], l = lists[p.k];
+        if (l) l.push({ x: p.x, y: p.y, z: p.z, sx: p.sx, sy: p.sy, sz: p.sz, r: p.r, d: near2(p.x, p.z) });
+      }
+    }
     // Heisse Quellen merken: ihr Dampf kommt aus dem Partikelvorrat (updateParticles).
     if (lists.onsen.length) { onsenPts.length = 0; for (const o of lists.onsen) onsenPts.push(o); }
     // Budget reicht nicht fuer den ganzen Ring: die naechsten Bäume gewinnen, nicht die
@@ -987,10 +1006,14 @@ SW.World3D = (function () {
       const sy = spec.sy;
       if (!/palisade|torii|pillar/.test(kind)) lastHouseSy = sy;
       // Fuss in die tiefste Stelle unter dem Modell: kein Schweben am Hang, kein Spalt.
-      const by = groundUnder(s) - .18;
+      // Zelte stehen auf ihrer Bodenschuerze, nicht 18 cm im Boden.
+      const by = groundUnder(s) - (kind === 'tent' ? 0 : .18);
       const A3 = window.SW && SW.Assets3D;
       const useGlb = !!(A3 && A3.glb && A3.glb(kind));
-      pushProp(kind, kind, { x: cx, y: by, z: cz, sx: spec.sx, sy, sz: spec.sz, r: 0, slope: useGlb, doorW: s.door ? s.d1 + 1 - s.d0 : 0 }, v);
+      // Zaeune liegen laengs: senkrechte Abschnitte werden gedreht und auf die lange Seite skaliert.
+      const pal = kind === 'palisade';
+      const long = Math.max(s.w, s.h);
+      pushProp(kind, kind, { x: cx, y: by, z: cz, sx: pal ? Math.max(1, long / 3.2) : spec.sx, sy, sz: spec.sz, r: pal && s.h > s.w ? Math.PI / 2 : 0, slope: useGlb, doorW: s.door ? s.d1 + 1 - s.d0 : 0 }, v);
       // Winter: weisse Schneehaube auf dem Dach (nur echte Gebaeude).
       if (winter && kind !== 'cave' && kind !== 'tent' && !/palisade|torii|pillar/.test(kind))
         pushProp('snowcap', 'snowcap', { x: cx, y: by + sy * .68, z: cz, sx: Math.max(1.1, s.w) * 1.04, sy: sy * .5, sz: Math.max(1.1, s.h) * 1.04, r: 0 });
@@ -1130,7 +1153,13 @@ SW.World3D = (function () {
         const mk = SW.Quests && SW.Quests.mark ? SW.Quests.mark(e.id) : 0;
         if (mk && (!e.in || rf !== null)) put('qmark' + mk, () => questMarker(mk), e.x, e.y, ny + 2.0, 0);
       }
-      if (Sh && Sh.list) for (const e of Sh.list) if (near(e.x, e.y)) put('shrine', () => SW.Models.thing('shrine'), e.x, e.y, H(e.x, e.y), 0);
+      // Schreinplaetze (0.99.26): das neue Nagare-/Kasuga-Modell aus models.js.
+      if (Sh && Sh.list) for (const e of Sh.list) if (near(e.x, e.y)) {
+        const sv = Math.floor((W().h(Math.floor(e.x), Math.floor(e.y), 5) || 0) * 1.99);
+        const A3 = window.SW && SW.Assets3D, proto = A3 && A3.glb && A3.glb('shrine');
+        const key = 'shrine' + (proto ? 'glb' : sv);
+        put(key, () => proto ? proto.clone(true) : new (window.THREE.Mesh)(SW.Models.prop('shrine', { v: sv }), SW.Models.material()), e.x, e.y, H(e.x, e.y) - .03, ((e.x * 7.31 + e.y * 3.17) % 3.14) * .8);
+      }
       if (Se) {
         if (Se.altarVisible && Se.altarVisible() && !Se.isDeposited() && near(Se.altar.x, Se.altar.y)) put('altar', () => SW.Models.thing('altar'), Se.altar.x, Se.altar.y, H(Se.altar.x, Se.altar.y), 0);
         if (Se.isOpen && Se.isOpen() && near(Se.portal.x, Se.portal.y)) put('portal', () => SW.Models.thing('portal'), Se.portal.x, Se.portal.y, H(Se.portal.x, Se.portal.y), 0);
@@ -1143,7 +1172,8 @@ SW.World3D = (function () {
         const list = Ga.pickups(p.x - R, p.x + R, p.y - R, p.y + R) || [];
         for (const e of list) {
           if (!loaded(e.x, e.y)) continue; // Boden noch nicht geladen: nichts anzeigen
-          const m = put('pickup', () => SW.Models.thing('pickup'), e.x + .5, e.y + .5, H(e.x + .5, e.y + .5) + Math.sin(t * 2 + e.y) * .06, t * 1.2);
+          const pk = e.kind || 'coin';
+          const m = put('pickup-' + pk, () => (SW.Models.pickup ? SW.Models.pickup(pk) : SW.Models.thing('pickup')), e.x + .5, e.y + .5, H(e.x + .5, e.y + .5) + Math.sin(t * 2 + e.y) * .06, t * 1.2);
           if (m) m.rotation.y = t * 1.4;
         }
       }
@@ -1946,6 +1976,17 @@ SW.World3D = (function () {
     lint.position.set((gap0 + gap1) / 2, by + wh - .11, frontZ); g.add(lint);
     const sill = new T.Mesh(new T.BoxGeometry(gap1 - gap0, .1, t + .2), floorM);
     sill.position.set((gap0 + gap1) / 2, by + .05, frontZ); g.add(sill);
+    // Tuerblatt (Phase 4): haengt am linken Pfosten und schwingt beim Betreten
+    // nach innen auf. Reine Anzeige; Kollision und Tuerkanal bleiben unveraendert.
+    const doorPivot = new T.Group();
+    doorPivot.position.set(gap0 + .04, by + .02, frontZ);
+    doorPivot.userData.a = 0;
+    const leafW = Math.max(.4, gap1 - gap0 - .08);
+    const leafM = new T.Mesh(new T.BoxGeometry(leafW, wh * .9, .06), roomMaterial(0x6a4a2e));
+    leafM.position.set(leafW / 2, wh * .45, 0);
+    const leafBar = new T.Mesh(new T.BoxGeometry(leafW * .94, .05, .07), roomMaterial(0x4a3220));
+    leafBar.position.set(0, wh * .2, 0); leafM.add(leafBar);
+    doorPivot.add(leafM); g.add(doorPivot); g.userData.doorLeaf = doorPivot;
     // Moebel: eigene Formen je Art statt brauner Kisten (0.99.2).
     const items = Array.isArray(s.roomItems) ? s.roomItems : [];
     const wood = roomMaterial(0x7a5334), dark = roomMaterial(0x5a3f28);
@@ -2031,6 +2072,7 @@ SW.World3D = (function () {
     scene.add(g); roomGrp = g; roomId = s.x + ',' + s.y + ',' + s.w;
     if (SW.Scenes) SW.Scenes.set('interior', { id: roomId });
     hideOuter(s);
+    roomFade();
   }
   // Boden des offenen Innenraums (null: kein Raum offen oder Punkt davor). js/player.js
   // hebt damit die Fuesse auf die sichtbare Bodenplatte statt auf das Gelaende darunter.
@@ -2040,6 +2082,16 @@ SW.World3D = (function () {
     if (x < s.x || x > s.x + s.w || y < s.y || y > s.y + s.h) return null;
     return typeof roomGrp.userData.floorY === 'number' ? roomGrp.userData.floorY : null;
   };
+  // Weicher Uebergang: kurzer dunkler Schleier deckt den Wechsel zwischen
+  // Aussenwelt und Innenraum. Beim Verlassen laeuft derselbe Ablauf rueckwaerts.
+  let fadeEl = null, fadeT = 0;
+  function roomFade() {
+    if (!fadeEl) fadeEl = document.getElementById('room-fade');
+    if (!fadeEl) return;
+    fadeEl.classList.add('on');
+    clearTimeout(fadeT);
+    fadeT = setTimeout(() => { fadeEl.classList.remove('on'); }, 110);
+  }
   function updateRoom() {
     const Wd = W(), p = SW.Player;
     if (!scene || !Wd || !Wd.S || !p) return;
@@ -2050,7 +2102,12 @@ SW.World3D = (function () {
       if (!s.entered || !s.door) continue;
       if (p.x > s.x + .1 && p.x < s.x + s.w - .1 && p.y > s.y + .1 && p.y < s.y + s.h - .1) { inside = s; break; }
     }
-    if (!inside) { if (roomGrp) disposeRoom(); return; }
+    if (!inside) { if (roomGrp) { roomFade(); disposeRoom(); } return; }
+    // Tuerblatt oeffnet sich nach innen, sobald der Innenraum steht.
+    if (roomGrp && roomGrp.userData.doorLeaf) {
+      const d = roomGrp.userData.doorLeaf, a = d.userData.a || 0;
+      if (a < 1.35) { d.userData.a = Math.min(1.35, a + (lastDt || .016) * 2.6); d.rotation.y = d.userData.a; }
+    }
     const id = inside.x + ',' + inside.y + ',' + inside.w;
     let rebuild = id !== roomId || !roomGrp;
     // Ein GLB kann erst nach dem Betreten fertig laden. Liegt seine Bodenplatte
@@ -2262,6 +2319,7 @@ SW.World3D = (function () {
   V.colliderDebug = function () { return { count: V.colliders || 0, sig: colliderSig, collide3d: SW.Collide3D ? SW.Collide3D.count() : null, glb: SW.GLBCollide3D ? SW.GLBCollide3D.debug() : null }; };
   V.roomDebug = function () {
     const T = window.THREE, out = { open: !!roomGrp, id: roomId, mats: roomMats.length, light: !!roomLight };
+    if (roomGrp && roomGrp.userData.doorLeaf) out.door = +(roomGrp.userData.doorLeaf.userData.a || 0).toFixed(2);
     if (roomGrp && T && T.Box3) {
       const b = new T.Box3().setFromObject(roomGrp);
       out.box = [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map(v => Math.round(v * 100) / 100);

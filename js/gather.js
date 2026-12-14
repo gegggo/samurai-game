@@ -102,10 +102,13 @@ SW.Gather = (function () {
     for (let cy = Math.floor(y0 / CH); cy <= Math.floor(y1 / CH); cy++) for (let cx = Math.floor(x0 / CH); cx <= Math.floor(x1 / CH); cx++) {
       const p = chunk(cx, cy); if (p && !gone(p)) out.push(p);
     }
+    // Reisbuendel der Anlagen (js/ricefields.js) teilen sich Anzeige und Aufsammeln.
+    if (SW.Rice && SW.Rice.pickups) for (const p of SW.Rice.pickups(x0, x1, y0, y1)) out.push(p);
     return out;
   };
   G.pick = function (pl) {
     if (!pl || SW.paused || (SW.Combat && SW.Combat.active)) return null;
+    if (SW.Rice && SW.Rice.pick) { const r = SW.Rice.pick(pl); if (r) return r; }
     const cx = Math.floor(pl.x / CH), cy = Math.floor(pl.y / CH);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const p = chunk(cx + dx, cy + dy);

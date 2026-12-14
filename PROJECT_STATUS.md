@@ -1,7 +1,44 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 13.12.2026, Version **0.99.20** (`js/config.js`), Welt 8000×5200.
+Stand: 13.12.2026, Version **0.99.27** (`js/config.js`), Welt 8000×5200.
+
+## 0.99.27 – CI-Fehler behoben, Terrassen und Reisfelder verbessert (13.12.2026)
+
+- **CI rot auf PR #54:** Der Job "Python and Chromium regression tests" scheiterte in Schritt 19 (`tests/world099_regression.py`). Ursache: `flat()` in `js/towers.js` pruefte die Ebenheit nur bis Radius 6, der quadratische Pagodensockel reicht aber bis rund 8. `tower_24` stand auf einer Klippe; die Basis lag 20,78 Einheiten unter dem Gelaende. `flat()` prueft jetzt den echten Sockelradius. `world099_regression.py` **26/26**, 31 Tuerme, kein tiefer Sockel.
+- **Terrassen B:** Das alte 4-m-Mauerwerk ist weg. Fuenf Reihen zu je fuenf 6×6-Becken steigen von Sued nach Nord; die Hoehe kommt aus dem hoechsten Gelaendepunkt der Reihe, mindestens +0,7 zur Vorreihe. 20 Becken, 14 Kanalstuecke am Suedrand, Treppen am Ostende, Weg auf jeder Stufe, Mauer 0,9 hoch. Eine Reihe entfaellt wegen Grundriss/Ebenheit (4 von 5 gebaut).
+- **Reisfelder optisch:** geschlossene Saatreihen, Bueschel und Aehren statt nur Kegel; helles Wasser, helle Daemmkrone, Fundament. Anlage A behaelt Lage, Becken-, Kanal- und Pickup-Zahl.
+- **Hang-Vorschlag:** `docs/TERRACE_TERRAIN_PROPOSAL.md` beschreibt, was ein echter in den Hang geschnittener Acker braucht (Layout-Eintrag, Gelaendekorrektur, Kollisionsboden, Mauerhoehe aus dem Gelaende). Kein Engine-Neubau.
+- **Geprueft:** `node --check` der geaenderten Dateien; `world099_regression.py` 26/26; `regression.py 8` 16/16; `rig_runtime`, `rig_world`, `style_switch`, `context_loss`, `house_entry`, `room_tiles`, `spritemix`, `pickup`, `dialog`, `chop`, `shop_ui`, `engine_contract`, `pause_stack`, `engine_layers`, `decor`, `props`, `skilltree`, `special_skills`, `enemy_model_map`, `rig_glb`, `visual_assets`, `sprite_assets`, `layout_check` alle Exit 0; `device_metrics.py` 14/14 (der Test liest die Version jetzt aus `js/config.js` statt sie fest zu pinpen); `tools/validate_data.py` 0 Fehler (48 Items, 86 Quests, 65 NPCs); `data/bundle.js` neu gebaut (9 Dateien, 167 KB); Graphify 1656 Knoten, 3671 Kanten, 131 Gruppen; 3D-Sichtpruefung der Terrassen von Sued und der Anlage A bei Mittag (keine JS-Fehler, `Rice.debug` A 6/17, B 20 Becken/14 Kanaele).
+- **Dabei gefunden und behoben:** Der neue Quest `rice1` hatte keine Dialogszenen; `tests/dialog_regression.py` verlangt fuer jede Quest `:accept` oder `:done`. `rice1:accept` und `rice1:done` ergaenzt (DE/EN).
+- **Nicht geprueft:** echtes iPhone/Safari (kein Geraet); Pagodentueren und Kollisionsflaechen nur ueber Code/Node, keine neue Sichtpruefung; die uebrige Python-Suite lief nur als Teilmenge (Ergebnisse unten), nicht vollstaendig.
+
+## 0.99.26 – Phase 3.1, Validierung und Reisanlagen (13.12.2026)
+
+- **Pagode begehbar:** Mit synthetischen WASD-Tasten im Cloud-Chromium (SwiftShader, 2–3 FPS) von Etage 0 bis zur Plattform begangen; Ende bei z 28,74, `Towers.groundAt` 28,777. Die Berg-Kletter-Sperre hielt auf der Treppe an und ueberspringt jetzt Turmflaechen (`js/player.js`). Freihaltezone je Turm (`js/towers.js`, `js/world.js` `clearRect`), kein Baum im Grundriss, kein Gras auf der Plattform (`3d/js/world3d.js`). Dauer rund 110 s; das ist kein Fluessigkeitsurteil.
+- **Schrein:** `buildShrine` war toter Code, weil `M.buildingKind('shrine')` auf `temple_hall` zeigt. Die 156 Schreinplaetze nutzen jetzt `SW.Models.prop('shrine')` bzw. den GLB-Klon. Im Browser an einem Platz gesehen: Steinsockel, Treppe, rote Pfosten, Papierwaende, geschwungenes Dach mit Chigi; steht auf dem Boden, kein Blockier-Collider (Andachtsort).
+- **Reisanlage A (Fluss):** 6 erhöhte Becken (6×6, Sockel gegen Schweben), 17 Kanalstuecke am Suedrand und als Zulauf, Windmühle (GLB), zwei Bauernhäuser (`ricefarm`), Bauer `n_rice` bei 1687,5/1310,5. Im Browser bei Mittag gesehen; keine Baeume/Felsen in der Anlage, Gras bleibt aussen.
+- **Terrassen B (Berg):** 5 Stufen à 6×6 auf einer ebenen Geländeterrasse am Bergfuss (3238–3268, 1518), feste Steigung 0,7, Stuetzmauer 4 m, Wasser und Reis in jeder Stufe. Im Browser von der Seite gesehen. **Einschraenkung:** Die Stufen folgen keinem Hang, weil die wellige Prozedurhanglage die Becken hinter dem Grat versteckte; die Anlage ist eine gebaute Terrasse am Bergfuss, kein in den Hang geschnittenes Feld.
+- **Quest `rice1`:** Bauer gibt „Reis für Ryō sammeln“ (4 Reis, 70 Ryō). Im Browser: `avail` → `accept` → 4 Reis → `ready` → `complete` = 70 Ryō, Status `done`; zweite Abgabe `false`, kein zweites Geld; `done` bleibt nach Reload. Jedes Reisbuendel ist pro Tag einmal sammelbar (zweiter Aufruf `null`), Respawn ueber `SW.Time.day`. Texte DE/EN, Icon `rice.png`.
+- **Türanimation:** Beim Betreten oeffnet das Tuerblatt (1,35 rad), `#room-fade` blendet ein/aus, Innenraum mit 14 Materialien und Licht; beim Verlassen schliesst alles. Im Browser ueber `roomDebug` und einen MutationObserver auf `#room-fade` geprueft (`on`, ``, `on`, ``), keine JS-Fehler.
+- **GLB-Standard:** `tools/export_models.mjs` exportiert `shrine.glb` (540 Tris, 1,14×1,10×1,34) und `windmill.glb` (240 Tris, 3,1×5,82×3,1) aus den prozeduralen Modellen; je 1 Node/Mesh/Material, Fuß y=0, keine Animation/Skins/Extensions. Reimport im Browser: `loaded` shrine 540, windmill 240, `missing:0`; `models.json` registriert beide, 2D-Fallback unveraendert.
+- **Geprueft:** `node --check` aller geaenderten JS-Dateien; 2D-Smoke im Browser (Lite, Haus betreten, Reis sammeln, Quest `done`, DE/EN-Texte); 3D-Browser (Pagode, Schrein, A/B, Tuer, GLB); `data/bundle.js` neu gebaut, unveraendert (9 Dateien, 166 KB).
+- **Nicht geprueft:** `tools/validate_data.py` und die Python-Regressionen brauchen Playwright; im Sandbox fehlen die Chromium-Systembibliotheken (`libglib-2.0.so.0`) und Root-Rechte. Echtes iPhone/Safari weiter offen. Die volle 2D-/3D-Regression aus Phase 2 ist damit **nicht** gelaufen.
+
+## 0.99.21 – Phase 3, Runde 1 (13.12.2026)
+
+- **Sprung ueber Zaeune:** Zaun-Collider auf 1,35 Hoehe, Koerperpruefung auf Knie und Brust plus Sprunghoehe; Dorfzaun in 3D nicht mehr als volle 2D-Kachelsperre. Im Browser geprueft: Laufen stoppt am Zaun (Y 1486,33), Sprung kreuzt ihn (Y 1483,2, Peak 2,67).
+- **Waffe:** 2D-Arena zeichnet ohne ausgeruestete Waffe keine Klinge; 3D-Arena blendet die Ego-Waffe ohne `SW.Inv.eq.main` aus. Ausruestung ist die einzige Quelle.
+- **Tod/Respawn:** Todesschleier mit „Respawn“ und „Back to Menu“ fuer Weltkampf und Arena. Respawn setzt Position, HP, Ki, Gegner und Tasten zurueck. Der 3D-Death-Clip bleibt.
+- **Touch:** Joystick nur im unteren linken Viertel, Kamera im Rest; Sprung und Chop getauscht; Knoepfe tiefer und in den Ecken, Safe-Area beachtet.
+- **Welt:** Zelte ohne 18-cm-Absenkung, mit Bodenschuerze; Holz-Zaun (Pfosten, zwei Querbalken, drei Varianten) statt Bambus; senkrechte Zaunabschnitte gedreht und auf die lange Seite skaliert.
+- **Sammelobjekte:** 2D und 3D je eigene Silhouette (Muenze, Beere, Stein, Eisen); keine goldene Pyramide mehr.
+- **Rueckwaerts:** Lock-on/Free rueckwaerts 28 % schneller; Ausweichen unveraendert.
+- **Daten:** Audit 0 Fehler; `data/bundle.js` aus den Quellen neu gebaut, keine Abweichung.
+- **Geprueft:** `node --check` aller geaenderten Dateien; `special_skills_runtime.js` PASS; `enemy_model_map.js` PASS; Browser 3D (Cloud-Chromium, SwiftShader). 2D-Regression und echtes iPhone offen.
+- **Pagoden (0.99.23):** die 32 Wachtuerme sind jetzt quadratisch: Steinsockel mit Treppe, vier bis fuenf zurueckgesetzte Etagen mit Roeckpfosten und Balken, weit auskragende Daecher mit hochgezogenen Ecken, offene Aussichtsplattform mit Gelaender, Pavillon und Goldspitze. Innen weiter begehbar: zentrale Treppe bis zur Plattform, Tuer auf der +z-Seite, Waende und Gelaender fest. Jede Etage hat Eck- und Mittelpfosten sowie dunkle Fensterfelder. Node-Harness: 32 Tuerme, Treppe endet exakt auf der Plattform (36,26 = 36,26), kein Rueckfall, Tuer offen, Seitenwand fest, keine NaN, alle 32 Laternen. **Sichtpruefung 0.99.25 im Browser:** Turm von aussen (fuenf Etagen, Daecher, Fenster) und Plattform von innen (Pavillon, Gelaender) gesehen, keine JS-Fehler. Nicht geprueft: echter iPhone-Lauf, Begehen der Treppe von Hand.
+- **Schreine (0.99.22):** eigenes Modell nach Nagare-/Kasuga-Vorbild: Steinpodest, Treppe, sechs bis acht Holzpfosten, geschwungenes Dach mit Chigi und Katsuogi, zwei Groessen. Das alte Schrein-Haus entfaellt. Geometrie im Node-Harness geprueft (480/540 Tris, keine NaN, Masse 1,14 x 1,05 x 1,34). **Sichtpruefung im Browser steht aus.**
+- **Offen:** begehbare Pagoden, Reisfeldanlagen, Tueranimation, Animationsfeinschliff; Draw/Tri ueber Budget (siehe 0.99.20).
 
 ## 1. Aktuelle Phase und Teilaufgabe
 
