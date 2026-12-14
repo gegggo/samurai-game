@@ -41,6 +41,13 @@ jobs:
       - name: Check Python syntax
         run: python -m py_compile tests/*.py tools/*.py
 
+      - name: Verify data loader, characters and progression hooks
+        run: |
+          node tests/dataload_namespaces.js
+          node tests/characters_persist.js
+          node tests/progression_runtime.js
+          python tests/progression_hooks.py
+
       - name: Regenerate data bundle and check for stale file
         run: |
           python tools/build_data_bundle.py

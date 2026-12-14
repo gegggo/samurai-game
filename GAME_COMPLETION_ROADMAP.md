@@ -1,10 +1,12 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
 **Stand:** 14.12.2026
-**Spielversion:** 0.99.38 (`js/config.js`)
+**Spielversion:** 0.99.39 (`js/config.js`)
 **Basis-Commit:** `be147d9` (Merge PR #61, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Runde 7 (14.12.2026, 0.99.39):** PR 3: Set-Boni stecken in `SW.Inv.bonus()`, das Parade-Fenster kommt aus `SW.Progression.parry()`, der Craft-Tab filtert nach Station (Schmied/Ruestungsschmied/Kraeuterkundiger), Kombos und Gegnerphasen wirken im Weltkampf und in der Arena. Neuer Browsertest `tests/progression_hooks.py` 13/13, `progression_runtime` 171/171; CI ruft die neuen Tests auf. Naechster Schritt: PR 4 (GitHub Pages).
+
 **Runde 6 (14.12.2026, 0.99.38):** PR 2: NPCs folgen ihrem Zeitplan auch ohne Haus (kleiner Weg zum Anker, Stillstand in Spielernähe), `SW.Characters` speichert Position und Aufenthalt je NPC im vorhandenen Feld `characters`. Neuer Test `tests/characters_persist.js` 23/23; Browser: 47/62 bewegt, 17 nachts im Haus, keine ungültigen Positionen. Naechster Schritt: PR 3 (Progression).
 
 **Runde 5 (14.12.2026, 0.99.37):** PR 1: Datenlader mit Dateisicht. Jede JSON-Datei liegt unter `SW.Data.files['<name>.json']`; `characters`, `schedules` und `progression` sind wieder echte Bereiche. Gegnerwerte kommen fest aus `combat.json`, Aussehen aus `characters.json`; die Reihenfolge in `data/index.json` aendert das nicht mehr. Neuer Test `tests/dataload_namespaces.js` 108/108 mit echtem Buendel und XHR, auch in umgekehrter Reihenfolge. Naechster Schritt: PR 2 (NPC-Zeitplaene, Bewegung, `SW.Characters`).
