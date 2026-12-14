@@ -1,10 +1,12 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
 **Stand:** 14.12.2026
-**Spielversion:** 0.99.44 (`js/config.js`)
+**Spielversion:** 0.99.49 (`js/config.js`)
 **Basis-Commit:** `be147d9` (Merge PR #61, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Runde 16 (14.12.2026, 0.99.49):** PR 13: Gameplay-E2E und breitere CI. `tests/gameplay_e2e.py` 11/11 deckt NPC-Dialog, Quest, Belohnung, Handel, Handwerk, Ausruestung/Set-Bonus, Faehigkeit und Speichern/Laden ab. Fuenf vorhandene Node-Tests laufen jetzt in CI. `buildings_runtime` folgt nach PR 9. Naechster Schritt: PRs 9–13 mergen, dann Restfehler und iPhone-Liste.
+
 **Runde 12 (14.12.2026, 0.99.44):** PR 8: Alle elf Bossgebaeude sind im 3D-Modus sichtbar. Die Modelle haengen jetzt dauerhaft in `bldGrp` statt im Frame-Pool; jedes Haus steht auf einem flachen Podest mit 12 Kacheln Vorplatz, hat eine Tuer in Kollisionsbreite und wird beim Betreten aus- und beim Verlassen wieder eingeblendet. Die Platzsuche prueft jede Kachel (Wasser, Lava und Waende ungueltig, Fels erlaubt), `bossHallMisses` meldet Fehlstellen ohne Fallback. Neuer Test `tests/boss_halls_3d.py` 108/108 mit elf Aussenscreenshots (`docs/screenshots/boss3d-overview.jpg`); bestehende Tests gruen. Naechster Schritt: Sichtpruefung auf echtem iPhone und Live-Pages.
 
 **Runde 11 (14.12.2026, 0.99.43):** PR 7: Alle fuenf Bosse, fuenf Minibosse und der Endboss stehen jetzt in begehbaren Hallen an ihrem Ort (11×9, 9×7, Endboss 13×11 im Kloster). `addBossHalls()` sucht einen freien Platz rings um den Bossort; Tuer im Sueden, leerer Innenraum. `tests/boss_halls.py` 11/11; CI ruft ihn auf. Damit sind alle sieben geplanten PRs fertig.

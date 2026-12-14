@@ -45,6 +45,11 @@ jobs:
         run: |
           node tests/dataload_namespaces.js
           node tests/characters_persist.js
+          node tests/characters_runtime.js
+          node tests/landmarks_runtime.js
+          node tests/polish_runtime.js
+          node tests/skilltree_runtime_phase24.js
+          node tests/world_life_runtime.js
           node tests/progression_runtime.js
           python tests/progression_hooks.py
 
@@ -101,6 +106,9 @@ jobs:
 
       - name: Verify boss halls in 3D
         run: python tests/boss_halls_3d.py
+
+      - name: Verify gameplay end to end
+        run: python tests/gameplay_e2e.py
 
       - name: Verify rig animation runtime
         run: python tests/rig_runtime.py

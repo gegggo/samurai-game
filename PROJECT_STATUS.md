@@ -1,9 +1,16 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.44** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.49** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.49 – PR 13: Gameplay-E2E und Node-Suite in CI (14.12.2026)
+
+- **Gameplay-E2E:** Neu `tests/gameplay_e2e.py` 11/11 im echten Browser: neues Spiel, NPC ansprechen, Quest annehmen/abschliessen, Belohnung einmal, Kauf/Verkauf, Handwerk an der Schmiede, Ausruestung mit 4er-Set-Bonus, Faehigkeit lernen, Speichern/Laden mit erhaltenem Fortschritt.
+- **CI-Node-Suite:** `characters_runtime`, `landmarks_runtime`, `polish_runtime`, `skilltree_runtime_phase24` und `world_life_runtime` liefen bisher nicht in CI. Sie sind jetzt im Node-Schritt; alle lokal gruen (30, 8, 20, 1 und 44 Checks).
+- **Nicht in CI:** `buildings_runtime` bleibt rot, bis PR 9 (Gebaeude-IDs) gemergt ist; danach wird der Test nachgezogen.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (laeuft nach dem Push).
 
 ## 0.99.44 – PR 8: Bossgebaeude im 3D-Modus geprueft (14.12.2026)
 
