@@ -78,7 +78,6 @@
 - Community 61
 - Community 62
 - Community 63
-- Community 64
 - Community 65
 - Community 66
 - Community 67
@@ -143,7 +142,7 @@ Nodes (77): addDecor(), ampAt(), ampFast(), animateBody(), animateCombat(), anim
 Cohesion: 0.06
 Nodes (61): clearAnimation(), clipInfo, hasAnimation(), hasSkinned(), initAnimPreview(), isLoop(), LOOPS, pauseClip() (+53 more)
 
-### Community 2 - "Community 2"
+### Community 1 - "Community 1"
 Cohesion: 0.13
 Nodes (73): box(), buildHouse(), buildProp(), buildShrine(), cnDoor(), cnLanternSmall(), cnRailing(), cnRoof() (+65 more)
 
@@ -159,11 +158,19 @@ Nodes (3): name, main(), shoot()
 Cohesion: 0.07
 Nodes (63): atmosphere(), bamboo(), boulder(), building(), cage(), caveRoom(), chest(), drawActorSprite() (+55 more)
 
+### Community 5 - "Community 5"
+Cohesion: 0.07
+Nodes (48): hasAnimation(), cancelPlacement(), ghostMaterial(), MODULES, placement, startPlacement(), triangles(), cloneForExport() (+40 more)
+
 ### Community 6 - "Community 6"
 Cohesion: 0.09
 Nodes (53): add(), addFixedStructure(), addLandmarks(), addProjectStructure(), biome(), blendRegion(), build(), buildVillageFence() (+45 more)
 
 ### Community 7 - "Community 7"
+Cohesion: 0.09
+Nodes (53): add(), addFixedStructure(), addLandmarks(), addProjectStructure(), biome(), blendRegion(), build(), buildVillageFence() (+45 more)
+
+### Community 8 - "Community 8"
 Cohesion: 0.06
 Nodes (36): body(), detail(), ensure(), render(), assignHome(), doorPoints(), ensure(), free() (+28 more)
 
@@ -420,4 +427,4 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `emit()` connect `Community 8` to `Community 1`, `Community 35`, `Community 9`, `Community 12`, `Community 16`, `Community 19`, `Community 20`, `Community 31`?**
   _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.13228070175438597 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.029411764705882353 - nodes in this community are weakly interconnected._
