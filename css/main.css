@@ -1348,3 +1348,36 @@ body.dead #cb-block, body.dead #cb-dodge, body.dead #cb-lock { display: none !im
 /* Weicher Uebergang beim Betreten/Verlassen eines Hauses (3D, Phase 4). */
 #room-fade{position:fixed;inset:0;background:#0a0806;opacity:0;pointer-events:none;z-index:30;transition:opacity .30s ease}
 #room-fade.on{opacity:1;transition:opacity .10s ease}
+
+/* --- 0.99.35: Querformat, Safe-Area und Touch-Mindestgroessen -------------- */
+/* Nur Ergänzungen. Bestehende Regeln bleiben unverändert. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.btn, .node, .cell, #menu-tabs button, #death-screen .death-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#cbt .cb { min-width: 44px; min-height: 44px; font-size: clamp(10px, 2.8vh, 13px); }
+#menu-tabs { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+#menu-panel { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+/* Lange Bannertexte und Dialogzeilen duerfen die Ränder nicht sprengen. */
+#banner { max-width: calc(100% - 148px); overflow: hidden; text-overflow: ellipsis; }
+.dlgtext { font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+#dlg-body, #shop-body { overflow-wrap: anywhere; }
+#dlg-body .btn { margin: 4px 6px 4px 0; }
+/* Knappe Hoehe (iPhone Querformat 393 px): etwas mehr Platz fuer Inhalt. */
+@media (max-height: 430px) {
+  #menu, #shop, #dlg { zoom: .82; }
+  #menu-tabs { width: 196px; padding: 8px; gap: 4px; }
+  #menu-tabs button { font-size: 14px; padding: 0 10px; }
+  #menu-panel { padding: 8px; }
+  #banner { font-size: 16px; padding: 4px 14px; }
+  #compass { top: calc(114px + env(safe-area-inset-top, 0px)); font-size: 14px; }
+  #menu-close { top: calc(6px + env(safe-area-inset-top, 0px)); }
+  .dlgtext { margin: 6px 0 10px; }
+}
+#menu-tabs, #menu-panel { min-width: 0; }
+@media (orientation: landscape) and (max-width: 640px) {
+  #menu-tabs { width: 160px; }
+  #menu-tabs button { font-size: 13px; }
+}
+@media (max-width: 520px) {
+  #mini { width: 88px; height: 88px; }
+  #compass { top: calc(100px + env(safe-area-inset-top, 0px)); width: 88px; }
+}

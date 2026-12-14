@@ -153,11 +153,11 @@ SW.Relations = (function () {
   return R;
 })();
 
-// Lokale Speicherung des Spielstands (Phase 6). Format v2 + Umschlag {ts, pt, sum, d}: Zeitstempel, Spielzeit, Prüfsumme über den Daten-Text.
+// Lokale Speicherung des Spielstands (Phase 6). Format v4 + Umschlag {ts, pt, sum, d}: Zeitstempel, Spielzeit, Prüfsumme über den Daten-Text.
 // Sicherheit: vor jedem Schreiben wird der letzte gültige Stand als Kopie gesichert; defekter Stand (Prüfsumme falsch) fällt auf die Kopie zurück.
 // Hauptstand + 4 rotierende Wiederherstellungspunkte (alle 10 min Echtzeit rückt der alte Hauptstand nach). Alte Stände ohne Umschlag werden übernommen.
 SW.Save = (function () {
-  const KEY = 'sw_progress_v1', BAK = 'sw_progress_v1_bak', FUT = 'sw_progress_v1_future', RP = 'sw_progress_v1_rp', NRP = 4, GAP = 600000, VER = 3, V = {};
+  const KEY = 'sw_progress_v1', BAK = 'sw_progress_v1_bak', FUT = 'sw_progress_v1_future', RP = 'sw_progress_v1_rp', NRP = 4, GAP = 600000, VER = 4, V = {};
   let tmr = 0, acc = 0, lp = null, wiped = false, pt = 0;
   // Lauf-Protokoll (0.71.6): Zahlen fürs Balancing, im Spielstand gespeichert.
   const LOGV = { deaths: 0, wins: 0, coins: 0 };
@@ -165,6 +165,11 @@ SW.Save = (function () {
   V.bump = function (k, n) { if (!(k in LOGV)) return; LOGV[k] += Math.max(0, Math.floor(Number(n) || 1)); V.touch(); };
   V.info = () => ({ pt: Math.floor(pt), deaths: LOGV.deaths, wins: LOGV.wins, coins: LOGV.coins });
   const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h >>> 0; };
+  // Neue Weltsysteme (0.99.35) speichern nur, wenn ihr Modul geladen ist. Fehlt es,
+  // bleibt null im Stand - alte und neue Spielstaende laden weiter ohne Fehler.
+  function part(name) {
+    try { const o = SW[name]; return o && typeof o.dump === 'function' ? o.dump() : null; } catch (e) { return null; }
+  }
   V.data = () => ({
     v: VER, gv: SW.version, char: SW.Char.dump(), ess: SW.Essence.dump(), yy: SW.YinYang.dump(), karma: SW.Karma.dump(), rel: SW.Relations.dump(), skills: SW.Skills.dump(),
     inv: SW.Inv ? SW.Inv.dump() : null,
@@ -173,6 +178,7 @@ SW.Save = (function () {
     pos: SW.Player ? { x: Math.round(SW.Player.x * 100) / 100, y: Math.round(SW.Player.y * 100) / 100 } : null,
     defeated: SW.Combat.spots.filter(s => s.dead && !s.respawn).map(s => s.id), pt: Math.floor(pt),
     disc: SW.UI ? [...SW.UI.disc] : [], seen: SW.UI ? [...SW.UI.seen] : [], pins: SW.UI ? SW.UI.dumpPins() : [],
+    dungeons: part('Dungeons'), events: part('Events'), wildlife: part('Wildlife'), characters: part('Characters') || part('Schedules'),
     log: { deaths: LOGV.deaths, wins: LOGV.wins, coins: LOGV.coins }
   });
   V.save = function () {
@@ -199,13 +205,24 @@ SW.Save = (function () {
     const P = SW.Player;
     if (!lp || Math.hypot(P.x - lp.x, P.y - lp.y) > .5) V.touch();
   };
-  // Ältere Formate auf die aktuelle Version heben
+  // Ältere Formate auf die aktuelle Version heben. Fehlende neue Felder werden nur
+  // ergänzt, nie überschrieben; unbekannte Felder bleiben unangetastet.
   function migrate(d) {
-    if (!d || typeof d !== 'object' || typeof d.v !== 'number' || d.v > VER) return null;
+    if (!d || typeof d !== 'object' || Array.isArray(d) || typeof d.v !== 'number' || d.v > VER) return null;
     if (d.v === 1) d.v = 2; // v1 -> v2: nur Position kommt neu dazu (fehlt = Startpunkt)
     if (d.v === 2) d.v = 3; // v2 -> v3: Essence ist eine Zahl (Altformat wird in Essence.load summiert)
+    if (d.v === 3) { // v3 -> v4: optionale Weltzustaende (Dungeons, Ereignisse, Tiere, Figuren)
+      d.v = 4;
+      for (const k of ['dungeons', 'events', 'wildlife', 'characters']) {
+        if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {};
+      }
+    }
     return d;
   }
+  // Prüfhaken für Tests: Kopie heben, Original bleibt unverändert.
+  V.migrate = function (obj) {
+    try { if (!obj || typeof obj !== 'object') return null; return migrate(JSON.parse(JSON.stringify(obj))); } catch (e) { return null; }
+  };
   // Umschlag prüfen und auspacken: {ts, pt, d} oder null (beschädigt/zu neu). Alter Stand ohne Umschlag: ts 0.
   function unpack(raw) {
     try {
@@ -319,6 +336,10 @@ SW.Save = (function () {
     if (SW.Time) step(() => SW.Time.load(d.time));
     if (SW.Gather) step(() => SW.Gather.load(d.gather));
     step(() => (d.defeated || []).forEach(id => { const s = SW.Combat.spot(id); if (s) s.dead = true; }));
+    step(() => { if (SW.Dungeons && SW.Dungeons.load) SW.Dungeons.load(d.dungeons); });
+    step(() => { if (SW.Events && SW.Events.load) SW.Events.load(d.events); });
+    step(() => { if (SW.Wildlife && SW.Wildlife.load) SW.Wildlife.load(d.wildlife); });
+    step(() => { if (SW.Characters && SW.Characters.load) SW.Characters.load(d.characters); else if (SW.Schedules && SW.Schedules.load) SW.Schedules.load(d.characters); });
     if (SW.UI) step(() => { (d.disc || []).forEach(i => SW.UI.disc.add(i)); (d.seen || []).forEach(i => SW.UI.seen.add(i)); SW.UI.loadPins(d.pins); });
     step(() => { const g = d.log || {}; LOGV.deaths = Math.max(0, Math.floor(+g.deaths || 0)); LOGV.wins = Math.max(0, Math.floor(+g.wins || 0)); LOGV.coins = Math.max(0, Math.floor(+g.coins || 0)); });
     step(() => {

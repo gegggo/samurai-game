@@ -2,7 +2,7 @@
 // Prozedurales Audio (Phase 29): eigene, leichte Web-Audio-Sounds ohne externe Dateien.
 SW.Audio = (function () {
   const state = { sfx: true, music: true, volume: .58 }, KEY = 'sw_audio_29';
-  let ctx = null, master = null, sfxBus = null, musicBus = null, timer = 0, note = 0, unlocked = false;
+  let ctx = null, master = null, sfxBus = null, musicBus = null, ambBus = null, noiseBuf = null, timer = 0, note = 0, unlocked = false;
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (saved && typeof saved === 'object') {
@@ -17,9 +17,9 @@ SW.Audio = (function () {
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return false;
     try {
-      ctx = new C(); master = ctx.createGain(); sfxBus = ctx.createGain(); musicBus = ctx.createGain();
-      sfxBus.connect(master); musicBus.connect(master); master.connect(ctx.destination); updateVolume(); return true;
-    } catch (e) { ctx = master = sfxBus = musicBus = null; return false; }
+      ctx = new C(); master = ctx.createGain(); sfxBus = ctx.createGain(); musicBus = ctx.createGain(); ambBus = ctx.createGain();
+      sfxBus.connect(master); musicBus.connect(master); ambBus.connect(master); master.connect(ctx.destination); updateVolume(); return true;
+    } catch (e) { ctx = master = sfxBus = musicBus = ambBus = null; noiseBuf = null; return false; }
   }
   function updateVolume() {
     if (!ctx) return;
@@ -27,6 +27,7 @@ SW.Audio = (function () {
     master.gain.setTargetAtTime(.9, t, .04);
     sfxBus.gain.setTargetAtTime(state.volume * .75, t, .04);
     musicBus.gain.setTargetAtTime(state.volume * .2, t, .08);
+    if (ambBus) ambBus.gain.setTargetAtTime(state.volume * .55, t, .12);
   }
   function tone(freq, dur, type, vol, slide, offset, bus) {
     if (!ctx || !bus) return;
@@ -37,6 +38,57 @@ SW.Audio = (function () {
     gain.gain.linearRampToValueAtTime(Math.max(.0002, vol), at + Math.min(.025, dur * .22));
     gain.gain.exponentialRampToValueAtTime(.0001, at + dur);
     osc.connect(gain); gain.connect(bus); osc.start(at); osc.stop(at + dur + .025);
+  }
+  // ---- Klangflaechen (0.99.35) ------------------------------------------
+  // Brauner Rauschvorrat fuer Wind, Regen, Wasser, Feuer. Einmal erzeugt, danach wiederverwendet.
+  function noiseBuffer() {
+    if (!ctx) return null;
+    if (noiseBuf) return noiseBuf;
+    try {
+      const n = Math.max(1, Math.floor(ctx.sampleRate * 2)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = Math.max(-1, Math.min(1, last * 3.2)); }
+      noiseBuf = b;
+    } catch (e) { noiseBuf = null; }
+    return noiseBuf;
+  }
+  function noise(dur, vol, type, freq, q, offset, sweepTo) {
+    if (!ctx || !ambBus) return false;
+    const buf = noiseBuffer(); if (!buf) return false;
+    try {
+      const at = ctx.currentTime + (offset || 0), src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = buf; src.loop = true; src.loopEnd = Math.min(1.9, Math.max(.2, dur));
+      f.type = type || 'lowpass'; f.frequency.setValueAtTime(Math.max(40, freq || 600), at);
+      if (sweepTo) f.frequency.linearRampToValueAtTime(Math.max(40, sweepTo), at + dur);
+      f.Q.value = q == null ? .7 : q;
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.linearRampToValueAtTime(Math.max(.0002, vol), at + Math.min(.3, dur * .3));
+      g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+      src.connect(f); f.connect(g); g.connect(ambBus);
+      src.start(at); src.stop(at + dur + .05);
+      return true;
+    } catch (e) { return false; }
+  }
+  // Ein kurzes Umgebungsereignis. Wird von js/ambience.js im Takt aufgerufen.
+  function texture(name, level) {
+    if (!state.sfx || !unlocked || !init()) return false;
+    const k = Math.max(0, Math.min(1.5, Number(level) || 1));
+    switch (name) {
+      case 'wind': noise(2.8 * k, .055 + .02 * k, 'lowpass', 360, .6, 0, 720); noise(1.9, .022, 'bandpass', 1100, 1.2, .1); return true;
+      case 'rain': noise(1.5, .05, 'highpass', 1600, .5); noise(.9, .03, 'lowpass', 900, .8, .35); return true;
+      case 'waves': noise(2.3, .06, 'lowpass', 500, .5, 0, 900); noise(1.6, .03, 'lowpass', 800, .7, .5, 420); return true;
+      case 'rustle': noise(.55, .045, 'highpass', 2300, .6); noise(.4, .028, 'bandpass', 3400, 1.4, .14); return true;
+      case 'bird': { const f = 1900 + Math.random() * 900; tone(f, .12, 'sine', .09, f * 1.5, 0, ambBus); tone(f * 1.12, .1, 'sine', .07, f * 1.9, .16, ambBus); return true; }
+      case 'insect': { const f = 3600 + Math.random() * 1400; tone(f, .09, 'square', .012, f * .92, 0, ambBus); tone(f, .08, 'square', .01, f * .9, .14, ambBus); return true; }
+      case 'drip': tone(1150, .26, 'sine', .1, 340, 0, ambBus); tone(760, .18, 'sine', .04, 300, .12, ambBus); return true;
+      case 'chime': tone(1046.5, .7, 'sine', .06, null, 0, ambBus); tone(1568, .6, 'sine', .04, null, .18, ambBus); return true;
+      case 'fire': noise(.16, .05, 'highpass', 1400, .6); noise(.12, .035, 'highpass', 2200, .8, .22); tone(90, .12, 'triangle', .03, 60, .3, ambBus); return true;
+      case 'crow': tone(430, .3, 'sawtooth', .05, 240, 0, ambBus); tone(390, .22, 'sawtooth', .035, 210, .34, ambBus); return true;
+      case 'drum': tone(70, .55, 'sine', .14, 42, 0, ambBus); noise(.18, .03, 'lowpass', 220, .7, 0); return true;
+      case 'frog': tone(190, .1, 'square', .035, 150, 0, ambBus); tone(175, .09, 'square', .028, 140, .16, ambBus); return true;
+      case 'thunder': noise(1.9, .11, 'lowpass', 200, .5, 0, 90); tone(48, 1.2, 'sine', .1, 32, 0, ambBus); return true;
+      default: return false;
+    }
   }
   function unlock() {
     if (!init()) return false;
@@ -135,6 +187,9 @@ SW.Audio = (function () {
       case 'hit': tone(125,.09,'square',.16,58,0,sfxBus); tone(760,.045,'triangle',.07,360,.01,sfxBus); break;
       case 'block': tone(260,.09,'triangle',.16,520,0,sfxBus); break;
       case 'parry': tone(880,.18,'sine',.2,1320,0,sfxBus); tone(1174.66,.22,'sine',.14,null,.075,sfxBus); break;
+      case 'door': tone(150,.42,'sawtooth',.07,64,0,sfxBus); tone(96,.34,'triangle',.05,70,.09,sfxBus); noise(.3,.02,'lowpass',500,.6,0); break;
+      case 'interact': tone(520,.07,'sine',.09,760,0,sfxBus); tone(780,.09,'sine',.05,null,.06,sfxBus); break;
+      case 'thunder': noise(1.9,.1,'lowpass',200,.5,0,90); tone(46,1.1,'sine',.09,30,0,sfxBus); break;
       case 'dodge': tone(540,.12,'sine',.1,170,0,sfxBus); break;
       case 'jump': tone(300,.12,'sine',.1,520,0,sfxBus); break;
       case 'land': tone(120,.08,'triangle',.13,70,0,sfxBus); break;
@@ -149,12 +204,12 @@ SW.Audio = (function () {
     return true;
   }
   const A = {
-    unlock, play,
+    unlock, play, texture,
     setSfx(v) { state.sfx = !!v; save(); },
     setMusic(v) { state.music = !!v; save(); if (state.music) unlock(); else stopMusic(); },
     setVolume(v) { state.volume = Math.max(0,Math.min(1,Number(v)||0)); save(); updateVolume(); },
     get sfxEnabled() { return state.sfx; }, get musicEnabled() { return state.music; }, get volume() { return state.volume; },
-    mood: () => mood, stopMusic
+    mood: () => mood, stopMusic, get ambienceEnabled() { return state.sfx; }
   };
   document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
   document.addEventListener('touchstart',unlock,{capture:true,passive:true});

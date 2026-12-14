@@ -1,7 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.34** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.35** (`js/config.js`), Welt 8000×5200.
+
+**Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.35 – Phase 9: Audio, UI, Speicher und Stabilitaet (14.12.2026)
+
+- **Klangbett:** `js/ambience.js` waehlt je Region und Stunde ein Bett (Dorf, Wald, Bambus, Schrein, Gipfel, Hoehle, Ruinen, Lager, Wasser, Garten, Marsch, Wueste, Asche, Schnee) und mischt Regen, Gewitter oder Schnee darueber. Nur der vorhandene WebAudio-Synth aus `js/audio.js`; keine Dateien, kein Netz; stoppt bei `visibilitychange`.
+- **Klaenge:** `js/audio.js` hat neue Cues fuer Tuer, Interaktion und Donner sowie Klangfarben fuer Wind, Regen, Wellen, Voegel, Insekten, Tropfen, Glocke, Feuer, Kraehe, Trommel und Frosch. Oeffentliche API und Stummschaltung unveraendert.
+- **iPhone-Layout:** `css/main.css` bekommt Safe-Area-Abstand unten fuer Menueleiste und Panel, mindestens 44 px Touchflaeche, gekuerzte Bannerzeile, groesseren Dialogtext mit Umbruch und eine Stufe fuer sehr flache Querformate (max-height 430 px).
+- **Speicher:** Format **v4**. Neue optionale Felder `dungeons`, `events`, `wildlife`, `characters`; v1-v3 werden migriert, unbekannte Felder bleiben, vier Wiederherstellungspunkte unveraendert, `SW.Save.migrate(obj)` ist pruefbar.
+- **Geprueft:** `node --check`; `tests/polish_runtime.js` 20/20 (Migration v1/v2/v3, leerer und kaputter Stand, Rundlauf, Audio ohne WebAudio, 32 Regionen x 4 Zeiten, CSS-Regeln). **Nicht geprueft:** Ton gehoert, Layout auf iPhone oder im Browser gesehen.
 
 ## 0.99.34 – Phase 8: Dungeons, Raetsel und Bossphasen (14.12.2026)
 
