@@ -1,9 +1,18 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.44** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.47** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.47 – PR 11: NPC-Laden, Sage-Quest und Handwerk (14.12.2026)
+
+- **Yamabushi-Wickel unerreichbar:** Eigene Kraeuterhaendler werden seit 0.99.x nicht mehr gespawnt; der allgemeine Haendler fuehrt Kraeuter, hatte aber keinen Handwerks-Tab. Er uebernimmt jetzt die Kräuterkundigen-Rezepte (`stationOf('general') = 'herbalist'`), damit Robe und Wickel wieder herstellbar sind. Der bestehende Test „keine eigenen Kraeuterhaendler“ bleibt unveraendert.
+- **Sage-Softlock:** `n_sage` hatte `kmin:30`, obwohl die Quest selbst keine Karma-Voraussetzung hat. Bei niedrigem Karma war der Questgeber unsichtbar. Die Gate-Zeile ist entfernt; `sage1` ist wieder annehmbar.
+- **Handwerk nicht atomar:** `S.craft` prueft jetzt die passende Werkstatt (ohne offenen Laden wird nichts hergestellt) und bucht bei einem Fehler Muenzen und Rohstoffe zurueck. Ein voller Beutel oder ein fehlgeschlagenes Einlagern verliert nichts mehr.
+- **NPC-Laden zu schwach:** `SW.Characters.load` nutzt jetzt die volle Standortpruefung (`SW.Shop.spotOk`) fuer draussen und `roomFree` fuer drinnen. NPCs landen nicht mehr in Wasser, Hauskoerpern, Moebeln oder anderen NPCs.
+- **Tests:** `tests/characters_persist.js` 25/25 (Wasser/Objekt, Moebel), `tests/shop_ui_regression.py` 13/13 (Wickel am allgemeinen Haendler, falsche/fehlende Werkstatt, Rueckerstattung, Sage erreichbar), `tests/progression_runtime.js` 171/171, `tests/dataload_namespaces.js` 108/108. CI ruft sie auf.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (laeuft nach dem Push).
 
 ## 0.99.44 – PR 8: Bossgebaeude im 3D-Modus geprueft (14.12.2026)
 

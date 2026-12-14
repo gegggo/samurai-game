@@ -31,6 +31,35 @@ try:
           }
           return out;
         }""")
+        craft = page.evaluate("""() => {
+          const S = SW.Shop, I = SW.Inv, out = {};
+          const general = S.npcs.find(n => n.role === 'general');
+          const smith = S.npcs.find(n => n.role === 'smith');
+          const r = SW.Data.recipes.find(x => x.id === 'yamabushi_wraps');
+          out.recipe = !!r;
+          S.open(general, true);
+          out.craftTab = [...document.querySelectorAll('#shop .shop-t button')].some(b => /Craft|Herstellen/.test(b.textContent));
+          I.coins = 10000; I.bag.herb = 10; I.bag.wood = 10; delete I.bag.yamabushi_wraps;
+          const before = { coins: I.coins, herb: I.bag.herb, wood: I.bag.wood };
+          out.crafted = S.craft(r, 1) === true && (I.bag.yamabushi_wraps || 0) === 1;
+          out.cost = I.coins === before.coins - S.recipePrice(r) && I.bag.herb === before.herb - 5 && I.bag.wood === before.wood - 2;
+          S.cur = smith;
+          out.wrongStation = S.craft(r, 1) === false && (I.bag.yamabushi_wraps || 0) === 1;
+          S.cur = null;
+          out.noStation = S.craft(r, 1) === false && (I.bag.yamabushi_wraps || 0) === 1;
+          // Fehlschlag beim Einlagern darf Muenzen und Rohstoffe nicht verbrauchen.
+          S.cur = general; I.coins = 10000; I.bag.herb = 10; I.bag.wood = 10; delete I.bag.yamabushi_wraps;
+          const add = I.add;
+          I.add = (id, n, d) => id === 'yamabushi_wraps' ? false : add(id, n, d);
+          out.atomic = S.craft(r, 1) === false && I.coins === 10000 && I.bag.herb === 10 && I.bag.wood === 10 && !I.bag.yamabushi_wraps;
+          I.add = add;
+          S.close();
+          const sage = S.npcs.find(n => n.id === 'n_sage');
+          SW.Time.h = 12; SW.Karma.v = 0;
+          out.sageReachable = !!sage && S.on(sage) === true;
+          out.sageQuest = !!SW.Quests && SW.Quests.status('sage1') === 'avail';
+          return out;
+        }""")
         page.evaluate("""() => {
           SW.Dialog.load(Object.keys(SW.Data.dialogs));
           const npc = SW.Shop.npcs.find(n => n.role === 'armor');
@@ -86,6 +115,10 @@ try:
         checks = {
           "single general trader sells herbs and goods": result.get("herbMerchantRemoved") and result.get("goodsAndHerbsCombined"),
           "armor can only be purchased once": result.get("uniqueArmorPurchase"),
+          "general trader crafts herbalist recipes (Yamabushi wraps)": craft.get("recipe") and craft.get("craftTab") and craft.get("crafted") and craft.get("cost"),
+          "crafting needs the matching station": craft.get("wrongStation") and craft.get("noStation"),
+          "failed craft refunds coins and resources": craft.get("atomic"),
+          "sage is reachable without a karma gate": craft.get("sageReachable") and craft.get("sageQuest"),
           "buy item has icon and fixed multi-line layout": armor_ui["row"] and armor_ui["icon"] and armor_ui["noQuantity"] and armor_ui["grid"] and armor_ui["wrapped"],
           "sell rows show item icons": sell_icon,
           "repair rows show item icons": repair_icon,

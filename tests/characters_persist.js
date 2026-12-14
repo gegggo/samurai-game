@@ -26,6 +26,9 @@ const SW = ctx.SW;
 
 // Echte NPC-Liste, wie sie SW.Shop beim Start baut (Position, Rolle, ID).
 SW.Shop = { npcs: world.npcs.map(n => ({ id: n.id, role: n.role, x: n.x, y: n.y, hx: n.x, hy: n.y, in: false, mode: 'out', path: null })) };
+// Volle Standortpruefung wie im Spiel: Wasser/Objekte/Hauskoerper und Moebel.
+SW.Shop.spotOk = (x, y) => !((x === 999 && y === 999) || (x === 777 && y === 777));
+SW.Shop.roomFree = (s, x, y) => !(x > s.x + 1 && x < s.x + 2 && y > s.y + 1 && y < s.y + 2);
 SW.World = { solidAt: (x, y) => x === 999 && y === 999 };
 vm.runInContext(read('js/characters.js'), ctx, { filename: 'js/characters.js' });
 const C = SW.Characters;
@@ -64,6 +67,7 @@ ok('alt: keine Aenderung', near(first.x, before.x) && near(first.y, before.y));
 ok('ungueltig: NaN', C.load({ npc: [{ id: first.id, x: NaN, y: 5 }] }) === false);
 ok('ungueltig: ausserhalb', C.load({ npc: [{ id: first.id, x: -5, y: 5 }] }) === false);
 ok('ungueltig: fest', C.load({ npc: [{ id: first.id, x: 999, y: 999 }] }) === false);
+ok('ungueltig: Wasser/Objekt', C.load({ npc: [{ id: first.id, x: 777, y: 777 }] }) === false);
 ok('ungueltig: drinnen ohne Haus', C.load({ npc: [{ id: first.id, x: before.x, y: before.y, in: 1 }] }) === false);
 ok('ungueltig: Position bleibt', near(first.x, before.x) && near(first.y, before.y));
 
@@ -72,6 +76,7 @@ first.home = { s: { x: before.x - 2, y: before.y - 2, w: 4, h: 4 }, inside: { x:
 ok('drinnen: Haus angenommen', C.load({ npc: [{ id: first.id, x: before.x + .5, y: before.y + .5, in: 1 }] }) === true);
 ok('drinnen: Modus', first.in === true && first.mode === 'in' && first.path === null);
 ok('drinnen: ausserhalb des Hauses abgelehnt', C.load({ npc: [{ id: first.id, x: before.x + 9, y: before.y + 9, in: 1 }] }) === false);
+ok('drinnen: Moebel abgelehnt', C.load({ npc: [{ id: first.id, x: before.x - .5, y: before.y - .5, in: 1 }] }) === false);
 
 // ---- Robustheit -----------------------------------------------------------
 let threw = false;
