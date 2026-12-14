@@ -78,7 +78,6 @@
 - Community 61
 - Community 62
 - Community 63
-- Community 64
 - Community 65
 - Community 66
 - Community 67
@@ -128,8 +127,10 @@
   3d/js/scene.js → js/arena3d.js
 - `sync()` --indirect_call--> `roll()`  [INFERRED]
   3d/js/scene.js → js/weather.js
-- `cancelDrag()` --calls--> `emit()`  [EXTRACTED]
-  editor/js/tools/transform.js → editor/js/core/scene-state.js
+- `openLibraryDialog()` --calls--> `openAssetLibrary()`  [EXTRACTED]
+  editor/js/ui/tools-ui.js → editor/js/library/library-ui.js
+- `openBuildDialog()` --calls--> `openBuildDialog()`  [EXTRACTED]
+  editor/js/ui/tools-ui.js → editor/js/library/library-ui.js
 
 ## Import Cycles
 - None detected.
