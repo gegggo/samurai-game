@@ -3,6 +3,8 @@
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
 Stand: 14.12.2026, Version **0.99.35** (`js/config.js`), Welt 8000×5200.
 
+**Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
 ## 0.99.35 – Phase 9: Audio, UI, Speicher und Stabilitaet (14.12.2026)
 
 - **Klangbett:** `js/ambience.js` waehlt je Region und Stunde ein Bett (Dorf, Wald, Bambus, Schrein, Gipfel, Hoehle, Ruinen, Lager, Wasser, Garten, Marsch, Wueste, Asche, Schnee) und mischt Regen, Gewitter oder Schnee darueber. Nur der vorhandene WebAudio-Synth aus `js/audio.js`; keine Dateien, kein Netz; stoppt bei `visibilitychange`.
