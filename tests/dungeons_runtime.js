@@ -147,10 +147,31 @@ for (const def of dungeons.dungeons) {
   ok(!!rew && rew.item === def.reward.item, def.id + ': Belohnung einmal');
   eq(D.grantReward(), null, def.id + ': keine zweite Belohnung');
   ok(D.done[def.id], def.id + ': im Fortschritt vermerkt');
+  // Replay: der Dungeon bleibt spielbar, die Abschlussbelohnung ist gesperrt.
+  D.stop(); D.start(def.id);
+  let replaySteps = 0;
+  while (!D.state().complete && replaySteps++ < 20) {
+    const st = D.state();
+    if (!st.room.cleared) clearRoom(D);
+    if (D.next().done) break;
+  }
+  eq(D.state().complete, true, def.id + ': Replay abschliessbar');
+  eq(D.grantReward(), null, def.id + ': Replay ohne zweite Belohnung');
   if (def.rooms.some(r => r.type === 'secret')) {
     // Geheimraum wurde im Lauf geleert; zweite Suche muss leer bleiben.
     D.stop();
   }
+}
+
+// ---- 3b. Zeitraetsel laeuft ueber D.tick --------------------------------
+{
+  D.resetProgress();
+  D.start('bandit_warren');
+  D.next(); D.hit(99); D.next();          // b2: Alarm Bells, Fenster 4 s
+  eq(D.state().room.id, 'b2', 'tick: Zeitraum erreicht');
+  D.tick(4.1);
+  eq(D.state().puzzle.failed, true, 'tick: Zeitfenster laeuft ueber D.tick ab');
+  D.stop();
 }
 
 // ---- 4. Speichern und Laden ----------------------------------------------
@@ -170,6 +191,7 @@ for (const def of dungeons.dungeons) {
   eq(b.index, a.index, 'load: gleicher Raum');
   eq(b.cleared, a.cleared, 'load: gleiche Räume');
   eq(b.rewarded, a.rewarded, 'load: Belohnungsstatus');
+  eq(D2.grantReward(), null, 'load: bereits ausgezahlte Belohnung bleibt gesperrt');
   eq(D2.load(null), false, 'load: null wirft nicht');
   eq(D2.load({}), false, 'load: leeres Objekt wirft nicht');
   eq(D2.load({ id: 'does_not_exist' }), false, 'load: unbekannte ID');

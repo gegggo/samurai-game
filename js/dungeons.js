@@ -5,7 +5,7 @@
 // Türen sind zu, bis der aktuelle Raum geschafft ist. Belohnungen gibt es genau einmal.
 // Speicherstand: dump()/load() sind absichtlich nachsichtig und werfen nie.
 SW.Dungeons = (function () {
-  const D = { active: false, version: 1, done: {} };
+  const D = { active: false, version: 1, done: {}, granted: {} };
   const S = { id: '', def: null, rooms: [], index: 0, puzzles: {}, rewarded: false, complete: false, msg: '', t: 0 };
 
   // ---- Daten -------------------------------------------------------------
@@ -125,7 +125,7 @@ SW.Dungeons = (function () {
       const d = Math.max(0, Number(dt) || 0);
       if (!p.solved && !p.failed) {
         st.t += d;
-        if (st.t > win) { p.failed = true; st.failT = 0; st.i = 0; st.t = 0; }
+        if (st.t > win) { p.failed = true; st.failT = 0; st.i = 0; st.t = 0; return; }
       }
       if (p.failed) {
         st.failT += d;
@@ -344,6 +344,10 @@ SW.Dungeons = (function () {
   };
   D.grantReward = function () {
     if (!S.complete || S.rewarded || !S.def) return null;
+    // Die Abschlussbelohnung gibt es je Dungeon genau einmal, auch nach einem
+    // Replay oder nach Speichern/Laden. Raumbeute bleibt Teil des jeweiligen Laufs.
+    if (D.granted[S.id]) return null;
+    D.granted[S.id] = true;
     S.rewarded = true;
     return Object.assign({}, S.def.reward || {});
   };
@@ -455,7 +459,7 @@ SW.Dungeons = (function () {
     return {
       v: 1, id: S.id, index: S.index, complete: S.complete, rewarded: S.rewarded,
       rooms: S.rooms.map(r => ({ id: r.id, cleared: !!r.cleared, searched: !!r.searched, taken: !!r.taken, enemiesLeft: r.enemiesLeft, bossHp: r.bossHp })),
-      puzzles: puz, done: Object.assign({}, D.done)
+      puzzles: puz, done: Object.assign({}, D.done), granted: Object.assign({}, D.granted)
     };
   };
   D.load = function (d) {
@@ -463,8 +467,11 @@ SW.Dungeons = (function () {
       if (!d || typeof d !== 'object') return false;
       // 0.99.36: geschaffte Dungeons laden auch ohne laufenden Run.
       if (d.done && typeof d.done === 'object') D.done = Object.assign({}, D.done, d.done);
+      if (d.granted && typeof d.granted === 'object') D.granted = Object.assign({}, D.granted, d.granted);
       if (!d.id || !def(d.id)) { D.active = false; return false; }
       D.start(d.id);
+      // Alte Staende ohne granted-Feld: eine bereits ausgezahlte Belohnung bleibt aus.
+      if (d.rewarded) D.granted[d.id] = true;
       if (Number.isFinite(d.index)) S.index = Math.max(0, Math.min(S.rooms.length - 1, num(d.index)));
       if (Array.isArray(d.rooms)) for (const q of d.rooms) {
         const r = S.rooms.find(x => q && x.id === q.id);
@@ -488,6 +495,6 @@ SW.Dungeons = (function () {
       return false;
     }
   };
-  D.resetProgress = function () { D.done = {}; D.stop(); };
+  D.resetProgress = function () { D.done = {}; D.granted = {}; D.stop(); };
   return D;
 })();

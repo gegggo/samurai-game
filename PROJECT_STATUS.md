@@ -14,6 +14,15 @@ Stand: 14.12.2026, Version **0.99.47** (`js/config.js`), Welt 8000×5200.
 - **Tests:** `tests/characters_persist.js` 25/25 (Wasser/Objekt, Moebel), `tests/shop_ui_regression.py` 13/13 (Wickel am allgemeinen Haendler, falsche/fehlende Werkstatt, Rueckerstattung, Sage erreichbar), `tests/progression_runtime.js` 171/171, `tests/dataload_namespaces.js` 108/108. CI ruft sie auf.
 - **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (laeuft nach dem Push).
 
+## 0.99.46 – PR 10: Dungeon-Lebenszyklus und Belohnungssperre (14.12.2026)
+
+- **Timer lief nie:** `DungeonRun.update()` rief `D.tick(dt)` nicht auf. Zeitraetsel konnten deshalb nicht ablaufen. Jetzt laeuft der Tick nur bei aktivem Lauf und offenem Panel oder pausiertem Spiel; im Titel und in der Welt ohne Panel bleibt er aus.
+- **Belohnung mehrfach:** `D.grantReward()` prueft jetzt zusaetzlich eine `granted`-Map je Dungeon-ID. Ein abgeschlossenes Dungeon zahlt die Abschlussbelohnung genau einmal; Replay startet ohne zweite Belohnung. `dump`/`load` speichern die Sperre; alte Staende mit `rewarded` werden uebernommen. `resetProgress` leert beides.
+- **Panel ueber dem Titel:** `show()` oeffnet nur in der Szene `world` und nicht bei gesetztem `title-open`. Ein gespeicherter Lauf oeffnet nach dem Fortsetzen wieder, aber nie ueber dem Startbildschirm.
+- **Zeitraetsel-Fehler bei langen Frames:** Ein Tick groesser als das Zeitfenster setzte `failed` und loeschte es im selben Aufruf wieder. Jetzt bleibt der Fehlschlag mindestens einen Tick sichtbar.
+- **Tests:** `tests/dungeons_runtime.js` 244/244 (Replay, Tick-Zeitfenster, gesperrte Belohnung nach Laden). Neu `tests/dungeon_lifecycle.py` 17/17 im echten Spiel: Panel, Betreten, Kampf, Zeit- und Blockraetsel, Geheimraum, Boss, Abschlussbelohnung, Replay, Speichern/Neuladen mit aktivem Lauf, Titel-Guard und Verlassen. CI ruft beide auf.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (lief nach dem Push).
+
 ## 0.99.45 – Weltdaten: Gebaeude-IDs und Landmarken (14.12.2026)
 
 - **Ursache:** `js/dataload.js` flachte `data/buildings.json` nur als `SW.Data.sites` ab. `3d/js/buildings.js` liest aber `SW.Data.buildings.sites`, fand nichts und baute 64 Ersatzstandorte ohne `id`. In der Welt waren dadurch alle `landmark`-Werte `null`; 44 Gebaeude standen ohne Datenbindung.
