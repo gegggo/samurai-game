@@ -38,6 +38,9 @@ SW.World3D = (function () {
   let last = 0, lastCx = 1e9, lastCy = 1e9, tier = 'low';
   let px = 0, py = 0, face = 0, lastPx = 0, lastPy = 0, moving = 0, walkPhase = 0;
   let camOff = 0, camPitch = PITCH[0], dragId = -1, dragX = 0, dragY = 0, dragYaw = true, keys = {};
+  // Kamera-Modus: 'third' (Standard) oder 'first' (Ego). Die Wahl bleibt lokal gespeichert.
+  let camMode = 'third';
+  try { const s = localStorage.getItem('sw_3d_cam'); if (s === 'first' || s === 'third') camMode = s; } catch (e) { /* egal */ }
   let skyT = 0, dprCap = 1, slow = 0, fast = 0, lastDt = .016, camJumpY = 0;
   // 0.95: Schatten, Wind in den Blaettern und ein Mond bei Nacht.
   let sunDirV = null, moon = null, moonMat = null, nightAmt = 0;
@@ -1544,6 +1547,7 @@ SW.World3D = (function () {
         keys[k] = true;
         if (V.active() && (k === 'q' || k === 'e')) camOff = wrap(camOff + (k === 'q' ? .12 : -.12));
         if (V.active() && (k === 'PageUp' || k === 'PageDown')) camPitch = clamp(camPitch + (k === 'PageDown' ? .08 : -.08), PITCH[1], PITCH[2]);
+        if (V.active() && k === 'v') V.toggleCam();
       });
       window.addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
     }
@@ -2201,14 +2205,25 @@ SW.World3D = (function () {
     // im 3D-Bild hinter der Aussenwand und der Spieler sieht nur Dunkelheit.
     updateRoom();
     const inRoom = !!roomGrp;
+    const fp = camMode === 'first';
     // 0.99.3: Die Figur bleibt auch im Haus sichtbar. Vorher war der Innenraum nur eine
     // Kameraansicht ohne Spieler; jetzt laeuft die Figur wirklich durch die Tuer.
-    if (player) player.visible = true;
+    // In der Ego-Ansicht waere der eigene Koerper nur im Bild; dann bleibt er unsichtbar.
+    if (player) player.visible = !fp;
     // Kamera auf einer Kugel um den Spieler: camOff dreht, camPitch kippt nach oben/unten.
     // Steht ein Hang im Ruecken, rueckt der Boom naeher heran, statt die Kamera nach oben zu
     // schieben: sonst wird aus jedem flachen Blick im Tal ein Blick von oben.
     // Im Raum fast waagerecht schauen: die Standardneigung (0,5) zeigte nur den Boden
     // und die naechste Wand.
+    if (fp) {
+      // Ego: Auge auf Kopfhoehe, Blick entlang camOff; camPitch kippt den Blick.
+      face = Math.atan2(-Math.cos(camOff), -Math.sin(camOff));
+      // Die Standardneigung der dritten Person (Kamera oben) bedeutet in der Ego-Ansicht
+      // waagerechten Blick. Ziehen nach unten senkt danach den Blick.
+      const eye = feet + camJumpY + CH * .92, cp0 = Math.cos(camPitch), sp0 = Math.sin(camPitch - PITCH[0]), reach0 = 8;
+      cam.position.set(px, eye, py);
+      cam.lookAt(px - Math.sin(camOff) * cp0 * reach0, eye - sp0 * reach0, py - Math.cos(camOff) * cp0 * reach0);
+    } else {
     const pitchUse = inRoom ? Math.max(-.12, Math.min(.5, camPitch)) : camPitch;
     const cp = Math.cos(pitchUse), spp = Math.sin(pitchUse);
     const boom = inRoom ? 3.2 : BACK;
@@ -2247,6 +2262,7 @@ SW.World3D = (function () {
     // Blickpunkt wandert dann ueber den Kopf, sonst blieb der Himmel unsichtbar.
     const lookY = (roomBase != null ? roomBase : gy) + CH + Math.max(0, -spp) * boom * 1.25;
     cam.lookAt(px - Math.sin(camOff) * look, lookY, py - Math.cos(camOff) * look);
+    }
     if (lodPending && SW.Lod3D && SW.Lod3D.ready()) refreshFar();
     recycle(); updateThings(t);
     if (SW.Rig3D && SW.Rig3D.tick) SW.Rig3D.tick(dt);
@@ -2423,7 +2439,14 @@ SW.World3D = (function () {
              clouds: !!clouds, cloudsN: clouds ? clouds.count : 0, water: !!waterMat,
              fog: scene ? [Math.round(scene.fog.near), Math.round(scene.fog.far)] : null };
   };
-  V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py), pitch: camPitch } : null; };
+  V.camDebug = function () { return cam ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, far: cam.far, py: py, px: px, h: heightAt(px, py), pitch: camPitch, mode: camMode, playerVisible: !!(player && player.visible) } : null; };
+  V.camMode = function () { return camMode; };
+  V.setCamMode = function (m) {
+    camMode = m === 'first' ? 'first' : 'third';
+    try { localStorage.setItem('sw_3d_cam', camMode); } catch (e) { /* egal */ }
+    return camMode;
+  };
+  V.toggleCam = function () { return V.setCamMode(camMode === 'first' ? 'third' : 'first'); };
   // Draw-Calls/Dreiecke des letzten Bildes (Budget-Check, Tests).
   V.renderInfo = function () { return rd ? { draw: rd.info.render.calls, tri: rd.info.render.triangles, heap: (performance.memory && performance.memory.usedJSHeapSize) || 0 } : null; };
   // Eigene 3D-Stufe und Pixelverhaeltnis fuer den Messmodus.

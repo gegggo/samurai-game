@@ -351,6 +351,16 @@ SW.Menus = (function () {
       refresh();
     })));
     add(root, drow, el('small', '', T('dist_hint')));
+    // Kamera: dritte oder erste Person. Die Wahl bleibt lokal gespeichert und gilt beim naechsten 3D-Start.
+    const ccur = (SW.World3D && SW.World3D.camMode) ? SW.World3D.camMode() : (() => { try { return localStorage.getItem('sw_3d_cam') === 'first' ? 'first' : 'third'; } catch (e) { return 'third'; } })();
+    add(root, el('b', '', T('cam_title')));
+    const crow = el('div', 'row');
+    [['third', 'cam_third'], ['first', 'cam_first']].forEach(c => add(crow, btn(T(c[1]), ccur === c[0] ? 'on' : '', () => {
+      if (SW.World3D && SW.World3D.setCamMode) SW.World3D.setCamMode(c[0]);
+      else { try { localStorage.setItem('sw_3d_cam', c[0]); } catch (e) { /* egal */ } }
+      refresh();
+    })));
+    add(root, crow, el('small', '', T('cam_hint')));
     }
     add(root, el('b', '', T('set_save')));
     const box = el('div', 'row'), ask = () => {

@@ -292,6 +292,8 @@ Object.assign(SW.TEXT.de, {
   jump: 'Springen', climb: 'Klettern',
   dist_title: 'Sichtweite (3D)',
   dist_map: 'Ganze Karte',
+  cam_title: 'Kamera (3D)', cam_third: 'Dritte Person', cam_first: 'Erste Person',
+  cam_hint: 'Erste Person blendet die eigene Figur aus und legt den Blick auf Augenhoehe. Ziehen dreht, Q/E dreht in Schritten, Bild auf/ab schaut nach oben und unten. Taste V wechselt beim Laufen.',
   dist_hint: 'Wie viele Chunks rund um den Spieler geladen werden. „Ganze Karte“ zeigt die Welt bis zum Rand als grobe Fläche (Berge und Täler), braucht mehr Grafikleistung.'
 });
 

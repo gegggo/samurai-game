@@ -19,7 +19,7 @@ jobs:
   browser-regression:
     name: Python and Chromium regression tests
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
 
     steps:
       - name: Check out repository
@@ -92,6 +92,9 @@ jobs:
 
       - name: Verify 3D world
         run: python tests/world099_regression.py
+
+      - name: Verify 3D camera modes
+        run: python tests/camera_modes.py
 
       - name: Verify rig animation runtime
         run: python tests/rig_runtime.py
