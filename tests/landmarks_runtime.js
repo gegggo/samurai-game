@@ -25,10 +25,14 @@ const run = f => vm.runInContext(read(f), ctx, { filename: f });
 const get = e => vm.runInContext(e, ctx);
 
 const files = fs.readdirSync(path.join(ROOT, 'js')).filter(f => /^layout(-|\.js)/.test(f)).sort();
-for (const f of ['js/config.js', ...files.map(f => 'js/' + f), '3d/js/buildings.js', 'js/world.js']) run(f);
+for (const f of ['js/config.js', ...files.map(f => 'js/' + f), '3d/js/buildings.js']) run(f);
+// Der echte Lader legt buildings.json als Bereich SW.Data.buildings ab.
+// Hier dieselbe Form setzen, damit die Welt nicht auf FALLBACK zurueckfaellt.
+const data = JSON.parse(read('data/buildings.json'));
+ctx.SW.Data = ctx.SW.Data || {}; ctx.SW.Data.buildings = data;
+run('js/world.js');
 
 const W = get('SW.World'), B = get('SW.Buildings');
-const data = JSON.parse(read('data/buildings.json'));
 const sites = B.sites();
 // Boss-Hallen sind eigene 3D-Gebaeude; die Landmarkenpruefung zaehlt nur data/buildings.json.
 const placed = W.S.filter(s => s.btype && !s.bossHall);
@@ -36,6 +40,8 @@ const placed = W.S.filter(s => s.btype && !s.bossHall);
 check('Daten: 40+ Standorte', data.sites.length >= 40, data.sites.length);
 check('Daten: alle 14 Typen', new Set(data.sites.map(s => s.type)).size === 14, [...new Set(data.sites.map(s => s.type))].join(','));
 check('Modul: sites() liefert Daten ohne Bundle', sites.length === data.sites.length, sites.length);
+check('Modul: Standort-IDs bleiben erhalten', sites.every(s => typeof s.id === 'string' && s.id.length > 0), sites.filter(s => !s.id).length);
+check('Welt: Landmarken tragen ihre Daten-ID', placed.length === 0 || placed.every(s => typeof s.landmark === 'string' && /^b\d+$/.test(s.landmark)), placed.filter(s => !s.landmark).length);
 check('Welt: mindestens 20 Gebaeude platziert', placed.length >= 20, placed.length);
 check('Welt: hoechstens 44 platziert', placed.length <= 44, placed.length);
 check('Welt: alle mit Tuer und Innenraum', placed.every(s => s.door && Array.isArray(s.roomItems)), placed.filter(s => !s.door).length);
