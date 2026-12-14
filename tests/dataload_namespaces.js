@@ -85,6 +85,9 @@ function check(label, SW) {
   ok(label + ': schedules vorhanden', !!D.schedules && !!D.schedules.roles && Object.keys(D.schedules.roles).length === 43);
   ok(label + ': progression vorhanden', !!D.progression && Array.isArray(D.progression.sets) && D.progression.sets.length === 2);
   ok(label + ': progression.stations', D.progression && Object.keys(D.progression.stations).length === 4);
+  ok(label + ': buildings.sites vorhanden', !!(D.buildings && Array.isArray(D.buildings.sites) && D.buildings.sites.length === 64));
+  ok(label + ': buildings-IDs erhalten', !!(D.buildings && D.buildings.sites[0] && D.buildings.sites[0].id === 'b1'));
+  ok(label + ': Datei unveraendert (buildings)', same(D.files['buildings.json'], json('data/buildings.json')));
 
   // Gegner: Kampf aus combat, Aussehen aus characters, unabhaengig von der Reihenfolge
   const cEn = json('data/combat.json').enemies, vEn = json('data/characters.json').enemies;

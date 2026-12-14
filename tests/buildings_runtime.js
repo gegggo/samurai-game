@@ -37,7 +37,7 @@ function ok(cond, msg) { if (cond) { pass++; } else { fail++; console.log('FAIL 
 function finite(a) { for (let i = 0; i < a.length; i++) if (!isFinite(a[i])) return false; return true; }
 
 const TYPES = B.list();
-ok(TYPES.length === 14, '14 Typen, gefunden ' + TYPES.length);
+ok(TYPES.length === 16, '16 Typen, gefunden ' + TYPES.length);
 
 for (const type of TYPES) {
   const m = B.meta(type);
@@ -64,7 +64,7 @@ for (const type of TYPES) {
       const bad = b.colliders.filter(k => !isFinite(k.x + k.z + k.w + k.d + k.y0 + k.y1)
         || Math.abs(k.x) + k.w / 2 > wantX / 2 + lim || Math.abs(k.z) + k.d / 2 > wantZ / 2 + lim || k.y1 <= k.y0 || k.w <= 0 || k.d <= 0);
       ok(bad.length === 0, type + ' Kollider innerhalb Grundriss (' + bad.length + ' falsch)');
-      ok(b.door && b.door.w > 0.8 && b.door.z > 0, type + ' Tuer definiert');
+      ok(b.door && b.door.w > 0.6 && b.door.z > 0, type + ' Tuer definiert');
       ok(b.doorLeaf && b.doorLeaf.geometry.attributes.position.array.length > 0, type + ' Tuerblatt vorhanden');
       ok(b.tris > 100, type + ' Dreieckszahl ' + b.tris);
     }

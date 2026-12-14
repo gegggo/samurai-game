@@ -12,6 +12,13 @@ Stand: 14.12.2026, Version **0.99.49** (`js/config.js`), Welt 8000×5200.
 - **Nicht in CI:** `buildings_runtime` bleibt rot, bis PR 9 (Gebaeude-IDs) gemergt ist; danach wird der Test nachgezogen.
 - **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (laeuft nach dem Push).
 
+## 0.99.45 – Weltdaten: Gebaeude-IDs und Landmarken (14.12.2026)
+
+- **Ursache:** `js/dataload.js` flachte `data/buildings.json` nur als `SW.Data.sites` ab. `3d/js/buildings.js` liest aber `SW.Data.buildings.sites`, fand nichts und baute 64 Ersatzstandorte ohne `id`. In der Welt waren dadurch alle `landmark`-Werte `null`; 44 Gebaeude standen ohne Datenbindung.
+- **Fix:** `buildings.json` bekommt wie `characters`, `schedules` und `progression` einen Alias auf `SW.Data.buildings`. Die Dateisicht bleibt unveraendert. `SW.Buildings.sites()` liefert jetzt 64 Standorte mit `b1`–`b64`; `addLandmarks()` setzt 44 echte Landmarken-IDs.
+- **Tests:** `tests/dataload_namespaces.js` 120/120 mit neuen Gebaeude-Alias- und ID-Pruefungen; `tests/buildings_runtime.js` 1304/1304 (16 Typen, Boss-Tueren); `tests/landmarks_runtime.js` 10/10 (IDs in Modul und Welt). Beide Node-Tests laufen jetzt in der CI. Browser-Probe 0.99.45: 64 IDs, 44 Landmarken, 0 ohne ID, keine JS-Fehler.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet.
+
 ## 0.99.44 – PR 8: Bossgebaeude im 3D-Modus geprueft (14.12.2026)
 
 - **Ursache der unsichtbaren 3D-Hallen:** Die Baukasten-Modelle liefen ueber den Frame-Pool (`put`/`thingGrp`). `recycle()` versteckte sie im naechsten Bild, weil Gebaeude nur beim Chunk-Aufbau gesetzt werden. Jetzt haengen sie dauerhaft in `bldGrp` unter `propGrp`; beim Chunk-Neuaufbau werden sie entfernt und neu gebaut. Beim Betreten blendet `hideOuter` das Aussenmodell aus, `restoreOuter` wieder ein.
