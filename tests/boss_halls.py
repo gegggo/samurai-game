@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PR 6: Bossgebaeude. Der Oni steht in einer begehbaren Halle."""
+"""PR 7: Jeder Boss und Miniboss hat eine begehbare Halle an seinem Ort."""
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
@@ -30,27 +30,36 @@ try:
         pg.wait_for_timeout(800)
 
         r = pg.evaluate("""() => {
-          const W = SW.World, spots = SW.Data.spots || [];
-          const oni = spots.filter(s => s.type === 'boss_oni' && s.seal !== 'final');
-          const halls = W.S.filter(s => s.bossHall === 'oni');
-          const info = halls.map(h => {
-            const inside = oni.filter(s => s.x > h.x + .5 && s.x < h.x + h.w - .5 && s.y > h.y + .5 && s.y < h.y + h.h - .5);
-            return { x: h.x, y: h.y, w: h.w, h: h.h, door: !!h.door, btype: h.btype, items: (h.roomItems || []).length, inside: inside.map(s => s.id) };
+          const W = SW.World, spots = (SW.Data.spots || []).filter(s => /^(boss|mini_)/.test(s.type));
+          const halls = W.S.filter(s => s.bossHall);
+          const rows = spots.map(spot => {
+            const hs = halls.filter(h => h.bossSpot === spot.id);
+            const h = hs[0];
+            let inside = false, active = false;
+            if (h) {
+              inside = spot.x > h.x + .5 && spot.x < h.x + h.w - .5 && spot.y > h.y + .5 && spot.y < h.y + h.h - .5;
+              W.trackRooms(spot.x, spot.y);
+              active = W.roomInteriorActive(h, spot.x, spot.y);
+            }
+            return { id: spot.id, type: spot.type, seal: spot.seal || '', n: hs.length, inside: inside, active: active,
+              door: !!(h && h.door), btype: h && h.btype, w: h && h.w, h: h && h.h,
+              items: h ? (h.roomItems || []).length : -1, x: h && h.x, y: h && h.y };
           });
-          let active = false;
-          const h = halls[0], boss = oni[0];
-          if (h && boss) {
-            SW.Player.x = boss.x; SW.Player.y = boss.y;
-            W.trackRooms(boss.x, boss.y);
-            active = W.roomInteriorActive(h, boss.x, boss.y);
-          }
-          return { totalSpots: spots.length, oni: oni.map(s => s.id), halls: info, active: active };
+          return { spots: spots.length, halls: halls.length, rows: rows };
         }""")
-        ok(r['totalSpots'] > 200, 'Gegnerpunkte vorhanden', r['totalSpots'])
-        ok(len(r['oni']) >= 1 and len(r['halls']) == len(r['oni']), 'jeder offene Oni hat eine Halle', r)
-        ok(all(h['door'] and h['btype'] == 'temple' and h['items'] == 0 for h in r['halls']), 'Halle hat Tuer, Modell und freien Innenraum', r['halls'])
-        ok(all(h['inside'] for h in r['halls']), 'Boss steht in seiner Halle', r['halls'])
-        ok(r['active'] is True, 'Innenraum wird beim Betreten aktiv', r)
+        ok(r['spots'] == 11, 'elf Boss- und Minibossorte', r['spots'])
+        ok(r['halls'] == r['spots'], 'eine Halle je Boss', r['halls'])
+        ok(all(x['n'] == 1 for x in r['rows']), 'genau eine Halle je Ort', [x for x in r['rows'] if x['n'] != 1])
+        ok(all(x['inside'] for x in r['rows']), 'Boss steht in seiner Halle', [x for x in r['rows'] if not x['inside']])
+        ok(all(x['door'] and x['items'] == 0 for x in r['rows']), 'Tuer und leerer Innenraum', [x for x in r['rows'] if not (x['door'] and x['items'] == 0)])
+        ok(all(x['active'] for x in r['rows']), 'Innenraum wird beim Betreten aktiv', [x for x in r['rows'] if not x['active']])
+        ok(all(x['btype'] in ('temple', 'monastery') for x in r['rows']), '3D-Modell gesetzt', [x for x in r['rows'] if x['btype'] not in ('temple', 'monastery')])
+        majors = [x for x in r['rows'] if x['type'] in ('boss', 'boss_warden', 'boss_monk', 'boss_mist', 'boss_oni') and x['seal'] != 'final']
+        ok(all(x['w'] == 11 and x['h'] == 9 for x in majors), 'Boss-Hallen 11x9', majors)
+        minis = [x for x in r['rows'] if x['type'].startswith('mini_')]
+        ok(all(x['w'] == 9 and x['h'] == 7 for x in minis), 'Miniboss-Hallen 9x7', minis)
+        fin = [x for x in r['rows'] if x['seal'] == 'final']
+        ok(len(fin) == 1 and fin[0]['w'] == 13 and fin[0]['h'] == 11 and fin[0]['btype'] == 'monastery', 'Endboss im Kloster 13x11', fin)
         ok(not errs, 'keine Laufzeitfehler', errs[:3])
         b.close()
 finally:

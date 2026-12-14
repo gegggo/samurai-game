@@ -1,9 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.42** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.43** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.43 – PR 7: Alle Boss- und Miniboss-Gebaeude (14.12.2026)
+
+- **Alle elf Orte:** `addBossHalls()` in `js/world.js` legt um jeden Boss- und Minibossort eine begehbare Halle: fuenf grosse Bosse (11×9), fuenf Minibosse (9×7) und den Endboss (13×11, Klostermodell). `bossHallDef()` waehlt Groesse und Modell, `bossSpot` verbindet Halle und Gegner.
+- **Platzsuche:** Die Halle sucht einen freien Platz rings um den Bossort (bis 30 Kacheln), damit der Boss sicher im Raum steht. Fels ist erlaubt, Wasser, Lava und Waende nicht; andere Gebaeude werden nicht ueberlappt. Notfall: Halle direkt auf den Bossort.
+- **Innenraum:** Jede Halle hat eine Tuer im Sueden und einen leeren Raum fuer den Kampf. Der Boss bleibt an seinem Datenort; der Innenraum wird beim Betreten aktiv, 2D und 3D.
+- **Tests:** `tests/boss_halls.py` (erweitert) 11/11 mit echtem Spiel: elf Orte, je eine Halle, Boss im Raum, Tuer, leerer Raum, aktiver Innenraum, Modell, Groessen. `tests/world099_regression.py` bleibt gruen. CI ruft den Test auf.
+- **Nicht geprueft:** iPhone, volle CI (laeuft nach dem Push), Sicht aller Hallen von aussen.
 
 ## 0.99.42 – PR 6: Oni-Bossgebaeude (14.12.2026)
 
