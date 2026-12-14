@@ -65,7 +65,7 @@ SW.Arena = (function () {
     const name = def.arena || D.regionArena[reg] || 'clearing';
     S = {
       spot, def, ps, ar: D.arenas[name] || D.arenas.clearing, state: 'intro', t: 0, phase: 0, hp: Math.round(def.hp * K.tm(spot).hp * (def.phases ? 1.5 : 1)), max: Math.round(def.hp * K.tm(spot).hp * (def.phases ? 1.5 : 1)),
-      php: ps.hp, pmax: ps.hp, ki: ps.ki, kmax: ps.ki, regenWait: 0, px: -6, py: 0, yaw: 0, lockOn: true, charging: false, chargeT: 0, pm: null, buf: null, chain: 0, chainT: 0, counterT: 0,
+      php: ps.hp, pmax: ps.hp, ki: ps.ki, kmax: ps.ki, regenWait: 0, px: -6, py: 0, yaw: 0, lockOn: true, charging: false, chargeT: 0, pm: null, buf: null, chain: 0, chainT: 0, counterT: 0, hist: [], comboCd: 0,
       block: false, blockT: 0, noBlockT: 1, parryOk: false, bl: 0, dodgeT: 0, dodgeCd: 0, dvx: 1, dvy: 0, invT: 0, hurt: 0, shake: 0, spark: 0,
       breath: false, msg: '', msgT: 0, msgCol: '#fff', floats: [], rew: null, fswing: 0, bob: 0,
       st: { heavy: 0, special: 0, counter: 0, parry: 0, dodge: 0, block: 0, breath: 0 },
@@ -100,11 +100,20 @@ SW.Arena = (function () {
   function say(txt, col) { S.msg = txt; S.msgCol = col || '#fff'; S.msgT = 1.1; }
   function flt(txt, col) { S.floats.push({ x: .5 + rnd(-.08, .08), t: 0, txt, col }); }
   const dist = () => Math.hypot(S.boss.x - S.px, S.boss.y - S.py);
+  // Kombo-Kette aus Eingaben, gemessen in Kampfzeit (auch auf langsamen Geraeten stabil).
+  function noteHit(name) {
+    const t = S.t;
+    S.hist = S.hist.filter(h => t - h.t <= 1.5);
+    S.hist.push({ n: name, t: t });
+    if (S.hist.length > 4) S.hist.shift();
+    return S.hist.map(h => h.n);
+  }
 
   function startMove(name) {
     const m = D.moves[name], n = m.hits || 1, rec = Math.max(SWING + .04, m.rec * S.ps.recMul);
     S.pm = { name, m, anim: m.anim || name, t: 0, hitN: 0, n, rec, end: m.wind + (n - 1) * (m.gap || 0) + SWING };
     S.pm.dur = S.pm.end - SWING + rec;
+    S.pm.chain = noteHit(name); // Kombo-Kette aus Eingaben, nicht aus Treffern
     if (m.ki) S.ki -= kiCost(m);
     if (m.inv) S.invT = m.inv;
     if (name === 'heavy' || name === 'charged') S.st.heavy++; else if (name === 'counter') S.st.counter++; else if (m.ki && name !== 'lunge') S.st.special++;
@@ -142,7 +151,7 @@ SW.Arena = (function () {
     let f = -v.y, r = v.x; if (Math.hypot(f, r) < .2) { f = -1; r = 0; } // ohne Richtung: nach hinten
     const m = Math.hypot(f, r); f /= m; r /= m;
     S.dvx = f * c - r * s; S.dvy = f * s + r * c;
-    S.pm = null; S.buf = null; S.chain = 0; S.dodgeT = DODGE * (1 + S.ps.dodgeWin); S.dodgeCd = .9 * S.ps.dodgeCdMul; S.breath = false;
+    S.pm = null; S.buf = null; S.chain = 0; S.hist = []; S.dodgeT = DODGE * (1 + S.ps.dodgeWin); S.dodgeCd = .9 * S.ps.dodgeCdMul; S.breath = false;
   }
   function releaseCharge() {
     if (!S || !S.charging) return;
@@ -182,11 +191,18 @@ SW.Arena = (function () {
     const m = pm.m, f = S.boss, ps = S.ps, nm = pm.name;
     if (m.heal) { const h = Math.round(S.pmax * m.heal); S.php = Math.min(S.pmax, S.php + h); flt('+' + h, '#7fe08a'); return; }
     if (!m.ranged && dist() > reach()) { flt('…', '#bbb'); return; } // zu weit weg: Schlag geht ins Leere
+    let combo = pm.combo || null;
+    if (!pm._rec) {
+      pm._rec = true;
+      if (S.comboCd <= 0 && SW.Progression && SW.Progression.comboFor) combo = SW.Progression.comboFor(pm.chain || [nm]);
+      if (combo) { pm.combo = combo; S.hist = []; S.comboCd = 1.2; say(T(combo.name), '#ffd27a'); flt(T(combo.name), '#ffd27a'); }
+    }
     const heavyish = nm === 'heavy' || nm === 'special' || nm === 'counter' || !!m.guardBreak || m.dmg >= 30;
     let dmg = m.dmg * ps.atk;
     if (m.ki) dmg *= 1 + ps.kiDmg;
     if (nm === 'counter') dmg *= ps.counterMul;
     if (f.st === 'wind') dmg *= 1 + ps.ambush;
+    if (combo) { dmg *= combo.dmgMul; if (combo.guardBreak && f.guarding) { f.guarding = false; f.st = 'stagger'; f.t = 0; f.dur = .7; f.hits = 0; } }
     if (f.guarding && nm !== 'counter' && !m.ignoreGuard) {
       if (m.ranged) dmg *= .5;
       else if ((m.guardBreak || nm === 'special') && (!S.def.phases || f.staggerLock <= 0)) { f.guarding = false; f.st = 'stagger'; f.t = 0; f.dur = .9; f.hits = 0; f.staggerLock = guardLock(); say(T('combat_guard_break'), '#ffd27a'); }
@@ -303,6 +319,7 @@ SW.Arena = (function () {
   A.update = function (dt) {
     if (!S) return;
     S.t += dt;
+    S.comboCd = Math.max(0, S.comboCd - dt);
     S.shake = Math.max(0, S.shake - dt); S.spark = Math.max(0, S.spark - dt); S.msgT = Math.max(0, S.msgT - dt);
     for (let i = S.floats.length - 1; i >= 0; i--) { S.floats[i].t += dt; if (S.floats[i].t > 1) S.floats.splice(i, 1); }
     // Zelda-artige Zielsperre: automatisch verfolgen oder Kamera per Wischbewegung frei drehen.

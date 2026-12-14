@@ -351,6 +351,7 @@ SW.Shop = (function () {
   S.craft = function (r, amount) {
     amount = Math.floor(Number(amount) || 1);
     if (amount < 1 || !S.canCraft(r, amount)) return false;
+    if (S.cur && stationOf(S.cur.role) && recipesAt(S.cur.role).indexOf(r) < 0) return false; // falsche Station
     I.spend(S.recipePrice(r) * amount); for (const k in r.res) I.remove(k, r.res[k] * amount);
     return I.add(r.id, amount);
   };
@@ -381,7 +382,14 @@ SW.Shop = (function () {
     tabsEl = el('div', 'row shop-t'); body = el('div'); body.id = 'shop-body';
     add(root, head, tabsEl, body); document.body.appendChild(root);
   }
-  const tabsFor = role => role === 'smith' ? ['upgrade', 'repair', 'craft'] : role === 'master' ? [] : ['buy', 'sell'];
+  // Werkstatt-Station je Rolle (data/progression.json): nur passende Rezepte anbieten.
+  const stationOf = role => role === 'smith' ? 'smithy' : role === 'armor' ? 'armorer' : role === 'herb' ? 'herbalist' : null;
+  const tabsFor = role => role === 'smith' ? ['upgrade', 'repair', 'craft'] : role === 'armor' || role === 'herb' ? ['buy', 'sell', 'craft'] : role === 'master' ? [] : ['buy', 'sell'];
+  const recipesAt = role => {
+    const st = stationOf(role);
+    if (!st || !SW.Progression || !SW.Progression.recipesFor) return D.recipes;
+    return SW.Progression.recipesFor(st);
+  };
   const costTxt = o => Object.keys(o).map(k => o[k] + ' ' + T('it_' + k)).join(', ');
   const itemIcon = id => {
     if (id.indexOf('seal_gem_') === 0) {
@@ -497,7 +505,10 @@ SW.Shop = (function () {
         add(body, row.root);
       });
     } else {
-      D.recipes.forEach(rc => {
+      const station = stationOf(role), list = recipesAt(role);
+      if (station) add(body, el('div', 'dim', T('station_' + station)));
+      if (!list.length) add(body, el('div', 'dim', T('nothing_craft')));
+      list.forEach(rc => {
         const row = itemRow(rc.id), r = row.meta, actions = row.actions;
         add(r, info(rc.id));
         if (I.owned(rc.id)) add(r, el('span', 'dim', T('owned')));

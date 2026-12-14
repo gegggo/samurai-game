@@ -133,12 +133,17 @@ SW.Inv = (function () {
   // Summe aller Ausrüstungsboni (wird von SW.Char.combat() genutzt)
   I.bonus = function () {
     const b = { atk: 0, def: 0, hp: 0, crit: 0, rec: 0, dodge: 0, ambush: 0, parry: 0, counter: 0, kiCost: 0, kiRegen: 0, critDmg: 0, rdmg: 0, rwind: 0, rrec: 0 };
+    const ids = [];
     D.slots.forEach(s => {
       const id = I.eq[s], d = it(id); if (!d || (durMax(id) && I.durOf(s) === 0)) return;
+      ids.push(id);
       for (const k in d.fx) b[k] += d.fx[k];
       const l = I.lvl(id); // Verbesserungen des Schmieds
       if (l) { if (d.slot === 'ranged') b.rdmg += D.upFx.rdmg * l; else if (d.type === 'weapon') b.atk += D.upFx.atk * l; else if (d.type === 'armor') b.def += D.upFx.def * l; }
     });
+    // Set-Boni (2/4 Teile) aus data/progression.json, gleiche Werte wie im Vergleich.
+    const sb = SW.Progression && SW.Progression.setBonus ? SW.Progression.setBonus(ids) : null;
+    if (sb) for (const k in sb.fx) if (typeof b[k] === 'number') b[k] += sb.fx[k];
     return b;
   };
   const r1 = v => Math.round(v * 10) / 10;

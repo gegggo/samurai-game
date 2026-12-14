@@ -34,7 +34,9 @@
       qn_ronin3: 'The Mask in the Ruins', qd_ronin3: "A carved mask was stolen from the watchman's shrine and carried to the old ruins.",
       qo_ronin3: 'Recover the mask from the ruins', qdone_ronin3: 'The mask is back. He sets it on the shrine and bows.',
       station_smithy: 'Smithy', station_armorer: 'Armorer', station_herbalist: 'Herbalist', station_cook: 'Cook',
-      set_pieces: '{n} pieces', set_bonus: 'Set bonus'
+      set_pieces: '{n} pieces', set_bonus: 'Set bonus',
+      combo_breaker: 'Breaker!', combo_swift: 'Swift Chain!', combo_rise: 'Rising Cut!', combo_crush: 'Crushing Blow!',
+      nothing_craft: 'No recipes at this station.'
     },
     de: {
       it_ronin_blade: 'Ronin-Klinge', itd_ronin_blade: 'Die Klinge eines herrenlosen Kriegers. Teil des Ronin-Sets.',
@@ -59,7 +61,9 @@
       qn_ronin3: 'Die Maske in den Ruinen', qd_ronin3: 'Eine geschnitzte Maske wurde aus dem Schrein des Wächters gestohlen und in die alten Ruinen gebracht.',
       qo_ronin3: 'Hole die Maske aus den Ruinen zurück', qdone_ronin3: 'Die Maske ist zurück. Er stellt sie auf den Schrein und verneigt sich.',
       station_smithy: 'Schmiede', station_armorer: 'Rüstungsschmied', station_herbalist: 'Kräuterkundiger', station_cook: 'Koch',
-      set_pieces: '{n} Teile', set_bonus: 'Set-Bonus'
+      set_pieces: '{n} Teile', set_bonus: 'Set-Bonus',
+      combo_breaker: 'Durchbruch!', combo_swift: 'Schnelle Kette!', combo_rise: 'Aufsteigender Hieb!', combo_crush: 'Zermalmender Hieb!',
+      nothing_craft: 'Keine Rezepte an dieser Station.'
     }
   };
   Object.assign(SW.TEXT.en, TX.en);
@@ -223,6 +227,8 @@
   };
 
   // Gegnerphase nach Lebensanteil: Phasen sind absteigend nach "at" sortiert.
+  P.hasPhase = function (kind) { return !!phases()[kind]; };
+
   P.phaseFor = function (kind, ratio) {
     const table = phases(), list = arr(table[kind] || table.default);
     const r = Math.max(0, Math.min(1, num(ratio, 1)));

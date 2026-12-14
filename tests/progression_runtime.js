@@ -70,6 +70,8 @@ ok(P.phaseFor('bandit', 0.5).name === 'angry', 'Bandit Phase 2');
 ok(P.phaseFor('bandit', 0.2).name === 'desperate', 'Bandit Phase 3');
 ok(P.phaseFor('boss_oni', 0.1).index === 3, 'Oni Endphase');
 ok(P.phaseFor('unknown_kind', 0.4).name === 'pressed', 'Fallback-Phasen');
+ok(P.hasPhase('bandit') && P.hasPhase('boss_oni') && !P.hasPhase('unknown_kind'), 'hasPhase nur fuer bekannte Arten');
+ok(!!P.texts.en.combo_breaker && !!P.texts.de.combo_crush && !!P.texts.en.nothing_craft, 'Kombo- und Stations-Texte');
 ok(P.parry().window === 0.22 && P.parry().counterMul === 1.6, 'Parade-Daten');
 
 // ---- Daten und Texte ----

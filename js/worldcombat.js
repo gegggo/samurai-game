@@ -9,7 +9,7 @@ SW.WCombat = (function () {
   const X = { active: false };
   const held = { block: false, breath: false };
   const P = { ps: null, php: 1, pmax: 1, ki: 1, kmax: 1, regenWait: 0, pm: null, buf: null, chain: 0, chainT: 0, counterT: 0, block: false, blockT: 0, noBlockT: 1, parryOk: false,
-    dodgeT: 0, dodgeCd: 0, invT: 0, hurt: 0, deadT: 0, dx: 1, dy: 0, fa: 0, swing: 0, spark: 0, msg: '', msgT: 0, msgCol: '#fff', refT: 0, idle: 99, st: { heavy: 0, special: 0, counter: 0, parry: 0, dodge: 0, block: 0, breath: 0 } };
+    dodgeT: 0, dodgeCd: 0, invT: 0, hurt: 0, deadT: 0, dx: 1, dy: 0, fa: 0, swing: 0, spark: 0, msg: '', msgT: 0, msgCol: '#fff', refT: 0, idle: 99, clock: 0, hist: [], comboCd: 0, st: { heavy: 0, special: 0, counter: 0, parry: 0, dodge: 0, block: 0, breath: 0 } };
   const floats = [];
   const T = (k, n) => SW.t(k, n), $ = id => document.getElementById(id);
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -20,6 +20,18 @@ SW.WCombat = (function () {
   const kiCost = m => Math.ceil(m.ki * P.ps.kiCostMul);
   const freeAt = (x, y) => !W.solid(Math.floor(x - RAD), Math.floor(y - RAD)) && !W.solid(Math.floor(x + RAD), Math.floor(y - RAD)) && !W.solid(Math.floor(x - RAD), Math.floor(y + RAD)) && !W.solid(Math.floor(x + RAD), Math.floor(y + RAD));
   function say(t, col) { P.msg = t; P.msgCol = col || '#fff'; P.msgT = 1; }
+  // Kombo-Kette: gezaehlt wird die Eingabe (nicht der Treffer), alte Eintraege fallen nach 1,5 s Spielzeit raus.
+  function noteHit(name) {
+    const t = P.clock;
+    P.hist = P.hist.filter(h => t - h.t <= 1.5);
+    P.hist.push({ n: name, t: t });
+    if (P.hist.length > 4) P.hist.shift();
+    return P.hist.map(h => h.n);
+  }
+  function phaseNow(s) {
+    const Pg = SW.Progression, k = s && s.type;
+    return Pg && Pg.hasPhase && Pg.hasPhase(k) && s.w ? Pg.phaseFor(k, s.w.hp / s.w.max) : null;
+  }
   function flt(x, y, txt, col) { floats.push({ x, y, txt, col, t: 0 }); if (floats.length > 30) floats.shift(); }
   function foes() { return K.spots.filter(s => s.w && s.w.st !== 'dead'); }
   X.lock = (function () { try { return localStorage.getItem('sw_lock') !== '0'; } catch (e) { return true; } })(); // 0.17.0 Ziel-Lock: an = Angriff/Schild zielt auf nächsten Gegner, aus = Laufrichtung
@@ -47,6 +59,7 @@ SW.WCombat = (function () {
     if (Math.abs(Math.cos(P.fa)) > .1) p.dir = Math.cos(P.fa) > 0 ? 1 : -1;
     P.pm = { name, m, t: 0, hitN: 0, n, rec, end: m.wind + (n - 1) * (m.gap || 0) + SWING };
     P.pm.dur = P.pm.end - SWING + rec;
+    P.pm.chain = noteHit(name); // Kombo-Kette aus Eingaben, nicht aus Treffern
     if (SW.Audio) SW.Audio.play('swing');
     if (m.ki) P.ki -= kiCost(m);
     if (m.inv) P.invT = m.inv;
@@ -76,7 +89,7 @@ SW.WCombat = (function () {
     else if (t) { const d = Math.hypot(p.x - t.x, p.y - t.y) || 1; P.dx = (p.x - t.x) / d; P.dy = (p.y - t.y) / d; } // ohne Richtung: vom Gegner weg
     else { P.dx = -Math.cos(p.face); P.dy = -Math.sin(p.face); }
     { const kc = Math.ceil(D.dodgeKi * P.ps.kiCostMul); if (P.ki < kc) { say(T('combat_noki'), '#8cf'); return; } P.ki -= kc; }
-    P.pm = null; P.buf = null; P.chain = 0; P.dodgeT = DODGE * (1 + P.ps.dodgeWin); P.dodgeCd = .9 * P.ps.dodgeCdMul;
+    P.pm = null; P.buf = null; P.chain = 0; P.hist = []; P.dodgeT = DODGE * (1 + P.ps.dodgeWin); P.dodgeCd = .9 * P.ps.dodgeCdMul;
   }
   X.press = function (k) { if (k === 'block' || k === 'breath') held[k] = true; else if (k === 'dodge') dodge(); else act(k); };
   X.release = function (k) { if (k === 'block' || k === 'breath') held[k] = false; };
@@ -94,6 +107,12 @@ SW.WCombat = (function () {
       return d < .8 || da <= cone;
     });
     if (targets.length && SW.Audio) SW.Audio.play('hit');
+    let combo = pm.combo || null;
+    if (targets.length && !pm._rec) {
+      pm._rec = true;
+      if (P.comboCd <= 0 && SW.Progression && SW.Progression.comboFor) combo = SW.Progression.comboFor(pm.chain || [nm]);
+      if (combo) { pm.combo = combo; P.hist = []; P.comboCd = 1.2; say(T(combo.name), '#ffd27a'); flt(p.x, p.y - 1.7, T(combo.name), '#ffd27a'); }
+    }
     if (m.ranged && targets.length > 1) targets.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).length = 1;
     if (!m.ranged && !m.heal) SW.Shop.npcs.forEach(n => { // 0.12.0 Phase 10: Zivilisten treffen = negatives Karma (je NPC, wiederholt nur halb)
       if (!SW.Shop.on(n)) return;
@@ -115,6 +134,7 @@ SW.WCombat = (function () {
       if (m.ki) dmg *= 1 + ps.kiDmg;
       if (nm === 'counter') dmg *= ps.counterMul;
       if (w.st === 'wind') dmg *= 1 + ps.ambush;
+      if (combo) { dmg *= combo.dmgMul; if (combo.guardBreak && w.guarding) { w.guarding = false; w.st = 'stagger'; w.t = 0; w.dur = .7; w.hits = 0; } }
       if (w.guarding && nm !== 'counter' && !m.ignoreGuard) {
         if (m.ranged) dmg *= .5;
         else if (m.guardBreak || nm === 'special') { w.guarding = false; w.st = 'stagger'; w.t = 0; w.dur = .9; w.hits = 0; say(T('combat_guard_break'), '#ffd27a'); }
@@ -124,6 +144,10 @@ SW.WCombat = (function () {
       const crit = Math.random() < ps.crit; if (crit) dmg *= ps.critMul || 1.5;
       dmg = Math.max(1, Math.round(dmg));
       SW.Inv.wear(m.ranged ? ['ranged'] : [m.weaponSlot || 'main']); w.hp -= dmg; w.flash = .1; if (!m.ranged) P.ki = Math.min(P.kmax, P.ki + 4);
+      if (SW.Progression && SW.Progression.hasPhase && SW.Progression.hasPhase(s.type)) {
+        const ph = SW.Progression.phaseFor(s.type, w.hp / w.max);
+        if (ph.index > (w.phase || 0)) { w.phase = ph.index; w.flash = .25; say(T('combat_phase', ph.index + 1), '#ff7a5a'); }
+      }
       flt(s.x, s.y - 1.2, dmg + (crit ? '!' : ''), crit ? '#ff9a3c' : heavyish ? '#ffd27a' : '#fff');
       if (heavyish && w.st === 'wind' && !(w.atk && w.atk.unblock)) { w.st = 'stagger'; w.t = 0; w.dur = .6; w.hits = 0; }
       if (heavyish) push(s, .35 * (1 + 3 * ps.knock));
@@ -150,8 +174,9 @@ SW.WCombat = (function () {
 
   // ---------- Gegner ----------
   function foeIdle(s) {
-    const w = s.w, d = def(s); w.st = 'idle'; w.t = 0; w.wait = rnd(d.gap[0], d.gap[1]);
-    w.guarding = Math.random() < d.guard; if (w.guarding) w.wait = Math.max(w.wait, 1.1);
+    const w = s.w, d = def(s), ph = phaseNow(s);
+    w.st = 'idle'; w.t = 0; w.wait = rnd(d.gap[0], d.gap[1]);
+    w.guarding = Math.random() < ((ph && ph.guard !== undefined) ? ph.guard : d.guard); if (w.guarding) w.wait = Math.max(w.wait, 1.1);
   }
   function hurtPlayer(dmg, blocked, s) {
     if (SW.Audio) SW.Audio.play(blocked ? 'block' : 'damage');
@@ -261,7 +286,7 @@ SW.WCombat = (function () {
     const dist = Math.hypot(p.x - s.x, p.y - s.y);
     if (!w) {
       if (dist > (s.amb ? 8 : AGGRO) || P.php <= 0) return;
-      w = s.w = { hp: Math.round(d.hp * K.tm(s).hp), max: Math.round(d.hp * K.tm(s).hp), st: 'chase', t: 0, dur: 1, wait: 1, atk: null, hits: 0, guarding: false, flash: 0, sw: 0, hx: s.x, hy: s.y, dir: 1, comboStep: 0 };
+      w = s.w = { hp: Math.round(d.hp * K.tm(s).hp), max: Math.round(d.hp * K.tm(s).hp), st: 'chase', t: 0, dur: 1, wait: 1, atk: null, hits: 0, guarding: false, flash: 0, sw: 0, hx: s.x, hy: s.y, dir: 1, comboStep: 0, phase: 0 };
     }
     w.flash = Math.max(0, w.flash - dt); w.sw = Math.max(0, w.sw - dt); w.t += dt;
     if (Math.abs(p.x - s.x) > .05) w.dir = p.x > s.x ? 1 : -1;
@@ -278,8 +303,12 @@ SW.WCombat = (function () {
     } else if (w.st === 'idle') {
       if (dist > r + .6) { w.st = 'chase'; return; }
       if (w.t >= w.wait && dist <= r + .5) {
-        const list = d.combo || d.atk, pick = d.combo ? (w.comboStep++ % list.length) : ((Math.random() * list.length) | 0), A = D.attacks[list[pick]];
-        w.atk = A; w.hits = A.hits || 1; w.st = 'wind'; w.t = 0; w.dur = A.wind / (d.speed || 1); w.guarding = false;
+        const ph = phaseNow(s);
+        let list, pick;
+        if (ph && ph.attacks && ph.attacks.length && ph.attacks.every(a => !!D.attacks[a])) { list = ph.attacks; pick = (Math.random() * list.length) | 0; }
+        else { list = d.combo || d.atk; pick = d.combo ? (w.comboStep++ % list.length) : ((Math.random() * list.length) | 0); }
+        const A = D.attacks[list[pick]] || D.attacks[(d.atk || ['slash'])[0]] || D.attacks.slash;
+        w.atk = A; w.hits = A.hits || 1; w.st = 'wind'; w.t = 0; w.dur = A.wind / ((d.speed || 1) * (ph ? (ph.speed || 1) : 1)); w.guarding = false;
       }
     } else if (w.st === 'wind') { if (w.t >= w.dur) strike(s); }
     else if (w.t >= w.dur) foeIdle(s);
@@ -292,6 +321,7 @@ SW.WCombat = (function () {
       if (P.deadT <= 0) showDeath();
       return;
     }
+    P.clock += dt; P.comboCd = Math.max(0, P.comboCd - dt);
     if (K.ensureMountainGuards) K.ensureMountainGuards(); // Berg-Wachen, sobald 3D-Hoehen da sind
     if (K.active || (SW.Trials && SW.Trials.active)) { held.block = held.breath = false; X.active = false; return; }
     const p = SW.Player;
@@ -389,6 +419,7 @@ SW.WCombat = (function () {
   };
   X.pose = function () { return P; }; // nur für Tests
   X.hp = () => ({ hp: P.php || 0, max: P.pmax || 1 }); // HUD oben links
+  X.debug = () => ({ active: X.active, php: P.php, ki: P.ki, pm: P.pm ? { name: P.pm.name, t: P.pm.t, dur: P.pm.dur, chain: P.pm.chain } : null, hist: P.hist.map(h => h.n), comboCd: P.comboCd }); // Tests/Diagnose
   X.floats = () => floats; // Schadenszahlen; die 3D-Ansicht projiziert sie selbst
   X.swingQ = () => X.active && P.swing > 0 ? { q: 1 - P.swing / SWING, a: P.fa } : null; // 0.12.0 Schnittstelle für die Schwertanimation (render.js)
   window.addEventListener('keydown', e => {

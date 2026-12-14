@@ -1,9 +1,19 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.38** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.39** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.39 – PR 3: Progression im Spiel (14.12.2026)
+
+- **Set-Boni:** `SW.Inv.bonus()` zaehlt jetzt die getragenen Teile je Set und addiert die Stufen aus `data/progression.json` (Ronin 2/4, Yamabushi 2/4): Schaden, Kritische Chance, Konter-Schaden, Ki-Regeneration, Ki-Kosten und Parade-Fenster. `SW.Progression.statsOf` nutzt dieselbe Rechnung im Vergleich.
+- **Werkstatt:** Der Craft-Tab filtert nach Station. Schmied = Klingen und kleine Ruestungsteile, Ruestungsschmied = Koerperruestung, Kraeuterkundiger = Ressourcen-Rezepte. `SW.Shop.craft` verweigert Rezepte der falschen Station, auch wenn sie von Hand aufgerufen werden. Die vier Bogengeschaefte bleiben unveraendert; Rollen ohne Rezepte bekommen wie bisher keinen Craft-Tab.
+- **Parade:** `SW.Char.combat()` nimmt das Parade-Fenster aus `SW.Progression.parry().window` (0,22 s). Set- und Skill-Werte kommen wie bisher dazu.
+- **Kombos:** Weltkampf und Arena zaehlen die Eingaben (`normal`, `normal`, `heavy`, `quick` usw.) in Spielzeit. Passt die Kette, verstaerkt der Treffer den Schaden, bricht bei `guardBreak` die Deckung und zeigt den Namen an. Ein Treffer mit der Kombo gilt nur einmal, danach folgt eine kurze Sperre.
+- **Gegnerphasen:** Banditen, Ronin und Samurai wechseln im Weltkampf ihre Angriffsliste und Deckung nach Lebensanteil (Daten: `enemyPhases`). Die Meldung erscheint einmal je Schwelle. Bosse nutzen weiterhin die Phasen aus `combat.json` in der Arena.
+- **Tests:** `tests/progression_hooks.py` (neu) 13/13 im echten Spiel: Set-Boni in `SW.Inv.bonus()`, Parade-Fenster, Stationsfilter in der Shop-UI, Kombo `normal+heavy` mit echtem Treffer und Text. `tests/progression_runtime.js` 171/171. Die CI ruft die drei neuen Node-Tests und diesen Browsertest jetzt auf. Lokal ausserdem: `shop_ui_regression` und `regression.py 6` 33/33 gruen, `validate_data` 0 Fehler, Bundle unveraendert.
+- **Nicht geprueft:** iPhone, volle Python-Regression (laeuft in der CI), Sichtpruefung aller Kombos im 3D-Modus.
 
 ## 0.99.38 – PR 2: NPC-Zeitpläne, Bewegung und Charakter-Persistenz (14.12.2026)
 
