@@ -1,7 +1,7 @@
 # Samurai Wanderer
 
 Open-World Action-RPG im Browser (HTML, CSS, JavaScript). Ziel: Mobile, Querformat.
-Hosting: GitHub Pages. Status: siehe PROJECT_STATUS.md.
+Hosting: GitHub Pages, live unter https://gegggo.github.io/samurai-game/ . Die Quelle ist der Branch `main` (Root), damit die Seite immer denselben Stand wie der Code hat. `.nojekyll` haelt Jekyll aus dem Weg. Status: siehe PROJECT_STATUS.md.
 
 ## Struktur
 Repo-Root: index.html, README.md, PROJECT_STATUS.md, .gitignore. Ordner `js/` (alle Skripte), `css/` (main.css), `extra/` (Archiv, wird vom Spiel nicht geladen).

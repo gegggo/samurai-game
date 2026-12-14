@@ -5,7 +5,7 @@ Testplan; sie enthält keine simulierten Ergebnisse.
 
 ## Vorbereitung
 
-- URL: https://gegggo.github.io/samurai-game/ (Pages zeigt auf `feat/animation-pilot`).
+- URL: https://gegggo.github.io/samurai-game/ (Pages zeigt seit 0.99.40 auf `main`; der Branch `feat/animation-pilot` war nur die alte Testquelle).
 - Neues Spiel starten, dann 3D-Modus wählen.
 - Safari-Web-Inspektor auf dem Mac anschließen, falls möglich.
 - Konsole auf Fehler beobachten.
