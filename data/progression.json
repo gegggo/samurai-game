@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "sets": [
+    {
+      "id": "ronin",
+      "items": ["ronin_blade", "ronin_kabuto", "ronin_kote", "ronin_hakama"],
+      "bonus": {
+        "2": { "atk": 0.06 },
+        "4": { "crit": 4, "counter": 0.1 }
+      }
+    },
+    {
+      "id": "yamabushi",
+      "items": ["yamabushi_hood", "yamabushi_robe", "yamabushi_wraps", "yamabushi_mask"],
+      "bonus": {
+        "2": { "kiRegen": 0.15 },
+        "4": { "kiCost": 0.1, "parry": 0.03 }
+      }
+    }
+  ],
+  "stations": {
+    "smithy": { "name": "Smithy", "roles": ["smith"], "accepts": ["weapon", "armor"] },
+    "armorer": { "name": "Armorer", "roles": ["armor"], "accepts": ["armor"] },
+    "herbalist": { "name": "Herbalist", "roles": ["herb"], "accepts": ["res"] },
+    "cook": { "name": "Cook", "roles": ["farmer"], "accepts": ["res"] }
+  },
+  "combos": [
+    { "chain": ["normal", "normal", "heavy"], "name": "combo_breaker", "dmgMul": 1.35, "ki": 18, "rec": 0.55 },
+    { "chain": ["quick", "quick", "quick"], "name": "combo_swift", "dmgMul": 1.25, "ki": 14, "rec": 0.45 },
+    { "chain": ["normal", "heavy"], "name": "combo_rise", "dmgMul": 1.2, "ki": 10, "rec": 0.5 },
+    { "chain": ["heavy", "charged"], "name": "combo_crush", "dmgMul": 1.5, "ki": 26, "rec": 0.7, "guardBreak": true }
+  ],
+  "parry": { "window": 0.22, "perfect": 0.09, "counterMul": 1.6 },
+  "enemyPhases": {
+    "default": [
+      { "at": 1.0, "name": "opening", "attacks": ["slash"], "speed": 1 },
+      { "at": 0.5, "name": "pressed", "attacks": ["slash", "heavy"], "speed": 1.15 }
+    ],
+    "bandit": [
+      { "at": 1.0, "name": "opening", "attacks": ["slash"], "speed": 1 },
+      { "at": 0.6, "name": "angry", "attacks": ["slash", "slash", "heavy"], "speed": 1.15 },
+      { "at": 0.3, "name": "desperate", "attacks": ["heavy", "sweep"], "speed": 1.25, "guard": 0.3 }
+    ],
+    "ronin": [
+      { "at": 1.0, "name": "measure", "attacks": ["thrust", "slash"], "speed": 1.05 },
+      { "at": 0.55, "name": "duel", "attacks": ["thrust", "thrust", "sweep"], "speed": 1.2 }
+    ],
+    "samurai": [
+      { "at": 1.0, "name": "guard", "attacks": ["slash", "heavy"], "speed": 1, "guard": 0.2 },
+      { "at": 0.5, "name": "counter", "attacks": ["crush", "slash"], "speed": 1.15, "guard": 0.45 }
+    ],
+    "boss": [
+      { "at": 1.0, "name": "opening", "attacks": ["slash", "sweep"], "speed": 1 },
+      { "at": 0.66, "name": "phase2", "attacks": ["storm", "heavy"], "speed": 1.15, "guard": 0.25 },
+      { "at": 0.33, "name": "phase3", "attacks": ["rage", "crush", "flurry"], "speed": 1.3, "guard": 0.35 }
+    ],
+    "boss_oni": [
+      { "at": 1.0, "name": "opening", "attacks": ["crush"], "speed": 1 },
+      { "at": 0.7, "name": "fury", "attacks": ["crush", "storm"], "speed": 1.2 },
+      { "at": 0.4, "name": "rampage", "attacks": ["rage", "flurry"], "speed": 1.35 },
+      { "at": 0.15, "name": "lastStand", "attacks": ["rage", "crush", "storm"], "speed": 1.45, "guard": 0.4 }
+    ]
+  }
+}

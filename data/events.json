@@ -1,0 +1,94 @@
+{
+  "events": {
+    "note": "Dynamische Weltereignisse (Phase 7). Kein Kampfstart, keine neuen Gegner: Hinweis, Beute oder Neuigkeit in der Naehe des Spielers. Eine Art je Tag einmal.",
+    "scanSeconds": 9,
+    "kinds": [
+      {
+        "id": "ambush",
+        "kind": "bandit_ambush",
+        "regions": [1, 3, 7, 20, 21],
+        "hours": [17, 24],
+        "weight": 3,
+        "minDist": 9,
+        "maxDist": 16,
+        "ttl": 38,
+        "reward": { "coins": 16 },
+        "roles": ["bandit"],
+        "textKey": "ev_bandit_ambush"
+      },
+      {
+        "id": "patrol",
+        "kind": "guard_patrol",
+        "regions": [0, 10, 15, 26, 27],
+        "hours": [6, 20],
+        "weight": 2,
+        "minDist": 7,
+        "maxDist": 14,
+        "ttl": 34,
+        "roles": ["guard"],
+        "textKey": "ev_guard_patrol"
+      },
+      {
+        "id": "merchant",
+        "kind": "merchant_travel",
+        "regions": [0, 4, 15, 26, 29],
+        "hours": [8, 18],
+        "weight": 2,
+        "minDist": 8,
+        "maxDist": 15,
+        "ttl": 40,
+        "roles": ["general", "herb"],
+        "textKey": "ev_merchant_travel"
+      },
+      {
+        "id": "traveller",
+        "kind": "lost_traveller",
+        "regions": [3, 9, 13, 14, 24],
+        "hours": [8, 19],
+        "weight": 2,
+        "minDist": 7,
+        "maxDist": 13,
+        "ttl": 36,
+        "reward": { "coins": 8 },
+        "roles": ["elder", "farmer"],
+        "textKey": "ev_lost_traveller"
+      },
+      {
+        "id": "quarrel",
+        "kind": "npc_quarrel",
+        "regions": [0, 10, 26],
+        "hours": [10, 20],
+        "weight": 1,
+        "minDist": 5,
+        "maxDist": 11,
+        "ttl": 30,
+        "roles": ["general", "herb", "smith"],
+        "textKey": "ev_npc_quarrel"
+      },
+      {
+        "id": "camp",
+        "kind": "abandoned_camp",
+        "regions": [3, 6, 7, 20],
+        "hours": [0, 24],
+        "weight": 2,
+        "minDist": 10,
+        "maxDist": 18,
+        "ttl": 30,
+        "reward": { "item": "herb", "n": 1 },
+        "textKey": "ev_abandoned_camp"
+      },
+      {
+        "id": "encounter",
+        "kind": "random_encounter",
+        "regions": [5, 12, 13, 16, 21],
+        "hours": [18, 24],
+        "weight": 2,
+        "minDist": 11,
+        "maxDist": 17,
+        "ttl": 32,
+        "roles": ["ronin"],
+        "textKey": "ev_random_encounter"
+      }
+    ]
+  }
+}

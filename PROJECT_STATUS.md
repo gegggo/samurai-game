@@ -1,7 +1,31 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.30** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.33** (`js/config.js`), Welt 8000×5200.
+
+## 0.99.33 – Phase 7: Tiere, Ereignisse und Wettertiefe (14.12.2026)
+
+- **Tiere:** `js/wildlife.js` verteilt 62 Tiere (Reh, Fuchs, Hase, Vogel, Kranich, Wildschwein) deterministisch nach Region. Sie wandern, ruhen, fliehen vor dem Spieler und sind tags oder nachts aktiv. `3d/js/animals3d.js` baut einfache Koerper mit 99–231 Dreiecken; 2D zeichnet eigene Silhouetten.
+- **Ereignisse:** `js/events.js` kennt sieben Arten (Banditenueberfall, Patrouille, Haendlerreise, verirrter Reisender, Streit, verlassenes Lager, Zufallsbegegnung) mit Regions-, Stunden- und Tagesfenster. Jede Art hoechstens einmal je Tag; Belohnung nur einmal.
+- **Wetter:** Gewitterblitze, nasse Bodenfarbe, dichterer Nebel und Schneedecke in `js/weather.js`; `state()` liefert Werte fuer UI und Tests.
+- **Verdrahtung:** Spielschleife (`js/main.js`), 2D-Zeichnung (`js/render.js`), 3D-Anhang and die Szene und Freigabe (`3d/js/world3d.js`, `3d/js/animals3d.js`), Datenlader packt Huelle-Dateien aus (`js/dataload.js`).
+- **Geprueft:** `node --check` aller geaenderten Dateien; `tests/world_life_runtime.js` 44/44 (Determinismus, Fluchtrichtung, 24 Stunden, Ereignis-Cooldown, Wetter fuer alle Biome); `data/bundle.js` neu (15 Dateien). **Nicht geprueft:** Tiere und Ereignisse im Browser gesehen, 3D-Optik, iPhone.
+
+## 0.99.32 – Phase 6: RPG-Systeme (14.12.2026)
+
+- **Skilltree:** 90 Knoten in 4 Zweigen (70 passiv, 20 aktiv). Sieben neue Knoten nutzen nur Effekte, die der Code schon anwendet (`dmg`, `crit`, `ambush`, `dodgeWindow`, `kiRegen`, `kiCost`, `kiDamage`); Voraussetzungen und Kosten sind geprueft. Die drei Spezialskills und ihre Questsperren bleiben.
+- **Ausrüstung:** 56 Items statt 48, davon 8 neue Set-Teile. Zwei Sets (Ronin, Yamabushi) mit Bonus bei 2 und 4 Teilen; `js/progression.js` liefert `statsOf`, `setBonus`, `compare`, `score`, `canUpgrade`, `upgradeCost`, `stationFor`, `recipesFor`, `comboFor`, `phaseFor`, `parry`.
+- **Handwerk:** 14 Rezepte statt 8, mit Station (Schmiede, Ruestungsschmied, Kraeuterkundiger). Alle Materialien existieren.
+- **Quests:** 89 statt 86 mit der Kette `ronin1 -> ronin2 -> ronin3` (Geber `n_watch`, drei Gegnerziele, zwei Set-Teile als Belohnung) und sechs Dialogszenen (DE/EN).
+- **Kampf- und Bossdaten:** `data/progression.json` beschreibt Kombos (leicht-leicht-schwer), Parade-Fenster, Gegnerangriffsphasen und Setboni.
+- **Geprueft:** `node --check`; `tests/progression_runtime.js` 169/169; `skilltree_phase24.py` PASS; `skilltree_runtime_phase24.js` PASS; `special_skills_runtime.js` PASS; alle sechs JSON mit `json.tool` gueltig. **Nicht angewendet:** Setboni im Inventarwert, Kombos/Parade im Kampf, Rezept-Gating im Laden - Daten und Helfer liegen bereit, die Hooks in Kampf und Laden fehlen noch. `validate_data.py` und die Browserregression liefen lokal nicht (kein Playwright).
+
+## 0.99.31 – Phase 5: Charaktervarianten und Tagesablaeufe (14.12.2026)
+
+- **Tagesablauf:** `js/schedules.js` liefert je NPC-Rolle und Stunde `work`, `eat`, `sleep`, `wander`, `talk` oder `patrol` mit Ankerpunkt, Radius und drinnen/draussen. `js/shops.js` nutzt das jetzt: NPCs gehen zur Arbeitszeit, zum Essen und zum Schlafen hinein und wieder hinaus; bei Regen, Sturm und Schnee suchen sie Schutz. Feste Zeiten der alten Regel bleiben Rueckfall.
+- **Varianten:** `3d/js/rigvariants.js` faerbt geriggte Figuren und setzt kleine Koerperteile (Kasa, Helm, Kapuze, Schaerpe, Schulterplatte, Schwertscheide, Pack, Stab, Hoerner) an vorhandene Knochen. 32 NPC-Rollen, 9 Gegnertypen und die Ruestungssets des Spielers sind in `data/characters.json` beschrieben. NPCs, Gegner und die Spielfigur erhalten ihre Variante beim Erscheinen.
+- **Daten:** `data/schedules.json` (6 Gruppen, 40 Rollen), `data/characters.json` (32 Rollen, 9 Gegner, Spielersets).
+- **Geprueft:** `node --check`; `tests/characters_runtime.js` 30/30 (alle Rollen ueber 24 Stunden, Schlafen nachts, Arbeiten tags, Determinismus, 10 Arten x 100 Saaten); `data/bundle.js` neu (12 Dateien). **Nicht geprueft:** Aussehen der Huete und Farben im Browser, echtes iPhone.
 
 ## 0.99.30 – Phase 4: modulare Gebaeudewelt (14.12.2026)
 

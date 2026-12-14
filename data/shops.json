@@ -112,6 +112,59 @@
     "herb": 2,
     "iron": 3
    }
+  },
+  {
+   "id": "ronin_blade",
+   "coins": 320,
+   "res": {
+    "iron": 6,
+    "wood": 2
+   },
+   "station": "smithy"
+  },
+  {
+   "id": "ronin_kabuto",
+   "coins": 260,
+   "res": {
+    "iron": 5
+   },
+   "station": "smithy"
+  },
+  {
+   "id": "ronin_kote",
+   "coins": 200,
+   "res": {
+    "iron": 3,
+    "wood": 1
+   },
+   "station": "smithy"
+  },
+  {
+   "id": "ronin_hakama",
+   "coins": 180,
+   "res": {
+    "wood": 3,
+    "stone": 2
+   },
+   "station": "smithy"
+  },
+  {
+   "id": "yamabushi_robe",
+   "coins": 520,
+   "res": {
+    "herb": 6,
+    "wood": 3
+   },
+   "station": "armorer"
+  },
+  {
+   "id": "yamabushi_wraps",
+   "coins": 380,
+   "res": {
+    "herb": 5,
+    "wood": 2
+   },
+   "station": "herbalist"
   }
  ],
  "upMax": 3,

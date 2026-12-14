@@ -1542,6 +1542,60 @@
       },
       "ed": "lite",
       "tier": 2
+    },
+    {
+      "id": "ronin1",
+      "giver": "n_watch",
+      "obj": {
+        "type": "kill",
+        "spot": "e_west2"
+      },
+      "rew": {
+        "coins": 90,
+        "xp": 80,
+        "karma": 2
+      },
+      "ed": "lite",
+      "tier": 1
+    },
+    {
+      "id": "ronin2",
+      "giver": "n_watch",
+      "req": {
+        "done": "ronin1"
+      },
+      "obj": {
+        "type": "kill",
+        "spot": "e_west3"
+      },
+      "rew": {
+        "coins": 140,
+        "xp": 110,
+        "karma": 3,
+        "item": "yamabushi_hood"
+      },
+      "ed": "lite",
+      "tier": 2
+    },
+    {
+      "id": "ronin3",
+      "giver": "n_watch",
+      "req": {
+        "done": "ronin2",
+        "level": 4
+      },
+      "obj": {
+        "type": "kill",
+        "spot": "e_ruins2"
+      },
+      "rew": {
+        "coins": 220,
+        "xp": 160,
+        "karma": 4,
+        "item": "yamabushi_mask"
+      },
+      "ed": "lite",
+      "tier": 3
     }
   ]
 }

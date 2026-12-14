@@ -6,7 +6,7 @@
 SW.Weather = (function () {
   const KINDS = ['clear', 'cloudy', 'rain', 'storm', 'fog', 'snow', 'ash', 'petals'];
   // Startwerte, damit ein Bild auch ohne update() etwas Sinnvolles bekommt.
-  const S = { kind: 'clear', want: 0, int: 0, wind: 0, reg: -1, day: -1, biome: 'temperate', t: 0, save: null };
+  const S = { kind: 'clear', want: 0, int: 0, wind: 0, reg: -1, day: -1, biome: 'temperate', t: 0, save: null, flash: 0, lt: 0, cover: 0 };
   const TAU = 6.283185307;
 
   // ---- deterministische Zufaelle je (Tag, Region) -----------------------
@@ -94,6 +94,15 @@ SW.Weather = (function () {
     S.t += dt;
     S.int += (S.want - S.int) * (1 - Math.exp(-dt * 1.6));
     if (S.int < .002) S.int = 0;
+    // Sturmblitze: nur Anzeige, kein Schaden, keine Spiellogik.
+    if (S.kind === 'storm' && S.int > .3) {
+      S.lt -= dt;
+      if (S.lt <= 0) { S.flash = 1; S.lt = 2.5 + hash(S.day, Math.floor(S.t), 41) * 6; }
+    }
+    if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 3.2);
+    // Schneedecke als Hinweis (0..1): Anzeige und Gelaendefarbe koennen ihn lesen,
+    // die Kollision bleibt unveraendert.
+    S.cover = Math.max(0, Math.min(1, S.cover + ((S.kind === 'snow' && S.int > .25) ? dt * .012 : -dt * .005)));
     if (V.group) stepParticles(dt);
     if (V.twod) step2D(dt);
     return S.kind;
@@ -120,6 +129,21 @@ SW.Weather = (function () {
     };
   };
   V.name = () => SW.t('weather_' + S.kind);
+  // Alle Wetterwerte in einem Aufruf (UI, Tests, Effekte).
+  V.state = function () {
+    const m = V.mod();
+    return {
+      kind: S.kind, biome: S.biome, intensity: Math.round(S.int * 100) / 100,
+      wind: Math.round(S.wind * 100) / 100, wet: Math.round(m.wet * 100) / 100,
+      fogMul: Math.round(m.fogMul * 100) / 100, lightMul: Math.round(m.lightMul * 100) / 100,
+      lightning: Math.round(S.flash * 100) / 100, snowCover: Math.round(S.cover * 100) / 100,
+      day: S.day, reg: S.reg
+    };
+  };
+  V.lightning = () => S.flash;
+  V.snowCover = () => S.cover;
+  V.wet = () => V.mod().wet;
+  V.fogMul = () => V.mod().fogMul;
   // Ein Tageswechsel meldet sich einmal, damit die UI es anzeigen kann.
   V.notice = function () {
     const key = S.day + ':' + S.reg + ':' + S.kind;
@@ -289,13 +313,14 @@ SW.Weather = (function () {
   };
 
   // ---- Speichern --------------------------------------------------------
-  V.save = () => ({ kind: S.kind, int: Math.round(S.int * 100) / 100, wind: S.wind, day: S.day });
+  V.save = () => ({ kind: S.kind, int: Math.round(S.int * 100) / 100, wind: S.wind, day: S.day, cover: Math.round(S.cover * 100) / 100 });
   V.load = function (d) {
     if (!d || typeof d !== 'object') return;
     if (KINDS.indexOf(d.kind) >= 0) S.kind = d.kind;
     if (Number.isFinite(d.int)) { S.int = Math.max(0, Math.min(1, d.int)); S.want = S.int; }
     if (Number.isFinite(d.wind)) S.wind = Math.max(-1.5, Math.min(1.5, d.wind));
     if (Number.isFinite(d.day)) S.day = d.day; else S.day = -1;
+    if (Number.isFinite(d.cover)) S.cover = Math.max(0, Math.min(1, d.cover));
   };
 
   // ---- Texte ------------------------------------------------------------

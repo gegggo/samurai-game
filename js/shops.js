@@ -168,7 +168,12 @@ SW.Shop = (function () {
     for (let i = 0; i < S.npcs.length; i++) {
       const n = S.npcs[i];
       if (!n.home) continue;
-      const inside = wantInside(SW.Time.h, n);
+      // Phase 5 (0.99.31): Tagesablauf je Rolle (arbeiten, essen, schlafen, Wache)
+      // bestimmt, ob der NPC drinnen oder draussen ist. Ohne Daten gilt die alte Regel.
+      let inside = wantInside(SW.Time.h, n);
+      if (SW.Schedules && SW.Schedules.state) {
+        try { const sc = SW.Schedules.state(n, SW.Time.h, SW.Time.day); if (sc && typeof sc.inside === 'boolean') inside = sc.inside; } catch (e) { /* alte Regel */ }
+      }
       if (n.mode === undefined) { n.in = inside; n.mode = inside ? 'in' : 'out'; n.x = inside ? n.home.inside.x : n.home.outside.x; n.y = inside ? n.home.inside.y : n.home.outside.y; continue; }
       if (inside !== (n.mode === 'in')) S.route(n, inside);
       if (n.path && n.path.length) {
