@@ -1,9 +1,19 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.43** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.44** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.44 – PR 8: Bossgebaeude im 3D-Modus geprueft (14.12.2026)
+
+- **Ursache der unsichtbaren 3D-Hallen:** Die Baukasten-Modelle liefen ueber den Frame-Pool (`put`/`thingGrp`). `recycle()` versteckte sie im naechsten Bild, weil Gebaeude nur beim Chunk-Aufbau gesetzt werden. Jetzt haengen sie dauerhaft in `bldGrp` unter `propGrp`; beim Chunk-Neuaufbau werden sie entfernt und neu gebaut. Beim Betreten blendet `hideOuter` das Aussenmodell aus, `restoreOuter` wieder ein.
+- **Podeste:** Jede Halle steht auf einem flachen `bossPad`. Die Hoehe kommt von der Tuerseite; Terrain, `heightAt`, Kollision und Modellfuss nutzen denselben Wert. Der Vorplatz reicht 12 Kacheln nach Sueden, damit die Verfolgerkamera nicht unter dem Podest steht. Hang, Fels und Wasser werden nicht als Flaeche akzeptiert.
+- **Platzierung:** `bossHallDef` prueft jede Kachel des Grundrisses auf Wasser, Lava und Waende; Fels ist erlaubt. Baeume und Felsen im Grundriss werden per `clearRect` entfernt. Ein stiller Fallback auf den Bossort gibt es nicht mehr: `BOSS_HALL_MISSES` und `SW.World.bossHallMisses` nennen jeden Ort ohne gueltige Flaeche. Fuer `e_boss` im Banditenlager wurde die vorhandene Lagerhalle auf 11×9 vergroessert; der Boss steht in ihrer Mitte.
+- **Tueren:** Neue 3D-Varianten `temple_boss` (Tuer 0,8) und `monastery_boss` (Tuer 0,74). Mit dem Modellmassstab ergibt das rund eine Kachel, genau wie die Kollisionsluecke. Tuer zeigt nach Sueden, Modellkante liegt an der Hallenkante.
+- **Tests:** Neu `tests/boss_halls_3d.py` mit echtem Spiel: elf Datensaetze, elf Meshes im Szenengraph, sichtbar, Podest, Masse, Position, Tuerbreite, Betreten und Verlassen, Ego-Kamera, 11 Aussenscreenshots. Ergebnis 108/108. `tests/boss_halls.py` 11/11, `room_tiles_regression` 10/10, `world099_regression` 26/26, `landmarks_runtime` 8/8. CI ruft den 3D-Test auf. Screenshot-Uebersicht: `docs/screenshots/boss3d-overview.jpg`.
+- **Vielfalt:** Vorhandener Baukasten; zwei Familien (Tempel, Kloster) plus eigene Tuer- und Eingangsvarianten. Keine neuen Dekos, keine neuen Bossmechaniken.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (laeuft nach dem Push).
 
 ## 0.99.43 – PR 7: Alle Boss- und Miniboss-Gebaeude (14.12.2026)
 

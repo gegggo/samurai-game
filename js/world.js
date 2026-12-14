@@ -852,12 +852,13 @@ SW.World = (function () {
   // Grosse Halle fuer Bosse, kleinere fuer Minibosse, ein groesseres Kloster fuer den Endboss.
   function bossHallDef(spot) {
     const t = spot.type;
-    if (t === 'boss_oni' && spot.seal === 'final') return { w: 13, h: 11, kind: 'oni_final', btype: 'monastery' };
-    if (t === 'boss_oni') return { w: 11, h: 9, kind: 'oni', btype: 'temple' };
-    if (t.indexOf('mini_') === 0) return { w: 9, h: 7, kind: t.slice(5), btype: 'temple' };
-    if (t.indexOf('boss') === 0) return { w: 11, h: 9, kind: t === 'boss' ? 'boss' : t.slice(5), btype: 'temple' };
+    if (t === 'boss_oni' && spot.seal === 'final') return { w: 13, h: 11, kind: 'oni_final', btype: 'monastery_boss' };
+    if (t === 'boss_oni') return { w: 11, h: 9, kind: 'oni', btype: 'temple_boss' };
+    if (t.indexOf('mini_') === 0) return { w: 9, h: 7, kind: t.slice(5), btype: 'temple_boss' };
+    if (t.indexOf('boss') === 0) return { w: 11, h: 9, kind: t === 'boss' ? 'boss' : t.slice(5), btype: 'temple_boss' };
     return null;
   }
+  const BOSS_HALL_MISSES = [];
   function addBossHalls() {
     let n = 0;
     const spots = (SW.Data && SW.Data.spots) || [];
@@ -866,31 +867,65 @@ SW.World = (function () {
       const spot = spots[i], def = bossHallDef(spot);
       if (!def) continue;
       const w = def.w, hh = def.h;
-      const free = (x, y) => {
-        if (x < 2 || y < 2 || x + w >= WW - 2 || y + hh >= HH - 2) return false;
-        if (spot.x <= x + .7 || spot.x >= x + w - .7 || spot.y <= y + .7 || spot.y >= y + hh - .7) return false;
-        // Fels ist erlaubt (Hoehlenregion); Wasser, Lava und Waende nicht.
-        if (!okGround(x, y) || !okGround(x + w - 1, y) || !okGround(x, y + hh - 1) || !okGround(x + w - 1, y + hh - 1)) return false;
-        if (!okGround(x + (w >> 1), y + (hh >> 1))) return false;
-        for (let k = 0; k < S.length; k++) { const q = S[k]; if (q.solid && x < q.x + q.w + .5 && x + w > q.x - .5 && y < q.y + q.h + .5 && y + hh > q.y - .5) return false; }
+      // Jede Kachel des Grundrisses pruefen, nicht nur Ecken und Mitte. Fels ist begehbar
+      // und erlaubt; Wasser, Lava und Waende nicht. Objekte (Baum, Fels, Saeule)
+      // werden spaeter im Grundriss freigehalten.
+      const rectFree = (x, y, rw, rh, ignore) => {
+        if (x < 2 || y < 2 || x + rw >= WW - 2 || y + rh >= HH - 2) return false;
+        for (let yy = y; yy < y + rh; yy++) for (let xx = x; xx < x + rw; xx++) {
+          if (!okGround(xx, yy)) return false;
+        }
+        for (let k = 0; k < S.length; k++) { const q = S[k]; if (q === ignore || !q.solid) continue;
+          if (x < q.x + q.w + .5 && x + rw > q.x - .5 && y < q.y + q.h + .5 && y + rh > q.y - .5) return false; }
         return true;
       };
+      const free = (x, y) => rectFree(x, y, w, hh) &&
+        spot.x > x + .7 && spot.x < x + w - .7 && spot.y > y + .7 && spot.y < y + hh - .7;
       let at = null;
-      for (let r = 0; r <= 30 && !at; r++) for (let dy = -r; dy <= r && !at; dy++) for (let dx = -r; dx <= r; dx++) {
+      for (let r = 0; r <= 8 && !at; r++) for (let dy = -r; dy <= r && !at; dy++) for (let dx = -r; dx <= r; dx++) {
         if (r && Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         const x = Math.round(spot.x - w / 2 + dx), y = Math.round(spot.y - hh / 2 + dy);
         if (free(x, y)) { at = [x, y]; break; }
       }
-      if (!at) at = [Math.round(spot.x - w / 2), Math.round(spot.y - hh / 2)]; // Notfall: Halle direkt auf den Bossort
+      // Kein freier Platz: eine vorhandene Halle im Umfeld uebernehmen und passend
+      // vergroessern (Banditenlager). Der Boss zieht in ihre Mitte; keine neue Flaeche,
+      // keine Ueberlappung. Gibt es auch das nicht, bleibt der Boss ohne Halle und der
+      // Fall steht in BOSS_HALL_MISSES (Test und Doku).
+      let host = null;
+      if (!at) {
+        for (let k = 0; k < S.length && !host; k++) {
+          const q = S[k];
+          if (q.type !== 'hall' || q.bossHall) continue;
+          if (Math.abs(q.x + q.w / 2 - spot.x) > 40 || Math.abs(q.y + q.h / 2 - spot.y) > 40) continue;
+          for (let oy = -2; oy <= 2 && !host; oy++) for (let ox = -2; ox <= 2 && !host; ox++) {
+            const x = q.x + ox, y = q.y + oy;
+            if (rectFree(x, y, w, hh, q)) host = { q: q, x: x, y: y };
+          }
+        }
+      }
+      if (host) {
+        const q = host.q;
+        q.x = host.x; q.y = host.y; q.w = w; q.h = hh; q.solid = true; q.door = true;
+        q.d0 = Math.floor((w - 1) / 2); q.d1 = Math.floor(w / 2); q.roomItems = []; q.in = false;
+        spot.x = host.x + w / 2; spot.y = host.y + hh / 2;
+        q.btype = def.btype; q.bossHall = def.kind; q.bossSpot = spot.id; q.landmark = 'boss_' + spot.id; q.grp = 'boss'; q.turn = 0;
+        clearRect(q.x + q.w / 2, q.y + q.h / 2, Math.max(q.w, q.h) / 2 + .5);
+        indexStructure(q); n++;
+        continue;
+      }
+      if (!at) { BOSS_HALL_MISSES.push({ id: spot.id, type: spot.type }); continue; }
       const s = add('hall', at[0], at[1], w, hh, true, true);
-      if (!s) continue;
+      if (!s) { BOSS_HALL_MISSES.push({ id: spot.id, type: spot.type }); continue; }
       s.btype = def.btype; s.bossHall = def.kind; s.bossSpot = spot.id; s.landmark = 'boss_' + spot.id; s.grp = 'boss'; s.turn = 0; s.roomItems = [];
+      // Baeume und Findlinge im Grundriss entfernen. Die Freihaltezone wirkt beim
+      // Objekt-Zugriff, also auch fuer bereits erzeugte Chunks.
+      clearRect(s.x + s.w / 2, s.y + s.h / 2, Math.max(s.w, s.h) / 2 + .5);
       indexStructure(s); n++;
     }
     return n;
   }
   addBossHalls();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct, dungeonGate: DUNGEON_GATE,
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct, bossHallMisses: BOSS_HALL_MISSES, dungeonGate: DUNGEON_GATE,
     roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, roomInDoorway, trackRooms, trackRoom,
     buildVillageFence, addProjectStructure, addFixedStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();

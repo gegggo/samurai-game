@@ -99,6 +99,9 @@ jobs:
       - name: Verify boss halls
         run: python tests/boss_halls.py
 
+      - name: Verify boss halls in 3D
+        run: python tests/boss_halls_3d.py
+
       - name: Verify rig animation runtime
         run: python tests/rig_runtime.py
 

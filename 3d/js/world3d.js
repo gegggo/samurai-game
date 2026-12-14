@@ -29,7 +29,7 @@ SW.World3D = (function () {
     paddy: 60, canal: 80, terrace: 240, terrstair: 40, farmpath: 200, windmill: 6, jizo: 70, teahouse: 4, sekisho: 2, komainu: 90, chozuya: 50,
     matsuri: 60, onsen: 3, palisade: 60 };
   const capFor = k => CAP[k] || PROP_LIM;
-  let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, glow, glowMat, waterMat, raf = 0;
+  let cv, rd, scene, cam, hemi, sun, player, arrow, chunkGrp, waterGrp, propGrp, thingGrp, bldGrp, glow, glowMat, waterMat, raf = 0;
   // Himmel, Türme (js/towers.js), Wetter (js/weather.js) und Sprung-Effekte.
   let skyDome, skyMat, stars, clouds = null, cloudMat = null, towerGrp = null, towerLights = [], fxPool = [], fxN = 0, towerT = 0;
   let slash = null, slashMat = null, slashWeapon = '';
@@ -139,7 +139,7 @@ SW.World3D = (function () {
     return .16 + n * .42 + mnt + vl;
   }
   // Eckenhoehe: Mittel der bis zu vier angrenzenden Kacheln (glatte Kanten).
-  function cornerH(x, y) {
+  function rawCornerH(x, y) {
     let s = 0, k = 0;
     for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) {
       const tx = x + i, ty = y + j;
@@ -147,6 +147,31 @@ SW.World3D = (function () {
       s += tileH(W().t(tx, ty), tx, ty); k++;
     }
     return k ? s / k : 0;
+  }
+  // Ebenes Podest unter jedem Bossgebaeude: auf Gipfeln versank das Modell sonst im Berg.
+  // Hoehe kommt von der Tuer (Sueden), damit der Eingang bodengleich bleibt; der Rest
+  // schneidet sich in den Hang. Gilt fuer Mesh, Boden und Kollision.
+  let bossPads = [];
+  function initBossPads() {
+    // Nach Sueden breiter: der Vorplatz muss begehbar sein, sonst steht die Kamera
+    // unter dem Podest und die Halle ist nur von unten zu sehen.
+    bossPads = (W().S || []).filter(s => s.bossHall).map(s => ({
+      x0: s.x - 1.5, x1: s.x + s.w + 1.5, z0: s.y - 1, z1: s.y + s.h + 12,
+      y: rawCornerH(s.x + s.w / 2, s.y + s.h + .5)
+    }));
+    hCache.clear();
+  }
+  function bossPadAt(x, z) {
+    for (let i = 0; i < bossPads.length; i++) {
+      const p = bossPads[i];
+      if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) return p.y;
+    }
+    return null;
+  }
+  function cornerH(x, y) {
+    const pad = bossPadAt(x, y);
+    if (pad !== null) return pad;
+    return rawCornerH(x, y);
   }
   // Bodenfarbe: zwei Rausch-Ebenen (grobe Flecken + feine Sprenkel) und eine leichte
   // Aufhellung mit der Hoehe. Das nimmt der Flaeche den einfarbigen "Platten"-Look.
@@ -894,6 +919,9 @@ SW.World3D = (function () {
   function buildProps(x0, x1, y0, y1) {
     const Wd = W(), T = Wd.T, glowList = [];
     registerColliders();
+    // Chunk-Neuaufbau: alte Baukasten-Meshes entfernen. Die Geometrie kommt aus dem
+    // Cache von SW.Buildings und bleibt gueltig, darum hier nicht entsorgen.
+    if (bldGrp) while (bldGrp.children.length) bldGrp.remove(bldGrp.children[0]);
     const lists = { pine: [], broad: [], sakura: [], dead: [], bamboo: [], rock: [], pillar: [], birch: [], maple: [], grass: [], flower: [], snowcap: [], blossom: [], petal: [], snowpatch: [],
       paddy: [], canal: [], terrace: [], farmpath: [], windmill: [], jizo: [], teahouse: [], sekisho: [], matsuri: [], onsen: [], palisade: [] };
     const sk = (SW.Seasons && SW.Seasons.key) ? SW.Seasons.key() : '';
@@ -1012,12 +1040,23 @@ SW.World3D = (function () {
       if (s.btype && window.SW && SW.Buildings && window.THREE) {
         try {
           const b = SW.Buildings.build(s.btype, s.v || 0);
-          if (b && b.geometry) {
+          if (b && b.geometry && bldGrp) {
             const k = Math.min((s.w - .5) / Math.max(.1, b.w), (s.h - .5) / Math.max(.1, b.d));
             const mesh = new (window.THREE.Mesh)(b.geometry, SW.Models.material());
             mesh.scale.set(k, k, k);
+            // Tuer liegt auf +z (Sueden). Das Modell bis an die Suedwand schieben,
+            // damit der sichtbare Eingang und die Kollisionsluecke dieselbe Stelle haben.
+            mesh.position.set(cx, groundUnder(s) - .12, cz + Math.max(0, (s.h - b.d * k) / 2));
+            mesh.rotation.y = 0;
+            mesh.castShadow = true; mesh.receiveShadow = true;
             mesh.userData.kind = 'landmark';
-            put('bld:' + (s.landmark || (s.x + ':' + s.y)), () => mesh, cx, cz, groundUnder(s) - .12, 0);
+            mesh.userData.room = s;
+            mesh.userData.meta = { k: k, w: b.w, d: b.d, doorW: b.door.w };
+            bldGrp.add(mesh);
+            // Tuerbreite: sichtbare Oeffnung und Kollisionsluecke angleichen.
+            const gap = Math.max(1, Math.min(s.w - 2, Math.round(b.door.w * k)));
+            const d0 = Math.floor((s.w - gap) / 2);
+            if (s.d0 !== d0 || s.d1 !== d0 + gap - 1) { s.d0 = d0; s.d1 = d0 + gap - 1; }
             continue;
           }
         } catch (e) { /* Baukasten-Fehler: Standardmodell unten */ }
@@ -1433,6 +1472,10 @@ SW.World3D = (function () {
     chunkGrp = new T.Group(); scene.add(chunkGrp);
     waterGrp = new T.Group(); scene.add(waterGrp);
     propGrp = new T.Group(); scene.add(propGrp);
+    // Baukasten-Gebaeude (s.btype) stehen dauerhaft in der Szene. Sie duerfen nicht
+    // ueber den Frame-Pool laufen: recycle() versteckt sie sonst nach einem Bild.
+    bldGrp = new T.Group(); bldGrp.name = 'builder'; propGrp.add(bldGrp);
+    initBossPads();
     glbGrp = new T.Group(); glbGrp.name = 'glb'; propGrp.add(glbGrp);
     glbBaseGrp = new T.Group(); glbBaseGrp.name = 'glb-foundation'; propGrp.add(glbBaseGrp);
     thingGrp = new T.Group(); scene.add(thingGrp);
@@ -1904,6 +1947,10 @@ SW.World3D = (function () {
       o.visible = !(o.position.x > s.x - .3 && o.position.x < s.x + s.w + .3
         && o.position.z > s.y - .3 && o.position.z < s.y + s.h + .3);
     }
+    // Baukasten-Modell des offenen Raums ausblenden.
+    if (bldGrp) for (const o of bldGrp.children) {
+      if (o.userData && o.userData.room === s) o.visible = false;
+    }
     // 0.99.2: Auch die Ferngruppe ausblenden. Stand das Gebaeude beim Betreten noch
     // in farInsts, blieb die rote Aussenwand im Innenraumbild stehen.
     for (const [key, m] of [...insts, ...farInsts]) {
@@ -1927,6 +1974,7 @@ SW.World3D = (function () {
   function restoreOuter() {
     // Eigene GLB-Klone wieder zeigen (hideOuter hatte sie ausgeblendet).
     if (glbGrp) for (const o of glbGrp.children) o.visible = true;
+    if (bldGrp) for (const o of bldGrp.children) o.visible = true;
     for (const h of outerHidden) {
       if (h.m && h.m.instanceMatrix) { h.m.instanceMatrix.array.set(h.save, h.o); h.m.instanceMatrix.needsUpdate = true; }
     }
@@ -2464,6 +2512,7 @@ SW.World3D = (function () {
     }
     return { loaded: chunks.size, left: chunkLeft, view: VIEW, map: mapMode, cut: MAP_CUT, cover };
   };
+  V.bossPads = function () { return bossPads; };
   V.cameraYaw = function () { return camOff; };
   V.cameraPitch = function () { return camPitch; };
   // Sichtweite: Chunk-Radius 3–8 (7x7 ... 17x17) oder 'map' (ganze Welt als grobe Flaeche).
@@ -2577,7 +2626,7 @@ SW.World3D = (function () {
     chunks.clear(); insts.clear(); buckets.clear(); farInsts.clear(); propMeta.clear();
     cv = rd = scene = cam = hemi = sun = null;
     player = arrow = slash = glow = null;
-    chunkGrp = waterGrp = propGrp = thingGrp = glbGrp = glbBaseGrp = towerGrp = null;
+    chunkGrp = waterGrp = propGrp = thingGrp = bldGrp = glbGrp = glbBaseGrp = towerGrp = null;
     skyDome = skyMat = stars = clouds = cloudMat = moon = moonMat = null;
     matTerrain = matSkirt = waterMat = glowMat = null;
     mapMesh = null; mapJob = null; mapTimer = 0; mapMat = null; mapCut = null;
