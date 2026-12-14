@@ -25,6 +25,12 @@
     } else {
       get('data/index.json', 'sw_data_cache_v1:data/index.json').files.forEach(f => Object.assign(SW.Data, get('data/' + f, 'sw_data_cache_v1:data/' + f)));
     }
+    // 0.99.33: Dateien mit genau einem Huelle-Key (z. B. {"wildlife":{...}}) auspacken,
+    // damit Module direkt SW.Data.wildlife.species lesen. Mehrschluessel-Dateien bleiben.
+    Object.keys(SW.Data).forEach(k => {
+      const v = SW.Data[k];
+      if (v && typeof v === 'object' && !Array.isArray(v) && v[k] && Object.keys(v).length === 1) SW.Data[k] = v[k];
+    });
     SW.dataOk = true;
   } catch (e) {
     SW.dataOk = false; SW.dataError = String(e && e.message || e);

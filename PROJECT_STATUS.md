@@ -1,7 +1,15 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.32** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.33** (`js/config.js`), Welt 8000×5200.
+
+## 0.99.33 – Phase 7: Tiere, Ereignisse und Wettertiefe (14.12.2026)
+
+- **Tiere:** `js/wildlife.js` verteilt 62 Tiere (Reh, Fuchs, Hase, Vogel, Kranich, Wildschwein) deterministisch nach Region. Sie wandern, ruhen, fliehen vor dem Spieler und sind tags oder nachts aktiv. `3d/js/animals3d.js` baut einfache Koerper mit 99–231 Dreiecken; 2D zeichnet eigene Silhouetten.
+- **Ereignisse:** `js/events.js` kennt sieben Arten (Banditenueberfall, Patrouille, Haendlerreise, verirrter Reisender, Streit, verlassenes Lager, Zufallsbegegnung) mit Regions-, Stunden- und Tagesfenster. Jede Art hoechstens einmal je Tag; Belohnung nur einmal.
+- **Wetter:** Gewitterblitze, nasse Bodenfarbe, dichterer Nebel und Schneedecke in `js/weather.js`; `state()` liefert Werte fuer UI und Tests.
+- **Verdrahtung:** Spielschleife (`js/main.js`), 2D-Zeichnung (`js/render.js`), 3D-Anhang and die Szene und Freigabe (`3d/js/world3d.js`, `3d/js/animals3d.js`), Datenlader packt Huelle-Dateien aus (`js/dataload.js`).
+- **Geprueft:** `node --check` aller geaenderten Dateien; `tests/world_life_runtime.js` 44/44 (Determinismus, Fluchtrichtung, 24 Stunden, Ereignis-Cooldown, Wetter fuer alle Biome); `data/bundle.js` neu (15 Dateien). **Nicht geprueft:** Tiere und Ereignisse im Browser gesehen, 3D-Optik, iPhone.
 
 ## 0.99.32 – Phase 6: RPG-Systeme (14.12.2026)
 

@@ -1460,6 +1460,9 @@ SW.Render = (function () {
     }
     if (SW.Gather && SW.Gather.pickups) SW.Gather.pickups(x0, x1, y0, y1).forEach(e => items.push({ k: -11, s: e, key: e.y + .6 }));
     if (SW.Decor && SW.Visual && SW.Visual.isPixel()) SW.Decor.list(x0, x1, y0, y1).forEach(e => items.push({ k: -12, s: e, key: e.y + .5 }));
+    // Phase 7 (0.99.33): Tiere und Ereignismarken im 2D-Stil (der 3D-Stil nutzt Animals3D).
+    if (SW.Wildlife && SW.Wildlife.draw2d) SW.Wildlife.draw2d(c, cam, u, cw, ch);
+    if (SW.Events && SW.Events.draw2d) SW.Events.draw2d(c, cam, u, cw, ch);
     items.push({ k: -2, key: p.y + .3 });
     items.sort((a, b) => a.key - b.key);
     for (let i = 0; i < items.length; i++) {

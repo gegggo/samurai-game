@@ -1055,6 +1055,11 @@ SW.World3D = (function () {
         pushProp('chozuya', 'chozuya', { x: chx, y: heightAt(chx, chz), z: chz, r: (s.v || 0) * 1.2, sx: 1.25, sy: 1.25, sz: 1.25, d: near2(chx, chz) }, 0);
       }
     }
+    // Phase 7 (0.99.33): Tiere einmal an die Szene haengen; sie bewegen sich selbst.
+    if (SW.Wildlife && SW.Wildlife.attach3d && scene && !V._wildAttached) {
+      V._wildAttached = 1;
+      try { SW.Wildlife.attach3d(scene, heightAt); } catch (e) { V._wildAttached = 0; }
+    }
     // Dorf-Dekoration (Kisten, Faesser, Baenke, Markt, Brunnen) im selben Durchlauf.
     addDecor(x0, x1, y0, y1);
     flushProps();
@@ -2502,6 +2507,8 @@ SW.World3D = (function () {
       } catch (e) { /* Truemmer optional */ }
       try { if (SW.Particles3D && SW.Particles3D.dispose) SW.Particles3D.dispose(); } catch (e) { /* Partikel optional */ }
       try { if (SW.Rig3D && SW.Rig3D.dispose) SW.Rig3D.dispose(); } catch (e) { /* Rigs optional */ }
+      try { if (SW.Wildlife && SW.Wildlife.detach3d) SW.Wildlife.detach3d(); } catch (e) { /* Tiere optional */ }
+      V._wildAttached = 0;
       try { if (SW.Towers && SW.Towers.dispose) SW.Towers.dispose(); } catch (e) { /* Tuerme optional */ }
 
       if (chunkGrp) chunkGrp.traverse(dropGeometry);

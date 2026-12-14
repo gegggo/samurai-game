@@ -1,0 +1,98 @@
+{
+  "wildlife": {
+    "note": "Tiere der offenen Welt (Phase 7). Nur Anzeige und Verhalten, kein Kampf, kein Schaden. Regionen 0-31 wie SW.World.regionAt.",
+    "activeRange": 72,
+    "species": [
+      {
+        "id": "deer",
+        "name": "Deer",
+        "size": 1.32,
+        "body": "#8a6a44",
+        "accent": "#d8c6a2",
+        "leg": "#5c4630",
+        "speed": 1.9,
+        "fleeSpeed": 4.8,
+        "fleeRadius": 7.5,
+        "homeRadius": 12,
+        "active": "day",
+        "count": 2,
+        "regions": [1, 3, 9, 10, 17, 20, 21, 24, 25]
+      },
+      {
+        "id": "fox",
+        "name": "Fox",
+        "size": 0.68,
+        "body": "#b5612c",
+        "accent": "#efe0c8",
+        "leg": "#3b2a20",
+        "speed": 2.3,
+        "fleeSpeed": 5.4,
+        "fleeRadius": 6,
+        "homeRadius": 9,
+        "active": "both",
+        "count": 1,
+        "regions": [3, 6, 7, 14, 17, 25]
+      },
+      {
+        "id": "rabbit",
+        "name": "Rabbit",
+        "size": 0.42,
+        "body": "#9c8a72",
+        "accent": "#e8dfd0",
+        "leg": "#6a5a48",
+        "speed": 1.6,
+        "fleeSpeed": 4.2,
+        "fleeRadius": 4.5,
+        "homeRadius": 6,
+        "active": "both",
+        "count": 2,
+        "regions": [0, 3, 10, 15, 24]
+      },
+      {
+        "id": "bird",
+        "name": "Bird",
+        "size": 0.34,
+        "body": "#4f6a86",
+        "accent": "#d9e4ef",
+        "leg": "#3a2f28",
+        "speed": 2.8,
+        "fleeSpeed": 6.5,
+        "fleeRadius": 5,
+        "homeRadius": 14,
+        "active": "day",
+        "count": 3,
+        "regions": [0, 4, 11, 15, 26, 29]
+      },
+      {
+        "id": "crane",
+        "name": "Crane",
+        "size": 1.05,
+        "body": "#e6e2d8",
+        "accent": "#b23a2e",
+        "leg": "#3a3430",
+        "speed": 1.3,
+        "fleeSpeed": 3.6,
+        "fleeRadius": 8,
+        "homeRadius": 10,
+        "active": "day",
+        "count": 2,
+        "regions": [4, 11, 29]
+      },
+      {
+        "id": "boar",
+        "name": "Boar",
+        "size": 0.92,
+        "body": "#4a3c30",
+        "accent": "#8d7a62",
+        "leg": "#2c241d",
+        "speed": 1.7,
+        "fleeSpeed": 4.4,
+        "fleeRadius": 5.5,
+        "homeRadius": 8,
+        "active": "both",
+        "count": 1,
+        "regions": [1, 7, 20, 21]
+      }
+    ]
+  }
+}

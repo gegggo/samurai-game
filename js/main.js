@@ -358,6 +358,9 @@ SW.Loader = (function () {
           SW.Inv.check(SW.Player);
           SW.Shrines.check(SW.Player);
           SW.Time.update(dt);
+          // Phase 7 (0.99.33): Tiere und Weltereignisse laufen in der Spielschleife.
+          if (SW.Wildlife) SW.Wildlife.tick(dt, SW.Player);
+          if (SW.Events) SW.Events.tick(dt, SW.Player);
           SW.Save.tick(dt);
         }
         SW.WCombat.sync();
