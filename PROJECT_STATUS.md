@@ -1,9 +1,16 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.44** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.45** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.45 – Weltdaten: Gebaeude-IDs und Landmarken (14.12.2026)
+
+- **Ursache:** `js/dataload.js` flachte `data/buildings.json` nur als `SW.Data.sites` ab. `3d/js/buildings.js` liest aber `SW.Data.buildings.sites`, fand nichts und baute 64 Ersatzstandorte ohne `id`. In der Welt waren dadurch alle `landmark`-Werte `null`; 44 Gebaeude standen ohne Datenbindung.
+- **Fix:** `buildings.json` bekommt wie `characters`, `schedules` und `progression` einen Alias auf `SW.Data.buildings`. Die Dateisicht bleibt unveraendert. `SW.Buildings.sites()` liefert jetzt 64 Standorte mit `b1`–`b64`; `addLandmarks()` setzt 44 echte Landmarken-IDs.
+- **Tests:** `tests/dataload_namespaces.js` 120/120 mit neuen Gebaeude-Alias- und ID-Pruefungen; `tests/buildings_runtime.js` 1304/1304 (16 Typen, Boss-Tueren); `tests/landmarks_runtime.js` 10/10 (IDs in Modul und Welt). Beide Node-Tests laufen jetzt in der CI. Browser-Probe 0.99.45: 64 IDs, 44 Landmarken, 0 ohne ID, keine JS-Fehler.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet.
 
 ## 0.99.44 – PR 8: Bossgebaeude im 3D-Modus geprueft (14.12.2026)
 

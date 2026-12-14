@@ -54,7 +54,7 @@
     if (sched && sched.roles) SW.Data.roles = sched.roles;
     // 0.99.37: Dateien ohne Huelle bekommen den Bereich, den ihre Module erwarten.
     // Vorhandene Schluessel werden nie ueberschrieben.
-    const ALIAS = { 'characters.json': 'characters', 'schedules.json': 'schedules', 'progression.json': 'progression' };
+    const ALIAS = { 'characters.json': 'characters', 'schedules.json': 'schedules', 'progression.json': 'progression', 'buildings.json': 'buildings' };
     Object.keys(ALIAS).forEach(n => {
       const d = src(n);
       if (d && !Object.prototype.hasOwnProperty.call(SW.Data, ALIAS[n])) SW.Data[ALIAS[n]] = d;
