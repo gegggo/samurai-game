@@ -1,9 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.40** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.41** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.41 – PR 5: Kamera in dritter und erster Person (14.12.2026)
+
+- **Zwei Modi:** Die 3D-Welt hat jetzt `third` (Standard) und `first`. In der Ego-Ansicht sitzt die Kamera auf Augenhoehe am Spieler, die eigene Figur ist ausgeblendet, und der Blick folgt der Kamera-Drehung. Die Standardneigung der dritten Person bedeutet in der Ego-Ansicht einen waagerechten Blick.
+- **Bedienung:** Taste `V` schaltet beim Laufen um. In den Einstellungen gibt es bei 3D die Zeile „Kamera (3D)“ mit „Dritte Person“ und „Erste Person“. Die Wahl liegt unter `sw_3d_cam` im lokalen Speicher und gilt nach dem Neuladen weiter.
+- **Technik:** `SW.World3D.camMode()`, `setCamMode()` und `toggleCam()`; `camDebug()` nennt Modus und Sichtbarkeit der Figur. Die dritte Person behaelt Boom, Hang- und Wandpruefung; die Ego-Ansicht braucht keinen Boom und rendert denselben Frame-Pfad.
+- **Tests:** `tests/camera_modes.py` (neu) 11/11: Start in dritter Person, Umschalten, Augenhoehe, ausgeblendete Figur, Taste V, Einstellungszeile, Speichern ueber Neuladen, keine JS-Fehler. Sichtpruefung per Screenshot: dritte Person zeigt die Figur, erste Person zeigt die Welt ohne Figur und ohne Blick in den Boden. CI ruft den Test jetzt auf.
+- **Nicht geprueft:** iPhone, volle CI (laeuft nach dem Push), Kamera in der Arena (dort bleibt die feste Arena-Kamera).
 
 ## 0.99.40 – PR 4: GitHub Pages auf `main` (14.12.2026)
 
