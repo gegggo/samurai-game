@@ -391,6 +391,17 @@ SW.Dungeons = (function () {
       puzzle: p ? { kind: p.kind, solved: p.solved, failed: p.failed, progress: p.progress() } : null
     };
   };
+  // Eingabedaten des aktuellen Raetsels fuer die Anzeige (Steuerung im Panel).
+  D.currentPuzzle = function () {
+    const p = curPuzzle();
+    if (!p) return null;
+    return {
+      kind: p.kind, order: p.order, mirrors: p.mirrors, sequence: p.sequence, window: p.window,
+      w: p.w, h: p.h, walls: p.walls ? Array.from(p.walls) : [], targets: p.targets,
+      blocks: p.blocks ? p.blocks.map(b => ({ id: b.id, x: b.x, y: b.y })) : null,
+      stages: p.stages ? p.stages.map(s => ({ kind: s.kind, order: s.order, mirrors: s.mirrors, sequence: s.sequence, solved: !!s.solved })) : null
+    };
+  };
   D.hud = function () {
     const st = D.state();
     if (!st.room) return null;
@@ -450,9 +461,10 @@ SW.Dungeons = (function () {
   D.load = function (d) {
     try {
       if (!d || typeof d !== 'object') return false;
-      if (!d.id || !def(d.id)) return false;
-      D.start(d.id);
+      // 0.99.36: geschaffte Dungeons laden auch ohne laufenden Run.
       if (d.done && typeof d.done === 'object') D.done = Object.assign({}, D.done, d.done);
+      if (!d.id || !def(d.id)) { D.active = false; return false; }
+      D.start(d.id);
       if (Number.isFinite(d.index)) S.index = Math.max(0, Math.min(S.rooms.length - 1, num(d.index)));
       if (Array.isArray(d.rooms)) for (const q of d.rooms) {
         const r = S.rooms.find(x => q && x.id === q.id);

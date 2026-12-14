@@ -366,6 +366,7 @@ SW.Loader = (function () {
         }
         SW.WCombat.sync();
         SW.Shop.update(SW.Player);
+        if (SW.DungeonRun) SW.DungeonRun.update(dt); // 0.99.36: Dungeon-Eingang und Lauf
         // Hinter offenem Menü steht die Welt still: nur einmal je Fenstergröße zeichnen (spart viel Rechenzeit, Menü reagiert schneller)
         const dk = canvas.width + 'x' + canvas.height;
         if (!(SW.UI.isOpen() && frozenKey === dk && now - frozenAt < 1000)) { SW.Renderer.draw(ctx, canvas.width, canvas.height, time, SW.WCombat.draw); frozenKey = SW.UI.isOpen() ? dk : ''; frozenAt = now; } // im Menü: höchstens 1 Bild pro Sekunde als Sicherheit

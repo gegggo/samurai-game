@@ -149,7 +149,7 @@ Die neuen Skillknoten nutzen nur Effekte, die der Code schon anwendet. `tests/sk
 | Sets im Inventar anwenden | Phase 6 Daten | Ausruestung wirkt |
 | Kombos/Parade im Weltkampf | Phase 6 Daten | Kampf wird tiefer |
 | Bossphasen in der Arena | Phase 8 Daten | Bosse werden unterscheidbar |
-| Dungeon-Einstieg an Schrein/Hoehle | Phase 8 Logik | neuer Inhalt erreichbar |
+| ~~Dungeon-Einstieg an Schrein/Hoehle~~ | Phase 8 Logik | erledigt in 0.99.36: Tor beim Startdorf, `js/dungeon-run.js` |
 | Eigene Innenraeume fuer Schmiede/Laeden | Phase 4 Baukasten | Innenraeume passen zum Haus |
 | Tueranimation der neuen Gebaeude | Phase 4 | Tueren wirken |
 | Graphify und Doku | alle | CI gruen, Ueberblick |
@@ -172,3 +172,42 @@ Reihenfolge: 1, 4, 3, 2, 6, 5. Erst Wirkung im bestehenden Spiel, dann neue Eins
 **Nicht gelaufen:** `tools/validate_data.py`, alle Playwright-Tests, Browser-Sichtpruefung, echter iPhone-Test und Graphify. Diese Umgebung hat kein Playwright und kein Geraet. Die CI muss das nachholen.
 
 **Ehrliche Einordnung:** Phase 4 und 7 sind im Spiel sichtbar und angeschlossen. Phase 5 ist angeschlossen, aber nicht gesehen. Phase 6 ist datenseitig fertig, die Wirkung im Kampf fehlt. Phase 8 ist Logik ohne Einstieg. Phase 9 ist vorbereitet, aber nicht auf Hardware geprueft.
+
+---
+
+## 11. Nachtrag 0.99.36 (14.12.2026)
+
+### Ursache der roten Main-CI
+
+Der Schritt `rig_game_validation.py` scheiterte dreimal an derselben Stelle, weil der Spieler im Test nicht sterben konnte. Ursache war keine Zeitfrage, sondern ein Datenfehler beim Laden:
+
+- `js/dataload.js` verschmolz alle 17 Buendeldateien mit `Object.assign(SW.Data, datei)`.
+- `data/characters.json` (Phase 5) hat einen eigenen Schluessel `enemies` mit Aussehen (Farbe, Aufsaetze, Masstab). Er kam in `data/index.json` nach `combat.json` und ersetzte die Kampfwerte.
+- Zur Laufzeit hatte `bandit` danach kein `atk`, `gap`, `hp`, `dmg`. `foeIdle()` warf bei `d.gap[0]`, also blieben alle Gegner im Zustand `idle` und griffen nie an.
+- Ohne Gegnertreffer kein `die()`, kein Death-Clip, kein Todesschleier, kein Respawn: genau die drei roten Pruefungen.
+
+**Behebung:** Jeder Schluessel wird nur einmal gesetzt (erste Datei in `data/index.json` gewinnt), Ueberschneidungen landen in `SW.dataConflicts`. `SW.Data.characters` bleibt als Ganzes lesbar, `SW.Data.enemies` sind wieder die Kampfdaten. Zusatz: `SW.Dungeons.load` stellt `done` auch ohne laufenden Run wieder her.
+
+### Dungeon-Anschluss (Phase 2 des Auftrags)
+
+- Eingang: zwei Torii-Pfosten und ein Balken beim Startdorf, nicht solide; `SW.World.dungeonGate` liegt daneben.
+- Interaktion: Hinweis-Knopf in der Naehe, Liste aller vier Dungeons mit Fortschritt, Betreten per Knopf.
+- Lauf: eigenes Panel mit Titel, Raum, Auftrag, Punktleiste, Raetselstand, Boss-HP und Bossphase. Die Welt steht still, die vorhandene Engine bleibt unveraendert.
+- Raetsel: Knoepfe fuer Platten, Spiegel, Zeitschalter, Bloecke und Kombination; Fortschritt und Fehlschlag kommen direkt aus `js/dungeons.js`.
+- Kampf/Geheimnis/Belohnung: Knoepfe fuer Kaempfen, Durchsuchen, Oeffnen; Belohnungen laufen ueber `SW.Inv` und `SW.Char`.
+- Boss: Angriffsknopf mit Spielerangriff, HP-Leiste, Phasenanzeige aus `data/bosses.json`.
+- Ende: letzter Raum -> Belohnung, zurueck zum Tor, `SW.Dungeons.done` gespeichert. Verlassen ist jederzeit moeglich; der Fortschritt bleibt.
+- Speicherung: `SW.Save.touch()` nach jeder Aktion, `dungeons` steht schon im Speicherformat v4; ein Lauf wird nach dem Neuladen fortgesetzt.
+
+### Noch nicht verbundene Systeme (Phase 3 des Auftrags)
+
+| System | Zustand |
+|---|---|
+| `SW.Progression` (Phase 6) | exportiert, kein Aufrufer: Setboni, Ausruestungsvergleich, Rezepte und Kombos wirken nicht im Inventar, Laden oder Kampf |
+| `SW.Schedules.step()` (Phase 5) | nie aufgerufen: NPCs halten keine Tagesablaeufe, nur `state()` wird vom Laden gelesen |
+| Speicherfeld `characters` | bleibt leer: `SW.Characters` existiert nicht, `Schedules.dump/load` fehlen |
+| `SW.RigVariants.palette2d` | definiert, kein Aufrufer: 2D-Figuren nutzen weiter die alten Farben |
+| `SW.Dungeons.draw2d` | definiert, kein Aufrufer: die Anzeige ist jetzt das DOM-Panel |
+| Innenraeume der neuen Gebaeudetypen | nutzen den Standard-Hausgrundriss, keine eigenen Moebel |
+| Audio/UI (Phase 9) | angeschlossen, aber nur im Browser ohne echtes Geraet geprueft |
+

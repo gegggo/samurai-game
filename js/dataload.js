@@ -17,13 +17,27 @@
     } catch (e) { /* beschaedigter Cache wird nicht verwendet */ }
     throw new Error(u + ' (offline/cache unavailable)');
   };
+  // 0.99.36: Ein Schluessel wird nur einmal gesetzt - die erste Datei in data/index.json
+  // gewinnt. Vorher ueberschrieb Object.assign spaetere Daten: characters.json fuehrt
+  // eine eigene Sicht-Tabelle "enemies" (Farbe, Aufsaetze) und ersetzte damit die
+  // Kampfwerte aus combat.json. Folge: Gegner hatten kein atk/gap und konnten nicht
+  // mehr angreifen; der Kampf- und Todestest schlug fehl.
+  const merge = (obj, file) => {
+    Object.keys(obj).forEach(f => {
+      if (Object.prototype.hasOwnProperty.call(SW.Data, f)) {
+        (SW.dataConflicts = SW.dataConflicts || []).push(file + '.' + f);
+        return;
+      }
+      SW.Data[f] = obj[f];
+    });
+  };
   try {
     if (SW.BUNDLE) {                                       // Normalfall: ein Buendel, kein XHR
       // Je Datei ihr Inhalt, wie beim Einzelabruf (Dateiname ist nur der Schluessel im Buendel).
-      Object.keys(SW.BUNDLE).forEach(k => Object.assign(SW.Data, SW.BUNDLE[k]));
+      Object.keys(SW.BUNDLE).forEach(k => merge(SW.BUNDLE[k], k));
       SW.bundleOk = true; SW.BUNDLE = null;               // Huelle freigeben, die Daten leben in SW.Data weiter
     } else {
-      get('data/index.json', 'sw_data_cache_v1:data/index.json').files.forEach(f => Object.assign(SW.Data, get('data/' + f, 'sw_data_cache_v1:data/' + f)));
+      get('data/index.json', 'sw_data_cache_v1:data/index.json').files.forEach(f => merge(get('data/' + f, 'sw_data_cache_v1:data/' + f), f));
     }
     // 0.99.33: Dateien mit genau einem Huelle-Key (z. B. {"wildlife":{...}}) auspacken,
     // damit Module direkt SW.Data.wildlife.species lesen. Mehrschluessel-Dateien bleiben.
