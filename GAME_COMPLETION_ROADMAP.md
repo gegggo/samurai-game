@@ -1,11 +1,13 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
 **Stand:** 14.12.2026
-**Spielversion:** 0.99.45 (`js/config.js`)
+**Spielversion:** 0.99.46 (`js/config.js`)
 **Basis-Commit:** `be147d9` (Merge PR #61, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
-**Runde 13 (14.12.2026, 0.99.45):** Weltdaten: `buildings.json` fehlte als `SW.Data.buildings`; alle 44 Landmarken hatten keine ID. Alias im Lader, echte IDs b1–b64, neue ID-Pruefungen in `dataload_namespaces`, `buildings_runtime` und `landmarks_runtime`; beide Bau-Tests jetzt in der CI. Naechster Schritt: Dungeon-Lebenszyklus und Belohnungen.
+**Runde 13 (14.12.2026, 0.99.46):** PR 10: Der Dungeon-Lebenszyklus ist geschlossen. `DungeonRun.update()` ruft `D.tick(dt)` auf, damit Zeitraetsel wirklich ablaufen; die Abschlussbelohnung ist je Dungeon-ID gesperrt und wird mitgespeichert; das Panel oeffnet nicht mehr ueber dem Titel; ein zu grosser Tick laesst den Zeitfehlschlag sichtbar. `tests/dungeons_runtime.js` 244/244, neu `tests/dungeon_lifecycle.py` 17/17 mit echter UI (Betreten, Raetsel, Boss, Belohnung, Replay, Speichern/Neuladen, Verlassen). Naechster Schritt: NPC-, Quest- und Craft-Fixes.
+
+**Runde 12b (14.12.2026, 0.99.45):** PR 9: `data/buildings.json` bekommt einen Alias auf `SW.Data.buildings`; 64 Standorte mit IDs `b1`–`b64`, 44 echte Landmarken. `tests/dataload_namespaces.js` 120/120, `tests/buildings_runtime.js` 1304/1304, `tests/landmarks_runtime.js` 10/10. CI ruft die Gebaeudetests auf.
 
 **Runde 12 (14.12.2026, 0.99.44):** PR 8: Alle elf Bossgebaeude sind im 3D-Modus sichtbar. Die Modelle haengen jetzt dauerhaft in `bldGrp` statt im Frame-Pool; jedes Haus steht auf einem flachen Podest mit 12 Kacheln Vorplatz, hat eine Tuer in Kollisionsbreite und wird beim Betreten aus- und beim Verlassen wieder eingeblendet. Die Platzsuche prueft jede Kachel (Wasser, Lava und Waende ungueltig, Fels erlaubt), `bossHallMisses` meldet Fehlstellen ohne Fallback. Neuer Test `tests/boss_halls_3d.py` 108/108 mit elf Aussenscreenshots (`docs/screenshots/boss3d-overview.jpg`); bestehende Tests gruen. Naechster Schritt: Sichtpruefung auf echtem iPhone und Live-Pages.
 
