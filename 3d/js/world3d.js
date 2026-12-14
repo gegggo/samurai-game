@@ -1140,6 +1140,10 @@ SW.World3D = (function () {
           if (SW.Phys3D && SW.Phys3D.debris) SW.Phys3D.debris(e.x, H(e.x, e.y) + .9, e.y, 4, { color: 0x8a3a2a, size: .10, life: 1.6 });
         }
         const m = put(key, () => (rk ? SW.Rig3D.figure(rk) : null) || SW.Models.figure(e.type === 'shadow' ? 'shadow' : e.type), e.x, e.y, H(e.x, e.y), faceTo(p.x - e.x, p.y - e.y));
+        if (SW.RigVariants && m.userData && !m.userData.variant) {
+          m.userData.variant = 1;
+          try { SW.RigVariants.apply(m, SW.RigVariants.style(e.type, Math.floor((e.x || 0) * 7 + (e.y || 0)))); } catch (err) { /* Fallback bleibt */ }
+        }
         const rig = m.userData && m.userData.rig;
         if (rig) {
           // Tod und Treffer sind einmalige Clips; Idle laeuft als Grundlage weiter.
@@ -1163,6 +1167,11 @@ SW.World3D = (function () {
         const ny = rf === null ? H(e.x, e.y) : Math.max(H(e.x, e.y), rf + .1);
         const nrig = !!(SW.Rig3D && SW.Rig3D.has && SW.Rig3D.has('npc'));
         const nm = put('npc' + v + (nrig ? ':rig' : ''), () => (nrig ? SW.Rig3D.figure('npc', { v: v }) : null) || SW.Models.figure('npc', { v }), e.x, e.y, ny, (W().h(Math.floor(e.x), Math.floor(e.y), 6) || 0) * 6.28);
+        // Phase 5 (0.99.31): Kleidung, Hut und Accessoire je Rolle und Saat.
+        if (SW.RigVariants && nm.userData && !nm.userData.variant) {
+          nm.userData.variant = 1;
+          try { SW.RigVariants.apply(nm, SW.RigVariants.style(e.role || 'npc', v)); } catch (err) { /* Fallback bleibt */ }
+        }
         if (nm.userData && nm.userData.rig && nm.userData.rig.state() !== 'Idle') nm.userData.rig.play('Idle');
         // Questmarker ueber dem Kopf (2D: js/render.js). Innen nur, wenn der Raum offen ist.
         const mk = SW.Quests && SW.Quests.mark ? SW.Quests.mark(e.id) : 0;
@@ -1428,6 +1437,10 @@ SW.World3D = (function () {
 
     // Animations-Pilot (0.99.20): Spielerfigur geriggt, sonst prozedural.
     player = (SW.Rig3D && SW.Rig3D.figure('player')) || SW.Models.figure('player');
+    // Phase 5 (0.99.31): Ruestungsset faerbt die Spielfigur und setzt Helm/Schultern.
+    if (SW.RigVariants && SW.RigVariants.playerLook) {
+      try { SW.RigVariants.apply(player, SW.RigVariants.playerLook(SW.Inv && SW.Inv.eq)); } catch (e) { /* prozedurale Figur bleibt */ }
+    }
     player.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(player);
     // Klingenfeger: ein transparenter Bogen am Schwertarm, Farbe nach ausgeruesteter Waffe.

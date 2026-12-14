@@ -1,7 +1,14 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.30** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.31** (`js/config.js`), Welt 8000×5200.
+
+## 0.99.31 – Phase 5: Charaktervarianten und Tagesablaeufe (14.12.2026)
+
+- **Tagesablauf:** `js/schedules.js` liefert je NPC-Rolle und Stunde `work`, `eat`, `sleep`, `wander`, `talk` oder `patrol` mit Ankerpunkt, Radius und drinnen/draussen. `js/shops.js` nutzt das jetzt: NPCs gehen zur Arbeitszeit, zum Essen und zum Schlafen hinein und wieder hinaus; bei Regen, Sturm und Schnee suchen sie Schutz. Feste Zeiten der alten Regel bleiben Rueckfall.
+- **Varianten:** `3d/js/rigvariants.js` faerbt geriggte Figuren und setzt kleine Koerperteile (Kasa, Helm, Kapuze, Schaerpe, Schulterplatte, Schwertscheide, Pack, Stab, Hoerner) an vorhandene Knochen. 32 NPC-Rollen, 9 Gegnertypen und die Ruestungssets des Spielers sind in `data/characters.json` beschrieben. NPCs, Gegner und die Spielfigur erhalten ihre Variante beim Erscheinen.
+- **Daten:** `data/schedules.json` (6 Gruppen, 40 Rollen), `data/characters.json` (32 Rollen, 9 Gegner, Spielersets).
+- **Geprueft:** `node --check`; `tests/characters_runtime.js` 30/30 (alle Rollen ueber 24 Stunden, Schlafen nachts, Arbeiten tags, Determinismus, 10 Arten x 100 Saaten); `data/bundle.js` neu (12 Dateien). **Nicht geprueft:** Aussehen der Huete und Farben im Browser, echtes iPhone.
 
 ## 0.99.30 – Phase 4: modulare Gebaeudewelt (14.12.2026)
 
