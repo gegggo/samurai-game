@@ -30,7 +30,8 @@ for (const f of ['js/config.js', ...files.map(f => 'js/' + f), '3d/js/buildings.
 const W = get('SW.World'), B = get('SW.Buildings');
 const data = JSON.parse(read('data/buildings.json'));
 const sites = B.sites();
-const placed = W.S.filter(s => s.btype);
+// Boss-Hallen sind eigene 3D-Gebaeude; die Landmarkenpruefung zaehlt nur data/buildings.json.
+const placed = W.S.filter(s => s.btype && !s.bossHall);
 
 check('Daten: 40+ Standorte', data.sites.length >= 40, data.sites.length);
 check('Daten: alle 14 Typen', new Set(data.sites.map(s => s.type)).size === 14, [...new Set(data.sites.map(s => s.type))].join(','));

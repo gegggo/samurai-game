@@ -118,6 +118,10 @@
     merchant_armor: { w: 6.4, d: 5.0, wallH: 3.0, h: 5.2, doorW: 1.9, kind: 'shop', sign: 0x6e5a2e },
     temple: { w: 8.4, d: 6.4, wallH: 3.6, h: 7.8, doorW: 2.0, kind: 'temple' },
     monastery: { w: 9.2, d: 7.0, wallH: 3.8, h: 7.4, doorW: 1.8, kind: 'monastery' },
+    // Bossvarianten: schmalere Tuer, damit die sichtbare Oeffnung genau eine Kachel breit
+    // ist wie die Kollisionsluecke in js/world.js (Massstab rund 1,25 bzw. 1,36).
+    temple_boss: { w: 8.4, d: 6.4, wallH: 3.6, h: 7.8, doorW: 0.8, kind: 'temple' },
+    monastery_boss: { w: 9.2, d: 7.0, wallH: 3.8, h: 7.4, doorW: 0.74, kind: 'monastery' },
     ruin_house: { w: 5.8, d: 4.6, wallH: 2.5, h: 3.6, doorW: 1.4, kind: 'ruin' },
     ruin_fort: { w: 8.2, d: 7.0, wallH: 4.2, h: 6.2, doorW: 1.6, kind: 'ruin' },
     fort_tower: { w: 5.0, d: 5.0, wallH: 6.2, h: 7.4, doorW: 1.3, kind: 'fort' }

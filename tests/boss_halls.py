@@ -53,13 +53,13 @@ try:
         ok(all(x['inside'] for x in r['rows']), 'Boss steht in seiner Halle', [x for x in r['rows'] if not x['inside']])
         ok(all(x['door'] and x['items'] == 0 for x in r['rows']), 'Tuer und leerer Innenraum', [x for x in r['rows'] if not (x['door'] and x['items'] == 0)])
         ok(all(x['active'] for x in r['rows']), 'Innenraum wird beim Betreten aktiv', [x for x in r['rows'] if not x['active']])
-        ok(all(x['btype'] in ('temple', 'monastery') for x in r['rows']), '3D-Modell gesetzt', [x for x in r['rows'] if x['btype'] not in ('temple', 'monastery')])
+        ok(all(x['btype'] in ('temple_boss', 'monastery_boss') for x in r['rows']), '3D-Modell gesetzt', [x for x in r['rows'] if x['btype'] not in ('temple_boss', 'monastery_boss')])
         majors = [x for x in r['rows'] if x['type'] in ('boss', 'boss_warden', 'boss_monk', 'boss_mist', 'boss_oni') and x['seal'] != 'final']
         ok(all(x['w'] == 11 and x['h'] == 9 for x in majors), 'Boss-Hallen 11x9', majors)
         minis = [x for x in r['rows'] if x['type'].startswith('mini_')]
         ok(all(x['w'] == 9 and x['h'] == 7 for x in minis), 'Miniboss-Hallen 9x7', minis)
         fin = [x for x in r['rows'] if x['seal'] == 'final']
-        ok(len(fin) == 1 and fin[0]['w'] == 13 and fin[0]['h'] == 11 and fin[0]['btype'] == 'monastery', 'Endboss im Kloster 13x11', fin)
+        ok(len(fin) == 1 and fin[0]['w'] == 13 and fin[0]['h'] == 11 and fin[0]['btype'] == 'monastery_boss', 'Endboss im Kloster 13x11', fin)
         ok(not errs, 'keine Laufzeitfehler', errs[:3])
         b.close()
 finally:
