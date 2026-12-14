@@ -152,6 +152,11 @@ jobs:
       - name: Verify generated region layouts
         run: python tools/make_region_layout.py --check
 
+      - name: Verify building sites and landmarks
+        run: |
+          node tests/buildings_runtime.js
+          node tests/landmarks_runtime.js
+
       - name: Regression Teil 1 - Speichern, Inventar, Quests, Skilltree, Karte
         run: python tests/regression.py 1
 
