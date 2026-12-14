@@ -168,7 +168,11 @@ SW.Shop = (function () {
     if (!stepFree(ax, ay)) return false;
     const d = Math.hypot(ax - n.x, ay - n.y);
     if (d <= .12) return false;
+    const bx = n.x, by = n.y;
     walk(n, ax, ay, Math.min(step, Math.max(.2, sc.speed) * dt));
+    // Der Ausweichschritt kann naeher an eine Wand fuehren als der Standplatz
+    // erlaubt. Dann bleibt der NPC am letzten freien Punkt stehen (Welt-Test).
+    if (!spotOk(n.x, n.y, n)) { n.x = bx; n.y = by; return false; }
     return true;
   }
   let lastTick = 0;
