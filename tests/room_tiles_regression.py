@@ -42,7 +42,8 @@ try:
           P.update(.1,{x:0,y:-1});
           const outsideCornerWalks = P.y < beforeCornerWalk.y - .2 && Math.abs(P.x-beforeCornerWalk.x)<.001;
           P.x=old.x; P.y=old.y;
-          const everyRoomDecorated = rooms.length > 0 && rooms.every(s => s.roomItems.length >= 5);
+          // Boss-Hallen bleiben absichtlich leer (Kampfraum). Alle anderen Raeume sind moebliert.
+          const everyRoomDecorated = rooms.length > 0 && rooms.filter(s => !s.bossHall).every(s => s.roomItems.length >= 5);
           return {
             roomCount:rooms.length, everyRoomDecorated, furnitureBlocksInside,
             furnitureDoesNotBlockOutside, outsideFootprintWalkable, outsideSideWalkable,

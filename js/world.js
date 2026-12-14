@@ -848,29 +848,44 @@ SW.World = (function () {
   }
   build();
   addLandmarks();
-  // PR 6: Bossgebaeude. Der Boss steht in einer begehbaren Halle statt im Freien.
-  // Erster Schritt nur der Oni; weitere Bosse folgen in PR 7.
-  const BOSS_HALLS = { boss_oni: { kind: 'oni', w: 11, h: 9 } };
+  // PR 7: Jeder Boss und Miniboss steht in einer begehbaren Halle an seinem Ort.
+  // Grosse Halle fuer Bosse, kleinere fuer Minibosse, ein groesseres Kloster fuer den Endboss.
+  function bossHallDef(spot) {
+    const t = spot.type;
+    if (t === 'boss_oni' && spot.seal === 'final') return { w: 13, h: 11, kind: 'oni_final', btype: 'monastery' };
+    if (t === 'boss_oni') return { w: 11, h: 9, kind: 'oni', btype: 'temple' };
+    if (t.indexOf('mini_') === 0) return { w: 9, h: 7, kind: t.slice(5), btype: 'temple' };
+    if (t.indexOf('boss') === 0) return { w: 11, h: 9, kind: t === 'boss' ? 'boss' : t.slice(5), btype: 'temple' };
+    return null;
+  }
   function addBossHalls() {
     let n = 0;
     const spots = (SW.Data && SW.Data.spots) || [];
+    const okGround = (gx, gy) => { const t = terrain(gx, gy); return t !== T.WATER && t !== T.DEEP && t !== T.LAVA && t !== T.SEA && t !== T.WALL; };
     for (let i = 0; i < spots.length; i++) {
-      const spot = spots[i], def = BOSS_HALLS[spot.type];
-      if (!def || spot.seal === 'final') continue; // Endboss steht am eigenen Tor (PR 7)
-      const w = def.w, hh = def.h, cands = [[0, 0], [0, 1], [2, 0], [-2, 0], [0, 2], [0, -1], [3, 1], [-3, 1], [0, 4]];
-      let s = null;
-      for (let c = 0; c < cands.length && !s; c++) {
-        const x = Math.round(spot.x - w / 2 + cands[c][0]), y = Math.round(spot.y - hh / 2 + cands[c][1]);
-        if (x < 2 || y < 2 || x + w >= WW - 2 || y + hh >= HH - 2) continue;
-        // Fels ist erlaubt: der Oni sitzt in der Hoehlenregion auf Stein. Wasser, Lava und Waende nicht.
-        const okGround = (gx, gy) => { const t = terrain(gx, gy); return t !== T.WATER && t !== T.DEEP && t !== T.LAVA && t !== T.SEA && t !== T.WALL; };
-        if (!okGround(x, y) || !okGround(x + w - 1, y) || !okGround(x, y + hh - 1) || !okGround(x + w - 1, y + hh - 1)) continue;
-        if (!okGround(x + (w >> 1), y + (hh >> 1))) continue;
-        if (nearStruct(spot.x, spot.y, 2) || nearStruct(x + w / 2, y + hh / 2, 3)) continue;
-        if (spot.x <= x + .5 || spot.x >= x + w - .5 || spot.y <= y + .5 || spot.y >= y + hh - .5) continue; // Boss muss drinnen stehen
-        s = add('hall', x, y, w, hh, true, true);
-        if (s) { s.btype = 'temple'; s.bossHall = def.kind; s.bossSpot = spot.id; s.landmark = 'boss_' + spot.id; s.grp = 'boss'; s.turn = 0; s.roomItems = []; indexStructure(s); n++; }
+      const spot = spots[i], def = bossHallDef(spot);
+      if (!def) continue;
+      const w = def.w, hh = def.h;
+      const free = (x, y) => {
+        if (x < 2 || y < 2 || x + w >= WW - 2 || y + hh >= HH - 2) return false;
+        if (spot.x <= x + .7 || spot.x >= x + w - .7 || spot.y <= y + .7 || spot.y >= y + hh - .7) return false;
+        // Fels ist erlaubt (Hoehlenregion); Wasser, Lava und Waende nicht.
+        if (!okGround(x, y) || !okGround(x + w - 1, y) || !okGround(x, y + hh - 1) || !okGround(x + w - 1, y + hh - 1)) return false;
+        if (!okGround(x + (w >> 1), y + (hh >> 1))) return false;
+        for (let k = 0; k < S.length; k++) { const q = S[k]; if (q.solid && x < q.x + q.w + .5 && x + w > q.x - .5 && y < q.y + q.h + .5 && y + hh > q.y - .5) return false; }
+        return true;
+      };
+      let at = null;
+      for (let r = 0; r <= 30 && !at; r++) for (let dy = -r; dy <= r && !at; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (r && Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const x = Math.round(spot.x - w / 2 + dx), y = Math.round(spot.y - hh / 2 + dy);
+        if (free(x, y)) { at = [x, y]; break; }
       }
+      if (!at) at = [Math.round(spot.x - w / 2), Math.round(spot.y - hh / 2)]; // Notfall: Halle direkt auf den Bossort
+      const s = add('hall', at[0], at[1], w, hh, true, true);
+      if (!s) continue;
+      s.btype = def.btype; s.bossHall = def.kind; s.bossSpot = spot.id; s.landmark = 'boss_' + spot.id; s.grp = 'boss'; s.turn = 0; s.roomItems = [];
+      indexStructure(s); n++;
     }
     return n;
   }
