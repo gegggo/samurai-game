@@ -1,10 +1,12 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
-**Stand:** 13.12.2026
-**Spielversion:** 0.99.27 (`js/config.js`)
-**Basis-Commit:** `5c1b2bf` (Merge PR #47/#48, Branch `main`)
+**Stand:** 14.12.2026
+**Spielversion:** 0.99.37 (`js/config.js`)
+**Basis-Commit:** `be147d9` (Merge PR #61, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Runde 5 (14.12.2026, 0.99.37):** PR 1: Datenlader mit Dateisicht. Jede JSON-Datei liegt unter `SW.Data.files['<name>.json']`; `characters`, `schedules` und `progression` sind wieder echte Bereiche. Gegnerwerte kommen fest aus `combat.json`, Aussehen aus `characters.json`; die Reihenfolge in `data/index.json` aendert das nicht mehr. Neuer Test `tests/dataload_namespaces.js` 108/108 mit echtem Buendel und XHR, auch in umgekehrter Reihenfolge. Naechster Schritt: PR 2 (NPC-Zeitplaene, Bewegung, `SW.Characters`).
+
 **Runde 4 (14.12.2026, 0.99.36):** Main-CI-Ursache gefunden: `data/characters.json` ueberschrieb beim Buendeln die Kampftabelle `enemies` aus `data/combat.json`, deshalb griffen Gegner nie an und der Rig-Test scheiterte am Spielertod. `js/dataload.js` setzt Schluessel jetzt nur einmal. Zusaetzlich ist Phase 8 angeschlossen: Dungeon-Tor beim Startdorf, Panel mit HUD, Raetselsteuerung, Raumwechsel, Belohnungen, Bossraum, Rueckkehr und Speicherung (`js/dungeon-run.js`). Offen bleiben `SW.Progression` ohne Aufrufer, NPC-Tagesablaeufe ohne Bewegung (`Schedules.step`) und das leere Speicherfeld `characters`.
 
 **Runde 3 (13.12.2026):** Phase 3, Runde 1 auf `feat/iphone-phase3` (Basis PR #53): Sprung ueber Zaeune, Waffenanzeige, Tod/Respawn, Touch-Layout, Zelte, Holz-Zaun, Sammelobjekte, Rueckwaerts. Runde 2 brachte eigene Schrein-Modelle, Runde 3 quadratische, begehbare Pagoden mit zentraler Treppe. Details in `PROJECT_STATUS.md`, Abschnitte 0.99.21 bis 0.99.23.

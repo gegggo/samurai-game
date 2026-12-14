@@ -1,9 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.36** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.37** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.37 – PR 1: Datenlader mit Dateisicht und klaren Bereichen (14.12.2026)
+
+- **Dateisicht:** `js/dataload.js` legt jede JSON-Datei zusaetzlich unveraendert unter ihrem Namen ab (`SW.Data.files['characters.json']`). Bisher wurde alles flach in `SW.Data` einsortiert. Dadurch fehlten `SW.Data.characters`, `SW.Data.schedules` und `SW.Data.progression` im Spiel vollstaendig; die Module liefen still auf Standardwerten.
+- **Aliasse:** Die drei Bereiche werden aus den echten Dateien gesetzt, sofern der Schluessel nicht schon existiert. `SW.RigVariants` erhaelt damit die 33 Rollen und 9 Gegnervarianten, `SW.Schedules` die 43 Rollen mit Stundenfenstern, `SW.Progression` die zwei Sets, vier Stationen, vier Kombos und die Parade-Werte.
+- **Gegner getrennt:** `SW.Data.enemies` kommt fest aus `combat.json` (Kampfwerte), `SW.Data.characters.enemies` aus `characters.json` (Farbe, Aufsaetze). Die Zuordnung haengt nicht mehr von der Reihenfolge in `data/index.json` ab; `SW.dataConflicts` nennt weiter jede Ueberschneidung.
+- **Tests:** `tests/dataload_namespaces.js` (neu) prueft den echten Lader mit dem echten Buendel und dem XHR-Pfad, je in normaler und umgekehrter Dateireihenfolge: 108/108. Die bestehenden Node-Tests bleiben gruen (characters 30, progression 169, dungeons 233, polish 20, world_life 44, skilltree, special_skills, enemy_model_map, landmarks 8, buildings 1144). `data/bundle.js` bleibt unveraendert, `node --check` gruen.
+- **Nicht geprueft:** Browserdarstellung der neuen Varianten, iPhone, volle Python-Regression (laufen in der CI).
 
 ## 0.99.36 – Stabilisierung: Rig-Regression und Dungeon-Einstieg (14.12.2026)
 
