@@ -1004,6 +1004,21 @@ SW.World3D = (function () {
       const kind = buildingKind(s, v), spec = modelSpec(kind, s);
       const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
       const sy = spec.sy;
+      // Phase 4 (0.99.30): neuer Gebaeudetyp aus dem modularen Baukasten. Ein Mesh,
+      // ein Material, Grundriss und Tuer kommen weiter aus js/world.js.
+      if (s.btype && window.SW && SW.Buildings && window.THREE) {
+        try {
+          const b = SW.Buildings.build(s.btype, s.v || 0);
+          if (b && b.geometry) {
+            const k = Math.min((s.w - .5) / Math.max(.1, b.w), (s.h - .5) / Math.max(.1, b.d));
+            const mesh = new (window.THREE.Mesh)(b.geometry, SW.Models.material());
+            mesh.scale.set(k, k, k);
+            mesh.userData.kind = 'landmark';
+            put('bld:' + (s.landmark || (s.x + ':' + s.y)), () => mesh, cx, cz, groundUnder(s) - .12, 0);
+            continue;
+          }
+        } catch (e) { /* Baukasten-Fehler: Standardmodell unten */ }
+      }
       if (!/palisade|torii|pillar/.test(kind)) lastHouseSy = sy;
       // Fuss in die tiefste Stelle unter dem Modell: kein Schweben am Hang, kein Spalt.
       // Zelte stehen auf ihrer Bodenschuerze, nicht 18 cm im Boden.
