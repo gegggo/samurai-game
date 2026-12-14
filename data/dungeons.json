@@ -1,0 +1,107 @@
+{
+  "v": 1,
+  "dungeons": [
+    {
+      "id": "sunken_shrine",
+      "name": "Sunken Shrine",
+      "region": 8,
+      "level": 6,
+      "entry": { "kind": "shrine", "poi": "cave" },
+      "rooms": [
+        { "id": "s0", "type": "entrance", "name": "Flooded Steps", "w": 7, "h": 5 },
+        { "id": "s1", "type": "puzzle", "name": "Tide Plates", "w": 7, "h": 7,
+          "puzzle": { "kind": "plates", "order": [2, 0, 3, 1] } },
+        { "id": "s2", "type": "combat", "name": "Drowned Hall", "w": 9, "h": 7,
+          "enemies": [ { "type": "bandit", "n": 2 }, { "type": "ronin", "n": 1 } ] },
+        { "id": "s3", "type": "puzzle", "name": "Mirror Currents", "w": 7, "h": 7,
+          "puzzle": { "kind": "mirrors", "source": [0, 2], "target": [6, 2],
+            "mirrors": [ { "start": 0, "target": 1 }, { "start": 3, "target": 2 } ] } },
+        { "id": "s4", "type": "secret", "name": "Reliquary", "w": 5, "h": 5,
+          "reward": { "item": "herb", "coins": 40, "xp": 20 } },
+        { "id": "s5", "type": "boss", "name": "Hall of the Warden", "w": 11, "h": 9,
+          "boss": "ruin_warden", "hp": 320 }
+      ],
+      "reward": { "coins": 180, "xp": 260, "item": "herb" }
+    },
+    {
+      "id": "bandit_warren",
+      "name": "Bandit Warren",
+      "region": 7,
+      "level": 3,
+      "entry": { "kind": "poi", "poi": "camp" },
+      "rooms": [
+        { "id": "b0", "type": "entrance", "name": "Wire Gate", "w": 7, "h": 5 },
+        { "id": "b1", "type": "combat", "name": "Guard Post", "w": 9, "h": 7,
+          "enemies": [ { "type": "bandit", "n": 3 } ] },
+        { "id": "b2", "type": "puzzle", "name": "Alarm Bells", "w": 7, "h": 7,
+          "puzzle": { "kind": "timed", "sequence": ["drum", "bell", "flute"], "window": 4 } },
+        { "id": "b3", "type": "puzzle", "name": "Collapsed Tunnel", "w": 7, "h": 7,
+          "puzzle": { "kind": "blocks", "w": 5, "h": 5, "walls": [[2, 2]],
+            "blocks": [ { "id": "b1", "x": 1, "y": 3 } ],
+            "targets": { "b1": [3, 1] },
+            "solution": [ { "kind": "push", "id": "b1", "dx": 0, "dy": -1 },
+                          { "kind": "push", "id": "b1", "dx": 0, "dy": -1 },
+                          { "kind": "push", "id": "b1", "dx": 1, "dy": 0 },
+                          { "kind": "push", "id": "b1", "dx": 1, "dy": 0 } ] } },
+        { "id": "b4", "type": "secret", "name": "Loot Cellar", "w": 5, "h": 5,
+          "reward": { "item": "iron", "coins": 60, "xp": 20 } },
+        { "id": "b5", "type": "boss", "name": "Chief's Hall", "w": 11, "h": 9,
+          "boss": "bandit_chief", "hp": 220 }
+      ],
+      "reward": { "coins": 200, "xp": 280, "item": "iron" }
+    },
+    {
+      "id": "oni_depths",
+      "name": "Oni Depths",
+      "region": 8,
+      "level": 10,
+      "entry": { "kind": "shrine", "poi": "cave" },
+      "rooms": [
+        { "id": "o0", "type": "entrance", "name": "Bone Stair", "w": 7, "h": 5 },
+        { "id": "o1", "type": "puzzle", "name": "Blood Plates", "w": 7, "h": 7,
+          "puzzle": { "kind": "plates", "order": [0, 2, 1] } },
+        { "id": "o2", "type": "combat", "name": "Deep Cells", "w": 9, "h": 7,
+          "enemies": [ { "type": "oni", "n": 1 }, { "type": "shadow", "n": 2 } ] },
+        { "id": "o3", "type": "puzzle", "name": "Gong and Glass", "w": 9, "h": 7,
+          "puzzle": { "kind": "combo", "stages": [
+            { "kind": "timed", "sequence": ["gong", "gong"], "window": 3 },
+            { "kind": "mirrors", "mirrors": [ { "start": 1, "target": 0 }, { "start": 2, "target": 3 } ] }
+          ] } },
+        { "id": "o4", "type": "reward", "name": "Sealed Cache", "w": 5, "h": 5,
+          "reward": { "item": "stone", "coins": 80, "xp": 30 } },
+        { "id": "o5", "type": "boss", "name": "Oni Throne", "w": 11, "h": 9,
+          "boss": "cave_oni", "hp": 420 }
+      ],
+      "reward": { "coins": 240, "xp": 320, "item": "stone" }
+    },
+    {
+      "id": "frost_vault",
+      "name": "Frost Vault",
+      "region": 12,
+      "level": 14,
+      "entry": { "kind": "shrine", "poi": "frost" },
+      "rooms": [
+        { "id": "f0", "type": "entrance", "name": "White Gate", "w": 7, "h": 5 },
+        { "id": "f1", "type": "puzzle", "name": "Frozen Mirrors", "w": 7, "h": 7,
+          "puzzle": { "kind": "mirrors", "source": [0, 1], "target": [6, 1],
+            "mirrors": [ { "start": 2, "target": 3 }, { "start": 0, "target": 1 }, { "start": 1, "target": 0 } ] } },
+        { "id": "f2", "type": "combat", "name": "White Hall", "w": 9, "h": 7,
+          "enemies": [ { "type": "armored", "n": 2 }, { "type": "spearman", "n": 1 } ] },
+        { "id": "f3", "type": "puzzle", "name": "Ice Shaft", "w": 7, "h": 7,
+          "puzzle": { "kind": "blocks", "w": 6, "h": 5, "walls": [[3, 1]],
+            "blocks": [ { "id": "ice", "x": 1, "y": 1 } ],
+            "targets": { "ice": [4, 3] },
+            "solution": [ { "kind": "push", "id": "ice", "dx": 0, "dy": 1 },
+                          { "kind": "push", "id": "ice", "dx": 0, "dy": 1 },
+                          { "kind": "push", "id": "ice", "dx": 1, "dy": 0 },
+                          { "kind": "push", "id": "ice", "dx": 1, "dy": 0 },
+                          { "kind": "push", "id": "ice", "dx": 1, "dy": 0 } ] } },
+        { "id": "f4", "type": "secret", "name": "Frost Reliquary", "w": 5, "h": 5,
+          "reward": { "item": "herb", "coins": 90, "xp": 40 } },
+        { "id": "f5", "type": "boss", "name": "Mist Chamber", "w": 11, "h": 9,
+          "boss": "mist_guardian", "hp": 380 }
+      ],
+      "reward": { "coins": 260, "xp": 340, "item": "iron" }
+    }
+  ]
+}

@@ -1,7 +1,14 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.33** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.34** (`js/config.js`), Welt 8000×5200.
+
+## 0.99.34 – Phase 8: Dungeons, Raetsel und Bossphasen (14.12.2026)
+
+- **Dungeons:** `js/dungeons.js` fuehrt datagetriebene Runs aus sechs Raumtypen (Eingang, Kampf, Raetsel, Geheimnis, Belohnung, Boss). Tueren bleiben zu, bis der Raum geschafft ist; Belohnungen gibt es genau einmal; `dump()`/`load()` vertragen alte oder kaputte Speicherstaende.
+- **Raetsel:** Druckplatten mit Reihenfolge, drehbare Spiegel fuer einen Lichtstrahl, Zeitschalter, schiebbare Bloecke und eine mehrstufige Kombination. Jedes Raetsel hat einen klaren Erfolgs- und Fehlerzustand und laeuft ohne DOM.
+- **Inhalt:** `data/dungeons.json` mit vier Dungeons (Sunken Shrine, Bandit Warren, Oni Depths, Frost Vault), je sechs Raeume und zwei Raetsel; nur vorhandene Item-IDs als Belohnung. `data/bosses.json` mit fuenf Bossen und je drei Phasen (Schwelle 66 % und 33 %), Telegraph, Schwachstelle, Arena und Belohnung.
+- **Geprueft:** `node --check`; `tests/dungeons_runtime.js` 233/233 (alle vier Dungeons loesbar, Tueren, Erfolg und Fehlschlag, Belohnung einmal, Speichern/Laden, Bossphasen, Item-Referenzen). **Nicht verdrahtet:** kein Einstieg in der Welt, keine HUD-Anzeige, keine Bossphasen in `js/arena3d.js`; die Logik ist fertig, der Anschluss an Schrein und Arena fehlt.
 
 ## 0.99.33 – Phase 7: Tiere, Ereignisse und Wettertiefe (14.12.2026)
 

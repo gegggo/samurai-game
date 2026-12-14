@@ -1,0 +1,72 @@
+{
+  "v": 1,
+  "note": "Encounter design for the five major bosses. Existing combat.json keeps the live stats; these phases document telegraphs, weak points and rewards for the Phase 8 wiring.",
+  "phases_legend": { "at": "HP fraction where the phase starts (1 = full health)", "telegraph": "seconds of visible wind-up before the attack lands", "weak": "body part that takes bonus damage" },
+  "bosses": [
+    {
+      "id": "bandit_chief",
+      "name": "Bandit Chief",
+      "enemy": "boss",
+      "arena": "clearing",
+      "weak": "back",
+      "phases": [
+        { "at": 1, "name": "Opening", "speed": 1.0, "telegraph": 0.9, "attacks": ["slash", "charge"] },
+        { "at": 0.66, "name": "Enraged", "speed": 1.1, "telegraph": 0.75, "attacks": ["slash", "charge", "sweep"] },
+        { "at": 0.33, "name": "Desperate", "speed": 1.2, "telegraph": 0.6, "attacks": ["sweep", "charge", "feint"] }
+      ],
+      "rewards": { "xp": 260, "coins": 180, "item": "nodachi_reaper" }
+    },
+    {
+      "id": "ruin_warden",
+      "name": "Ruin Warden",
+      "enemy": "boss_warden",
+      "arena": "ruins",
+      "weak": "chest",
+      "phases": [
+        { "at": 1, "name": "Stone Guard", "speed": 0.9, "telegraph": 1.0, "attacks": ["slam", "shockwave"] },
+        { "at": 0.66, "name": "Awakened", "speed": 1.0, "telegraph": 0.8, "attacks": ["slam", "shockwave", "sweep"] },
+        { "at": 0.33, "name": "Ruin Storm", "speed": 1.15, "telegraph": 0.65, "attacks": ["shockwave", "sweep", "charge"] }
+      ],
+      "rewards": { "xp": 300, "coins": 220, "item": "tanto_warden" }
+    },
+    {
+      "id": "mist_guardian",
+      "name": "Mist Guardian",
+      "enemy": "boss_mist",
+      "arena": "temple",
+      "weak": "mask",
+      "phases": [
+        { "at": 1, "name": "Veiled", "speed": 1.0, "telegraph": 0.85, "attacks": ["mist_step", "slash"] },
+        { "at": 0.66, "name": "Split", "speed": 1.15, "telegraph": 0.7, "attacks": ["mist_step", "clone_cut", "slash"] },
+        { "at": 0.33, "name": "Unmasked", "speed": 1.3, "telegraph": 0.55, "attacks": ["clone_cut", "sweep", "mist_step"] }
+      ],
+      "rewards": { "xp": 340, "coins": 260, "item": "katana_moon" }
+    },
+    {
+      "id": "iron_peak_monk",
+      "name": "Iron Peak Monk",
+      "enemy": "boss_monk",
+      "arena": "plateau",
+      "weak": "left_arm",
+      "phases": [
+        { "at": 1, "name": "Measured", "speed": 1.0, "telegraph": 0.8, "attacks": ["palm", "staff_sweep"] },
+        { "at": 0.66, "name": "Iron Stance", "speed": 1.05, "telegraph": 0.7, "attacks": ["palm", "staff_sweep", "counter"] },
+        { "at": 0.33, "name": "Final Lesson", "speed": 1.2, "telegraph": 0.55, "attacks": ["counter", "palm", "staff_sweep"] }
+      ],
+      "rewards": { "xp": 380, "coins": 300, "item": "naginata_monk" }
+    },
+    {
+      "id": "cave_oni",
+      "name": "Cave Oni",
+      "enemy": "boss_oni",
+      "arena": "oni",
+      "weak": "horn",
+      "phases": [
+        { "at": 1, "name": "Waking", "speed": 0.85, "telegraph": 1.1, "attacks": ["club_slam", "roar"] },
+        { "at": 0.66, "name": "Rampage", "speed": 1.05, "telegraph": 0.85, "attacks": ["club_slam", "roar", "charge"] },
+        { "at": 0.33, "name": "Oni Wrath", "speed": 1.25, "telegraph": 0.6, "attacks": ["charge", "club_slam", "fire_breath"] }
+      ],
+      "rewards": { "xp": 500, "coins": 400, "item": "armor_oni" }
+    }
+  ]
+}
