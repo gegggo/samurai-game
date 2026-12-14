@@ -1,9 +1,16 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.41** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.42** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.42 – PR 6: Oni-Bossgebaeude (14.12.2026)
+
+- **Halle:** Der Oni (`e_oni`) steht jetzt in einer begehbaren Halle (11×9) auf seinem Bossort. `js/world.js` baut sie nach den Landmarken: `addBossHalls()` setzt `type:'hall'`, `btype:'temple'`, `bossHall:'oni'`, `bossSpot` und `landmark:'boss_e_oni'`. Der Endboss (`seal:'final'`) bleibt vorerst am Tor.
+- **Innenraum:** Die Halle hat eine Tuer im Sueden, eine Kollision wie jedes Haus und einen leeren Innenraum (`roomItems: []`). Der Boss steht im Raum, der Innenraum wird beim Betreten aktiv. Felsboden ist erlaubt, damit die Halle in der Hoehlenregion stehen kann; Wasser, Lava und Waende nicht.
+- **Test:** `tests/boss_halls.py` (neu) 6/6 mit echtem Spiel: Halle vorhanden, Tuer, Tempelmodell, leerer Raum, Boss im Raum, `roomInteriorActive` beim Betreten, keine JS-Fehler. CI ruft den Test auf.
+- **Nicht geprueft:** iPhone, volle CI (laeuft nach dem Push), Sicht der 3D-Aussenseite (die Innenansicht im Pixel-Stil zeigt Boden, Boss und Spieler).
 
 ## 0.99.41 – PR 5: Kamera in dritter und erster Person (14.12.2026)
 

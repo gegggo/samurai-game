@@ -96,6 +96,9 @@ jobs:
       - name: Verify 3D camera modes
         run: python tests/camera_modes.py
 
+      - name: Verify boss halls
+        run: python tests/boss_halls.py
+
       - name: Verify rig animation runtime
         run: python tests/rig_runtime.py
 

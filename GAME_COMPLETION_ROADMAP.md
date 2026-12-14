@@ -1,10 +1,12 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
 **Stand:** 14.12.2026
-**Spielversion:** 0.99.41 (`js/config.js`)
+**Spielversion:** 0.99.42 (`js/config.js`)
 **Basis-Commit:** `be147d9` (Merge PR #61, Branch `main`)
 **Dieser Branch:** `docs/game-completion-roadmap`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Runde 10 (14.12.2026, 0.99.42):** PR 6: Der Oni steht in einer begehbaren Halle auf seinem Bossort (`addBossHalls()`, `btype:'temple'`, Tuer im Sueden, leerer Innenraum). Neuer Test `tests/boss_halls.py` 6/6; CI ruft ihn auf. Naechster Schritt: PR 7 (alle Boss- und Miniboss-Gebaeude).
+
 **Runde 9 (14.12.2026, 0.99.41):** PR 5: Die 3D-Welt hat eine Ego-Ansicht auf Augenhoehe und die bisherige dritte Person. Taste V und die Einstellungszeile „Kamera (3D)“ schalten um; die Wahl bleibt lokal gespeichert. Neuer Test `tests/camera_modes.py` 11/11, Screenshots beider Modi geprueft. Naechster Schritt: PR 6 (Oni-Bossgebaeude).
 
 **Runde 8 (14.12.2026, 0.99.40):** PR 4: GitHub Pages wird auf `main` (Root) umgestellt, `.nojekyll` verhindert Jekyll, die Live-URL und die Quelle stehen in `README.md`. Cache-Name kommt weiter aus der Version. Naechster Schritt: PR 5 (Ego-/Third-Person-Kamera).
