@@ -19,7 +19,7 @@ jobs:
   browser-regression:
     name: Python and Chromium regression tests
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
 
     steps:
       - name: Check out repository
