@@ -1,9 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.35** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.36** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.36 – Stabilisierung: Rig-Regression und Dungeon-Einstieg (14.12.2026)
+
+- **Ursache der roten CI auf `main`:** `js/dataload.js` hat alle Buendeldateien mit `Object.assign` verschmolzen. `data/characters.json` (Phase 5) fuehrt eine eigene Sicht-Tabelle `enemies` (Farbe, Aufsaetze, Masstab) und ueberschrieb damit die Kampfwerte aus `data/combat.json`. Zur Laufzeit fehlten `atk`, `gap`, `hp` und `dmg`; `foeIdle()` warf bei `d.gap[0]` eine Ausnahme, also griffen Gegner nie an. Der Rig-Test braucht einen echten Gegnertreffer fuer den Spielertod und scheiterte deshalb an drei Pruefungen (Todesschleier, Respawn, Death-Clip). Kein Timing-Fehler: derselbe Fehler trat an jeder Stelle reproduzierbar auf.
+- **Behebung:** `js/dataload.js` setzt jeden Schluessel nur einmal (erste Datei in `data/index.json` gewinnt) und sammelt Ueberschneidungen in `SW.dataConflicts`. `SW.Data.characters` bleibt unveraendert erreichbar, `SW.Data.enemies` sind wieder die Kampfdaten. `SW.Dungeons.load` stellt die Liste geschaffter Dungeons auch ohne laufenden Run wieder her.
+- **Dungeon-Anschluss:** `js/dungeon-run.js` (neu) bringt Eingang, Hinweis, Liste, HUD, Raetselsteuerung, Raumwechsel, Belohnungen, Bossraum, Rueckkehr und Speichern. Das Tor steht beim Startdorf (`SW.World.dungeonGate`, nicht solide).
+- **Geprueft:** `node --check` aller JS-Dateien; `py_compile`; `tools/validate_data.py` 0 Fehler; Buendel unveraendert; `tests/dungeons_runtime.js` 233, `characters_runtime.js` 30, `enemy_model_map.js` PASS; `spritemix_regression.py` PASS; `cave_entry_regression.py` PASS; `rig_game_validation.py` 26/26 zweimal gruen (Laufzeit rund 2,5 Minuten im Software-Renderer). **Nicht geprueft:** ganze Regression lokal (Zeitlimit), iPhone, Ton.
+- **Noch nicht verbunden:** `SW.Progression` (Phase 6) hat keinen Aufrufer, Setboni/Rezept-Gating wirken nicht im Spiel; `SW.Schedules.step()` bewegt keine NPCs, nur `state()` wird vom Laden gelesen; das Speicherfeld `characters` bleibt leer, weil `SW.Characters` fehlt.
 
 ## 0.99.35 – Phase 9: Audio, UI, Speicher und Stabilitaet (14.12.2026)
 

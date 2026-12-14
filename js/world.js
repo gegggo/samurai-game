@@ -380,6 +380,7 @@ SW.World = (function () {
     put(s.v > .5 ? 'crate' : 'cabinet', s.w - 1.66, s.h - 1.92, .68, .68, true);
     return items;
   }
+  let DUNGEON_GATE = null; // 0.99.36: sichtbarer Eingang zum Dungeon (Phase 8)
   function add(type, x, y, w, hh, solid, keep) {
     if (type === 'tent' || type === 'cave') {
       // Das gesamte Zelt-Footprint muss auf begehbarem Land liegen; Felswände sind ausgeschlossen.
@@ -507,6 +508,12 @@ SW.World = (function () {
       POI.push({ id: 'ambervillage', x: vx + 3, y: vy + 2 });
     }
     { const [gx, gy] = CEN[10]; add('hall', gx - 9, gy - 19, 14, 8); [[-6, -1], [-2, -1], [6, -1]].forEach(o => add('dummy', gx + o[0], gy + o[1], 1, 1)); } // 0.14.0 Meistertempel + Trainingsplatz (Steingarten)
+    { // 0.99.36: Dungeon-Tor (Phase 8) beim Startdorf. Nicht solide: kein Grundriss, keine neue Wand.
+      const gx = Math.round(CEN[0][0]) + 9, gy = Math.round(CEN[0][1]) + 4;
+      add('toriipost', gx, gy, 1, 1, false); add('toriipost', gx + 4, gy, 1, 1, false);
+      add('lintel', gx, gy, 5, 1, false);
+      DUNGEON_GATE = { x: gx + 2.5, y: gy + 1.2 };
+    }
     // Index
     S.forEach(indexStructure);
     const fl = SEG[0] && SEG[0].rivers[1] ? SEG[0].rivers[1][0] : LK; // Wasserfall: Quelle des Ostflusses
@@ -841,7 +848,7 @@ SW.World = (function () {
   }
   build();
   addLandmarks();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct,
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct, dungeonGate: DUNGEON_GATE,
     roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, roomInDoorway, trackRooms, trackRoom,
     buildVillageFence, addProjectStructure, addFixedStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();

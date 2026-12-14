@@ -1381,3 +1381,26 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   #mini { width: 88px; height: 88px; }
   #compass { top: calc(100px + env(safe-area-inset-top, 0px)); width: 88px; }
 }
+
+/* 0.99.36: Dungeon-Panel, Fortschritt und Eingangshinweis (Phase 8 in der Welt) */
+#dg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:26;background:rgba(8,6,4,.72);padding:12px}
+#dg.open{display:flex}
+#dg .dg-box{width:min(560px,92vw);max-height:86vh;overflow:auto;background:#14100c;border:1px solid rgba(232,224,208,.35);border-radius:10px;padding:14px;color:#e8e0d0;font-size:15px}
+#dg .dg-title{font-size:20px;line-height:1.2;margin-bottom:4px}
+#dg .dg-sub{opacity:.75;margin-bottom:8px;font-size:14px}
+#dg .dg-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px 0;flex-wrap:wrap}
+#dg .dg-item{flex:1 1 auto;min-width:150px}
+#dg .dg-meta{opacity:.7;font-size:13px}
+#dg .dg-prog{display:flex;gap:4px;margin:6px 0 10px;flex-wrap:wrap}
+#dg .dg-dot{width:16px;height:16px;border-radius:3px;background:#3a3a44;border:1px solid #55524a;display:block}
+#dg .dg-dot.done{background:#6b8f5a}
+#dg .dg-dot.cur{outline:2px solid #f2c14e}
+#dg .dg-obj{margin:6px 0}
+#dg .dg-puzzle{margin:8px 0;color:#f2c14e}
+#dg .dg-note{opacity:.8;margin:6px 0;font-size:14px}
+#dg .dg-hp{margin:6px 0;font-size:14px}
+#dg .dg-bar{height:8px;background:#2a2620;border:1px solid #4a443a;border-radius:4px;overflow:hidden;margin-bottom:6px}
+#dg .dg-bar i{display:block;height:100%;background:#c8382c}
+#dg .btn{margin:3px 4px 3px 0}
+.dg-hint{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;z-index:22;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(232,224,208,.5);background:rgba(20,16,12,.88);color:#e8e0d0;font-size:15px}
+.dg-hint.on{display:block}
