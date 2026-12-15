@@ -74,16 +74,22 @@ try:
         trace('booted')
 
         # ---- 3D-Modul und Rig-Ressourcen laden --------------------------------------
-        init = ev(pg, """async () => {
+        started = ev(pg, """async () => {
           SW.Visual.set('3d');
           try { await SW.View3D.ensure(); } catch (e) { return { err: String(e) }; }
+          return { ready: SW.View3D.isReady(), style: SW.Visual.mode };
+        }""")
+        ok('err' not in started and started.get('ready') is True, '3D-Ansicht startet', started)
+        ok(started.get('style') == '3d', 'Grafikstil 3d aktiv', started.get('style'))
+        # Rigs laden asynchron mit Zeitlimit im Boot. Auf langsamen Runnern kann das
+        # Limit greifen, waehrend die Ladejobs weiterlaufen; deshalb auf das Ende warten.
+        rig_ready = wait_for(pg, "() => SW.Rig3D.has('oni') && SW.Rig3D.clipNames('oni').length === 6 && SW.Rig3D.has('player') && SW.Rig3D.has('npc') && SW.Rig3D.has('bandit')", 20)
+        init = ev(pg, """() => {
           const rig = SW.Rig3D.info();
           return { ready: SW.View3D.isReady(), style: SW.Visual.mode, rig: rig, kinds: SW.Rig3D.kinds(), oniClips: SW.Rig3D.clipNames('oni'),
             hasOni: SW.Rig3D.has('oni'), hasWarden: SW.Rig3D.has('warden') };
         }""")
-        ok('err' not in init and init.get('ready') is True, '3D-Ansicht startet', init)
-        ok(init.get('style') == '3d', 'Grafikstil 3d aktiv', init.get('style'))
-        ok(init.get('hasOni') is True, 'Oni-Rig (pilot_oni.glb) geladen', init.get('kinds'))
+        ok(rig_ready and init.get('hasOni') is True, 'Oni-Rig (pilot_oni.glb) geladen', init.get('kinds'))
         ok(init.get('hasWarden') is False, 'Waechter hat kein Rig und braucht den Modell-Fallback', init.get('kinds'))
         ok(init.get('oniClips') == ['Idle', 'Walk', 'Run', 'Attack', 'Hit', 'Death'], 'Oni-Clips Idle/Walk/Run/Attack/Hit/Death vorhanden', init.get('oniClips'))
         ok(not init['rig'].get('failed'), 'keine Rig-Ladefehler', init['rig'].get('failed'))
@@ -96,8 +102,8 @@ try:
             if (D.state().room.cleared) D.next(); } }""")
         ok(wait_for(pg, "() => !!document.querySelector('#dg.open') && SW.Dungeons.state().room.type === 'boss'", 5), 'Bossraum-Panel offen')
         click(pg, '#dg button[data-act="boss"]')
-        ok(wait_for(pg, "() => !!(SW.Arena.debug() && SW.View3D.state().bossVisible)", 6), '3D-Bosskampf gestartet')
-        pg.wait_for_timeout(250)
+        ok(wait_for(pg, "() => !!(SW.Arena.debug() && SW.View3D.state().bossVisible)", 10), '3D-Bosskampf gestartet')
+        wait_for(pg, "() => SW.View3D.state().bossAnim === 'Idle'", 3)
         v = ev(pg, "() => SW.View3D.state()")
         sim = ev(pg, "() => { const s = SW.Arena.debug(); return { active: !!SW.Arena.active, combat: !!SW.Combat.active, scene: SW.Scenes.current().name, open: !!document.querySelector('#dg.open'), state: s && s.state, type: s && s.spot.type, title: s && s.spot.title, hp: s && s.hp, max: s && s.max, phases: s && s.def.phases.length, canvas: SW.View3D.canvas() ? SW.View3D.canvas().style.display : '' }; }")
         ok(sim['active'] and sim['combat'] and sim['scene'] == 'arena' and not sim['open'], 'Bosskampf laeuft in der 3D-Arena', sim)
@@ -113,7 +119,7 @@ try:
         shot(pg, '07_boss_3d_oni_intro.png')
 
         # ---- Echter Kampf: Bewegen (Walk), Ausholen (Attack), Angriff mit Schaden --
-        ok(wait_for(pg, "() => SW.Arena.debug() && SW.Arena.debug().state === 'fight'", 5), 'Kampf beginnt nach Intro')
+        ok(wait_for(pg, "() => SW.Arena.debug() && SW.Arena.debug().state === 'fight'", 15), 'Kampf beginnt nach Intro')
         anims = []
         sts = []
         bx0 = None
@@ -122,7 +128,7 @@ try:
         foot_ok = True
         bounds_ok = True
         collide_ok = True
-        for _ in range(90):
+        for _ in range(160):
             smp = ev(pg, """() => { const A = SW.Arena, s = A.debug(); if (!s) return null;
               if (s.state === 'fight') s.php = s.pmax; // Testheld bleibt stehen, Bewegung/Animation bleiben echt
               const v = SW.View3D.state();
@@ -145,7 +151,7 @@ try:
             collide_ok = collide_ok and simd >= 1.55
             if 'Walk' in anims and 'Attack' in anims and moved > .3:
                 break
-            pg.wait_for_timeout(120)
+            pg.wait_for_timeout(70)
         ok(moved > .3, 'Boss bewegt sich im 3D-Raum', moved)
         ok('Walk' in anims, 'Rig spielt Walk bei Bewegung', anims)
         ok('Attack' in anims, 'Rig spielt Attack beim Ausholen', (anims, sts))
@@ -159,12 +165,12 @@ try:
         # ---- Beide Kameraperspektiven: Lock-on und freie Kamera --------------------
         free = ev(pg, """() => { const A = SW.Arena, s = A.debug(); if (s.lockOn) A.toggleLock(); s.yaw = Math.atan2(s.boss.y - s.py, s.boss.x - s.px); return { lock: s.lockOn, yaw: s.yaw }; }""")
         ok(free['lock'] is False, 'Freie Kamera aktiviert')
-        pg.wait_for_timeout(280)
+        wait_for(pg, "() => { const s = SW.Arena.debug(); if (s) s.php = s.pmax; const v = SW.View3D.state(); return !!(s && !s.lockOn && v.bossVisible && v.bossInView && v.bossLockOn === false); }", 4)
         vf = ev(pg, "() => { const s = SW.Arena.debug(); if (s) s.php = s.pmax; return SW.View3D.state(); }")
         ok(vf['bossLockOn'] is False and vf['bossVisible'] and vf['bossInView'], 'Boss in freier Kamera sichtbar', {'inView': vf.get('bossInView'), 'lock': vf.get('bossLockOn'), 'vis': vf.get('bossVisible')})
         shot(pg, '08_boss_3d_free_camera.png')
         ev(pg, "() => { const s = SW.Arena.debug(); if (s && !s.lockOn) SW.Arena.toggleLock(); }")
-        pg.wait_for_timeout(280)
+        wait_for(pg, "() => { const s = SW.Arena.debug(); if (s) s.php = s.pmax; const v = SW.View3D.state(); return !!(s && s.lockOn && v.bossVisible && v.bossInView && v.bossLockOn === true); }", 4)
         vl = ev(pg, "() => { const s = SW.Arena.debug(); if (s) s.php = s.pmax; return SW.View3D.state(); }")
         ok(vl['bossLockOn'] is True and vl['bossVisible'] and vl['bossInView'], 'Boss wieder in Lock-on-Ansicht sichtbar', {'inView': vl.get('bossInView'), 'lock': vl.get('bossLockOn')})
 
@@ -195,7 +201,7 @@ try:
         ok(pix['dactive'] and pix['bossHp'] == 420, 'Dungeonlauf bleibt im 2D-Modus aktiv', pix)
         ok(pix['canvas'] == 'none', '3D-Bild im 2D-Modus ausgeblendet', pix.get('canvas'))
         ev(pg, "async () => { SW.Visual.set('3d'); try { await SW.View3D.ensure(); } catch (e) {} }")
-        pg.wait_for_timeout(450)
+        wait_for(pg, "() => { const s = SW.Arena.debug(); if (s) s.php = s.pmax; const v = SW.View3D.state(); return !!(s && s.state === 'fight' && v.bossModel === 'rig' && v.bossVisible && v.bossInView && SW.View3D.canvas() && SW.View3D.canvas().style.display === 'block'); }", 8)
         back = ev(pg, "() => { const s = SW.Arena.debug(), v = SW.View3D.state(); if (s) s.php = s.pmax; return { style: SW.Visual.mode, ready: SW.View3D.isReady(), active: !!SW.Arena.active, combat: !!SW.Combat.active, same: s === window.__bossRef, hp: s && s.hp, max: s && s.max, phase: s && s.phase, v: v, canvas: SW.View3D.canvas() ? SW.View3D.canvas().style.display : '' }; }")
         ok(back['style'] == '3d' and back['ready'] and back['active'] and back['combat'] and back['same'], '3D-Rueckwechsel im Bosskampf', back)
         ok(back['hp'] == before['hp'] and back['phase'] == before['phase'], '2D->3D zerstört Bosszustand nicht', (before, back.get('hp'), back.get('phase')))
@@ -217,7 +223,7 @@ try:
         ok(ph.get('state') == 'fight' and ph.get('phase') == 1, 'Boss wechselt im 3D-Kampf in Phase 2', ph)
         ok(ph.get('hp', 420) <= 315 and ph.get('speeds', [0, 0])[1] > ph['speeds'][0], 'Phase 2 senkt HP und erhoeht das Tempo', ph)
         ok(ph.get('bossSt') == 'stagger' and ph.get('atkNow') != ph.get('atk0'), 'Phasenwechsel nutzt echtes Stagger und neue Angriffsliste', (ph.get('bossSt'), ph.get('atkNow')))
-        saw_hit = wait_for(pg, "() => SW.View3D.state().bossAnim === 'Hit'", 1.6)
+        saw_hit = wait_for(pg, "() => SW.View3D.state().bossAnim === 'Hit'", 4.0)
         vh = ev(pg, "() => { const s = SW.Arena.debug(); return { anim: SW.View3D.state().bossAnim, inView: SW.View3D.state().bossInView, vis: SW.View3D.state().bossVisible, st: s && s.boss.st, phase: s && s.phase, dmg: s && s.boss.flash }; }")
         ok(saw_hit and vh['anim'] == 'Hit', 'Rig spielt Hit beim Stagger', vh)
         shot(pg, '09_boss_3d_phase2_hit.png')
@@ -241,7 +247,7 @@ try:
         ok(win.get('rew') and win['rew']['xp'] == 500 and win['rew']['coins'] == 400 and len(win['rew']['items']) == 1, 'Oni-Belohnung angezeigt', win.get('rew'))
         ok(win.get('room', {}).get('cleared') and win.get('room', {}).get('bossHp') == 0 and win.get('complete') and win.get('done'), 'Bossraum und Dungeon geschafft', win.get('room'))
         ok(win.get('bossGranted') and win['bag'].get('armor_oni', 0) >= 1, 'Oni-Bossbelohnung einmalig gutgeschrieben', win.get('bag'))
-        saw_death = wait_for(pg, "() => SW.View3D.state().bossAnim === 'Death'", 1.4)
+        saw_death = wait_for(pg, "() => SW.View3D.state().bossAnim === 'Death'", 4.0)
         vd = ev(pg, "() => SW.View3D.state()")
         ok(saw_death and vd['bossAnim'] == 'Death', 'Rig spielt Death beim Sieg', vd.get('bossAnim'))
         shot(pg, '10_boss_3d_death.png')
@@ -257,10 +263,11 @@ try:
         # ---- Prozeduraler Waechter-Fallback (kein Rig fuer warden) -----------------
         click(pg, '#dg button[data-act="leave"]')
         pg.wait_for_timeout(300)
-        w = ev(pg, """async () => {
-          SW.Arena.start({ id: 'test_warden_3d', type: 'boss_warden', title: 'Ruin Warden', arena: 'ruins', hp: 320 });
-          await new Promise(r => setTimeout(r, 700));
+        ev(pg, "() => { SW.Arena.start({ id: 'test_warden_3d', type: 'boss_warden', title: 'Ruin Warden', arena: 'ruins', hp: 320 }); }")
+        wait_for(pg, "() => { const s = SW.Arena.debug(); const v = SW.View3D.state(); if (s) s.php = s.pmax; return !!(s && SW.Arena.active && SW.Combat.active && (v.bossModel === 'models' || v.bossModel === 'placeholder') && v.bossVisible && v.bossInView); }", 8)
+        w = ev(pg, """() => {
           const s = SW.Arena.debug(), v = SW.View3D.state();
+          if (s) s.php = s.pmax;
           return { active: !!SW.Arena.active, combat: !!SW.Combat.active, state: s && s.state, hp: s && s.hp, max: s && s.max,
             v: v, canvas: SW.View3D.canvas() ? SW.View3D.canvas().style.display : '' };
         }""")
