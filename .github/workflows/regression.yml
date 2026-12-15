@@ -94,6 +94,9 @@ jobs:
       - name: Verify scale reference and interior audit
         run: python tests/scale_interiors.py
 
+      - name: Verify spiral tower stairs
+        run: python tests/tower_spiral.py
+
       - name: Verify house entry and exterior collision
         run: python tests/house_entry_regression.py
 
