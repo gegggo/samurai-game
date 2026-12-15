@@ -77,7 +77,7 @@ SW.Loader = (function () {
     if (pc) pc.textContent = Math.round(v * 100) + '%';
     if (msg && m) m.textContent = msg;
   }
-  function hide(now) {
+  function hide(now, done) {
     const b = el(); if (!b) return;
     const wait = now ? 0 : Math.max(0, MIN - (performance.now() - t0));
     const myTip = tipT, mySafe = safety, myGen = loadGen;
@@ -88,6 +88,7 @@ SW.Loader = (function () {
       b.classList.remove('on');
       if (SW.Perf) SW.Perf.mark('loader:hidden');
       if (SW.Engine && SW.Engine.resume) SW.Engine.resume('loader'); // Menue/Titel bleiben offen
+      if (typeof done === 'function') { try { done(); } catch (e) { /* Wechsel darf nicht haengen */ } }
     }, wait);
   }
   function frames(n) { return new Promise(r => { let i = 0; const f = () => (++i >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }); }
@@ -166,22 +167,27 @@ SW.Loader = (function () {
           if (SW.UI && SW.UI.banner) SW.UI.banner(SW.t('visual_3d_fail'));
         }
         set(.85); await frames(3); set(1, msgFor('Ready', 'Fertig'));
-        setTimeout(() => {
-          hide();
+        let finished = false;
+        const finish = () => {
+          if (finished) return; finished = true;
           if (myGen === loadGen) busy = false;
-          SW.Visual.endSwitch(ok, err);
+          SW.Visual.endSwitch(ok, err); // Wechselstatus und Buttons erst nach dem Ladebildschirm freigeben
           lock(false);
           if (typeof after === 'function') { try { after(); } catch (e) { /* Menue darf nicht haengen */ } }
-        }, 200);
+        };
+        setTimeout(() => { hide(false, finish); }, 200);
       })();
     } catch (e) {
       ok = false; err = e;
       if (SW.Visual.mode === '3d') SW.Visual.set(prev, { force: true });
       if (SW.Engine && SW.Engine.dispose) SW.Engine.dispose('World3D');
       if (SW.UI && SW.UI.banner) SW.UI.banner(SW.t('visual_3d_fail'));
-      hide(); if (myGen === loadGen) busy = false;
-      SW.Visual.endSwitch(false, e); lock(false);
-      if (typeof after === 'function') { try { after(); } catch (e2) { /* egal */ } }
+      hide(false, () => {
+        if (myGen === loadGen) busy = false;
+        SW.Visual.endSwitch(false, e);
+        lock(false);
+        if (typeof after === 'function') { try { after(); } catch (e2) { /* egal */ } }
+      });
     }
     return true;
   }

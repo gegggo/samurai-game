@@ -87,30 +87,46 @@ try:
         page.locator("#shop .shop-t button").filter(has_text="Repair").click()
         repair_icon = page.locator("#shop-body .shop-item-row .shop-item-icon, #shop-body .shop-item-row .shop-item-glyph").count() > 0
         page.locator("#shop .shop-h button").click()
-        page.wait_for_timeout(4300)
+        page.wait_for_function("() => !SW.Loader.isOn()", timeout=10000)
         tabs = page.evaluate("""() => {
           if (SW.Visual.mode !== 'lite') SW.Visual.set('lite');
           SW.UI.open('settings');
           const lite = [...document.querySelectorAll('#menu-tabs button')].map(b => b.dataset.k);
-          SW.Visual.set('pixel');
+          const started = SW.Loader.switchTo('pixel');
           const pixel = [...document.querySelectorAll('#menu-tabs button')].map(b => b.dataset.k);
-          const loading = document.getElementById('loading');
-          const loaderShown = !loading.classList.contains('done');
-          SW.Visual.set('lite');
-          const interruptedHidden = loading.classList.contains('done');
-          SW.Visual.set('pixel');
+          const boot = document.getElementById('boot');
+          const buttons = [...document.querySelectorAll('[data-visual]')];
+          const loaderShown = SW.Loader.isOn() && boot.classList.contains('on');
+          const buttonsLocked = buttons.length === 3 && buttons.every(b => b.disabled && b.getAttribute('aria-disabled') === 'true');
+          const switching = SW.Visual.isSwitching() && SW.Visual.state().target === 'pixel';
+          const blocked = SW.Loader.switchTo('lite') === false && SW.Visual.set('lite') === false;
+          const stillShown = SW.Loader.isOn() && SW.Visual.isSwitching() && SW.Visual.mode === 'pixel';
           return {
             liteHasExtra: lite.includes('character') || lite.includes('karma'),
             pixelHasCharacter: pixel.includes('character'),
             pixelHasKarma: pixel.includes('karma'),
             pixelHasSkilltree: pixel.includes('skilltree'),
-            loaderShown: loaderShown,
-            interruptedTransitionResets: interruptedHidden,
-            secondTransitionShown: !loading.classList.contains('done')
+            started, loaderShown, buttonsLocked, switching, blocked, stillShown
           };
         }""")
-        page.wait_for_timeout(2700)
-        loader_hidden = page.evaluate("() => document.getElementById('loading').classList.contains('done')")
+        page.wait_for_timeout(2500)
+        mid_switch = page.evaluate("""() => {
+          const buttons = [...document.querySelectorAll('[data-visual]')];
+          return {
+            on: SW.Loader.isOn(),
+            bootOn: document.getElementById('boot').classList.contains('on'),
+            switching: SW.Visual.isSwitching(),
+            mode: SW.Visual.mode,
+            locked: buttons.length === 3 && buttons.every(b => b.disabled)
+          };
+        }""")
+        page.wait_for_timeout(2300)
+        loader_hidden = page.evaluate("""() => {
+          const buttons = [...document.querySelectorAll('[data-visual]')];
+          return !SW.Loader.isOn() && !document.getElementById('boot').classList.contains('on') &&
+            SW.Visual.mode === 'pixel' && !SW.Visual.isSwitching() &&
+            buttons.length === 3 && buttons.every(b => !b.disabled && b.getAttribute('aria-disabled') === 'false');
+        }""")
         browser.close()
         checks = {
           "single general trader sells herbs and goods": result.get("herbMerchantRemoved") and result.get("goodsAndHerbsCombined"),
@@ -123,14 +139,14 @@ try:
           "sell rows show item icons": sell_icon,
           "repair rows show item icons": repair_icon,
           "Character and Karma live inside the Skilltree tab (no own tabs)": not tabs["liteHasExtra"] and not tabs["pixelHasCharacter"] and not tabs["pixelHasKarma"] and tabs["pixelHasSkilltree"],
-          "Lite-to-Pixel loading overlay lasts about 2.5s": tabs["loaderShown"] and loader_hidden,
-          "interrupted mode switch restores the loading overlay state": tabs["interruptedTransitionResets"] and tabs["secondTransitionShown"],
+          "Lite-to-Pixel switch shows the loading overlay for the minimum duration": tabs["started"] and tabs["loaderShown"] and tabs["buttonsLocked"] and tabs["switching"] and tabs["blocked"] and tabs["stillShown"] and mid_switch["on"] and mid_switch["bootOn"] and mid_switch["switching"] and mid_switch["locked"] and mid_switch["mode"] == "pixel" and loader_hidden,
+          "second mode switch during the loading overlay is rejected": tabs["blocked"] and tabs["stillShown"] and (not tabs["loaderShown"] or tabs["buttonsLocked"]),
           "no runtime errors": not errors
         }
         for name, ok in checks.items():
             print(("PASS " if ok else "FAIL ") + name)
         if not all(checks.values()):
-            print(result, armor_ui, tabs, errors)
+            print(result, armor_ui, tabs, mid_switch, errors)
             raise SystemExit(1)
 finally:
     server.terminate()

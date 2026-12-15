@@ -32,8 +32,10 @@ Buttons und zeigt den aktuellen Stil.
 5. Fehler (kein WebGL, Datei fehlt, `World3D.show()` scheitert): zurueck zum
    vorherigen Stil, 3D-Renderer freigeben, Meldung `visual_3d_fail`, Buttons
    entsperren. Kein halber 3D-Zustand.
-6. `endSwitch()` und `after()` laufen in jedem Fall; die Buttons werden wieder
-   aktiviert.
+6. `endSwitch()` und `after()` laufen in jedem Fall, aber erst nachdem der
+   Ladebildschirm seine Mindestdauer erreicht hat und ausgeblendet ist. Erst
+   dann werden die Buttons wieder aktiviert; ein zweiter Wechsel bleibt bis
+   dahin gesperrt.
 
 ## Trennung der Plattformen
 
