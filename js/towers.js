@@ -31,10 +31,13 @@ SW.Towers = (function () {
   // ---- Bauform ----------------------------------------------------------
   // Alle Masse in Baueinheiten; der Turm wird gleichmaessig auf HEIGHT skaliert.
   const FL0 = .9;          // Boden der Erdgeschoss-Etage ueber dem Sockel
-  const SH = 3.6;          // Etagenhoehe (Rampe bleibt unter der Kletterschwelle)
-  const R0 = 3.2;          // halbe Seitenbreite Erdgeschoss (quadratische Pagode)
-  const SHRINK = .22;      // jede Etage kleiner
-  const RAMP_W = .7;       // halbe Breite des Treppenhauses (Mitte des Turms)
+  const SH = 3.6;          // Etagenhoehe
+  const R0 = 3.5;          // halbe Seitenbreite Erdgeschoss (quadratische Pagode)
+  const SHRINK = .12;      // jede Etage kleiner (Ringbreite bleibt begehbar)
+  const CORE = .58;        // Radius des zentralen Turmkoerpers (nicht begehbar)
+  const STAIR_R = 1.75;    // Aussenradius der Wendeltreppe um den Kern
+  const STEPS = 18;        // Stufen je Etage (volle Windung 360 Grad)
+  const LANDING = .55;     // halber Winkel des Landebereichs an der Treppe (Richtung +z)
   const DOORW = .9;        // Tuerbreite in Baueinheiten an der +z-Seite
   const STYLE = {
     // Japan: Holz, helle Daecher, 5 Etagen. China: rot/gold, gruene Glasurziegel, 4 Etagen.
@@ -264,33 +267,35 @@ SW.Towers = (function () {
   }
   function storyGeom(t) {
     const s = scaleOf(t), st = STYLE[t.style] || STYLE.japan, n = st.stories;
-    return { s, n, sh: SH * s, r0: R0 * s, shrink: SHRINK * s, rampW: RAMP_W * s, fl0: baseOf(t) + FL0 * s, plat: baseOf(t) + (FL0 + n * SH) * s };
+    const topR = R0 - (n - 1) * SHRINK - .35;                 // begehbare Aussichtsplattform
+    return { s, n, sh: SH * s, r0: R0 * s, shrink: SHRINK * s, core: CORE * s, stairR: STAIR_R * s,
+      fl0: baseOf(t) + FL0 * s, plat: baseOf(t) + (FL0 + n * SH) * s, topR: topR * s };
   }
-  // Boden im Turm: Etagenscheibe, Wendelrampe oder Aussichtsplattform.
-  // Mehrere Etagen liegen uebereinander; gewaehlt wird die Hoehe, die der Spieler-
-  // hoehe am naechsten liegt (sonst die unterste). So bleibt die Funktion eindeutig.
+  // Boden im Turm: Etagenring, echte Wendeltreppe (360 Grad um den Kern) oder Plattform.
+  // Die Treppe windet in jeder Etage gleichsinnig von +z (Winkel 0) einmal herum bis
+  // +z auf der naechsten Etage. Mehrere Etagen liegen uebereinander; gewaehlt wird die
+  // Hoehe, die der aktuellen Spielerhoehe am naechsten liegt.
   V.groundAt = function (x, z) {
     const t = towerAt(x, z);
     if (!t) return null;
     const g = storyGeom(t), l = local(t, x, z);
     const m = Math.max(Math.abs(l.x), Math.abs(l.z));         // quadratischer Grundriss
     if (m > g.r0 + .8 * g.s) return null;
-    // Treppenhaus: gerader Lauf in der Mitte, Richtung je Etage wechselnd (Kabinentreppe).
-    // Dadurch gibt es keine Naht wie bei einer Wendel: die Hoehe laeuft stetig von
-    // Etage zu Etage, eine Steigung deutlich unter der Kletterschwelle.
-    const strip = Math.abs(l.x) <= g.rampW + .06 * g.s;
+    const r = Math.hypot(l.x, l.z);
+    const ang = norm(Math.atan2(l.x, l.z));                   // 0 = +z (Tuer), waechst nach +x
     const cands = [];
     for (let k = 0; k < g.n; k++) {
-      const Rk = g.r0 - k * g.shrink, rin = Rk - .6 * g.s, fw = Rk - .12 * g.s;
-      const dir = k % 2 === 0 ? -1 : 1;                        // Erdgeschoss beginnt an der Tuer (+z)
-      const u = clamp01((l.z * dir + rin) / (2 * rin));
-      const onStair = strip && Math.abs(l.z) <= rin + .1 * g.s;
-      if (onStair) cands.push(g.fl0 + k * g.sh + u * g.sh);
-      else if (m < fw) cands.push(g.fl0 + k * g.sh);
+      const Rk = g.r0 - k * g.shrink, fw = Rk - .16 * g.s, yk = g.fl0 + k * g.sh;
+      // Wendeltreppe: Ring zwischen Kern und Aussenkante, Hoehe steigt mit dem Winkel.
+      if (r >= g.core - .02 * g.s && r <= g.stairR + .02 * g.s) cands.push(yk + (ang / TAU) * g.sh);
+      // Etagenboden: Ring ausserhalb der Treppenoeffnung bis zur Wand.
+      if (r >= g.stairR - .04 * g.s && m <= fw) cands.push(yk);
     }
-    // Plattform ueber der letzten Etage.
-    const fwTop = g.r0 - (g.n - 1) * g.shrink - .12 * g.s;
-    if (m <= fwTop) cands.push(g.plat);
+    // Aussichtsplattform ueber der letzten Etage: Ring um die Treppenoeffnung, nur der
+    // Landebereich (+z) verbindet Treppe und Plattform. Sonst waere die Oeffnung unsichtbar
+    // geschlossen und der Abstieg nicht moeglich.
+    const landing = ang < LANDING || ang > TAU - LANDING;
+    if (m <= g.topR && (r >= g.stairR - .04 * g.s || landing)) cands.push(g.plat);
     if (!cands.length) return null;
     const pz = SW.Player && SW.Player.z != null ? SW.Player.z : null;
     let best = cands[0];
@@ -298,27 +303,43 @@ SW.Towers = (function () {
     else for (const c of cands) if (Math.abs(c - pz) < Math.abs(best - pz)) best = c;
     return best;
   };
-  // Fest? Waende, Decken, Mast, Geländer, Pavillon. Die Tuer im Erdgeschoss ist offen.
+  // Fest? Aussenwaende, zentraler Kern, Treppen-Gelaender, Etagendecken, Plattform.
+  // Die Tuer im Erdgeschoss und der Landebereich der Wendeltreppe sind offen.
   V.wallHit = function (x, z, y) {
     const t = towerAt(x, z);
     if (!t) return false;
     const g = storyGeom(t), l = local(t, x, z);
     const m = Math.max(Math.abs(l.x), Math.abs(l.z));
-    const topHalf = g.r0 - (g.n - 1) * g.shrink;
-    if (y >= g.plat - .15 * g.s && y <= g.plat + 1.15 * g.s && m >= topHalf - .5 * g.s && m <= topHalf + .2 * g.s) return true; // Gelaender
+    const r = Math.hypot(l.x, l.z);
+    const ang = norm(Math.atan2(l.x, l.z));
+    const landing = ang < LANDING || ang > TAU - LANDING;
+    // Zentraler Turmkoerper: durchgehend bis unter die Plattform, nicht begehbar.
+    if (y >= g.fl0 - .8 * g.s && y <= g.plat - .15 * g.s && r < g.core + .1 * g.s) return true;
+    // Plattform-Gelaender und Dachkante.
+    if (y >= g.plat - .15 * g.s && y <= g.plat + 1.15 * g.s && m >= g.topR - .5 * g.s && m <= g.topR + .2 * g.s) return true;
     for (let k = 0; k < g.n; k++) {
-      const Rk = g.r0 - k * g.shrink, fw = Rk - .12 * g.s;
+      const Rk = g.r0 - k * g.shrink, fw = Rk - .16 * g.s;
       const fl = g.fl0 + k * g.sh, top = fl + g.sh * .82;
       // Vier Aussenwaende; die Tuer ist nur im Erdgeschoss auf der +z-Seite offen.
       if (y >= fl && y <= top && m >= Rk - .3 * g.s && m <= Rk + .3 * g.s) {
         if (k === 0 && l.z > 0 && Math.abs(l.x) < DOORW / 2 * g.s) continue;
         return true;
       }
-      // Etagendecke/-boden als Kamerasperre; begehbar bleibt sie ueber groundAt.
-      if (k > 0 && Math.abs(y - fl) < .16 * g.s && m < fw + .05 * g.s &&
-        !(Math.abs(l.x) <= g.rampW && Math.abs(l.z) <= Rk - .6 * g.s)) return true;
+      // Gelaender an der Aussenkante der Wendeltreppe: nur am Landebereich (+z) offen.
+      if (!landing && y > fl + .1 * g.s && y <= fl + g.sh + .05 * g.s &&
+        r >= g.stairR - .09 * g.s && r <= g.stairR + .09 * g.s) return true;
+      // Etagendecke/-boden ausserhalb der runden Treppenoeffnung als Sperre.
+      if (k > 0 && Math.abs(y - fl) < .22 * g.s && r > g.stairR - .02 * g.s && m <= Rk + .2 * g.s) return true;
     }
+    // Plattformboden als Decke von unten (ausserhalb der Treppenoeffnung).
+    if (Math.abs(y - g.plat) < .22 * g.s && r > g.stairR - .02 * g.s && m <= g.topR + .2 * g.s) return true;
     return false;
+  };
+  // Layout fuer Tests und Doku (Wendelgeometrie in lokalen Einheiten).
+  V.stairLayout = function (t) {
+    if (!t) return null;
+    const g = storyGeom(t);
+    return { core: g.core, stairR: g.stairR, storyH: g.sh, stories: g.n, steps: STEPS, floorY: g.fl0, platformY: g.plat, topR: g.topR, r0: g.r0 };
   };
 
   // ---- Zeichnen ---------------------------------------------------------
@@ -331,6 +352,7 @@ SW.Towers = (function () {
     const o = p.open ? 1 : 0;
     if (p.k === 'box') return new T.BoxGeometry(p.w, p.h, p.d);
     if (p.k === 'cone') return new T.ConeGeometry(p.r, p.h, p.n || 8);
+    if (p.k === 'ring') return new T.RingGeometry(p.r0, p.r1, p.n || 24, 1);
     return new T.CylinderGeometry(p.r0, p.r1, p.h, p.n || 8, 1, o, p.ts || 0, p.tl === undefined ? TAU : p.tl);
   }
   function mergeGroup(T, list) {
@@ -365,6 +387,7 @@ SW.Towers = (function () {
   function pagodaSquare(st) {
     const B = new Map(), add = (c, p) => { let a = B.get(c); if (!a) B.set(c, a = []); a.push(p); };
     const box = (c, w, h, d, x, y, z, rx, ry, rz) => add(c, { k: 'box', w, h, d, x, y, z, rx, ry, rz });
+    // (RAMP_W und die alte gerade Rampe sind durch die Wendeltreppe ersetzt.)
     const cone = (c, r, h, x, y, z, n, ry) => add(c, { k: 'cone', r, h, x, y, z, n: n || 4, ry });
     const N = st.stories;
     box(st.base, 9.8, 5.4, 9.8, 0, -2.5, 0);
@@ -399,13 +422,21 @@ SW.Towers = (function () {
         box(st.beam, .22, .18, 2 * Rk, Rk, yy, 0);
         box(st.beam, .22, .18, 2 * Rk, -Rk, yy, 0);
       }
-      const fw = Rk - .12, pw = fw - RAMP_W;
-      if (pw > .1) for (const sd of [-1, 1]) box(st.beam, pw, .18, 2 * fw, sd * (RAMP_W + pw / 2), y0 - .09, 0);
-      for (const sz of [-1, 1]) box(st.beam, 2 * RAMP_W, .18, fw - RI, 0, y0 - .09, sz * (RI + (fw - RI) / 2));
-      const dir = k % 2 === 0 ? -1 : 1, step = 2 * RI / 16;
-      for (let i = 0; i < 16; i++) {
-        const u = (i + .5) / 16, z = (u * 2 * RI - RI) / dir;
-        box(st.roof2, 2 * RAMP_W, .16, step * 1.02, 0, y0 + u * SH, z);
+      // Etagenboden als Ring um die Treppenoeffnung plus vier Eckstuecke bis zur Wand.
+      add(st.beam, { k: 'ring', r0: STAIR_R, r1: Rk - .2, n: 28, x: 0, y: y0 - .05, z: 0, rx: -Math.PI / 2 });
+      const corner = Rk * (1 - .7071), cc = Rk * .85355;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1])
+        box(st.beam, corner, .18, corner, sx * cc, y0 - .09, sz * cc);
+      // Echte Wendeltreppe: STEPS Stufen je Etage, eine volle Windung um den Kern.
+      // Die Stufe i liegt bei Winkel (i+.5)/STEPS*2PI und Hoehe (i+.5)/STEPS*SH.
+      const rMid = (CORE + STAIR_R) / 2, stepH = SH / STEPS;
+      for (let i = 0; i < STEPS; i++) {
+        const a = (i + .5) / STEPS * TAU, u = (i + .5) / STEPS;
+        const tw = rMid * TAU / STEPS * 1.08, td = STAIR_R - CORE + .04;
+        box(st.roof2, tw, .12, td, Math.sin(a) * rMid, y0 + u * SH - .06, Math.cos(a) * rMid, 0, a, 0);
+        // Handlauf an der Aussenkante, nur ausserhalb des Landebereichs.
+        if (!(a < LANDING || a > TAU - LANDING))
+          box(st.rail, .07, .95, .07, Math.sin(a) * (STAIR_R - .06), y0 + u * SH + .48, Math.cos(a) * (STAIR_R - .06));
       }
       if (k < N - 1) {
         const ry = y0 + WH, e = Rk + 1.5;
@@ -419,8 +450,14 @@ SW.Towers = (function () {
       }
     }
     const PL = FL0 + N * SH, RL = R0 - (N - 1) * SHRINK - .35;
-    box(st.beam, 2 * RL, .22, 2 * RL, 0, PL - .11, 0);
-    box(st.beam, 2 * RAMP_W, .18, R0 - (N - 1) * SHRINK - RL, 0, PL - .09, (RL + R0 - (N - 1) * SHRINK) / 2);
+    // Plattform als Ring mit Treppenoeffnung; der Landebereich (+z) ist die Bruecke.
+    add(st.beam, { k: 'ring', r0: STAIR_R, r1: RL - .05, n: 28, x: 0, y: PL - .05, z: 0, rx: -Math.PI / 2 });
+    const pcorner = RL * (1 - .7071), pcc = RL * .85355;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(st.beam, pcorner, .18, pcorner, sx * pcc, PL - .09, sz * pcc);
+    const bridgeW = 2 * STAIR_R * Math.sin(LANDING) * .95;
+    box(st.beam, bridgeW, .18, RL - STAIR_R + .05, 0, PL - .09, (STAIR_R + RL) / 2);
+    // Zentraler Turmkoerper (durchgehend vom Erdgeschoss bis unter die Plattform).
+    add(st.pillar, { k: 'cyl', r0: CORE, r1: CORE, h: N * SH, n: 12, x: 0, y: FL0 + N * SH / 2, z: 0 });
     for (let i = 0; i < 12; i++) {
       const q = (i % 3 - 1) * (RL - .2), side = Math.floor(i / 3);
       const x = side === 0 ? RL : side === 1 ? -RL : q, z = side < 2 ? q : (side === 2 ? RL : -RL);
