@@ -194,20 +194,11 @@ SW.Rig3D = (function () {
     for (const rig of live) rig.update(dt);
   };
   R.dispose = function () {
+    // Nur die laufenden Figuren freigeben. Die geladenen Prototypen bleiben: sie
+    // sind die Vorlage fuer den naechsten 3D-Start. Wurden sie hier entsorgt,
+    // standen nach 3D -> 2D -> 3D alle Figuren ohne Rig da (prozeduraler Fallback).
     for (const rig of Array.from(live)) rig.dispose();
     live.clear();
-    for (const [, p] of proto) {
-      p.scene.traverse(o => {
-        if (o.geometry && o.geometry.dispose) o.geometry.dispose();
-        if (o.material) {
-          const mats = Array.isArray(o.material) ? o.material : [o.material];
-          for (const m of mats) { if (m.map && m.map.dispose) m.map.dispose(); if (m.dispose) m.dispose(); }
-        }
-      });
-    }
-    proto.clear();
-    if (loader && loader.manager) { try { loader.manager.onLoad = null; } catch (e) { /* egal */ } }
-    loader = null;
   };
   // Einmal laden, bevor die Welt ihre Figuren baut. Fehler sind erlaubt und fuehren
   // zum prozeduralen Modell; das Zeitlimit haelt den 3D-Start nicht auf.

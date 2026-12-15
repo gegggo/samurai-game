@@ -1,9 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.47** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.48** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.48 – PR 12: Rigs, Kamera und Pause im 3D-Modus (14.12.2026)
+
+- **Rigs nach 3D → 2D → 3D verloren:** `Rig3D.dispose()` gab auch die geladenen Prototypen frei und leerte den Cache. Beim naechsten 3D-Start waren alle Figuren prozedural. Jetzt werden nur die laufenden Figuren freigegeben; die vier Prototypen bleiben als Vorlage. `tests/rig_world.py` prueft die Rueckkehr mit vier geladenen Rigs und einer geriggten Spielerfigur.
+- **Kamera durch Gebaeude:** Der Kamera-Boom prueft jetzt zusaetzlich `SW.Collide3D.block` und schiebt die Kamera mit `resolve` aus jedem Koerper. `tests/camera_modes.py` stellt den Spieler hinter ein Haus und prueft, dass die Kamera nicht in der Wand steht.
+- **3D rendert bei offenem Menue:** `World3D.tick` und die eigene RAF zeichnen nicht mehr, solange `SW.paused` gilt. Das Canvas bleibt stehen; der naechste Tick nach dem Schliessen zeichnet weiter. Test in `camera_modes.py`.
+- **Tests:** `tests/camera_modes.py` 13/13, `tests/rig_world.py` 14/14. CI ruft beide auf.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (laeuft nach dem Push).
 
 ## 0.99.47 – PR 11: NPC-Laden, Sage-Quest und Handwerk (14.12.2026)
 
