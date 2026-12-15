@@ -547,11 +547,19 @@ SW.World = (function () {
       POI.push({ id: 'ambervillage', x: vx + 3, y: vy + 2 });
     }
     { const [gx, gy] = CEN[10]; add('hall', gx - 9, gy - 19, 14, 8); [[-6, -1], [-2, -1], [6, -1]].forEach(o => add('dummy', gx + o[0], gy + o[1], 1, 1)); } // 0.14.0 Meistertempel + Trainingsplatz (Steingarten)
-    { // 0.99.36: Dungeon-Tor (Phase 8) beim Startdorf. Nicht solide: kein Grundriss, keine neue Wand.
-      const gx = Math.round(CEN[0][0]) + 9, gy = Math.round(CEN[0][1]) + 4;
-      add('toriipost', gx, gy, 1, 1, false); add('toriipost', gx + 4, gy, 1, 1, false);
-      add('lintel', gx, gy, 5, 1, false);
-      DUNGEON_GATE = { x: gx + 2.5, y: gy + 1.2 };
+    { // 0.99.55: Dungeon-Eingang als verfallenes Heiligtum ausserhalb des Dorfes.
+      // Nordhuegel vor Hinode: kein Haus, keine Strasse, kein NPC-Weg. Der Vorplatz
+      // wird von Baeumen/Felsen freigehalten; Tor, Ruine und Laternen bilden den Ort.
+      const gx = Math.round(CEN[0][0]), gy = Math.round(CEN[0][1]) - 24;
+      clearRect(gx + .5, gy - 2, 8);
+      add('dungeon_gate', gx - 2, gy - 1, 5, 2, false);       // sichtbarer Steinbogen, begehbar
+      add('ruinhouse', gx - 3, gy - 8, 7, 5);                 // verfallenes Heiligtum dahinter
+      add('ruinwall', gx - 5, gy - 4, 1, 1); add('ruinwall', gx + 5, gy - 4, 1, 1);
+      add('pillar', gx - 4, gy - 1, 1, 1); add('pillar', gx + 4, gy - 1, 1, 1);
+      add('toriipost', gx - 4, gy + 2, 1, 1, false); add('toriipost', gx + 4, gy + 2, 1, 1, false);
+      add('lintel', gx - 4, gy + 2, 9, 1, false);
+      DUNGEON_GATE = { x: gx + .5, y: gy + 1.2 };
+      POI.push({ id: 'dungeongate', x: gx + .5, y: gy + 1.2 });
     }
     // Index
     S.forEach(indexStructure);

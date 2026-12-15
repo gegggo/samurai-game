@@ -709,7 +709,8 @@ SW.World3D = (function () {
   // standen als kleine Haeuser in der Landschaft (falsche Gebaeude, falsche Kollision).
   const S_KIND = { house: 'house', hut: 'hut', hall: 'hall', shrine: 'shrine', tent: 'tent', cave: 'cave',
     tower: 'watchtower_small', warehouse: 'warehouse', ruinhouse: 'house_b',
-    fence: 'palisade', palisade: 'palisade', ruinwall: 'palisade', lintel: 'torii', pillar: 'pillar' };
+    fence: 'palisade', palisade: 'palisade', ruinwall: 'palisade', lintel: 'torii', pillar: 'pillar',
+    dungeon_gate: 'gate_arch' };
   const SKIP_3D = { toriipost: 1, cage: 1, dummy: 1 };   // 2D-Deko ohne eigenes 3D-Modell
   // Modellart aus der Modellbibliothek (models.js); fehlt die Auskunft, gilt S_KIND.
   function buildingKind(s, v) {

@@ -1122,6 +1122,26 @@ SW.Render = (function () {
     c.fillStyle = '#c18a50'; c.fillRect(doorX + u * .06, doorY + doorH * .22, doorW - u * .12, Math.max(1, doorH * .2));
     c.fillStyle = '#e5bd69'; c.beginPath(); c.arc(doorX + doorW * .78, doorY + doorH * .52, Math.max(1, u * .035), 0, Math.PI * 2); c.fill();
   }
+  // Dungeon-Eingang: begehbarer Steinbogen mit dunklem Durchgang, roter Torii-Rahmen
+  // und Stufen. Bewusst als eigener Typ, damit er nicht wie ein zufaelliges Menueobjekt
+  // im Dorf wirkt und in Lite und Pixel gleich lesbar bleibt.
+  function dungeonGate(c, s, sx, sy, u) {
+    const w = s.w * u, hh = s.h * u, bot = sy + hh, cx = sx + w / 2;
+    shadow(c, cx, bot, w * .55, u * .22);
+    c.fillStyle = '#6d695f'; c.fillRect(sx + u * .1, bot - u * .28, w - u * .2, u * .28);
+    c.fillStyle = '#8a8578'; c.fillRect(sx + u * .2, bot - u * .42, w - u * .4, u * .16);
+    // Dunkler Durchgang, von einem Steinbogen gefasst.
+    c.fillStyle = '#2a2620'; c.beginPath();
+    c.moveTo(cx - u * .72, bot - u * .3); c.lineTo(cx - u * .72, bot - u * 1.35);
+    c.quadraticCurveTo(cx, bot - u * 2.15, cx + u * .72, bot - u * 1.35);
+    c.lineTo(cx + u * .72, bot - u * .3); c.closePath(); c.fill();
+    c.strokeStyle = '#a39e92'; c.lineWidth = Math.max(1, u * .12); c.stroke();
+    c.fillStyle = '#b5352b'; c.fillRect(cx - u * 1.15, bot - u * 2.35, u * .16, u * 2.05);
+    c.fillRect(cx + u * .99, bot - u * 2.35, u * .16, u * 2.05);
+    c.fillStyle = '#8f2a22'; c.fillRect(cx - u * 1.3, bot - u * 2.5, u * 2.6, u * .18);
+    c.fillStyle = '#1e1b22'; c.fillRect(cx - u * 1.45, bot - u * 2.72, u * 2.9, u * .16);
+    c.fillStyle = 'rgba(255,210,120,.18)'; c.beginPath(); c.ellipse(cx, bot - u * .55, u * .55, u * .3, 0, 0, TAU); c.fill();
+  }
   function drawStruct(c, s, ox, oy, u) {
     const sx = s.x * u + ox, sy = s.y * u + oy;
     if (SW.Visual && SW.Visual.isPixel() && (s.type === 'toriipost' || s.type === 'lintel') && artLoaded(ART.props)) {
@@ -1140,6 +1160,7 @@ SW.Render = (function () {
       case 'cage': cage(c, s, sx, sy, u); break;
       case 'pillar': pillar(c, sx + u / 2, sy + u * .85, u, s.v); break;
       case 'dummy': dummy(c, s, sx, sy, u); break;
+      case 'dungeon_gate': dungeonGate(c, s, sx, sy, u); break;
     }
   }
 
