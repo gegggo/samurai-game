@@ -324,19 +324,26 @@ SW.Menus = (function () {
     add(root, row);
     add(root, el('b', '', T('visual_title')));
     const vrow = el('div', 'row');
-    ['pixel', 'lite', '3d'].forEach(m => add(vrow, btn(T('visual_' + m), SW.Visual.mode === m ? 'on' : '', () => {
-      if (m === SW.Visual.mode) return; // schon aktiv: kein Ladebildschirm
-      // 0.98.0: Stilwechsel laeuft ueber den Ladebildschirm (min. 4,5 s, wartet auf 3D).
-      if (SW.Loader && SW.Loader.switchTo) SW.Loader.switchTo(m, refresh);
-      else {
-        SW.Visual.set(m); refresh();
-        if (m === '3d' && SW.View3D) SW.View3D.ensure().catch(() => { // WebGL fehlt oder Datei laedt nicht: zurueck zu Pixel
-          if (SW.Visual.mode === '3d') SW.Visual.set('pixel');
-          if (SW.UI && SW.UI.banner) SW.UI.banner(T('visual_3d_fail'));
-          refresh();
-        });
-      }
-    })));
+    ['pixel', 'lite', '3d'].forEach(m => {
+      const b = btn(T('visual_' + m), SW.Visual.mode === m ? 'on' : '', () => {
+        if (m === SW.Visual.mode || SW.Visual.isSwitching()) return; // schon aktiv oder Wechsel laeuft
+        // 0.98.0: Stilwechsel laeuft ueber den Ladebildschirm (min. 4,5 s, wartet auf 3D).
+        if (SW.Loader && SW.Loader.switchTo) SW.Loader.switchTo(m, refresh);
+        else {
+          const prev = SW.Visual.mode;
+          if (!SW.Visual.beginSwitch(m)) return;
+          SW.Visual.set(m, { force: true }); refresh();
+          if (m === '3d' && SW.View3D) SW.View3D.ensure().then(() => SW.Visual.endSwitch(true)).catch(() => { // WebGL fehlt oder Datei laedt nicht: zurueck
+            if (SW.Visual.mode === '3d') SW.Visual.set(prev, { force: true });
+            if (SW.UI && SW.UI.banner) SW.UI.banner(T('visual_3d_fail'));
+            SW.Visual.endSwitch(false, '3d'); refresh();
+          });
+          else SW.Visual.endSwitch(true);
+        }
+      });
+      b.dataset.visual = m; b.setAttribute('aria-pressed', SW.Visual.mode === m ? 'true' : 'false');
+      add(vrow, b);
+    });
     add(root, vrow, el('small', '', T('visual_hint')));
     // Sichtweite der 3D-Welt: kleine Stufen bis zur ganzen Karte.
     // 0.99.0: nur im 3D-Stil sichtbar (Punkt 11) - Pixel und Lite zeigen die Einstellung nicht.

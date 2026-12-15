@@ -76,7 +76,7 @@
   window.addEventListener('DOMContentLoaded', () => {
     if (!SW.Visual || !SW.Visual.isThree()) return;
     V.ensure().catch(() => {
-      if (SW.Visual.isThree()) SW.Visual.set('pixel');
+      if (SW.Visual.isThree()) SW.Visual.set('pixel', { force: true });
       if (SW.UI && SW.UI.banner) SW.UI.banner(SW.t('visual_3d_fail'));
     });
   });

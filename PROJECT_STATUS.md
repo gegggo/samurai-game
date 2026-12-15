@@ -2,11 +2,11 @@
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
 Bericht und iPhone-Testliste der Nachtmission: `docs/NIGHT_MISSION_IPHONE_TEST.md`.
-Stand: 15.12.2026, Version **0.99.58** (`js/config.js`), Welt 8000×5200.
+Stand: 15.12.2026, Version **0.99.59** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
 
-## 0.99.53–0.99.58 – Grosse Welt- und Gameplay-Ueberarbeitung (15.12.2026)
+## 0.99.53–0.99.59 – Grosse Welt- und Gameplay-Ueberarbeitung (15.12.2026)
 
 Gestapelte PRs auf Basis `docs/dungeon-finalization` (nicht gemergt):
 
@@ -16,6 +16,7 @@ Gestapelte PRs auf Basis `docs/dungeon-finalization` (nicht gemergt):
 - **0.99.56 (PR D):** Begehbarer Dungeon-Komplex. `js/dungeon-world.js` baut fuer jeden Dungeon einen Raumgraphen mit Hauptweg, Nebenraum, sichtbaren Tueren, verschlossener Boss-Tuer und regionalem Thema (Sun Coast, Abandoned Fortress, Jade Highlands, Mirror Lake). Platten, Schalter, Spiegel, Bloecke und Kombinationen werden in der Welt bedient; Gegner und Bosse stehen im Raum und werden mit echten Angriffen besiegt. `D.goto()` ergaenzt die lineare Panel-Reihenfolge; `SW.Dungeons` bleibt Fortschritts- und Speicherquelle. Neuer Spielstandsteil `dungeonWorld` (abwaertskompatibel), Welt-HUD und 3D werden waehrend des Dungeons ausgeblendet, Lite/Pixel zeichnen direkt. Panel bleibt Info/Liste mit neuem Knopf „In der Welt erkunden“. Tests: `tests/dungeon_world.py` 20/20, `tests/dungeon_lifecycle.py` 26/26; Doku `docs/DUNGEON_WORLD.md`. Offen: fuenfter Cloudsteppe-Dungeon, echte iPhone-/Safari-Pruefung, CI-Volllauf nach Push.
 - **0.99.57 (PR E):** Kampf-HUD. `js/combat-hud.js` zeichnet Spielerpanel (HP/Ausdauer mit Zahlen, Schadensrest, Trefferblitz, Regen-Puls, kritischer Zustand) und Bossbalken mit Phasenmarken; bei schmalen Displays rutscht der Bossbalken unter das Spielerpanel. Arena (`js/arena3d.js`) und Duell-Fallback (`js/combat.js`) nutzen es, die FPS-Box wird im Kampf ausgeblendet. Weltkampf-HUD zeigt Zahlen und nutzt die Kampf-Ausdauer (`SW.WCombat.ki()`); Banner und linke Leiste ruecken im Kampf nach unten. Tests: `tests/combat_hud.py` 61/61; Doku `docs/COMBAT_HUD.md`, Screenshots `docs/screenshots/combat-hud-arena.png` und `-world.png`.
 - **0.99.58 (PR F):** Loot und Belohnungen. Normale Belohnungen laufen automatisch; Waffen/Ruestung erscheinen als sichtbare Bodenbeute (`js/loot.js`), werden per Interaktionsknopf genau einmal aufgehoben und bleiben bei vollem Inventar liegen. Einzigartige Waffen nie doppelt. Boss-Beute mit Lichtstrahl und `BOSS LOOT`-Label; Welt, 3D-Overlay und begehbarer Dungeon. Siegesbildschirm nur noch kurze Meldung. Spielstandsfeld `loot` (abwaertskompatibel). Tests: `tests/loot_rewards.py` 26/26; Doku `docs/LOOT_REWARDS.md`; Screenshots `docs/screenshots/loot-boss-stage.png`, `loot-boss-world.png`, `loot-dungeon-boss.png`.
+- **0.99.59 (PR G):** Grafikwechsel-Sperre und Plattformtrennung. `SW.Visual` hat einen zentralen Wechselstatus (`beginSwitch`/`endSwitch`/`state`); der Loader sperrt alle Stil-Buttons, weist zweite Wechsel und direktes `set` ab, gibt den alten Renderer vor dem neuen frei und baut 3D erst mit `World3D.show()` fertig. Fehler fallen auf den vorherigen Stil zurueck, Buttons werden immer entsperrt. Pixel/Lite laden kein Three.js; eine Spielschleife. Tests: `tests/visual_switch.py` 27/27; Doku `docs/VISUAL_SWITCH.md`; Screenshots `docs/screenshots/visual-settings-lite.png`, `visual-settings-3d.png`, `visual-settings-error.png`.
 
 ## 0.99.50–0.99.52 – PR 1–5: Dungeon-Finalisierung (15.12.2026)
 

@@ -378,7 +378,12 @@ SW.WCombat = (function () {
     p.mul = P.dodgeT > 0 ? 0 : P.hurt > 0 ? .3 : 1 + P.ps.move; // 0.12.2: Angriff und Block bremsen das Laufen nicht mehr
     for (let i = floats.length - 1; i >= 0; i--) { floats[i].t += dt; if (floats[i].t > 1) floats.splice(i, 1); }
   };
-  X.sync = function () { document.body.classList.toggle('wcombat', X.active && !SW.paused && !K.active); };
+  X.sync = function () {
+    const on = !!(X.active && !SW.paused && !K.active);
+    document.body.classList.toggle('wcombat', on);
+    // 0.99.59: Die FPS-Box darf im Weltkampf nicht die Blocken/Spezial-Knoepfe verdecken.
+    if (SW.Perf && SW.Perf.suppress) SW.Perf.suppress(on);
+  };
 
   // ---------- Darstellung (Überlagerung über der Welt) ----------
   function bar(c, x, y, w, h, r, col) { c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = col; c.fillRect(x, y, w * clamp(r, 0, 1), h); }

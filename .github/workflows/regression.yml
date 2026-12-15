@@ -109,6 +109,8 @@ jobs:
       - name: Verify loot and rewards
         run: python tests/loot_rewards.py
 
+      - name: Verify visual switch
+        run: python tests/visual_switch.py
 
       - name: Verify house entry and exterior collision
         run: python tests/house_entry_regression.py

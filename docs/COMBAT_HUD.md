@@ -68,3 +68,8 @@ Kritisch-Zustand, nicht ueberlappender Minikarte und 360-px-Breite.
 Grenzen: Canvas-Texte werden im Test ueber einen `fillText`-Mitschnitt geprueft,
 nicht per OCR. Ein echtes iPhone/Safari wurde nicht getestet; die Werte sind
 auf dem Desktop-Chromium mit den genannten Viewportgroessen geprueft.
+
+
+## Nachtrag 0.99.59
+
+Die FPS-Box wird jetzt auch im Weltkampf ausgeblendet (`SW.WCombat.sync` -> `SW.Perf.suppress`), damit sie die Blocken-/Spezial-Knoepfe nicht verdeckt. Sie erscheint nach dem Kampf wieder, sofern die Anzeige nicht manuell versteckt wurde.
