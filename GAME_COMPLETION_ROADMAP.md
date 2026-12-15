@@ -1,10 +1,12 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
 **Stand:** 14.12.2026
-**Spielversion:** 0.99.49 (`js/config.js`)
+**Spielversion:** 0.99.52 (`js/config.js`)
 **Basis-Commit:** `be147d9` (Merge PR #61, Branch `main`)
-**Branch:** `main`
+**Branch:** `test/dungeon-boss-3d` / `docs/dungeon-finalization` (gestapelte PRs, nicht gemergt)
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Runde 17 (15.12.2026, 0.99.50–0.99.52):** Dungeon-Finalisierung in gestapelten PRs (nicht gemergt): echter Bosskampf ueber die vorhandene Arena mit eigenen HP, echten Phasen aus `combat.json`, einmaligen Boss- und Abschlussbelohnungen; persistente Laeufe in `D.runs` (Spielstand v2), „Verlassen“ pausiert und setzt den Spieler sicher ans Tor, getrenntes zweistufiges „Abbrechen“; Tod im Bosskampf pausiert den Lauf, Boss bleibt offen, Fortsetzen fuehrt in den Bossraum; alte und kaputte Staende laden weiter; Panel mit Kopf/Rumpf/Fuss, Timer, Raumbuchstaben und iPhone-Querformat-Safe-Areas; 3D-Oni-Rig mit Idle/Walk/Attack/Hit/Death, Lock-on/freie Kamera, 3D↔2D-Wechsel ohne Zustandsverlust, prozeduraler Waechter-Fallback. Tests: `dungeon_boss_runtime` 211/211, `dungeon_boss_fight` 238/238, `dungeon_boss_3d` 61/61, `dungeon_lifecycle` 26/26, `dungeons_runtime` 240/240; Screenshots 01–12; Doku `docs/DUNGEON_FINALIZATION.md`. Naechster Schritt: Pruefung der PRs, Merge, Live-Pages-Test und manuelle iPhone-14-Pro-Liste (Abschnitt 17 in `docs/NIGHT_MISSION_IPHONE_TEST.md`).
+
 **Runde 16 (14.12.2026, 0.99.49):** PR 13: Gameplay-E2E und breitere CI. `tests/gameplay_e2e.py` 11/11 deckt NPC-Dialog, Quest, Belohnung, Handel, Handwerk, Ausruestung/Set-Bonus, Faehigkeit und Speichern/Laden ab. Fuenf vorhandene Node-Tests laufen jetzt in CI. `buildings_runtime` laeuft seit PR 9 in CI. Alle fuenf Nacht-PRs #70–#74 sind mit gruener CI gemergt. Naechster Schritt: iPhone-Testliste und offene Punkte.
 
 **Runde 15 (14.12.2026, 0.99.48):** PR 12: 3D-Rigs ueberleben den Wechsel 3D → 2D → 3D, weil `Rig3D.dispose()` nur noch laufende Figuren freigibt und die vier Prototypen behaelt. Die Kamera prueft Gebaeude ueber `Collide3D.block` und wird mit `resolve` aus Waenden geschoben. `World3D.tick` und die eigene RAF zeichnen bei offenem Menue nicht mehr. Tests: `camera_modes` 13/13, `rig_world` 14/14. Naechster Schritt: E2E-Gameplay-Test und CI-Node-Suite.
