@@ -79,6 +79,8 @@ SW.Arena = (function () {
       st: { heavy: 0, special: 0, counter: 0, parry: 0, dodge: 0, block: 0, breath: 0 },
       boss: { x: 3, y: 0, st: 'idle', t: 0, dur: 1, wait: 1.5, atk: null, hits: 0, guarding: false, flash: 0, staggerLock: 0, comboStep: 0, sd: Math.random() < .5 ? 1 : -1 }
     };
+    if (SW.CombatHud) SW.CombatHud.reset();
+    if (SW.Perf && SW.Perf.suppress) SW.Perf.suppress(true); // FPS-Box darf den Bossbalken nicht ueberlagern
     held.block = held.breath = false;
     if (ps.ranged) D.moves.shot = { wind: ps.ranged.wind, rec: ps.ranged.rec, dmg: ps.ranged.dmg, ranged: true, anim: 'shot' };
     { const rb = $('cb-ranged'); if (rb) rb.style.display = ps.ranged ? '' : 'none'; }
@@ -106,6 +108,7 @@ SW.Arena = (function () {
       const P = SW.Player; P.x = W.spawn.x; P.y = W.spawn.y; SW.cam.x = P.x; SW.cam.y = P.y;
     }
     if (SW.View3D && SW.View3D.hide) SW.View3D.hide(); // 3D-Bild nur waehrend des Kampfes
+    if (SW.Perf && SW.Perf.suppress) SW.Perf.suppress(false);
     S = null; A.active = false; K.active = false; if (SW.Scenes) SW.Scenes.set('world'); held.block = held.breath = false;
     SW.Input.reset(); document.body.classList.remove('combat');
     SW.Save.save();
@@ -478,16 +481,14 @@ SW.Arena = (function () {
     if (S.counterT > 0) { c.strokeStyle = 'rgba(255,226,122,' + (.45 + .3 * Math.sin(time * 14)) + ')'; c.lineWidth = u * 1.6; c.strokeRect(u, u, cw - 2 * u, ch - 2 * u); }
     if (S.hurt > 0) { c.fillStyle = 'rgba(200,20,20,' + S.hurt * .6 + ')'; c.fillRect(0, 0, cw, ch); }
     c.restore();
-    // HUD
-    const mg = 56 * dpr, bw = Math.min(cw * .3, 260 * dpr), bh = u * 2.6;
-    txt(c, T('hud_hp'), mg, u * 4, u * 3, '#f4ecd8', 'left'); bar(c, mg + u * 5, u * 2.7, bw, bh, S.php / S.pmax, '#c8382c');
-    txt(c, T('hud_ki'), mg, u * 9.4, u * 3, '#f4ecd8', 'left'); bar(c, mg + u * 5, u * 8.1, bw * .75, bh, S.ki / S.kmax, '#4aa3df');
-    if (S.charging) { const cw2 = cw * .18, cx2 = (cw - cw2) / 2, cy2 = ch * .79; txt(c, T('combat_charge'), cw / 2, cy2 - u * 1.8, u * 3.2, '#ffe27a'); bar(c, cx2, cy2, cw2, u * 1.3, Math.min(1, S.chargeT / 1.35), '#ffe27a'); }
-    const ew = cw * .34, ex = (cw - ew) / 2;
+    // HUD (0.99.57): gemeinsame Anzeige mit Zahlen, Schadensrest, Regen-Puls
+    // und getrenntem Bossbalken. Kein Ueberlappen auf iPhone-Querformat.
     const enemyName = S.spot.title || T('enemy_' + S.spot.type);
-    txt(c, enemyName, cw / 2, u * 3.6, u * 3.6, '#f4ecd8');
-    bar(c, ex, u * 6.2, ew, bh, S.hp / S.max, S.phase ? '#e0702a' : '#b5352b');
-    if (S.def.phases) for (let i = 1; i < S.def.phases.length; i++) { c.fillStyle = '#f4ecd8'; c.fillRect(ex + ew * S.def.phases[i].at - 1, u * 6.2 - 2, 2, bh + 4); }
+    if (SW.CombatHud) SW.CombatHud.draw(c, cw, ch, time, {
+      hp: S.php, maxHp: S.pmax, ki: S.ki, maxKi: S.kmax, hurt: S.hurt, enemyName: enemyName,
+      boss: { name: enemyName, hp: S.hp, max: S.max, phase: S.phase, phaseMax: S.def.phases ? S.def.phases.length : 1, phases: S.def.phases }
+    });
+    if (S.charging) { const cw2 = cw * .18, cx2 = (cw - cw2) / 2, cy2 = ch * .79; txt(c, T('combat_charge'), cw / 2, cy2 - u * 1.8, u * 3.2, '#ffe27a'); bar(c, cx2, cy2, cw2, u * 1.3, Math.min(1, S.chargeT / 1.35), '#ffe27a'); }
     if (S.msgT > 0) { c.globalAlpha = Math.min(1, S.msgT * 3); txt(c, S.msg, cw / 2, ch * .22, u * 7, S.msgCol); c.globalAlpha = 1; }
     for (const fl of S.floats) { c.globalAlpha = 1 - fl.t; txt(c, fl.txt, fl.x * cw, ch * .4 - fl.t * u * 12, u * 6, fl.col); }
     c.globalAlpha = 1;

@@ -421,6 +421,7 @@ SW.WCombat = (function () {
   };
   X.pose = function () { return P; }; // nur für Tests
   X.hp = () => ({ hp: P.php || 0, max: P.pmax || 1 }); // HUD oben links
+  X.ki = () => ({ ki: P.ki || 0, max: P.kmax || 1 }); // 0.99.57: Ausdauer fuer das HUD (Angriffe/Ausweichen)
   X.debug = () => ({ active: X.active, php: P.php, ki: P.ki, pm: P.pm ? { name: P.pm.name, t: P.pm.t, dur: P.pm.dur, chain: P.pm.chain } : null, hist: P.hist.map(h => h.n), comboCd: P.comboCd }); // Tests/Diagnose
   X.floats = () => floats; // Schadenszahlen; die 3D-Ansicht projiziert sie selbst
   X.swingQ = () => X.active && P.swing > 0 ? { q: 1 - P.swing / SWING, a: P.fa } : null; // 0.12.0 Schnittstelle für die Schwertanimation (render.js)

@@ -2,11 +2,11 @@
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
 Bericht und iPhone-Testliste der Nachtmission: `docs/NIGHT_MISSION_IPHONE_TEST.md`.
-Stand: 15.12.2026, Version **0.99.56** (`js/config.js`), Welt 8000×5200.
+Stand: 15.12.2026, Version **0.99.57** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
 
-## 0.99.53–0.99.56 – Grosse Welt- und Gameplay-Ueberarbeitung (15.12.2026)
+## 0.99.53–0.99.57 – Grosse Welt- und Gameplay-Ueberarbeitung (15.12.2026)
 
 Gestapelte PRs auf Basis `docs/dungeon-finalization` (nicht gemergt):
 
@@ -14,6 +14,7 @@ Gestapelte PRs auf Basis `docs/dungeon-finalization` (nicht gemergt):
 - **0.99.54 (PR B, #82):** Echte 360-Grad-Wendeltreppe in `js/towers.js`, `tests/tower_spiral.py` 10/10, `docs/TOWER_SPIRAL.md`.
 - **0.99.55 (PR C, #83):** Dungeon-Eingang 24 Kacheln noerdlich von Hinode, eigenes `dungeon_gate`, Ruine/Torii/Laternen, 3D-Bogen, `tests/dungeon_gate.py` 9/9, `docs/DUNGEON_GATE.md`.
 - **0.99.56 (PR D):** Begehbarer Dungeon-Komplex. `js/dungeon-world.js` baut fuer jeden Dungeon einen Raumgraphen mit Hauptweg, Nebenraum, sichtbaren Tueren, verschlossener Boss-Tuer und regionalem Thema (Sun Coast, Abandoned Fortress, Jade Highlands, Mirror Lake). Platten, Schalter, Spiegel, Bloecke und Kombinationen werden in der Welt bedient; Gegner und Bosse stehen im Raum und werden mit echten Angriffen besiegt. `D.goto()` ergaenzt die lineare Panel-Reihenfolge; `SW.Dungeons` bleibt Fortschritts- und Speicherquelle. Neuer Spielstandsteil `dungeonWorld` (abwaertskompatibel), Welt-HUD und 3D werden waehrend des Dungeons ausgeblendet, Lite/Pixel zeichnen direkt. Panel bleibt Info/Liste mit neuem Knopf „In der Welt erkunden“. Tests: `tests/dungeon_world.py` 20/20, `tests/dungeon_lifecycle.py` 26/26; Doku `docs/DUNGEON_WORLD.md`. Offen: fuenfter Cloudsteppe-Dungeon, echte iPhone-/Safari-Pruefung, CI-Volllauf nach Push.
+- **0.99.57 (PR E):** Kampf-HUD. `js/combat-hud.js` zeichnet Spielerpanel (HP/Ausdauer mit Zahlen, Schadensrest, Trefferblitz, Regen-Puls, kritischer Zustand) und Bossbalken mit Phasenmarken; bei schmalen Displays rutscht der Bossbalken unter das Spielerpanel. Arena (`js/arena3d.js`) und Duell-Fallback (`js/combat.js`) nutzen es, die FPS-Box wird im Kampf ausgeblendet. Weltkampf-HUD zeigt Zahlen und nutzt die Kampf-Ausdauer (`SW.WCombat.ki()`); Banner und linke Leiste ruecken im Kampf nach unten. Tests: `tests/combat_hud.py` 61/61; Doku `docs/COMBAT_HUD.md`, Screenshots `docs/screenshots/combat-hud-arena.png` und `-world.png`.
 
 ## 0.99.50–0.99.52 – PR 1–5: Dungeon-Finalisierung (15.12.2026)
 

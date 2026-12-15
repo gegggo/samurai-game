@@ -103,6 +103,9 @@ jobs:
       - name: Verify walkable dungeon complex
         run: python tests/dungeon_world.py
 
+      - name: Verify combat HUD
+        run: python tests/combat_hud.py
+
       - name: Verify house entry and exterior collision
         run: python tests/house_entry_regression.py
 

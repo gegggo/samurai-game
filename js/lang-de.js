@@ -61,7 +61,7 @@ SW.TEXT.de = Object.assign(SW.TEXT.de || {}, {
   combat_lock: 'Ziel', lock_on: 'Zielsperre: AN', lock_off: 'Zielsperre: AUS', lock_on_short: 'Ziel', lock_off_short: 'Frei', combat_charge: 'AUFGELADENER SCHLAG', combat_charge_hint: 'Schwer halten zum Aufladen', combat_phase: 'Phase {n}!', combat_parry: 'Parade!', combat_counter: 'Konter!', combat_noki: 'Zu wenig Ausdauer',
   combat_dodge_ok: 'Ausgewichen', combat_guard_break: 'Deckung gebrochen',
   dir_0: 'N', dir_1: 'NO', dir_2: 'O', dir_3: 'SO', dir_4: 'S', dir_5: 'SW', dir_6: 'W', dir_7: 'NW',
-  hud_hp: 'LP', hud_ki: 'Ausdauer',
+  hud_hp: 'LP', hud_ki: 'Ausdauer', hud_low: 'KRITISCH',
   enemy_bandit: 'Bandit', enemy_ronin: 'Ronin', enemy_samurai: 'Samurai', enemy_spearman: 'Speerkämpfer',
   enemy_shadow: 'Schattenclan-Assassine', amb_warn: 'Hinterhalt des Schattenclans!', enemy_swift: 'Schneller Schwertkämpfer', enemy_armored: 'Gepanzerter Krieger', enemy_elite: 'Elitewache', enemy_boss: 'Banditenanführer', enemy_boss_warden: 'Wächter der Ruinen', enemy_boss_monk: 'Mönch der Eisgipfel', enemy_boss_oni: 'Höhlen-Oni',
   time_morning: 'Morgen', time_noon: 'Mittag', time_evening: 'Abend', time_night: 'Nacht',
