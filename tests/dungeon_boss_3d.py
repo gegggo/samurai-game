@@ -240,13 +240,13 @@ try:
           }
           return { state: s.state, hp: s.hp, phase: s.phase, rew: s.rew ? { xp: s.rew.xp, coins: s.rew.coins, items: s.rew.items } : null,
             room: SW.Dungeons.state().room, complete: SW.Dungeons.state().complete, done: !!SW.Dungeons.done.oni_depths,
-            bossGranted: !!SW.Dungeons.granted['boss:cave_oni'], bag: SW.Inv.dump().bag };
+            bossGranted: !!SW.Dungeons.granted['boss:cave_oni'], bag: SW.Inv.dump().bag, loot: SW.Loot.list('world').filter(d => d.item === 'armor_oni').map(d => ({ item: d.item, boss: d.boss })) };
         }""")
         ok(win.get('state') == 'win' and win.get('hp') == 0, 'Oni in 3D besiegt', win)
         ok(win.get('phase') == 3, 'Oni durchlaeuft alle 4 Phasen', win.get('phase'))
         ok(win.get('rew') and win['rew']['xp'] == 500 and win['rew']['coins'] == 400 and len(win['rew']['items']) == 1, 'Oni-Belohnung angezeigt', win.get('rew'))
         ok(win.get('room', {}).get('cleared') and win.get('room', {}).get('bossHp') == 0 and win.get('complete') and win.get('done'), 'Bossraum und Dungeon geschafft', win.get('room'))
-        ok(win.get('bossGranted') and win['bag'].get('armor_oni', 0) >= 1, 'Oni-Bossbelohnung einmalig gutgeschrieben', win.get('bag'))
+        ok(win.get('bossGranted') and win['bag'].get('armor_oni', 0) == 0 and len(win.get('loot') or []) == 1 and win['loot'][0]['boss'], 'Oni-Bossbelohnung einmalig als Bodenbeute', (win.get('bag'), win.get('loot')))
         saw_death = wait_for(pg, "() => SW.View3D.state().bossAnim === 'Death'", 4.0)
         vd = ev(pg, "() => SW.View3D.state()")
         ok(saw_death and vd['bossAnim'] == 'Death', 'Rig spielt Death beim Sieg', vd.get('bossAnim'))

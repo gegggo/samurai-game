@@ -2425,6 +2425,8 @@ SW.World3D = (function () {
     c.clearRect(0, 0, cw, ch);
     // Wetter ueber dem 3D-Bild: Regen, Schnee, Blueten und Asche als leichte 2D-Schicht.
     if (SW.Weather && SW.Weather.draw2D) { try { SW.Weather.draw2D(c, cw, ch, lastDt); } catch (e) { /* Effekt optional */ } }
+    // 0.99.58: Bodenbeute (Waffen/Ruestung) auch im 3D-Stil sichtbar.
+    if (SW.Loot && SW.Loot.draw3dOverlay) { try { SW.Loot.draw3dOverlay(c, cw, ch, cam, heightAt, SW.dpr || 1); } catch (e) { /* Beute-Marker optional */ } }
     const j = SW.Input && SW.Input.joy, dpr = (SW.dpr || 1);
     if (j && j.active) {
       c.strokeStyle = 'rgba(232,224,208,.5)'; c.lineWidth = 3 * dpr; c.beginPath(); c.arc(j.bx * dpr, j.by * dpr, SW.Input.RAD * dpr, 0, 6.2832); c.stroke();

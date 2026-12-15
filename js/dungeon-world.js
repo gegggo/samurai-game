@@ -435,8 +435,15 @@ SW.DungeonWorld = (function () {
   }
   function attack() {
     if (!R.active) return false;
-    // Naehe-Interaktion hat Vorrang: Truhe, Sockel, Ausgang. Sie ist nicht an
-    // den Angriffs-Cooldown gebunden, damit ein Tippen am Sockel immer wirkt.
+    // Naehe-Interaktion hat Vorrang: Bodenbeute, Truhe, Sockel, Ausgang. Sie ist
+    // nicht an den Angriffs-Cooldown gebunden, damit ein Tippen immer wirkt.
+    const loot = SW.Loot && SW.Loot.near ? SW.Loot.near(R.player, lootScope(), 1.15) : null;
+    if (loot) {
+      const res = SW.Loot.pickup(loot);
+      if (res && res.ok) { R.msg = SW.t('loot_picked', SW.Loot.label(res.item)); R.msgT = 2; }
+      else { R.msg = res && res.reason === 'owned' ? SW.t('already_owned', SW.Loot.label(res.item)) : SW.t('bag_full_loot'); R.msgT = 2.2; }
+      return true;
+    }
     const secret = propNear('secret', 1.05);
     if (secret) { searchSecret(secret); return true; }
     const reward = propNear('reward', 1.05);
@@ -469,12 +476,21 @@ SW.DungeonWorld = (function () {
     }
     return true;
   }
-  function grant(rew) {
+  function lootScope() { const rd = curDef(); return 'dungeon:' + R.id + ':' + (rd ? rd.id : 'room'); }
+  function spawnGear(item, x, y, boss) {
+    if (!SW.Loot || !SW.Loot.isGear || !SW.Loot.isGear(item)) return null;
+    return SW.Loot.spawn(item, x, y, { scope: lootScope(), boss: !!boss });
+  }
+  function grant(rew, skipItem) {
     if (!rew) return;
     try {
       if (rew.coins && SW.Inv && SW.Inv.addCoins) SW.Inv.addCoins(rew.coins);
       if (rew.xp && SW.Char && SW.Char.addXp) SW.Char.addXp(rew.xp);
-      if (rew.item && SW.Inv && SW.Inv.add) SW.Inv.add(rew.item, 1);
+      if (rew.item && !skipItem) {
+        // 0.99.58: Waffen/Ruestung liegen sichtbar im Raum, alles andere automatisch.
+        if (SW.Loot && SW.Loot.isGear && SW.Loot.isGear(rew.item)) spawnGear(rew.item, R.player.x, R.player.y, false);
+        else if (SW.Inv && SW.Inv.add) SW.Inv.add(rew.item, 1);
+      }
     } catch (e) { /* Belohnung darf den Lauf nicht stoppen */ }
   }
   function searchSecret(p) {
@@ -504,14 +520,16 @@ SW.DungeonWorld = (function () {
   function bossDefeated() {
     const rd = curDef(); if (!rd || !R.boss) return;
     const info = (D().bossInfo && D().bossInfo(rd.boss)) || {};
-    const rew = D().bossReward(rd.boss);
-    if (rew) grant(rew);
+    const rew = D().bossReward(rd.boss), bx = R.boss.x, by = R.boss.y;
+    let drop = null;
+    if (rew && rew.item && SW.Loot && SW.Loot.isGear && SW.Loot.isGear(rew.item)) drop = spawnGear(rew.item, bx, by, true);
+    if (rew) grant(rew, !!(rew.item && SW.Loot && SW.Loot.isGear && SW.Loot.isGear(rew.item)));
     D().bossDefeated(R.id, rd.id);
     R.boss.dead = true; R.boss = null;
-    R.msg = T('Boss defeated. The exit portal is open.', 'Boss besiegt. Das Ausgangsportal ist offen.');
+    R.msg = drop ? SW.t('boss_loot_spawn', SW.Loot.label(rew.item)) : T('Boss defeated. The exit portal is open.', 'Boss besiegt. Das Ausgangsportal ist offen.');
     R.msgT = 3.5;
     buildProps();
-    if (SW.UI && SW.UI.banner) SW.UI.banner(T('Boss defeated!', 'Boss besiegt!'));
+    if (SW.UI && SW.UI.banner) SW.UI.banner(drop ? SW.t('boss_loot_spawn', SW.Loot.label(rew.item)) : T('Boss defeated!', 'Boss besiegt!'));
     if (SW.Save) { if (SW.Save.touch) SW.Save.touch(); if (SW.Save.save) SW.Save.save(); }
   }
   function finish() {
@@ -550,7 +568,7 @@ SW.DungeonWorld = (function () {
     document.body.appendChild(root);
     R.ui = root; R.btnAttack = atk; R.btnLeave = leave;
   }
-  const HUD_IDS = ['hud-vitals', 'mini', 'compass', 'pos', 'season', 'world-sprint', 'world-jump', 'world-climb', 'menu-btn', 'perf3d', 'cbt', 'banner'];
+  const HUD_IDS = ['hud-vitals', 'mini', 'compass', 'pos', 'season', 'world-sprint', 'world-jump', 'world-climb', 'menu-btn', 'perf3d', 'cbt', 'banner', 'act-btn'];
   function setWorldHud(on) {
     if (typeof document === 'undefined') return;
     if (on) {
@@ -716,6 +734,8 @@ SW.DungeonWorld = (function () {
     // Props nach Tiefe.
     const list = R.props.slice().sort((a, b) => a.y - b.y);
     for (const p of list) drawProp(c, p, X, Y, u, th, time);
+    // 0.99.58: Bodenbeute im Dungeon (Waffen/Ruestung).
+    if (SW.Loot && SW.Loot.list) for (const d of SW.Loot.list(lootScope())) SW.Loot.drawDrop(c, X(d.x), Y(d.y), u, time, d);
     // Gegner.
     for (const e of R.enemies) if (!e.dead) drawEnemy(c, e, X, Y, u, th, time);
     if (R.boss && !R.boss.dead) drawBoss(c, R.boss, X, Y, u, th, time);
@@ -896,6 +916,7 @@ SW.DungeonWorld = (function () {
         enemies: R.enemies.filter(e => !e.dead).map(e => ({ type: e.type, x: e.x, y: e.y, hp: e.hp, max: e.max })),
         boss: R.boss ? { name: R.boss.name, x: R.boss.x, y: R.boss.y, hp: R.boss.hp, max: R.boss.max, phase: R.boss.phase } : null,
         props: R.props.map(p => ({ kind: p.kind, x: p.x, y: p.y, i: p.i, id: p.id, solid: !!p.solid })),
+        loot: SW.Loot && SW.Loot.list ? SW.Loot.list(lootScope()).map(d => ({ id: d.id, item: d.item, x: d.x, y: d.y, boss: !!d.boss })) : [],
         links: R.layout ? (R.layout.links[R.room] || []).map(l => ({ to: l.to, side: l.side, locked: !!l.locked, key: l.key })) : [],
         layout: R.layout ? { pos: R.layout.pos, main: R.layout.main, side: R.layout.side, keyRoom: R.layout.keyRoom, boss: R.layout.boss } : null,
         objective: objective(), msg: R.msg

@@ -172,7 +172,7 @@ SW.Save = (function () {
   }
   V.data = () => ({
     v: VER, gv: SW.version, char: SW.Char.dump(), ess: SW.Essence.dump(), yy: SW.YinYang.dump(), karma: SW.Karma.dump(), rel: SW.Relations.dump(), skills: SW.Skills.dump(),
-    inv: SW.Inv ? SW.Inv.dump() : null,
+    inv: SW.Inv ? SW.Inv.dump() : null, loot: part('Loot'),
     shr: SW.Shrines ? SW.Shrines.dump() : null, tr: SW.Trials ? SW.Trials.dump() : null, q: SW.Quests ? SW.Quests.dump() : null,
     village: SW.Village ? SW.Village.dump() : null, dlg: SW.Dialog ? SW.Dialog.dump() : null, gather: SW.Gather ? SW.Gather.dump() : null, time: SW.Time ? SW.Time.dump() : null,
     pos: SW.Player ? { x: Math.round(SW.Player.x * 100) / 100, y: Math.round(SW.Player.y * 100) / 100 } : null,
@@ -328,6 +328,7 @@ SW.Save = (function () {
     step(() => SW.Char.load(d.char)); step(() => SW.Essence.load(d.ess)); step(() => SW.YinYang.load(d.yy));
     step(() => SW.Karma.load(d.karma)); step(() => SW.Relations.load(d.rel)); step(() => SW.Skills.load(d.skills));
     if (SW.Inv) step(() => SW.Inv.load(d.inv));
+    if (SW.Loot) step(() => SW.Loot.load(d.loot));
     if (SW.Shrines) step(() => SW.Shrines.load(d.shr));
     if (SW.Quests) step(() => SW.Quests.load(d.q));
     if (SW.Village) step(() => SW.Village.load(d.village));
