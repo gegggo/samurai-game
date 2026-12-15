@@ -1186,8 +1186,12 @@ try:
           'portal visual effects')
       rec('Phase 0.52: Boss-Arena zeigt nur die zentrale Boss-HP-Leiste',
           'if (w.hp !== undefined && w.max !== undefined)' in combat_src and
-          'dir: 1 };' in arena_src and 'hp: S.hp, max: S.max' not in arena_src,
-          'no duplicate enemy health bar')
+          'dir: 1 };' in arena_src and
+          arena_src.count('SW.CombatHud.draw(c, cw, ch, time, {') == 1 and
+          'boss: { name: enemyName, hp: S.hp, max: S.max, phase: S.phase' in arena_src and
+          'bar(c, ex, u * 6.2, ew, bh, S.hp / S.max' not in arena_src and
+          'SW.CombatHud.draw(c, cw, ch, time, {' in combat_src,
+          'single central HUD boss bar; no duplicate enemy health bar')
       rec('Phase 0.52: Drei Lebensfluss-Passivstufen sind im Verteidiger-Ast angelegt',
           len(regen) == 3 and [n['fx']['hpRegen'] for n in regen] == [.002,.003,.004] and
           [n['line'] for n in regen] == [6,6,6] and 'line<=6' in menu_src,
