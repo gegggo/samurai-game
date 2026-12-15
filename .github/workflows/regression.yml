@@ -91,6 +91,9 @@ jobs:
       - name: Verify house interiors and regional tile variants
         run: python tests/room_tiles_regression.py
 
+      - name: Verify scale reference and interior audit
+        run: python tests/scale_interiors.py
+
       - name: Verify house entry and exterior collision
         run: python tests/house_entry_regression.py
 

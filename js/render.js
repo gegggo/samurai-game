@@ -19,6 +19,10 @@ SW.Render = (function () {
     pillar: { w: .88, h: ch(R2.pillar || 1.15) },
     building: 1                                  // Gebaeude folgen der Weltgroesse (s.w / s.h)
   };
+  // Sichtbare Gebaeudehoehe 2D aus SW.SCALE.building2d (in Charakterhoehen). Der Grundriss
+  // und die Kollision bleiben s.w x s.h; das Dach ragt darueber hinaus wie beim echten Haus.
+  const B2D = SCL.building2d || {};
+  const building2dTiles = (type) => Math.max(2.0, (+B2D[type] || 2.8) * CHAR_H);
   const TREE_SPRITE_SCALE = SPRITE_SCALE.tree.h;
   let shades = null, shadesSeason = null, vign = null, vw = 0, vh = 0;
 
@@ -212,6 +216,7 @@ SW.Render = (function () {
   }
   R.treeSpriteScale = TREE_SPRITE_SCALE;
   R.spriteScale = SPRITE_SCALE;
+  R.building2dTiles = building2dTiles;
   R.drawTile = drawTileSprite;
   R.drawBiomeOverlay = drawBiomeOverlay;
   R.drawWaterCliffDetail = drawWaterCliffDetail;
@@ -835,7 +840,10 @@ SW.Render = (function () {
     hut: ['#8a6b46', '#a58b4a', '#4a3220'], tower: ['#6b4a30', '#454a58', '#3a2818'], shrine: ['#efe6d0', '#2f3340', '#b5352b']
   };
   function building(c, s, sx, sy, u) {
-    const P = PALS[s.type], w = s.w * u, hh = s.h * u, bot = sy + hh, wallH = Math.min(1.5, s.h * .45) * u;
+    const P = PALS[s.type], w = s.w * u, hh = s.h * u, bot = sy + hh;
+    // Einheitliche Gebaeudehoehe (Fuss bis First) aus der zentralen Skalentabelle.
+    const totalH = Math.max(hh * .9, building2dTiles(s.type) * u);
+    const wallH = Math.min(totalH * .48, Math.max(s.h * .42, 1.5) * u);
     if (s.type === 'cave') { // Höhle: Tür-Sprite im Pixel-Modus, sonst Felshügel mit dunklem Eingang
       if (SW.Visual && SW.Visual.isPixel() && R.drawSprite(c, 'prop_cave_door', sx + w / 2, bot, Math.min(s.w * .9, s.h * 1.18), u)) return;
       c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(sx + u * .3, bot - u * .15, w, u * .35);
@@ -849,7 +857,7 @@ SW.Render = (function () {
     }
     if (SW.Visual && SW.Visual.isPixel()) {
       const id = s.type === 'shrine' ? 4 : s.type === 'hut' ? 9 : 8;
-      const width = Math.min(s.w * .9, s.h * 1.18), height = Math.min(s.h * .94, s.w * .9);
+      const width = Math.min(s.w * .9, s.h * 1.18), height = Math.max(Math.min(s.h * .94, s.w * .9), building2dTiles(s.type) * .86);
       if (drawPropSprite(c, id, sx + w / 2, bot, u, width, height)) return;
     }
     c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(sx + u * .3, bot - u * .15, w, u * .35);
@@ -858,7 +866,7 @@ SW.Render = (function () {
     for (let i = 0; i <= s.w; i++) if (i === 0 || i === s.w || s.type !== 'tower') c.fillRect(sx + u * .1 + (w - u * .2) * i / s.w - u * .04, bot - wallH, u * .08, wallH);
     c.fillRect(sx + w / 2 - u * .3, bot - wallH * .75, u * .6, wallH * .75);
     c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(sx + w / 2 - u * .24, bot - wallH * .7, u * .48, wallH * .7);
-    const eave = bot - wallH + u * .12, ridge = sy - u * .25, ins = Math.min(w * .22, u * 1.2);
+    const eave = bot - wallH + u * .12, ridge = bot - totalH, ins = Math.min(w * .22, u * 1.2);
     c.fillStyle = P[1]; c.beginPath(); c.moveTo(sx - u * .3, eave); c.lineTo(sx + w + u * .3, eave); c.lineTo(sx + w - ins, ridge); c.lineTo(sx + ins, ridge); c.closePath(); c.fill();
     c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.moveTo(sx + ins, ridge); c.lineTo(sx + w - ins, ridge); c.lineTo(sx + w - ins - u * .1, ridge + (eave - ridge) * .35); c.lineTo(sx + ins + u * .1, ridge + (eave - ridge) * .35); c.closePath(); c.fill();
     c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = Math.max(1, u * .04); c.beginPath();

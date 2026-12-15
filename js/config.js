@@ -1,7 +1,7 @@
 'use strict';
 // Globaler Namespace, Konstanten, zentrale Texte (Sprachsystem folgt Phase 6).
 const SW = {
-  version: '0.99.52',
+  version: '0.99.53',
   CFG: { W: 8000, H: 5200, SPEED: 5, OV: 8 }, // Welt wächst nach rechts/unten (Ursprung oben links); neue Regionen als Segment js/layout-<name>.js
   lang: (function () { try { const l = localStorage.getItem('sw_lang'); return l === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } })(),
   paused: false,
@@ -53,15 +53,37 @@ const SW = {
     try { localStorage.setItem('sw_lang', this.lang); } catch (e) { /* Speicher gesperrt */ }
     document.documentElement.lang = this.lang;
   },
-  // Zentrale Skalen-Tabelle: der Charakter ist die Referenz (1). 3D rechnet mit
-  // charU Welteinheiten je Charakterhoehe, 2D zeichnet charTiles Kacheln hoch (R.tile = 40 px).
-  // tree = Hoehe in Charakterhoehen (3D), tree2d = dasselbe Verhaeltnis fuer die Sicht von oben.
-  // house = sy in 3d/js/world3d.js buildProps, rock2d = Hoehe der 2D-Props in Charakterhoehen.
+  // Zentrale Skalen-Tabelle (siehe docs/SCALE_GUIDE.md): der Spieler ist die Referenz (1).
+  // 3D rechnet mit charU Welteinheiten je Charakterhoehe, 2D zeichnet charTiles Kacheln
+  // hoch (R.tile = 40 px). tree = Hoehe in Charakterhoehen (3D), tree2d = dasselbe
+  // Verhaeltnis fuer die Sicht von oben. house = sy in 3d/js/world3d.js buildProps
+  // (Welteinheiten, Fuss bis First; 1 Charakter = 1.5 Einheiten). Keine versteckten
+  // Faktoren in world3d mehr: dieser Wert ist die endgueltige Modellhoehe.
+  // building2d = sichtbare Gebaeudehoehe im 2D-Bild in Charakterhoehen (fuer den
+  // Dachaufbau, der Grundriss/Kollision bleibt s.w x s.h). furniture = 3D-Hoehen in
+  // Welteinheiten (Boden bis Oberkante); enemies = Groesse relativ zum Spieler.
   SCALE: {
+    ref: { player: 1, player3D: 1.5, player2DTiles: 1.3, pxPerTile: 40 },
     char: 1, charU: 1.5, charTiles: 1.3,
     tree: { pine: 6.0, broad: 5.6, sakura: 4.8, dead: 4.0, bamboo: 4.6, birch: 5.6, maple: 4.8 },
     tree2d: { tree: 1.5, pine: 1.65, bamboo: 1.5 },
-    house: { house: 3.8, hall: 5.0, shrine: 4.4, hut: 2.8, tent: 3.2, cave: 3.8 },
+    house: {
+      house: 5.6, hall: 6.8, shrine: 7.4, hut: 4.4, tent: 4.2, cave: 5.0,
+      house_a: 5.4, house_b: 6.2, hall_big: 7.2, temple_hall: 8.6, pagoda_tower: 11.5,
+      warehouse: 5.2, gate_arch: 6.0, bridge_wood: 1.8, fence_stone: 1.35,
+      lantern_stone: 3.0, well_stone: 2.4, market_stall: 3.0, watchtower_small: 8.2
+    },
+    building2d: { house: 3.3, hall: 3.8, shrine: 4.2, hut: 2.6, tower: 4.6, cave: 2.4, tent: 2.0 },
+    furniture: {
+      table: .82, bench: .46, altar: .86, offering: .62, cabinet: 1.12, crate: .62,
+      barrel: .78, pot: .42, incense: .56, bed: .56, bedroll: .2, lantern: 1.35, chest: .62
+    },
+    enemies: {
+      player: 1, npc: 1, bandit: 1, ronin: 1, samurai: 1, spearman: 1, armored: 1.06,
+      elite: 1.1, shadow: 1, monk: 1, boss: 1.45, boss_warden: 1.7, boss_oni: 1.55,
+      warden: 1.7, oni: 1.55, wolf: .58
+    },
+    interior: { wallThickness: .18, doorLane: 1.35, wallMargin: .18, ceilingMin: 2.6, ceilingMax: 3.6 },
     rock2d: { boulder: .7, pillar: 1.15, bush: .5, flower: .25 }
   },
   t(k, n) {
