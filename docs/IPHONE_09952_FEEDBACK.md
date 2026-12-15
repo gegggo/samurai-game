@@ -26,4 +26,4 @@ echten iPhone-/Safari-Lauf.
 - Der fuenfte Dungeon (Cloudsteppe) ist nicht umgesetzt.
 - Die FPS-Box kann im geoeffneten 3D-Einstellungsmenue Text ueberlagern
   (siehe Screenshot-Audit); funktional, aber ein bekannter Darstellungsrest.
-- CI-Volllauf der PRs #81–#87 war in dieser Umgebung nicht abgeschlossen.
+- CI-Volllauf der PRs #80–#87 war auf `main` grün; PR #88 wurde zuletzt separat mit grüner CI gemergt (siehe `docs/FINAL_REPORT_09959.md`).

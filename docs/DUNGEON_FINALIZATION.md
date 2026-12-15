@@ -1,7 +1,7 @@
 # Dungeon-Finalisierung (0.99.50–0.99.52)
 
 Stand: 15.12.2026, Version **0.99.52**. Basis: `main` @ 0.99.49 (`31ced4c`).
-Branches (gestapelt, nicht gemergt):
+Branches (gestapelt, am 15.12.2026 ueber PRs #80, #76, #79, #77, #78 auf `main` integriert):
 
 | PR | Branch | Inhalt | Version |
 |----|--------|--------|---------|
@@ -144,7 +144,7 @@ Lokal (Node 24, Chromium headless via Playwright 1.66, Python 3.12):
 - **Normale Dungeonraeume:** bleiben Panel-Simulation ohne Spielerschaden; ein Tod dort ist nicht moeglich. Ein Welt-Tod mit aktivem Lauf pausiert ueber den Hook, ist aber kein eigener Dungeon-Kampf.
 - **3D-Modelle:** Nur der Oni hat ein Rig. Warden/Chief nutzen das prozedurale Waechtermodell, Mist das Schattenmodell; eigene Rig-Clips fuer diese drei fehlen (Fallback getestet und dokumentiert).
 - **Arena-Kamera:** In der Arena gibt es Lock-on und freie Ego-Kamera; die dritte Person der offenen 3D-Welt wird in der Arena nicht angeboten.
-- **GitHub-CI:** Volllauf erst nach Push; PRs werden gemaess Vorgabe nicht gemergt. Der Live-Stand auf GitHub Pages bleibt bis zur Pruefung/Merge auf 0.99.49.
+- **GitHub-CI/Integration:** Die PRs wurden am 15.12.2026 auf `main` integriert; die `main`-CI-Laeufe waren gruen. Aktueller Stand und Live-Pages-Pruefung: `docs/FINAL_REPORT_09959.md`.
 - **Alte Spielstaende:** im Browser als injizierter alter `dungeons`-Block und in Node getestet, nicht mit einem echten Altgeraet-Speicherstand.
 - **Audio/Musik:** nicht Teil dieser Aenderung und nicht auf Geraet geprueft.
 
