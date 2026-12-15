@@ -340,7 +340,15 @@ SW.Loader = (function () {
       // darunter in Teilschritten von hoechstens 1/120 (stabil bei Einbruechen).
       if (!isFinite(dt) || dt < 0) dt = 0;
       if (Math.abs(canvas.clientWidth * SW.dpr - canvas.width) > 2 || Math.abs(canvas.clientHeight * SW.dpr - canvas.height) > 2) resize();
-      if (SW.Trials && SW.Trials.active) {
+      if (SW.DungeonWorld && SW.DungeonWorld.active()) {
+        // 0.99.56: Begehbarer Dungeon. Eigener Update-/Draw-Zweig, damit weder
+        // Weltkollision noch 3D-Renderer parallel laufen. Lite/Pixel zeichnen direkt.
+        if (SW.Particles2D) SW.Particles2D.hide();
+        SW.Input.update();
+        SW.DungeonWorld.update(dt, SW.Input.vec);
+        SW.DungeonWorld.draw(ctx, canvas.width, canvas.height, time);
+        SW.UI.update(dt);
+      } else if (SW.Trials && SW.Trials.active) {
         if (SW.Particles2D) SW.Particles2D.hide();
         SW.Input.update(); SW.Trials.update(dt, SW.Input.vec); SW.Renderer.pixelPass(ctx, canvas.width, canvas.height, (target, w, h) => SW.Trials.draw(target, w, h, time));
       } else if (SW.Combat.active) {

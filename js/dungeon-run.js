@@ -101,6 +101,9 @@ SW.DungeonRun = (function () {
       else label = T('Enter', 'Betreten');
       const b = btn(label, 'enter', data, true);
       const acts = [b];
+      // 0.99.56: Der begehbare Dungeon ist der eigentliche Spielweg; das Panel
+      // bleibt Liste, Status und Fortschrittsanzeige.
+      acts.push(btn(T('Explore in world', 'In der Welt erkunden'), 'explore', { id: d.id }));
       if (d.inProgress) {
         const conf = R.confirmAbandon === d.id;
         const ab = btn(conf ? T('Really abandon?', 'Wirklich abbrechen?') : T('Abandon', 'Abbrechen'), 'abandon', { id: d.id });
@@ -192,7 +195,9 @@ SW.DungeonRun = (function () {
     next.id = 'dg-next';
     const leave = btn(T('Leave dungeon', 'Dungeon verlassen'), 'leave');
     leave.id = 'dg-leave';
-    foot.appendChild(row(next, leave));
+    const explore = btn(T('Explore in world', 'In der Welt erkunden'), 'explore', { id: st.id });
+    explore.id = 'dg-explore';
+    foot.appendChild(row(next, explore, leave));
     foot.appendChild(mk('div', 'dg-note dg-keep', T('Leaving keeps your progress. Claimed rewards are not paid twice.', 'Verlassen behaelt den Fortschritt. Belohnungen gibt es nicht doppelt.')));
     if (R.timerTxt) updateTimer(st);
   }
@@ -245,6 +250,14 @@ SW.DungeonRun = (function () {
     const st = run();
     const a = d.act;
     if (a === 'close') { R.confirmAbandon = null; hide(); return; }
+    if (a === 'explore') {
+      if (combatBusy()) return;
+      if (!SW.DungeonWorld || !SW.DungeonWorld.enter) { say(T('Walkable dungeon not available.', 'Begehbarer Dungeon nicht verfuegbar.')); render(); return; }
+      R.confirmAbandon = null; R.msg = '';
+      hide();
+      SW.DungeonWorld.enter(d.id);
+      return;
+    }
     if (a === 'enter') {
       if (combatBusy()) return;
       R.confirmAbandon = null; R.msg = '';
@@ -414,15 +427,16 @@ SW.DungeonRun = (function () {
     if (R.leaveT > 0) R.leaveT = Math.max(0, R.leaveT - Math.max(0, dt || 0));
     if (R.msgT > 0) { R.msgT -= Math.max(0, dt || 0); if (R.msgT <= 0) { R.msg = ''; if (R.open) render(); } }
     const st = run();
+    const worldActive = !!(SW.DungeonWorld && SW.DungeonWorld.active && SW.DungeonWorld.active());
     // Zeitraetsel laufen nur in der Welt oder im offenen Dungeon-Panel. Nicht
     // waehrend Titel, Kampf/Arena, anderem Pausenmenue oder Ladebildschirm.
     const world = !SW.Scenes || SW.Scenes.is('world');
     const title = document.body.classList.contains('title-open');
     const fighting = combatBusy();
-    if (st && !title && !fighting && (R.open || (world && !SW.paused))) D().tick(dt);
+    if (st && !worldActive && !title && !fighting && (R.open || (world && !SW.paused))) D().tick(dt);
     if (R.open && st) updateTimer(st);
-    if (st && world && !title && !R.open && !fighting && !overlayOpen()) show();  // Lauf aus dem Spielstand oder nach dem Bosskampf
-    const showHint = !R.open && !st && !busy() && near() && !overlayOpen() && R.leaveT <= 0;
+    if (st && world && !worldActive && !title && !R.open && !fighting && !overlayOpen()) show();  // Lauf aus dem Spielstand oder nach dem Bosskampf
+    const showHint = !R.open && !st && !worldActive && !busy() && near() && !overlayOpen() && R.leaveT <= 0;
     if (showHint !== R.hintOn) { R.hintOn = showHint; if (hintEl) hintEl.classList.toggle('on', showHint); }
   };
   R.near = near;
