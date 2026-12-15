@@ -567,6 +567,7 @@ SW.Shop = (function () {
         // Das offene Endportal und der Siegelaltar haben Vorrang vor allen anderen Zielen.
         const portal = SW.Seals && SW.Seals.nearPortal(SW.Player); if (portal) { SW.Seals.interactPortal(); return; }
         const altar = SW.Seals && SW.Seals.nearAltar(SW.Player); if (altar) { SW.Seals.interactAltar(); return; }
+        const loot = SW.Loot && SW.Loot.near(SW.Player); if (loot) { SW.Loot.pickup(loot); return; }
         const n = S.near(SW.Player); if (n) { S.open(n); return; }
         const glyph = SW.Inscriptions && SW.Inscriptions.near(SW.Player); if (glyph) { SW.Inscriptions.read(glyph); return; }
         const gate = SW.Inscriptions && SW.Inscriptions.nearGate(SW.Player); if (gate) { SW.Inscriptions.interactGate(); return; }
@@ -584,15 +585,16 @@ SW.Shop = (function () {
     if (got && SW.UI) SW.UI.banner(Object.keys(got.rewards).map(k => '+' + got.rewards[k] + ' ' + T(k === 'coins' ? 'coins' : 'it_' + k)).join(' · '));
     const portal = (busy || !SW.Seals) ? null : SW.Seals.nearPortal(p);
     const altar = (busy || portal || !SW.Seals) ? null : SW.Seals.nearAltar(p);
-    const n = (busy || portal || altar) ? null : S.near(p);
+    const loot = (busy || portal || altar || !SW.Loot) ? null : SW.Loot.near(p);
+    const n = (busy || portal || altar || loot) ? null : S.near(p);
     const glyph = (busy || portal || altar || n || !SW.Inscriptions) ? null : SW.Inscriptions.near(p);
     const gate = (busy || portal || altar || n || glyph || !SW.Inscriptions) ? null : SW.Inscriptions.nearGate(p);
     const sh = (busy || portal || altar || n || glyph || gate || !SW.Shrines) ? null : SW.Shrines.near(p);
     const activated = !!(sh && SW.Shrines.isOn(sh.id));
     const canEnter = !!(activated && SW.Trials && SW.Trials.can(sh.id));
-    const node = (busy || portal || altar || n || glyph || gate || sh || !SW.Gather) ? null : SW.Gather.near(p);
-    const want = (portal || altar || n || glyph || gate || sh || node) ? 'block' : 'none';
-    const lbl = portal ? T('enter_final_portal') : altar ? T('open_seal_altar') : n ? T('talk') : glyph ? T('read_glyph') : gate ? T('open_gate') : sh ? (activated ? (canEnter ? T('tr_enter') : T('tr_done')) : T('pray')) : node ? T(SW.Gather.isChop(node) ? 'chop' : 'gather') : '';
+    const node = (busy || portal || altar || loot || n || glyph || gate || sh || !SW.Gather) ? null : SW.Gather.near(p);
+    const want = (portal || altar || loot || n || glyph || gate || sh || node) ? 'block' : 'none';
+    const lbl = portal ? T('enter_final_portal') : altar ? T('open_seal_altar') : loot ? T('pickup') : n ? T('talk') : glyph ? T('read_glyph') : gate ? T('open_gate') : sh ? (activated ? (canEnter ? T('tr_enter') : T('tr_done')) : T('pray')) : node ? T(SW.Gather.isChop(node) ? 'chop' : 'gather') : '';
     act.disabled = !!(sh && activated && !canEnter);
     if (act.style.display !== want) act.style.display = want;
     if (act.textContent !== lbl) act.textContent = lbl;

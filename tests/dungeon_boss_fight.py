@@ -94,7 +94,8 @@ def open_via_hint(pg, wait=True):
     if wait:
         wait_for(pg, "() => !!document.querySelector('.dg-hint.on')", 6)
     else:
-        pg.wait_for_timeout(350)
+        # Nach dem Verlassen bleibt der Hinweis absichtlich 1,5 s aus.
+        wait_for(pg, "() => !!document.querySelector('.dg-hint.on')", 6)
     ok(ev(pg, "() => !!document.querySelector('.dg-hint.on')"), 'Eingangshinweis sichtbar am Tor')
     click(pg, '.dg-hint.on')
 
@@ -149,7 +150,7 @@ def total_xp(pg):
 
 
 def snapshot_assets(pg):
-    return ev(pg, "() => ({ coins: SW.Inv.coins, bag: Object.assign({}, SW.Inv.dump().bag), xp: (() => { const c = SW.Char.dump(); let t = c.xp; for (let l = 1; l < c.level; l++) t += SW.Char.need(l); return t; })() })")
+    return ev(pg, "() => ({ coins: SW.Inv.coins, bag: Object.assign({}, SW.Inv.dump().bag), loot: SW.Loot.list('world').map(d => d.item), xp: (() => { const c = SW.Char.dump(); let t = c.xp; for (let l = 1; l < c.level; l++) t += SW.Char.need(l); return t; })() })")
 
 
 FIGHT_WIN_JS = """() => {
@@ -309,7 +310,7 @@ try:
         ok(win.get('rew') and win['rew']['xp'] == 300 and win['rew']['coins'] == 220 and len(win['rew']['items']) == 1, '10. Bossbelohnung in der Arena angezeigt', win.get('rew'))
         post = snapshot_assets(pg)
         ok(post['coins'] == pre['coins'] + 220, '10. Bossmuenzen gutgeschrieben', (pre['coins'], post['coins']))
-        ok(post['bag'].get('tanto_warden', 0) == pre['bag'].get('tanto_warden', 0) + 1, '10. Bossitem einmal im Beutel', (pre['bag'], post['bag']))
+        ok(post['bag'].get('tanto_warden', 0) == pre['bag'].get('tanto_warden', 0) and 'tanto_warden' in post['loot'], '10. Bossitem liegt als Bodenbeute bereit', (pre['bag'], post['bag'], post['loot']))
         ok(post['xp'] == pre['xp'] + 300, '10. Boss-XP gutgeschrieben', (pre['xp'], post['xp']))
         st = ev(pg, "() => ({ room: SW.Dungeons.state().room, complete: SW.Dungeons.state().complete, done: !!SW.Dungeons.done.sunken_shrine, granted: !!SW.Dungeons.granted.sunken_shrine, bossGranted: !!SW.Dungeons.granted['boss:ruin_warden'] })")
         ok(st['room']['cleared'] and st['room']['bossHp'] == 0 and st['complete'], 'Bossraum nach Sieg geschafft', st)
@@ -462,7 +463,7 @@ try:
         ok(win.get('state') == 'win' and win.get('hp') == 0 and win.get('hit') and win.get('flashSeen'), 'Bandit-Boss nach Rueckkehr besiegt', win)
         ok(len(win.get('phases', [])) >= 2, 'Bandit-Boss wechselt Phase', win.get('phases'))
         post = snapshot_assets(pg)
-        ok(post['coins'] == pre['coins'] + 180 and post['xp'] == pre['xp'] + 260 and post['bag'].get('nodachi_reaper', 0) == pre['bag'].get('nodachi_reaper', 0) + 1, 'Bandit-Bossbelohnung einmalig', (pre, post))
+        ok(post['coins'] == pre['coins'] + 180 and post['xp'] == pre['xp'] + 260 and post['bag'].get('nodachi_reaper', 0) == pre['bag'].get('nodachi_reaper', 0) and 'nodachi_reaper' in post['loot'], 'Bandit-Bossbelohnung einmalig als Bodenbeute', (pre, post))
         ev(pg, "() => { const s = SW.Arena.debug(); if (s) { s.t = 99; SW.Arena.update(.01); } }")
         pg.wait_for_timeout(500)
         ok(ev(pg, "() => !!document.querySelector('#dg.open') && SW.Dungeons.state().room.cleared"), 'Panel nach Bandit-Sieg zurueck')

@@ -241,7 +241,11 @@ SW.DungeonRun = (function () {
     try {
       if (rew.coins && SW.Inv && SW.Inv.addCoins) SW.Inv.addCoins(rew.coins);
       if (rew.xp && SW.Char && SW.Char.addXp) SW.Char.addXp(rew.xp);
-      if (rew.item && SW.Inv && SW.Inv.add) SW.Inv.add(rew.item, 1);
+      if (rew.item) {
+        // 0.99.58: Waffen/Ruestung liegen sichtbar am Boden, alles andere automatisch.
+        if (SW.Loot && SW.Loot.isGear && SW.Loot.isGear(rew.item)) SW.Loot.spawnForVictory(rew.item, null, { boss: false });
+        else if (SW.Inv && SW.Inv.add) SW.Inv.add(rew.item, 1);
+      }
     } catch (e) { /* Belohnung darf den Lauf nicht stoppen */ }
   }
   function say(t) { R.msg = t; R.msgT = 2.5; }
@@ -335,7 +339,7 @@ SW.DungeonRun = (function () {
 
   // Bruecke fuer den Arenakampf: Sieg -> Bossraum geschafft, Bossbelohnung genau
   // einmal, Fortschritt sofort gespeichert. Rueckgabe sind Anzeigedaten der Arena.
-  function emptyReward() { return { xp: 0, lv: [], coins: 0, items: [], ess: [], karma: 0, secret: null, yy: { yin: 0, yang: 0 } }; }
+  function emptyReward() { return { xp: 0, lv: [], coins: 0, items: [], ground: [], ess: [], karma: 0, secret: null, yy: { yin: 0, yang: 0 } }; }
   R.bossWon = function (spot, stats) {
     const out = emptyReward();
     if (!spot || !spot.dungeon) return out;
@@ -354,7 +358,12 @@ SW.DungeonRun = (function () {
         try { if (SW.Inv && SW.Inv.addCoins) SW.Inv.addCoins(rew.coins); } catch (e) { /* egal */ }
       }
       if (rew.item) {
-        try { if (SW.Inv && SW.Inv.add && SW.Inv.add(rew.item, 1)) out.items.push(SW.t('drop_got', SW.t('it_' + rew.item))); } catch (e) { /* egal */ }
+        try {
+          if (SW.Loot && SW.Loot.isGear && SW.Loot.isGear(rew.item)) {
+            const drop = SW.Loot.spawnForVictory(rew.item, spot, { boss: true });
+            if (drop) { const name = SW.Loot.label(rew.item); out.ground.push(name); out.items.push(SW.t('drop_ground', name)); }
+          } else if (SW.Inv && SW.Inv.add && SW.Inv.add(rew.item, 1)) out.items.push(SW.t('drop_got', SW.t('it_' + rew.item)));
+        } catch (e) { /* egal */ }
       }
     }
     Dm.bossDefeated(spot.dungeonId, spot.roomId);

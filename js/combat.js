@@ -179,6 +179,7 @@ SW.Combat = (function () {
     if (SW.Perf && SW.Perf.suppress) SW.Perf.suppress(false);
     S = null; K.active = false; if (SW.Scenes) SW.Scenes.set('world'); if (SW.Engine && SW.Engine.resume) SW.Engine.resume('combat'); held.block = held.breath = false;
     SW.Input.reset(); document.body.classList.remove('combat');
+    if (SW.Loot && SW.Loot.announcePending) SW.Loot.announcePending();
     SW.Save.save();
   }
   const outT = () => S.state === 'win' ? 5.5 : 2.4;
@@ -294,19 +295,33 @@ SW.Combat = (function () {
     if (SW.Save && SW.Save.bump) SW.Save.bump('wins');
     SW.Save.touch();
   }
+  // 0.99.58: Waffen und Ruestung kommen als sichtbare Bodenbeute in die Welt,
+  // nie zusaetzlich automatisch ins Inventar. Gibt true zurueck, wenn Loot das
+  // Item uebernimmt (auch wenn es als Duplikat gar nicht erst erscheint).
+  function groundGear(out, item, spot, boss) {
+    if (!SW.Loot || !SW.Loot.isGear || !SW.Loot.isGear(item)) return false;
+    const drop = SW.Loot.spawnForVictory(item, spot || null, { boss: !!boss });
+    if (drop) { const name = SW.Loot.label(item); out.ground.push(name); out.items.push(T('drop_ground', name)); }
+    return true;
+  }
   // Belohnung für einen besiegten Gegner (Arena und Weltkampf): spot = Gegnerpunkt, st = Kampfstatistik für Yin/Yang
   function grant(spot, st) {
-    const R = D.rewards[spot.type] || { xp: 10 }, C = SW.Char, xp = Math.round(R.xp * K.tm(spot).xp), out = { xp, coins: 0, items: [], ess: [], karma: 0, secret: null, lv: [], yy: { yin: 0, yang: 0 } };
+    const R = D.rewards[spot.type] || { xp: 10 }, C = SW.Char, xp = Math.round(R.xp * K.tm(spot).xp), out = { xp, coins: 0, items: [], ground: [], ess: [], karma: 0, secret: null, lv: [], yy: { yin: 0, yang: 0 } };
     out.lv = C.addXp(xp);
     out.coins = SW.Inv.addCoins(Math.round(SW.Inv.coinDrop(spot.type) * K.tm(spot).coins));
-    const dr = D.drops && D.drops[spot.id]; if (dr && SW.Inv.add(dr, 1)) out.items.push(T('drop_got', T('it_' + dr)));
+    const dr = D.drops && D.drops[spot.id];
+    if (dr) {
+      const dd = D.itemMap && D.itemMap[dr];
+      if (dd && (dd.type === 'weapon' || dd.type === 'armor')) groundGear(out, dr, spot, /^boss/.test(spot.type || '') || spot.dungeon || spot.boss);
+      else if (SW.Inv.add(dr, 1)) out.items.push(T('drop_got', T('it_' + dr)));
+    }
     // Phase 23: Eisen-Drops nach Gegner-Tier; Chance/Menge zentral in balance.json.
     const ironCfg = (D.balance.ironDrop || {})[spot.tier] || (D.balance.ironDrop || {})[1];
     if (ironCfg && Math.random() < ironCfg.chance) {
       const n = ironCfg.min + Math.floor(Math.random() * (ironCfg.max - ironCfg.min + 1));
       if (SW.Inv.add('iron', n)) out.items.push(T('drop_iron', n));
     }
-    if (spot.amb && Math.random() < .1 && SW.Inv.add('katana_shadow', 1)) out.items.push(T('drop_wpn', T('it_katana_shadow'))); // Schattenclan: 10 % Waffe
+    if (spot.amb && Math.random() < .1 && !groundGear(out, 'katana_shadow', spot, false) && SW.Inv.add('katana_shadow', 1)) out.items.push(T('drop_wpn', T('it_katana_shadow'))); // Schattenclan: 10 % Waffe
     if (R.ess && !spot.respawn && SW.Essence.add(R.ess)) out.ess.push(R.ess + ' ' + T('ess')); // wiederkehrende Nachtgegner geben keine Essence (kein Farmen)
     if (R.karma) out.karma = SW.Karma.add('foe_' + spot.type, R.karma);
     if (R.secret && SW.Skills.award(R.secret)) out.secret = T('secret_got', T('sk_' + R.secret));
@@ -661,21 +676,16 @@ SW.Combat = (function () {
       txt(c, T('enemy_' + S.spot.type), cw / 2, ch * .45, u * 9, '#f4ecd8');
     } else if (S.state === 'win' || S.state === 'lose') {
       c.fillStyle = 'rgba(0,0,0,' + clamp(S.t / .6, 0, .5) + ')'; c.fillRect(0, 0, cw, ch);
-      txt(c, T(S.state === 'win' ? 'combat_victory' : 'combat_defeat'), cw / 2, ch * (S.state === 'win' && S.rew ? .26 : .45), u * (S.state === 'win' && S.rew ? 11 : 13), S.state === 'win' ? '#ffe27a' : '#e0452f');
-      if (S.state === 'win' && S.rew && S.t > .5) {
-        const r = S.rew, L = ['+' + r.xp + ' XP'];
-        r.lv.forEach(x => L.push(x)); if (r.coins) L.push('+' + r.coins + ' ' + T('coins')); r.ess.forEach(x => L.push('+' + x));
-        if (r.karma) L.push('Karma ' + (r.karma > 0 ? '+' : '') + r.karma);
-        if (r.yy.yin) L.push('Yin +' + r.yy.yin); if (r.yy.yang) L.push('Yang +' + r.yy.yang);
-        r.items.forEach(x => L.push(x));
-        if (r.secret) L.push(r.secret);
-        const y0 = ch * .42, avail = ch * .95 - y0;
-        let cols = 1, rows = L.length, step = Math.min(u * 5.2, avail / rows);
-        if (step < u * 3.8) { cols = 2; rows = Math.ceil(L.length / 2); step = Math.min(u * 5.2, avail / rows); }
-        L.forEach((s, i) => {
-          const col = cols === 1 ? 0 : (i < rows ? 0 : 1), row = cols === 1 ? i : i % rows, x = cols === 1 ? cw / 2 : cw * (col ? .66 : .34);
-          txt(c, s, x, y0 + row * step, step * .8, i && r.lv.indexOf(s) >= 0 || s === r.secret || r.items.indexOf(s) >= 0 ? '#ffe27a' : '#f4ecd8');
-        });
+      const win = S.state === 'win';
+      // 0.99.58: kurze Siegesmeldung statt vollstaendiger Belohnungsliste.
+      txt(c, T(win ? 'combat_victory' : 'combat_defeat'), cw / 2, ch * (win ? .42 : .45), u * 13, win ? '#ffe27a' : '#e0452f');
+      if (win && S.rew && S.t > .35) {
+        const r = S.rew, bits = [];
+        if (r.xp) bits.push('+' + r.xp + ' XP');
+        if (r.coins) bits.push('+' + r.coins + ' ' + T('coins'));
+        if (bits.length) txt(c, bits.join(' · '), cw / 2, ch * .54, u * 6, '#f4ecd8');
+        if (r.lv && r.lv.length) txt(c, r.lv.join(' · '), cw / 2, ch * .62, u * 5, '#ffe27a');
+        if (r.ground && r.ground.length) txt(c, T('loot_ground') + ': ' + r.ground.join(', '), cw / 2, ch * .70, u * 5, '#ffe27a');
       }
       if (S.t > outT() - .6) { c.fillStyle = 'rgba(0,0,0,' + clamp((S.t - outT() + .6) / .6, 0, 1) + ')'; c.fillRect(0, 0, cw, ch); }
     }

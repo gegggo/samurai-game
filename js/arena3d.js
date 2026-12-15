@@ -111,6 +111,7 @@ SW.Arena = (function () {
     if (SW.Perf && SW.Perf.suppress) SW.Perf.suppress(false);
     S = null; A.active = false; K.active = false; if (SW.Scenes) SW.Scenes.set('world'); held.block = held.breath = false;
     SW.Input.reset(); document.body.classList.remove('combat');
+    if (SW.Loot && SW.Loot.announcePending) SW.Loot.announcePending();
     SW.Save.save();
   }
   function say(txt, col) { S.msg = txt; S.msgCol = col || '#fff'; S.msgT = 1.1; }
@@ -496,21 +497,18 @@ SW.Arena = (function () {
       c.fillStyle = 'rgba(0,0,0,' + clamp(1 - S.t / .7, 0, 1) + ')'; c.fillRect(0, 0, cw, ch);
       txt(c, enemyName, cw / 2, ch * .45, u * 9, '#f4ecd8');
     } else if (S.state === 'win' || S.state === 'lose') {
-      const win = S.state === 'win', rw = win && S.rew;
+      const win = S.state === 'win';
       c.fillStyle = 'rgba(0,0,0,' + clamp(S.t / .6, 0, .5) + ')'; c.fillRect(0, 0, cw, ch);
-      txt(c, T(win ? 'combat_victory' : 'combat_defeat'), cw / 2, ch * (rw ? .26 : .45), u * (rw ? 11 : 13), win ? '#ffe27a' : '#e0452f');
-      if (rw && S.t > .5) {
-        const r = S.rew, L = ['+' + r.xp + ' XP'];
-        r.lv.forEach(x => L.push(x)); if (r.coins) L.push('+' + r.coins + ' ' + T('coins')); r.ess.forEach(x => L.push('+' + x));
-        if (r.karma) L.push('Karma ' + (r.karma > 0 ? '+' : '') + r.karma);
-        if (r.yy.yin) L.push('Yin +' + r.yy.yin); if (r.yy.yang) L.push('Yang +' + r.yy.yang);
-        r.items.forEach(x => L.push(x)); if (r.secret) L.push(r.secret);
-        const y0 = ch * .42, avail = ch * .95 - y0; let cols = 1, rows = L.length, step = Math.min(u * 5.2, avail / rows);
-        if (step < u * 3.8) { cols = 2; rows = Math.ceil(L.length / 2); step = Math.min(u * 5.2, avail / rows); }
-        L.forEach((s, i) => {
-          const col = cols === 1 ? 0 : (i < rows ? 0 : 1), row = cols === 1 ? i : i % rows, x = cols === 1 ? cw / 2 : cw * (col ? .66 : .34);
-          txt(c, s, x, y0 + row * step, step * .8, i && r.lv.indexOf(s) >= 0 || s === r.secret || r.items.indexOf(s) >= 0 ? '#ffe27a' : '#f4ecd8');
-        });
+      // 0.99.58: kurze Siegesmeldung statt vollstaendiger Belohnungsliste.
+      // Normale Belohnungen laufen automatisch; Waffen/Ruestung liegen am Boden.
+      txt(c, T(win ? 'combat_victory' : 'combat_defeat'), cw / 2, ch * (win ? .42 : .45) - (win ? 0 : u * 2), u * 13, win ? '#ffe27a' : '#e0452f');
+      if (win && S.rew && S.t > .35) {
+        const r = S.rew, bits = [];
+        if (r.xp) bits.push('+' + r.xp + ' XP');
+        if (r.coins) bits.push('+' + r.coins + ' ' + T('coins'));
+        if (bits.length) txt(c, bits.join(' · '), cw / 2, ch * .54, u * 6, '#f4ecd8');
+        if (r.lv && r.lv.length) txt(c, r.lv.join(' · '), cw / 2, ch * .62, u * 5, '#ffe27a');
+        if (r.ground && r.ground.length) txt(c, T('loot_ground') + ': ' + r.ground.join(', '), cw / 2, ch * .70, u * 5, '#ffe27a');
       }
       if (S.t > outT() - .6) { c.fillStyle = 'rgba(0,0,0,' + clamp((S.t - outT() + .6) / .6, 0, 1) + ')'; c.fillRect(0, 0, cw, ch); }
     }

@@ -41,6 +41,15 @@ SW.Inv = (function () {
     if (durMax(id)) { const a = I.dur[id] = I.dur[id] || []; while (a.length < I.bag[id]) a.push(d === undefined ? durMax(id) : d); a.length = I.bag[id]; }
     touch(); return true;
   }
+  // 0.99.58: Prüft vor dem Aufheben, ob das Inventar den Gegenstand wirklich aufnimmt.
+  // Waffen sind Einzelstücke, alle Stapel enden bei MAXSTACK.
+  I.canAdd = function (id, n) {
+    n = Math.floor(n === undefined ? 1 : n);
+    const d = it(id);
+    if (!d || !(n > 0)) return false;
+    if (d.type === 'weapon' && (I.owned(id) || n > 1)) return false;
+    return (I.bag[id] || 0) + n <= I.MAXSTACK;
+  };
   I.add = function (id, n, d) { // Waffen sind Einzelstücke; Ressourcen/Rüstung bleiben stapelbar
     n = Math.floor(n === undefined ? 1 : n);
     if (!it(id) || !(n > 0)) return false;

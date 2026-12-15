@@ -1488,6 +1488,7 @@ SW.Render = (function () {
       if (SW.Inscriptions.gateVisible() && !(SW.Seals && SW.Seals.isOpen())) { const e = SW.Inscriptions.gate; if (e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 2) { items.push({ k: -8, s: e, key: e.y + .3 }); glows.push(e.x, e.y - 1, SW.Inscriptions.isGateOpened() ? 4 : 1.6); } }
     }
     if (SW.Gather && SW.Gather.pickups) SW.Gather.pickups(x0, x1, y0, y1).forEach(e => items.push({ k: -11, s: e, key: e.y + .6 }));
+    if (SW.Loot && SW.Loot.list) SW.Loot.list('world', x0, x1, y0, y1).forEach(e => items.push({ k: -13, s: e, key: e.y + .6 }));
     if (SW.Decor && SW.Visual && SW.Visual.isPixel()) SW.Decor.list(x0, x1, y0, y1).forEach(e => items.push({ k: -12, s: e, key: e.y + .5 }));
     // Phase 7 (0.99.33): Tiere und Ereignismarken im 2D-Stil (der 3D-Stil nutzt Animals3D).
     if (SW.Wildlife && SW.Wildlife.draw2d) SW.Wildlife.draw2d(c, cam, u, cw, ch);
@@ -1506,6 +1507,7 @@ SW.Render = (function () {
         if (R.drawSprite(c, 'prop_campfire_' + frame, fx, fy, it.s.w, u)) continue;
       }
       if (it.k === -12) { R.drawSprite(c, it.s.id, Math.round((it.s.x + .5) * u + ox), Math.round((it.s.y + .9) * u + oy), it.s.w, u); continue; }
+      if (it.k === -13) { SW.Loot.drawDrop(c, Math.round(it.s.x * u + ox), Math.round((it.s.y + .3) * u + oy), u, time, it.s); continue; }
       if (it.k === -11) {
         // Bekannte Arten mit eigener Silhouette; unbekannte Arten bleiben beim Atlas.
         const kind = it.s.kind, px = Math.round((it.s.x + .5) * u + ox), py = Math.round((it.s.y + .9) * u + oy);
