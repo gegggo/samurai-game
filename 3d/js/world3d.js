@@ -2288,10 +2288,18 @@ SW.World3D = (function () {
       camH = heightAt(cxw, czw);
       // Turmwand im Ruecken: Boom verkuerzen wie bei einem Hang (nicht durch die Wand).
       if (TW && TW.wallHit && TW.wallHit(cxw, czw, camYp)) { dist *= .78; continue; }
+      // Gebaeude und andere 3D-Koerper: Kamera nicht durch die Wand schieben.
+      if (SW.Collide3D && SW.Collide3D.block && SW.Collide3D.block(cxw, czw, camYp, .3)) { dist *= .78; continue; }
       const k = dist / boom;
       for (const q of CAM_PROBE) camH = Math.max(camH, heightAt(cxw + q[0] * k, czw + q[1] * k));
       if (camYp >= camH + 1 || dist < 1.8) break;
       dist *= .78;
+    }
+    // Letzte Sicherung: Steht die Kamera nach dem Verkuerzen noch in einem Koerper
+    // (Spieler direkt an der Wand), schiebt resolve sie aus der Wand heraus.
+    if (SW.Collide3D && SW.Collide3D.resolve) {
+      const rr = SW.Collide3D.resolve(cxw, czw, camYp, .3);
+      if (rr && rr.hit) { cxw = rr.x; czw = rr.z; }
     }
     // 0.99.2: Im Raum bleibt die Kamera INNERHALB der Waende. Vorher stand sie beim
     // Betreten hinter der Tuer im Mauerwerk (braune/rote Vollflaeche im Bild).
@@ -2348,11 +2356,15 @@ SW.World3D = (function () {
   function frame(now) {
     if (!V.active()) { V.hide(); return; }
     raf = requestAnimationFrame(frame);
+    if (SW.paused) return; // Menue offen: Schleife bleibt, aber kein Bild
     drawFrame(now);
   }
   // Wird von js/main.js aufgerufen, wenn die Engine laeuft. Dann gibt es keine 3D-RAF.
   V.tick = function (now) {
     if (!V.ready) return false;
+    // Menue, Dialog, Shop oder Titel: kein 3D-Bild und keine Animationen. Das
+    // Canvas bleibt stehen; beim Fortsetzen zeichnet der naechste Tick weiter.
+    if (SW.paused) return false;
     return drawFrame(now || performance.now());
   };
 

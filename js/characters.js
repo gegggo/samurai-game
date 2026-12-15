@@ -21,10 +21,15 @@ SW.Characters = (function () {
   function insideOk(n, x, y) {
     const s = n.home && n.home.s;
     if (!s) return false;
-    return x > s.x + .35 && x < s.x + s.w - .35 && y > s.y + .35 && y < s.y + s.h - .35;
+    if (x <= s.x + .35 || x >= s.x + s.w - .35 || y <= s.y + .35 || y >= s.y + s.h - .35) return false;
+    // Nicht in Moebel oder den Tuerkanal laden; dieselbe Pruefung wie beim Laufen.
+    if (SW.Shop && typeof SW.Shop.roomFree === 'function') return SW.Shop.roomFree(s, x, y, .3);
+    return true;
   }
-  function outsideOk(x, y) {
+  function outsideOk(n, x, y) {
     if (x < 2 || y < 2 || x > SW.CFG.W - 2 || y > SW.CFG.H - 2) return false;
+    // Volle Standortpruefung: Wasser, Objekte, Hauskoerper und andere NPCs.
+    if (SW.Shop && typeof SW.Shop.spotOk === 'function') return SW.Shop.spotOk(x, y, n);
     const W = SW.World;
     return !(W && W.solidAt && W.solidAt(x, y));
   }
@@ -43,7 +48,7 @@ SW.Characters = (function () {
         const x = num(+s.x), y = num(+s.y);
         if (x === null || y === null) continue;
         const inside = !!s.in;
-        if (inside ? !insideOk(n, x, y) : !outsideOk(x, y)) continue;
+        if (inside ? !insideOk(n, x, y) : !outsideOk(n, x, y)) continue;
         n.x = x; n.y = y; n.in = inside; n.mode = inside ? 'in' : 'out';
         n.path = null; n.pathInside = null; n.stuck = 0;
         used++;

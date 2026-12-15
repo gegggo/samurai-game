@@ -56,8 +56,10 @@ try:
         fb = page.evaluate("() => ({ active: SW.World3D.active(), live: SW.Rig3D.info().live })")
         check("2D-Fallback schaltet 3D ab", fb["active"] is False, fb)
         page.evaluate("SW.Visual.set('3d')")
-        page.wait_for_timeout(900)
-        check("Rueckkehr in 3D", page.evaluate("SW.World3D.active()") is True)
+        page.wait_for_timeout(1200)
+        back = page.evaluate("() => ({ active: SW.World3D.active(), rig: SW.Rig3D.info(), player: SW.World3D.playerState() })")
+        check("Rueckkehr in 3D", back["active"] is True)
+        check("Rigs ueberleben 3D -> 2D -> 3D", len(back["rig"]["loaded"]) == 4 and back["rig"]["live"] > 0 and back["player"]["rig"] is True, back)
         check("keine JS-Fehler", not errors and not info["err"], (errors[:3], info["err"][:3]))
         browser.close()
 finally:

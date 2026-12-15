@@ -51,6 +51,7 @@ jobs:
           node tests/skilltree_runtime_phase24.js
           node tests/world_life_runtime.js
           node tests/progression_runtime.js
+          node tests/dungeons_runtime.js
           python tests/progression_hooks.py
 
       - name: Regenerate data bundle and check for stale file
@@ -109,6 +110,9 @@ jobs:
 
       - name: Verify gameplay end to end
         run: python tests/gameplay_e2e.py
+
+      - name: Verify dungeon lifecycle
+        run: python tests/dungeon_lifecycle.py
 
       - name: Verify rig animation runtime
         run: python tests/rig_runtime.py

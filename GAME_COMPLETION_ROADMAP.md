@@ -3,9 +3,15 @@
 **Stand:** 14.12.2026
 **Spielversion:** 0.99.49 (`js/config.js`)
 **Basis-Commit:** `be147d9` (Merge PR #61, Branch `main`)
-**Dieser Branch:** `docs/game-completion-roadmap`
+**Branch:** `main`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
-**Runde 16 (14.12.2026, 0.99.49):** PR 13: Gameplay-E2E und breitere CI. `tests/gameplay_e2e.py` 11/11 deckt NPC-Dialog, Quest, Belohnung, Handel, Handwerk, Ausruestung/Set-Bonus, Faehigkeit und Speichern/Laden ab. Fuenf vorhandene Node-Tests laufen jetzt in CI. `buildings_runtime` folgt nach PR 9. Naechster Schritt: PRs 9–13 mergen, dann Restfehler und iPhone-Liste.
+**Runde 16 (14.12.2026, 0.99.49):** PR 13: Gameplay-E2E und breitere CI. `tests/gameplay_e2e.py` 11/11 deckt NPC-Dialog, Quest, Belohnung, Handel, Handwerk, Ausruestung/Set-Bonus, Faehigkeit und Speichern/Laden ab. Fuenf vorhandene Node-Tests laufen jetzt in CI. `buildings_runtime` laeuft seit PR 9 in CI. Alle fuenf Nacht-PRs #70–#74 sind mit gruener CI gemergt. Naechster Schritt: iPhone-Testliste und offene Punkte.
+
+**Runde 15 (14.12.2026, 0.99.48):** PR 12: 3D-Rigs ueberleben den Wechsel 3D → 2D → 3D, weil `Rig3D.dispose()` nur noch laufende Figuren freigibt und die vier Prototypen behaelt. Die Kamera prueft Gebaeude ueber `Collide3D.block` und wird mit `resolve` aus Waenden geschoben. `World3D.tick` und die eigene RAF zeichnen bei offenem Menue nicht mehr. Tests: `camera_modes` 13/13, `rig_world` 14/14. Naechster Schritt: E2E-Gameplay-Test und CI-Node-Suite.
+
+**Runde 14 (14.12.2026, 0.99.47):** PR 11: NPC-, Quest- und Handwerksfehler behoben. Der allgemeine Haendler uebernimmt die Kräuterkundigen-Rezepte, damit Yamabushi-Robe und -Wickel wieder erreichbar sind. Die Karma-Sperre des Tempelweisen ist entfernt; `sage1` ist nicht mehr blockiert. `S.craft` prueft die Werkstatt und erstattet bei einem Fehlschlag Muenzen und Rohstoffe. `SW.Characters.load` nutzt die volle Standortpruefung fuer draussen und drinnen. Tests: `characters_persist` 25/25, `shop_ui_regression` 13/13, `progression_runtime` 171/171, `dataload_namespaces` 108/108. Naechster Schritt: Rig-, Kamera- und Menue-Fixes.
+
+**Runde 13 (14.12.2026, 0.99.46):** PR 10: Der Dungeon-Lebenszyklus ist geschlossen. `DungeonRun.update()` ruft `D.tick(dt)` auf, damit Zeitraetsel wirklich ablaufen; die Abschlussbelohnung ist je Dungeon-ID gesperrt und wird mitgespeichert; das Panel oeffnet nicht mehr ueber dem Titel; ein zu grosser Tick laesst den Zeitfehlschlag sichtbar. `tests/dungeons_runtime.js` 244/244, neu `tests/dungeon_lifecycle.py` 17/17 mit echter UI (Betreten, Raetsel, Boss, Belohnung, Replay, Speichern/Neuladen, Verlassen). Naechster Schritt: NPC-, Quest- und Craft-Fixes.
 
 **Runde 12b (14.12.2026, 0.99.45):** PR 9: `data/buildings.json` bekommt einen Alias auf `SW.Data.buildings`; 64 Standorte mit IDs `b1`–`b64`, 44 echte Landmarken. `tests/dataload_namespaces.js` 120/120, `tests/buildings_runtime.js` 1304/1304, `tests/landmarks_runtime.js` 10/10. CI ruft die Gebaeudetests auf.
 

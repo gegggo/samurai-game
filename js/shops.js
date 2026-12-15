@@ -47,7 +47,8 @@ SW.Shop = (function () {
     if (inHouseBody(x, y)) return false;
     return npcClear(x, y, self);
   }
-  S.spotOk = (x, y) => spotOk(x, y, null);
+  S.spotOk = (x, y, self) => spotOk(x, y, self || null);
+  S.roomFree = roomFree;
   // Deterministische Ringsuche: erst nah am Wunschplatz, dann weiter aussen.
   function free(x, y, self) {
     const bx = Math.floor(x) + .5, by = Math.floor(y) + .5;
@@ -351,9 +352,22 @@ SW.Shop = (function () {
   S.craft = function (r, amount) {
     amount = Math.floor(Number(amount) || 1);
     if (amount < 1 || !S.canCraft(r, amount)) return false;
-    if (S.cur && stationOf(S.cur.role) && recipesAt(S.cur.role).indexOf(r) < 0) return false; // falsche Station
-    I.spend(S.recipePrice(r) * amount); for (const k in r.res) I.remove(k, r.res[k] * amount);
-    return I.add(r.id, amount);
+    // Rezepte gibt es nur an ihrer Werkstatt. Ohne offenen passenden Laden
+    // (z. B. aus der Konsole) wird nichts hergestellt.
+    const station = S.cur && stationOf(S.cur.role);
+    if (!station || recipesAt(S.cur.role).indexOf(r) < 0) return false;
+    const price = S.recipePrice(r) * amount, res = {};
+    for (const k in r.res) res[k] = r.res[k] * amount;
+    if (!I.spend(price)) return false;
+    for (const k in res) if (!I.remove(k, res[k])) {
+      for (const j in res) if (j !== k) I.add(j, res[j]);
+      I.addCoins(price); return false;
+    }
+    if (!I.add(r.id, amount)) {
+      for (const k in res) I.add(k, res[k]);
+      I.addCoins(price); return false;
+    }
+    return true;
   };
   S.on = n => (!n.night || SW.Time.period() === 'night') && (n.kmin === undefined || SW.Karma.v >= n.kmin) && (n.rmin === undefined || !SW.Relations || SW.Relations.get(n.id) >= n.rmin) && !(n.gone && SW.Quests && SW.Quests.st[n.gone] === 'done'); // Nacht-NPCs nur nachts; gone = weg nach Quest
   // Innen stehende NPCs sind nur erreichbar, wenn der Spieler im selben Raum ist
@@ -383,8 +397,10 @@ SW.Shop = (function () {
     add(root, head, tabsEl, body); document.body.appendChild(root);
   }
   // Werkstatt-Station je Rolle (data/progression.json): nur passende Rezepte anbieten.
-  const stationOf = role => role === 'smith' ? 'smithy' : role === 'armor' ? 'armorer' : role === 'herb' ? 'herbalist' : null;
-  const tabsFor = role => role === 'smith' ? ['upgrade', 'repair', 'craft'] : role === 'armor' || role === 'herb' ? ['buy', 'sell', 'craft'] : role === 'master' ? [] : ['buy', 'sell'];
+  // Der allgemeine Haendler fuehrt Kraeuter und uebernimmt deshalb auch die
+  // Kräuterkundigen-Rezepte. Eigene Kraeuterhaendler gibt es seit 0.99.x nicht mehr.
+  const stationOf = role => role === 'smith' ? 'smithy' : role === 'armor' ? 'armorer' : role === 'herb' || role === 'general' ? 'herbalist' : null;
+  const tabsFor = role => role === 'smith' ? ['upgrade', 'repair', 'craft'] : role === 'armor' || role === 'herb' || role === 'general' ? ['buy', 'sell', 'craft'] : role === 'master' ? [] : ['buy', 'sell'];
   const recipesAt = role => {
     const st = stationOf(role);
     if (!st || !SW.Progression || !SW.Progression.recipesFor) return D.recipes;

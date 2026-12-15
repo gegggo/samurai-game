@@ -1,7 +1,8 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.49** (`js/config.js`), Welt 8000×5200.
+Bericht und iPhone-Testliste der Nachtmission: `docs/NIGHT_MISSION_IPHONE_TEST.md`.
+Stand: 15.12.2026, Version **0.99.49** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
 
@@ -9,8 +10,35 @@ Stand: 14.12.2026, Version **0.99.49** (`js/config.js`), Welt 8000×5200.
 
 - **Gameplay-E2E:** Neu `tests/gameplay_e2e.py` 11/11 im echten Browser: neues Spiel, NPC ansprechen, Quest annehmen/abschliessen, Belohnung einmal, Kauf/Verkauf, Handwerk an der Schmiede, Ausruestung mit 4er-Set-Bonus, Faehigkeit lernen, Speichern/Laden mit erhaltenem Fortschritt.
 - **CI-Node-Suite:** `characters_runtime`, `landmarks_runtime`, `polish_runtime`, `skilltree_runtime_phase24` und `world_life_runtime` liefen bisher nicht in CI. Sie sind jetzt im Node-Schritt; alle lokal gruen (30, 8, 20, 1 und 44 Checks).
-- **Nicht in CI:** `buildings_runtime` bleibt rot, bis PR 9 (Gebaeude-IDs) gemergt ist; danach wird der Test nachgezogen.
+- **CI vollstaendig:** `buildings_runtime` und `landmarks_runtime` laufen seit PR 9 in der CI und sind gruen.
+- **Geprueft:** CI des PR gruen; alle fuenf Nacht-PRs #70-#74 sind mit gruener CI gemergt.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge.
+
+## 0.99.48 – PR 12: Rigs, Kamera und Pause im 3D-Modus (14.12.2026)
+
+- **Rigs nach 3D → 2D → 3D verloren:** `Rig3D.dispose()` gab auch die geladenen Prototypen frei und leerte den Cache. Beim naechsten 3D-Start waren alle Figuren prozedural. Jetzt werden nur die laufenden Figuren freigegeben; die vier Prototypen bleiben als Vorlage. `tests/rig_world.py` prueft die Rueckkehr mit vier geladenen Rigs und einer geriggten Spielerfigur.
+- **Kamera durch Gebaeude:** Der Kamera-Boom prueft jetzt zusaetzlich `SW.Collide3D.block` und schiebt die Kamera mit `resolve` aus jedem Koerper. `tests/camera_modes.py` stellt den Spieler hinter ein Haus und prueft, dass die Kamera nicht in der Wand steht.
+- **3D rendert bei offenem Menue:** `World3D.tick` und die eigene RAF zeichnen nicht mehr, solange `SW.paused` gilt. Das Canvas bleibt stehen; der naechste Tick nach dem Schliessen zeichnet weiter. Test in `camera_modes.py`.
+- **Tests:** `tests/camera_modes.py` 13/13, `tests/rig_world.py` 14/14. CI ruft beide auf.
 - **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (laeuft nach dem Push).
+
+## 0.99.47 – PR 11: NPC-Laden, Sage-Quest und Handwerk (14.12.2026)
+
+- **Yamabushi-Wickel unerreichbar:** Eigene Kraeuterhaendler werden seit 0.99.x nicht mehr gespawnt; der allgemeine Haendler fuehrt Kraeuter, hatte aber keinen Handwerks-Tab. Er uebernimmt jetzt die Kräuterkundigen-Rezepte (`stationOf('general') = 'herbalist'`), damit Robe und Wickel wieder herstellbar sind. Der bestehende Test „keine eigenen Kraeuterhaendler“ bleibt unveraendert.
+- **Sage-Softlock:** `n_sage` hatte `kmin:30`, obwohl die Quest selbst keine Karma-Voraussetzung hat. Bei niedrigem Karma war der Questgeber unsichtbar. Die Gate-Zeile ist entfernt; `sage1` ist wieder annehmbar.
+- **Handwerk nicht atomar:** `S.craft` prueft jetzt die passende Werkstatt (ohne offenen Laden wird nichts hergestellt) und bucht bei einem Fehler Muenzen und Rohstoffe zurueck. Ein voller Beutel oder ein fehlgeschlagenes Einlagern verliert nichts mehr.
+- **NPC-Laden zu schwach:** `SW.Characters.load` nutzt jetzt die volle Standortpruefung (`SW.Shop.spotOk`) fuer draussen und `roomFree` fuer drinnen. NPCs landen nicht mehr in Wasser, Hauskoerpern, Moebeln oder anderen NPCs.
+- **Tests:** `tests/characters_persist.js` 25/25 (Wasser/Objekt, Moebel), `tests/shop_ui_regression.py` 13/13 (Wickel am allgemeinen Haendler, falsche/fehlende Werkstatt, Rueckerstattung, Sage erreichbar), `tests/progression_runtime.js` 171/171, `tests/dataload_namespaces.js` 108/108. CI ruft sie auf.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (laeuft nach dem Push).
+
+## 0.99.46 – PR 10: Dungeon-Lebenszyklus und Belohnungssperre (14.12.2026)
+
+- **Timer lief nie:** `DungeonRun.update()` rief `D.tick(dt)` nicht auf. Zeitraetsel konnten deshalb nicht ablaufen. Jetzt laeuft der Tick nur bei aktivem Lauf und offenem Panel oder pausiertem Spiel; im Titel und in der Welt ohne Panel bleibt er aus.
+- **Belohnung mehrfach:** `D.grantReward()` prueft jetzt zusaetzlich eine `granted`-Map je Dungeon-ID. Ein abgeschlossenes Dungeon zahlt die Abschlussbelohnung genau einmal; Replay startet ohne zweite Belohnung. `dump`/`load` speichern die Sperre; alte Staende mit `rewarded` werden uebernommen. `resetProgress` leert beides.
+- **Panel ueber dem Titel:** `show()` oeffnet nur in der Szene `world` und nicht bei gesetztem `title-open`. Ein gespeicherter Lauf oeffnet nach dem Fortsetzen wieder, aber nie ueber dem Startbildschirm.
+- **Zeitraetsel-Fehler bei langen Frames:** Ein Tick groesser als das Zeitfenster setzte `failed` und loeschte es im selben Aufruf wieder. Jetzt bleibt der Fehlschlag mindestens einen Tick sichtbar.
+- **Tests:** `tests/dungeons_runtime.js` 244/244 (Replay, Tick-Zeitfenster, gesperrte Belohnung nach Laden). Neu `tests/dungeon_lifecycle.py` 17/17 im echten Spiel: Panel, Betreten, Kampf, Zeit- und Blockraetsel, Geheimraum, Boss, Abschlussbelohnung, Replay, Speichern/Neuladen mit aktivem Lauf, Titel-Guard und Verlassen. CI ruft beide auf.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (lief nach dem Push).
 
 ## 0.99.45 – Weltdaten: Gebaeude-IDs und Landmarken (14.12.2026)
 

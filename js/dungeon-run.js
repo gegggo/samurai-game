@@ -55,7 +55,7 @@ SW.DungeonRun = (function () {
     box.appendChild(mk('div', 'dg-sub', T('Choose an entrance. Progress is saved.', 'Waehle einen Eingang. Der Fortschritt wird gespeichert.')));
     if (!l.length) box.appendChild(mk('div', 'dg-note', T('No dungeon data loaded.', 'Keine Dungeondaten geladen.')));
     for (const d of l) {
-      const b = btn(d.cleared ? T('Replay', 'Nochmal') : T('Enter', 'Betreten'), 'enter', { id: d.id }, true);
+      const b = btn(d.cleared ? T('Replay (no reward)', 'Nochmal (ohne Belohnung)') : T('Enter', 'Betreten'), 'enter', { id: d.id }, true);
       const info = mk('div', 'dg-item');
       info.appendChild(mk('b', null, d.name));
       info.appendChild(mk('span', 'dg-meta', ' · ' + d.rooms + ' ' + T('rooms', 'Raeume') + ' · ' + d.puzzles + ' ' + T('puzzles', 'Raetsel') + (d.cleared ? ' · ' + T('cleared', 'geschafft') : '')));
@@ -206,7 +206,12 @@ SW.DungeonRun = (function () {
     ensure();
     if (R.msgT > 0) { R.msgT -= Math.max(0, dt || 0); if (R.msgT <= 0) { R.msg = ''; if (R.open) render(); } }
     const st = run();
-    if (st && !R.open && !(SW.UI && SW.UI.isOpen && SW.UI.isOpen())) show();  // Lauf aus dem Spielstand
+    // Zeitraetsel laufen nur in der Welt oder im offenen Dungeon-Panel. Nicht
+    // waehrend Titel, Ladebildschirm, Kampf oder einem anderen Pausenmenue.
+    const world = !SW.Scenes || SW.Scenes.is('world');
+    const title = document.body.classList.contains('title-open');
+    if (st && !title && (R.open || (world && !SW.paused))) D().tick(dt);
+    if (st && world && !title && !R.open && !(SW.UI && SW.UI.isOpen && SW.UI.isOpen())) show();  // Lauf aus dem Spielstand
     const showHint = !R.open && !busy() && near() && !st;
     if (showHint !== R.hintOn) { R.hintOn = showHint; hintEl.classList.toggle('on', showHint); }
   };
