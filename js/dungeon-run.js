@@ -1,5 +1,6 @@
 'use strict';
-// Dungeon-Lauf in der Spielwelt (0.99.36, Bosskampf 0.99.50): Eingang am Startdorf,
+// Dungeon-Lauf in der Spielwelt (0.99.36, Bosskampf 0.99.50): Eingang am verfallenen
+// Heiligtum noerdlich des Startdorfs (0.99.55),
 // HUD, Raetsel, Raumwechsel, Belohnungen, Bossraum, Rueckkehr und Speicherstand.
 // Rechnet mit SW.Dungeons (reine Logik) und nutzt die vorhandene UI. Der Bossraum
 // startet den echten Arenakampf (SW.Arena/SW.Combat); kein zweites Kampfsystem.
@@ -36,7 +37,7 @@ SW.DungeonRun = (function () {
       if (b) act(b.dataset);
     });
     hintEl = mk('button', 'dg-hint'); hintEl.type = 'button';
-    hintEl.textContent = T('Dungeon entrance', 'Dungeon-Eingang');
+    hintEl.textContent = T('Forgotten shrine', 'Vergessenes Heiligtum');
     hintEl.addEventListener('click', () => openList());
     document.body.appendChild(hintEl);
   }
