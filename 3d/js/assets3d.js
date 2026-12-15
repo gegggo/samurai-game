@@ -172,6 +172,12 @@ SW.Assets3D = (function () {
             else glbBad.push({ kind: kind, reason: why || 'unknown' });
             return;
           }
+          // Import-Normalisierung: Hoehe steht in models.json (oder Modellwert), nie
+          // implizit aus der Dateigroesse. So bleibt das Verhaeltnis zum Spieler gleich.
+          if (proto.userData && proto.userData.glb) {
+            proto.userData.glb.kind = kind;
+            proto.userData.glb.manifestHeight = +o.height > 0 ? +o.height : null;
+          }
           glb.set(kind, proto);
           glbFound.push(kind);
         }));

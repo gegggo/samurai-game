@@ -328,6 +328,21 @@ SW.World = (function () {
   const S = [], B = new Map(), bk = (bx, by) => bx + by * 1000;
   function roomFurnishings(s) {
     const items = [], put = (kind, x, y, w, h, solid) => items.push({ kind, x, y, w, h, solid: !!solid });
+    const ISC = (SW.SCALE && SW.SCALE.interior) || {}, margin = ISC.wallMargin || .18, lane = ISC.doorLane || 1.35;
+    const clampItems = arr => {
+      for (const it of arr) {
+        it.x = Math.max(margin, Math.min(s.w - margin - it.w, it.x));
+        it.y = Math.max(margin, Math.min(s.h - margin - it.h, it.y));
+        // Solide Moebel duerfen nie in den Tuerflucht-Korridor ragen; sonst blockieren
+        // sie den Eingang, obwohl die Wandkollision offen ist.
+        if (it.solid) {
+          const x0 = (s.d0 == null ? s.w / 2 - .5 : s.d0) - .35, x1 = (s.d1 == null ? s.w / 2 : s.d1 + 1) + .35;
+          const inLane = it.x + it.w > x0 && it.x < x1 && it.y + it.h > s.h - lane;
+          if (inLane) it.y = Math.max(margin, Math.min(it.y, s.h - lane - it.h - .02));
+        }
+      }
+      return arr;
+    };
     const center = s.w / 2, small = s.w <= 4 || s.h <= 4;
     if (small) {
       put('rug', center - .45, s.h - 1.85, .9, .34, false);
@@ -336,7 +351,7 @@ SW.World = (function () {
       put('pot', Math.max(2.12, s.w - 1.72), 1.18, .46, .48, true);
       put('crate', 1.12, s.h - 1.82, .48, .48, true);
       put('lantern', s.w - .92, .08, .42, .62, false);
-      return items;
+      return clampItems(items);
     }
     if (s.type === 'cave') { // Höhle: Schlafmatte, Vorräte, Laternen an der Rückwand (kein Teppich auf dem Felsboden)
       put('lantern', 1.0, .08, .42, .62, false); put('lantern', s.w - 1.42, .08, .42, .62, false);
@@ -344,7 +359,7 @@ SW.World = (function () {
       put('crate', s.w - 1.7, 1.2, .56, .56, true);
       put('barrel', s.w - 1.9, s.h - 1.9, .64, .68, true);
       put('pot', 1.2, s.h - 1.8, .46, .48, true);
-      return items;
+      return clampItems(items);
     }
     if (s.type === 'shrine') {
       put('runner', center - 1.05, s.h / 2 + .05, 2.1, 1.25, false);
@@ -354,7 +369,7 @@ SW.World = (function () {
       put('offering', 1.35, s.h - 1.88, 1.0, .64, true);
       put('cabinet', s.w - 2.0, s.h - 1.92, .72, .7, true);
       put('lantern', center - .3, .08, .6, .7, false);
-      return items;
+      return clampItems(items);
     }
     if (s.type === 'hall') {
       put('runner', center - 1.35, s.h / 2 + .1, 2.7, 1.35, false);
@@ -365,7 +380,7 @@ SW.World = (function () {
       put('barrel', s.w - 2.0, s.h - 1.95, .66, .7, true);
       put('window', .42, .1, .66, .5, false);
       put('lantern', s.w - 1.05, .08, .54, .7, false);
-      return items;
+      return clampItems(items);
     }
     // Standard houses: a clear central aisle stays open from the door to the back wall.
     put('rug', center - .86, s.h / 2 - .35, 1.72, .9, false);
@@ -378,7 +393,31 @@ SW.World = (function () {
     // lower door lane: the player was caught at the flank right after the doorway.
     put('barrel', .22, s.h - 1.94, .64, .68, true);
     put(s.v > .5 ? 'crate' : 'cabinet', s.w - 1.66, s.h - 1.92, .68, .68, true);
-    return items;
+    return clampItems(items);
+  }
+  // Systematische Innenraum-Pruefung: jedes Moebelstueck muss innerhalb der Waende
+  // stehen, einen Mindestabstand zur Wand halten und darf den Tuerkorridor nicht
+  // blockieren. Liefert eine Liste konkreter Verstoesse (leer = sauber).
+  function interiorAudit(list) {
+    const ISC = (SW.SCALE && SW.SCALE.interior) || {}, margin = ISC.wallMargin || .18, lane = ISC.doorLane || 1.35;
+    const deco = { rug: 1, runner: 1, painting: 1, scroll: 1, window: 1 };
+    const issues = [], rooms = list || S;
+    for (const s of rooms) {
+      if (!s || !Array.isArray(s.roomItems)) continue;
+      const id = s.type + '@' + s.x + ',' + s.y;
+      if (!(s.w > margin * 2 + .5 && s.h > margin * 2 + .5)) issues.push({ id, issue: 'room-too-small', w: s.w, h: s.h });
+      for (const it of s.roomItems) {
+        if (!(it.w > 0 && it.h > 0)) { issues.push({ id, issue: 'zero-size', item: it }); continue; }
+        if (deco[it.kind]) continue;
+        if (it.x < margin - .001 || it.y < margin - .001 || it.x + it.w > s.w - margin + .001 || it.y + it.h > s.h - margin + .001)
+          issues.push({ id, issue: 'outside-walls', item: it.kind });
+        if (it.solid) {
+          const x0 = (s.d0 == null ? s.w / 2 - .5 : s.d0) - .35, x1 = (s.d1 == null ? s.w / 2 : s.d1 + 1) + .35;
+          if (it.x + it.w > x0 && it.x < x1 && it.y + it.h > s.h - lane + .01) issues.push({ id, issue: 'blocks-door', item: it.kind });
+        }
+      }
+    }
+    return issues;
   }
   let DUNGEON_GATE = null; // 0.99.36: sichtbarer Eingang zum Dungeon (Phase 8)
   function add(type, x, y, w, hh, solid, keep) {
@@ -925,7 +964,7 @@ SW.World = (function () {
     return n;
   }
   addBossHalls();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct, bossHallMisses: BOSS_HALL_MISSES, dungeonGate: DUNGEON_GATE,
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct, bossHallMisses: BOSS_HALL_MISSES, dungeonGate: DUNGEON_GATE, interiorAudit, roomFurnishings, roomBody,
     roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, roomInDoorway, trackRooms, trackRoom,
     buildVillageFence, addProjectStructure, addFixedStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();

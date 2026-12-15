@@ -616,13 +616,17 @@ SW.World3D = (function () {
         // 1 Einheit normiert. Es wird deshalb genau auf die Grundflaeche der Struktur
         // skaliert. Die alte Formel multiplizierte Breite und Tiefe ein zweites Mal
         // und machte das Haus breiter als sein Grundriss.
+        // Import-Skalierung (docs/SCALE_GUIDE.md): GLB3D.prepare setzt Fuss auf y=0,
+        // zentriert x/z und normiert die Prototyp-Gruppe auf opts.height. Weltobjekte
+        // mit fester Grundflaeche (slope) werden danach exakt auf sx/sy/sz gestreckt:
+        // Faktor = Zielmass / Rohmass, unabhaengig von der Datei-Herkunft. Alle anderen
+        // GLBs behalten ihre normierte Proportion und werden nur mit it.sx/sy/sz skaliert.
         const gb = proto.userData && proto.userData.glb;
         if (it.slope && gb && gb.size && gb.size[0] > 0 && gb.size[1] > 0 && gb.size[2] > 0) {
           const sz = gb.size, quarter = Math.abs(Math.round((proto.rotation.y || 0) / (Math.PI / 2))) % 2 === 1;
           const bx = quarter ? sz[2] : sz[0], bz = quarter ? sz[0] : sz[2];
           o.scale.set((it.sx || 1) / bx, (it.sy || 1) / sz[1], (it.sz || 1) / bz);
         } else {
-          // Grundskala des GLB (Fit auf Welthoehe) bleibt, die Welt-Skalierung kommt dazu.
           o.scale.set((it.sx || 1) * ps.x, (it.sy || 1) * ps.y, (it.sz || 1) * ps.z);
         }
         o.rotation.set(0, (it.r || 0) + proto.rotation.y, 0);
@@ -727,9 +731,9 @@ SW.World3D = (function () {
     if (Mdl && typeof Mdl.buildingHeight === 'function') {
       try { h = +Mdl.buildingHeight(kind) || 0; } catch (e) { h = 0; }
     }
-    if (!h) { const SC = SW.SCALE && SW.SCALE.house; h = (SC && SC[kind]) || 3.8; }
-    if (/^(house|warehouse|hut)/.test(kind)) h *= 1.35;
-    else if (/^(hall|temple|pagoda|gate|watchtower)/.test(kind)) h *= 1.2;
+    if (!h) { const SC = SW.SCALE && SW.SCALE.house; h = (SC && SC[kind]) || 5.4; }
+    // Keine versteckten Multiplikatoren mehr: SW.SCALE.house / Models.BUILDING_H ist die
+    // endgueltige, dokumentierte Hoehe (docs/SCALE_GUIDE.md).
     return h;
   }
   // Grundflaeche des sichtbaren Modells (wie pushProp sie skaliert).
@@ -2016,7 +2020,8 @@ SW.World3D = (function () {
       const g = C3.ground(cx, cz, by + .5, .2);
       if (typeof g === 'number' && isFinite(g) && g > by + .1) by = g;
     }
-    const wh = Math.min(Math.max(2.1, spec.sy * .5), 3.6);       // Wand knapp unter dem Dach
+    const ISC = (SW.SCALE && SW.SCALE.interior) || {};
+    const wh = Math.min(Math.max(ISC.ceilingMin || 2.6, spec.sy * .46), ISC.ceilingMax || 3.6); // Wand knapp unter dem Dach
     const stone = /temple|hall|shrine|warehouse/.test(kind);
     const isCave = kind === 'cave', isTent = kind === 'tent';
     // 0.99.2: Jeder Raumtyp hat eigene Waende. Hoehle = Fels, Zelt = Stoff,
@@ -2076,6 +2081,8 @@ SW.World3D = (function () {
     const items = Array.isArray(s.roomItems) ? s.roomItems : [];
     const wood = roomMaterial(0x7a5334), dark = roomMaterial(0x5a3f28);
     const pale = roomMaterial(0xe8dcc0, 0x8a8272), cloth = roomMaterial(0x9a4a3e);
+    const FH = (SW.SCALE && SW.SCALE.furniture) || {};
+    const fh = (k, fb) => (+FH[k] > 0 ? +FH[k] : fb);
     const stoneM = roomMaterial(0x8a8578), glowM = new T.MeshBasicMaterial({ color: 0xffd08a });
     roomMats.push(glowM);
     const boxAt = (mat, w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); return m; };
@@ -2088,54 +2095,69 @@ SW.World3D = (function () {
         case 'rug': case 'runner':
           boxAt(roomMaterial(0x9a5a46), Math.max(.3, it.w * .8), .03, Math.max(.3, it.h * .8), x, fy + .07, z); break;
         case 'bed': case 'bedroll': {
-          const bw = Math.max(.7, w * 1.15), bd = Math.max(.5, d * 1.2);
-          boxAt(dark, bw, .16, bd, x, fy + .14, z);
-          boxAt(pale, bw * .92, .12, bd * .9, x, fy + .27, z);
-          boxAt(cloth, bw * .92, .07, bd * .55, x, fy + .35, z + bd * .18);
-          boxAt(pale, bw * .5, .1, bd * .22, x, fy + .37, z - bd * .32);
+          const bh = fh(it.kind, it.kind === 'bed' ? .56 : .2), bw = Math.max(.7, w * 1.15), bd = Math.max(.5, d * 1.2);
+          boxAt(dark, bw, bh * .34, bd, x, fy + bh * .17, z);
+          boxAt(pale, bw * .92, bh * .26, bd * .9, x, fy + bh * .47, z);
+          boxAt(cloth, bw * .92, .07, bd * .55, x, fy + bh * .78, z + bd * .18);
+          boxAt(pale, bw * .5, .1, bd * .22, x, fy + bh * .82, z - bd * .32);
           break;
         }
         case 'table': {
-          boxAt(wood, w, .07, d, x, fy + .58, z);
-          for (const sx of [-1, 1]) for (const sz of [-1, 1]) boxAt(dark, .06, .55, .06, x + sx * (w / 2 - .06), fy + .3, z + sz * (d / 2 - .06));
+          const th = fh('table', .82);
+          boxAt(wood, w, .07, d, x, fy + th - .035, z);
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) boxAt(dark, .06, th - .07, .06, x + sx * (w / 2 - .06), fy + (th - .07) / 2, z + sz * (d / 2 - .06));
           break;
         }
-        case 'bench':
-          boxAt(wood, w, .07, d, x, fy + .42, z);
-          for (const sx of [-1, 1]) boxAt(dark, .06, .4, d * .8, x + sx * (w / 2 - .08), fy + .22, z);
+        case 'bench': {
+          const bh = fh('bench', .46);
+          boxAt(wood, w, .07, d, x, fy + bh - .035, z);
+          for (const sx of [-1, 1]) boxAt(dark, .06, bh - .07, d * .8, x + sx * (w / 2 - .08), fy + (bh - .07) / 2, z);
           break;
-        case 'cabinet':
-          boxAt(wood, w, .95, d, x, fy + .54, z);
-          for (const sx of [-1, 1]) boxAt(dark, w * .42, .8, .03, x + sx * w * .23, fy + .56, z + d / 2 + .01);
-          for (const sx of [-1, 1]) boxAt(glowM, .03, .05, .03, x + sx * .05, fy + .56, z + d / 2 + .04);
+        }
+        case 'cabinet': {
+          const ch = fh('cabinet', 1.12);
+          boxAt(wood, w, ch - .05, d, x, fy + ch / 2, z);
+          for (const sx of [-1, 1]) boxAt(dark, w * .42, ch * .8, .03, x + sx * w * .23, fy + ch * .54, z + d / 2 + .01);
+          for (const sx of [-1, 1]) boxAt(glowM, .03, .05, .03, x + sx * .05, fy + ch * .54, z + d / 2 + .04);
           break;
-        case 'crate':
-          boxAt(wood, w, .55, d, x, fy + .34, z);
-          boxAt(dark, w * 1.02, .05, d * .18, x, fy + .34, z + d / 2 + .01);
-          boxAt(dark, w * .18, .05, d * 1.02, x, fy + .34, z);
+        }
+        case 'crate': {
+          const ch = fh('crate', .62);
+          boxAt(wood, w, ch, d, x, fy + ch / 2, z);
+          boxAt(dark, w * 1.02, .05, d * .18, x, fy + ch / 2, z + d / 2 + .01);
+          boxAt(dark, w * .18, .05, d * 1.02, x, fy + ch / 2, z);
           break;
-        case 'barrel':
-          cylAt(wood, Math.max(.16, w * .42), .62, x, fy + .37, z);
-          for (const yy of [.2, .55]) cylAt(dark, Math.max(.17, w * .44), .04, x, fy + yy, z);
+        }
+        case 'barrel': {
+          const bh = fh('barrel', .78), br = Math.min(w * .42, bh * .24);
+          cylAt(wood, Math.max(.16, br), bh, x, fy + bh / 2, z);
+          for (const yy of [bh * .27, bh * .76]) cylAt(dark, Math.max(.17, br * 1.04), .04, x, fy + yy, z);
           break;
+        }
         case 'pot':
-          cylAt(roomMaterial(0x8a5a3a), Math.max(.12, w * .34), .38, x, fy + .25, z);
+          cylAt(roomMaterial(0x8a5a3a), Math.max(.12, w * .34), fh('pot', .42), x, fy + fh('pot', .42) / 2, z);
           break;
-        case 'lantern':
-          boxAt(dark, .07, .9, .07, x, fy + .51, z);
-          boxAt(glowM, .18, .2, .18, x, fy + 1.0, z);
+        case 'lantern': {
+          const lh = fh('lantern', 1.35);
+          boxAt(dark, .07, lh * .72, .07, x, fy + lh * .36, z);
+          boxAt(glowM, .18, .2, .18, x, fy + lh * .78, z);
           break;
-        case 'altar':
-          boxAt(stoneM, w, .12, d, x, fy + .62, z);
-          for (const sx of [-1, 1]) boxAt(stoneM, .12, .56, d * .8, x + sx * (w / 2 - .1), fy + .34, z);
-          boxAt(glowM, .05, .12, .05, x - w * .2, fy + .74, z);
-          boxAt(glowM, .05, .12, .05, x + w * .2, fy + .74, z);
+        }
+        case 'altar': {
+          const ah = fh('altar', .86);
+          boxAt(stoneM, w, .12, d, x, fy + ah - .06, z);
+          for (const sx of [-1, 1]) boxAt(stoneM, .12, ah - .15, d * .8, x + sx * (w / 2 - .1), fy + (ah - .15) / 2, z);
+          boxAt(glowM, .05, .12, .05, x - w * .2, fy + ah + .06, z);
+          boxAt(glowM, .05, .12, .05, x + w * .2, fy + ah + .06, z);
           break;
-        case 'incense': case 'offering':
-          boxAt(wood, w, .06, d, x, fy + .5, z);
-          for (const sx of [-1, 1]) boxAt(dark, .05, .48, .05, x + sx * (w / 2 - .06), fy + .26, z);
-          cylAt(roomMaterial(0x6a6258), Math.max(.08, w * .2), .12, x, fy + .59, z);
+        }
+        case 'incense': case 'offering': {
+          const oh = fh(it.kind, .62);
+          boxAt(wood, w, .06, d, x, fy + oh - .06, z);
+          for (const sx of [-1, 1]) boxAt(dark, .05, oh - .12, .05, x + sx * (w / 2 - .06), fy + (oh - .12) / 2, z);
+          cylAt(roomMaterial(0x6a6258), Math.max(.08, w * .2), .12, x, fy + oh, z);
           break;
+        }
         case 'scroll': case 'painting':
           boxAt(pale, Math.max(.4, it.w * .9), Math.max(.3, it.h * .9), .03, x, fy + 1.25, cz - bd / 2 + t + .03);
           boxAt(dark, Math.max(.44, it.w * .94), .04, .05, x, fy + 1.25 + Math.max(.15, it.h * .45), cz - bd / 2 + t + .04);

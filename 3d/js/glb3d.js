@@ -238,7 +238,9 @@ SW.GLB3D = (function () {
       const g = o.geometry;
       if (g) tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
     });
-    wrap.userData.glb = { url: String(url), meshes: meshes, tris: Math.round(tris), size: [size.x, size.y, size.z], scale: s };
+    // size = Rohmasse im Datei-Koordinatensystem; normalizedY = Zielhoehe nach prepare.
+    // Beides zusammen erlaubt Welt-Berechnung ohne doppelte Skalierung (SCALE_GUIDE.md).
+    wrap.userData.glb = { url: String(url), meshes: meshes, tris: Math.round(tris), size: [size.x, size.y, size.z], scale: s, normalizedY: h };
     return meshes ? wrap : null;
   }
 
