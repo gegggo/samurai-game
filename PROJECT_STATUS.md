@@ -1,9 +1,17 @@
 # Project_Status – Samurai Wanderer
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
-Stand: 14.12.2026, Version **0.99.46** (`js/config.js`), Welt 8000×5200.
+Stand: 14.12.2026, Version **0.99.48** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.48 – PR 12: Rigs, Kamera und Pause im 3D-Modus (14.12.2026)
+
+- **Rigs nach 3D → 2D → 3D verloren:** `Rig3D.dispose()` gab auch die geladenen Prototypen frei und leerte den Cache. Beim naechsten 3D-Start waren alle Figuren prozedural. Jetzt werden nur die laufenden Figuren freigegeben; die vier Prototypen bleiben als Vorlage. `tests/rig_world.py` prueft die Rueckkehr mit vier geladenen Rigs und einer geriggten Spielerfigur.
+- **Kamera durch Gebaeude:** Der Kamera-Boom prueft jetzt zusaetzlich `SW.Collide3D.block` und schiebt die Kamera mit `resolve` aus jedem Koerper. `tests/camera_modes.py` stellt den Spieler hinter ein Haus und prueft, dass die Kamera nicht in der Wand steht.
+- **3D rendert bei offenem Menue:** `World3D.tick` und die eigene RAF zeichnen nicht mehr, solange `SW.paused` gilt. Das Canvas bleibt stehen; der naechste Tick nach dem Schliessen zeichnet weiter. Test in `camera_modes.py`.
+- **Tests:** `tests/camera_modes.py` 13/13, `tests/rig_world.py` 14/14. CI ruft beide auf.
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (laeuft nach dem Push).
 
 ## 0.99.46 – PR 10: Dungeon-Lebenszyklus und Belohnungssperre (14.12.2026)
 
@@ -12,7 +20,7 @@ Stand: 14.12.2026, Version **0.99.46** (`js/config.js`), Welt 8000×5200.
 - **Panel ueber dem Titel:** `show()` oeffnet nur in der Szene `world` und nicht bei gesetztem `title-open`. Ein gespeicherter Lauf oeffnet nach dem Fortsetzen wieder, aber nie ueber dem Startbildschirm.
 - **Zeitraetsel-Fehler bei langen Frames:** Ein Tick groesser als das Zeitfenster setzte `failed` und loeschte es im selben Aufruf wieder. Jetzt bleibt der Fehlschlag mindestens einen Tick sichtbar.
 - **Tests:** `tests/dungeons_runtime.js` 244/244 (Replay, Tick-Zeitfenster, gesperrte Belohnung nach Laden). Neu `tests/dungeon_lifecycle.py` 17/17 im echten Spiel: Panel, Betreten, Kampf, Zeit- und Blockraetsel, Geheimraum, Boss, Abschlussbelohnung, Replay, Speichern/Neuladen mit aktivem Lauf, Titel-Guard und Verlassen. CI ruft beide auf.
-- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (laeuft nach dem Push).
+- **Nicht geprueft:** iPhone/Safari auf echtem Geraet, Live-Pages nach dem Merge, volle CI (lief nach dem Push).
 
 ## 0.99.45 – Weltdaten: Gebaeude-IDs und Landmarken (14.12.2026)
 

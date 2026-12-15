@@ -49,6 +49,27 @@ try:
         hdist = ((d3.get('x', 0) - d3.get('px', 0)) ** 2 + (d3.get('z', 0) - d3.get('py', 0)) ** 2) ** .5
         ok(hdist > 2, 'dritte Person steht hinter der Figur', (hdist, d3))
 
+        # Kamera nicht durch ein Gebaeude: Spieler noerdlich vom Haus, Kamera im Sueden.
+        wall = pg.evaluate("""() => new Promise(res => {
+          const W = SW.World, P = SW.Player, V = SW.World3D, C = SW.Collide3D;
+          const s = W.S.find(s => s.type === 'house' && s.door);
+          P.x = s.x + s.w / 2; P.y = s.y - 1.2; P.z = null;
+          V.setCamMode('third');
+          setTimeout(() => {
+            const d = V.camDebug();
+            res({ blocked: C.block(d.x, d.z, d.y, .2), d: d, house: { x: s.x, y: s.y, w: s.w, h: s.h } });
+          }, 500);
+        })""")
+        ok(not wall['blocked'], 'Kamera bleibt vor der Hauswand', wall)
+
+        pause = pg.evaluate("""() => {
+          SW.Engine.pause('test');
+          const paused = SW.paused, tick = SW.World3D.tick(performance.now());
+          SW.Engine.resume('test');
+          return { paused: paused, tick: tick, after: SW.World3D.tick(performance.now()) };
+        }""")
+        ok(pause['paused'] and pause['tick'] is False and pause['after'] is True, '3D pausiert bei offenem Menue', pause)
+
         first = pg.evaluate("""async () => {
           SW.World3D.setCamMode('first');
           await new Promise(d => setTimeout(d, 450));
