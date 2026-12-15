@@ -5,8 +5,15 @@
 // Türen sind zu, bis der aktuelle Raum geschafft ist. Belohnungen gibt es genau einmal.
 // Speicherstand: dump()/load() sind absichtlich nachsichtig und werfen nie.
 SW.Dungeons = (function () {
-  const D = { active: false, version: 1, done: {}, granted: {} };
+  // 0.99.50: Fortschritt je Dungeon bleibt erhalten (runs). Verlassen bricht den
+  // Lauf nicht mehr ab; nur D.abandon(id) verwirft ihn. Alte Staende (v1) laden weiter.
+  const D = { active: false, version: 2, done: {}, granted: {}, runs: {} };
   const S = { id: '', def: null, rooms: [], index: 0, puzzles: {}, rewarded: false, complete: false, msg: '', t: 0 };
+  const clone = o => JSON.parse(JSON.stringify(o || {}));
+  function enemyDef(type) {
+    const e = SW.Data && (SW.Data.enemies || (SW.Data.combat && SW.Data.combat.enemies));
+    return e ? (e[type] || null) : null;
+  }
 
   // ---- Daten -------------------------------------------------------------
   function defs() {
@@ -21,12 +28,19 @@ SW.Dungeons = (function () {
   }
   function def(id) { return defs().find(d => d && d.id === id) || null; }
   D.list = function () {
-    return defs().map(d => ({
-      id: d.id, name: d.name || d.id, region: d.region,
-      rooms: (d.rooms || []).length,
-      puzzles: (d.rooms || []).filter(r => r.type === 'puzzle').length,
-      cleared: !!D.done[d.id]
-    }));
+    return defs().map(d => {
+      const done = !!D.done[d.id], granted = !!D.granted[d.id];
+      const run = D.runs[d.id];
+      return {
+        id: d.id, name: d.name || d.id, region: d.region,
+        rooms: (d.rooms || []).length,
+        puzzles: (d.rooms || []).filter(r => r.type === 'puzzle').length,
+        cleared: done, rewarded: granted,
+        inProgress: !!(run && !done),
+        claimable: !!(done && !granted),
+        resumable: !!(run && !(done && granted)) || !!(done && !granted)
+      };
+    });
   };
   D.get = def;
   D.bosses = bossDefs;
@@ -143,6 +157,7 @@ SW.Dungeons = (function () {
       p.solved = st.i >= seq.length;
     };
     p.sequence = seq; p.window = win;
+    p.timeLeft = () => (p.solved ? 0 : Math.max(0, win - st.t));
     return p;
   }
 
@@ -218,6 +233,8 @@ SW.Dungeons = (function () {
       stages.forEach((s, i) => { if (s.restore) s.restore(d.stages[i]); });
       p.solved = stages.length > 0 && stages.every(x => x.solved);
     };
+    p.timeLeft = function () { const st = current(); return st && st.timeLeft ? st.timeLeft() : null; };
+    p.timeLimit = function () { const st = current(); return st && typeof st.window === 'number' ? st.window : null; };
     p.stages = stages;
     return p;
   }
@@ -274,6 +291,58 @@ SW.Dungeons = (function () {
       return room;
     });
   }
+  function buildPuzzles(defn, rooms) {
+    const out = {};
+    for (const r of rooms) if (r.type === 'puzzle' && r.def.puzzle) {
+      const p = makePuzzle(r.def.puzzle);
+      if (p) out[r.id] = p;
+    }
+    return out;
+  }
+  function resetState(defn, id) {
+    S.id = id; S.def = defn; S.rooms = makeRooms(defn); S.index = 0;
+    S.puzzles = buildPuzzles(defn, S.rooms); S.rewarded = false; S.complete = false; S.msg = ''; S.t = 0;
+  }
+  function clearState() {
+    S.def = null; S.rooms = []; S.puzzles = {}; S.id = ''; S.index = 0; S.complete = false; S.rewarded = false; S.msg = ''; S.t = 0;
+  }
+  function snapshot() {
+    const puz = {};
+    for (const id in S.puzzles) {
+      const p = S.puzzles[id];
+      puz[id] = { solved: !!p.solved, failed: !!p.failed, data: p.snapshot ? p.snapshot() : null };
+    }
+    return {
+      index: S.index, complete: S.complete, rewarded: S.rewarded,
+      rooms: S.rooms.map(r => ({ id: r.id, cleared: !!r.cleared, searched: !!r.searched, taken: !!r.taken, enemiesLeft: r.enemiesLeft, bossHp: r.bossHp })),
+      puzzles: puz
+    };
+  }
+  function applyRun(data) {
+    if (!data || typeof data !== 'object') return;
+    if (Number.isFinite(data.index)) S.index = Math.max(0, Math.min(S.rooms.length - 1, num(data.index)));
+    if (Array.isArray(data.rooms)) for (const q of data.rooms) {
+      const r = S.rooms.find(x => q && x.id === q.id);
+      if (!r) continue;
+      r.cleared = !!q.cleared; r.searched = !!q.searched; r.taken = !!q.taken;
+      if (Number.isFinite(q.enemiesLeft)) r.enemiesLeft = Math.max(0, Math.min(r.enemies, num(q.enemiesLeft)));
+      if (Number.isFinite(q.bossHp)) r.bossHp = Math.max(0, Math.min(r.bossMax, Number(q.bossHp)));
+      if (r.type === 'entrance') r.cleared = true;
+      if (r.type === 'boss' && r.cleared) r.bossHp = 0;
+      if (r.type === 'combat' && r.cleared) r.enemiesLeft = 0;
+      if (r.type === 'secret' && r.cleared) r.searched = true;
+      if (r.type === 'reward' && r.cleared) r.taken = true;
+    }
+    if (data.puzzles && typeof data.puzzles === 'object') for (const id in data.puzzles) {
+      const p = S.puzzles[id], src = data.puzzles[id];
+      if (!p || !src || typeof src !== 'object') continue;
+      if (p.restore) { try { p.restore(src.data); } catch (e) { /* kaputte Raetseldaten ignorieren */ } }
+      p.solved = !!src.solved || !!p.solved;
+      p.failed = p.solved ? false : !!src.failed;
+    }
+    S.complete = !!data.complete; S.rewarded = !!data.rewarded;
+  }
+  function saveRun() { if (D.active && S.id && S.def) { try { D.runs[S.id] = snapshot(); } catch (e) { /* Speicherstand darf nie werfen */ } } }
   function sync() {
     const r = curRoom();
     if (!r) return;
@@ -294,20 +363,44 @@ SW.Dungeons = (function () {
       S.msg = 'dungeon_cleared';
     }
   }
-  D.start = function (id) {
+  D.start = function (id, opts) {
     const defn = def(id);
     if (!defn) return false;
-    S.id = id; S.def = defn; S.rooms = makeRooms(defn); S.index = 0;
-    S.puzzles = {}; S.rewarded = false; S.complete = false; S.msg = ''; S.t = 0;
-    for (const r of S.rooms) if (r.type === 'puzzle' && r.def.puzzle) {
-      const p = makePuzzle(r.def.puzzle);
-      if (p) S.puzzles[r.id] = p;
-    }
+    opts = opts || {};
+    const saved = (!opts.fresh && D.runs[id] && typeof D.runs[id] === 'object') ? D.runs[id] : null;
+    const replay = !!(D.done[id] && D.granted[id]);
+    resetState(defn, id);
     D.active = true;
+    if (saved && !opts.fresh && !replay) {
+      applyRun(saved);
+    } else if (D.done[id] && !D.granted[id] && !saved) {
+      // Abgeschlossen, aber die Abschlussbelohnung wurde nie abgeholt (alter Stand).
+      for (const r of S.rooms) {
+        r.cleared = true; r.searched = true; r.taken = true; r.enemiesLeft = 0;
+        if (r.type === 'boss') r.bossHp = 0;
+      }
+      for (const pid in S.puzzles) {
+        const p = S.puzzles[pid];
+        if (!p || p.solved) continue;
+        const acts = solutionActions(p.def);
+        for (const a of acts) { if (p.solved) break; p.apply(a); }
+      }
+      S.index = S.rooms.length - 1;
+    } else if (!saved) {
+      delete D.runs[id];
+    }
     sync();
+    saveRun();
     return true;
   };
-  D.stop = function () { D.active = false; S.def = null; S.rooms = []; S.puzzles = {}; S.id = ''; S.index = 0; };
+  // Lauf pausieren/verlassen: Fortschritt bleibt in D.runs erhalten.
+  D.stop = function () { if (D.active) saveRun(); D.active = false; clearState(); };
+  D.abandon = function (id) {
+    if (!id) return false;
+    if (D.active && S.id === id) { D.active = false; clearState(); }
+    delete D.runs[id];
+    return true;
+  };
   D.tick = function (dt) {
     if (!D.active) return;
     S.t += Math.max(0, Number(dt) || 0);
@@ -319,27 +412,46 @@ SW.Dungeons = (function () {
     const r = curRoom();
     if (!r || r.type !== 'combat') return false;
     r.enemiesLeft = Math.max(0, r.enemiesLeft - Math.max(1, num(n) || 1));
-    sync();
+    sync(); saveRun();
     return true;
   };
   D.hitBoss = function (n) {
     const r = curRoom();
     if (!r || r.type !== 'boss') return false;
     r.bossHp = Math.max(0, r.bossHp - Math.max(0, Number(n) || 0));
-    sync();
+    sync(); saveRun();
     return true;
+  };
+  // Boss besiegt (aus dem echten Arenakampf): Raum gilt als geschafft.
+  D.bossDefeated = function (id, roomId) {
+    if (!D.active || !S.def) return false;
+    if (id && S.id !== id) return false;
+    const r = roomId ? S.rooms.find(x => x.id === roomId) : curRoom();
+    if (!r || r.type !== 'boss') return false;
+    r.bossHp = 0;
+    sync(); saveRun();
+    return true;
+  };
+  // Bossbelohnung aus data/bosses.json: genau einmal je Boss, auch bei Replay.
+  D.bossReward = function (bossId) {
+    if (!bossId) return null;
+    const key = 'boss:' + bossId;
+    if (D.granted[key]) return null;
+    D.granted[key] = true;
+    const b = D.boss(bossId);
+    return Object.assign({ xp: 0, coins: 0 }, (b && b.rewards) || {});
   };
   D.search = function () {
     const r = curRoom();
     if (!r || r.type !== 'secret' || r.searched) return null;
-    r.searched = true; sync();
+    r.searched = true; sync(); saveRun();
     const rew = Object.assign({}, r.def.reward || {});
     return rew;
   };
   D.take = function () {
     const r = curRoom();
     if (!r || r.type !== 'reward' || r.taken) return null;
-    r.taken = true; sync();
+    r.taken = true; sync(); saveRun();
     return Object.assign({}, r.def.reward || {});
   };
   D.grantReward = function () {
@@ -349,6 +461,7 @@ SW.Dungeons = (function () {
     if (D.granted[S.id]) return null;
     D.granted[S.id] = true;
     S.rewarded = true;
+    saveRun();
     return Object.assign({}, S.def.reward || {});
   };
   D.interact = function (action) {
@@ -356,7 +469,7 @@ SW.Dungeons = (function () {
     const p = curPuzzle();
     if (!p) return { ok: false, reason: 'no_puzzle' };
     const r = p.apply(action);
-    sync();
+    sync(); saveRun();
     return Object.assign({}, r, { room: curRoom() ? curRoom().id : null });
   };
   D.solvePuzzle = function (roomId) {
@@ -367,7 +480,7 @@ SW.Dungeons = (function () {
     const acts = solutionActions(defn);
     if (!p || !acts.length) return { ok: false, reason: 'no_solution' };
     for (const a of acts) { if (p.solved) break; p.apply(a); }
-    sync();
+    sync(); saveRun();
     return { ok: p.solved, solved: p.solved, room: r.id };
   };
   D.next = function () {
@@ -382,6 +495,7 @@ SW.Dungeons = (function () {
     S.index++;
     const n = curRoom();
     S.msg = '';
+    saveRun();
     return { ok: true, room: n.id, type: n.type };
   };
   D.state = function () {
@@ -391,8 +505,13 @@ SW.Dungeons = (function () {
       index: S.index, total: S.rooms.length, complete: S.complete, rewarded: S.rewarded, msg: S.msg,
       rooms: S.rooms.map(x => ({ id: x.id, type: x.type, name: x.name, cleared: !!x.cleared, locked: !x.cleared })),
       cleared: S.rooms.filter(x => x.cleared).length,
-      room: r ? { id: r.id, type: r.type, name: r.name, cleared: r.cleared, enemiesLeft: r.enemiesLeft, bossHp: r.bossHp, bossMax: r.bossMax, boss: r.boss } : null,
-      puzzle: p ? { kind: p.kind, solved: p.solved, failed: p.failed, progress: p.progress() } : null
+      room: r ? (() => {
+        const bd = r.type === 'boss' ? D.boss(r.boss) : null;
+        return { id: r.id, type: r.type, name: r.name, cleared: r.cleared, enemiesLeft: r.enemiesLeft, bossHp: r.bossHp, bossMax: r.bossMax, boss: r.boss, bossName: bd ? (bd.name || r.boss) : r.boss };
+      })() : null,
+      puzzle: p ? { kind: p.kind, solved: p.solved, failed: p.failed, progress: p.progress(),
+        left: p.timeLeft ? p.timeLeft() : null,
+        limit: typeof p.window === 'number' ? p.window : (p.timeLimit ? p.timeLimit() : null) } : null
     };
   };
   // Eingabedaten des aktuellen Raetsels fuer die Anzeige (Steuerung im Panel).
@@ -417,6 +536,28 @@ SW.Dungeons = (function () {
 
   // ---- Bosse -------------------------------------------------------------
   D.boss = id => bossDefs().find(b => b && b.id === id) || null;
+  // Boss-Info fuer Dungeon-UI und Arenakampf: Werte aus combat.json, Name/Arena/
+  // Belohnung aus bosses.json. Die Phasen des Gegners sind die echten Kampfphasen.
+  D.bossInfo = function (id) {
+    const b = D.boss(id);
+    if (!b) return null;
+    const enemy = b.enemy || id, ed = enemyDef(enemy);
+    return {
+      id: b.id, name: b.name || id, enemy: enemy,
+      arena: b.arena || (ed && ed.arena) || null,
+      rewards: Object.assign({}, b.rewards || {}),
+      phases: (ed && Array.isArray(ed.phases) && ed.phases.length) ? ed.phases : (Array.isArray(b.phases) ? b.phases : []),
+      hp: ed ? ed.hp : 0
+    };
+  };
+  D.bossPhaseAt = function (id, frac) {
+    const info = D.bossInfo(id);
+    if (!info || !info.phases.length) return 0;
+    const f = Math.max(0, Math.min(1, Number(frac) || 0));
+    let idx = 0;
+    for (let i = 0; i < info.phases.length; i++) if (f <= (Number(info.phases[i].at) || 0) + 1e-9) idx = i;
+    return idx;
+  };
   D.bossPhase = function (id, frac) {
     const b = D.boss(id);
     if (!b || !Array.isArray(b.phases) || !b.phases.length) return 0;
@@ -451,15 +592,12 @@ SW.Dungeons = (function () {
 
   // ---- Speichern ---------------------------------------------------------
   D.dump = function () {
-    const puz = {};
-    for (const id in S.puzzles) {
-      const p = S.puzzles[id];
-      puz[id] = { solved: !!p.solved, failed: !!p.failed, data: p.snapshot ? p.snapshot() : null };
-    }
+    const base = (D.active && S.def) ? snapshot() : { index: 0, complete: false, rewarded: false, rooms: [], puzzles: {} };
+    const runs = clone(D.runs);
+    if (D.active && S.id) runs[S.id] = snapshot();
     return {
-      v: 1, id: S.id, index: S.index, complete: S.complete, rewarded: S.rewarded,
-      rooms: S.rooms.map(r => ({ id: r.id, cleared: !!r.cleared, searched: !!r.searched, taken: !!r.taken, enemiesLeft: r.enemiesLeft, bossHp: r.bossHp })),
-      puzzles: puz, done: Object.assign({}, D.done), granted: Object.assign({}, D.granted)
+      v: 2, id: D.active ? S.id : '', index: base.index, complete: base.complete, rewarded: base.rewarded,
+      rooms: base.rooms, puzzles: base.puzzles, done: Object.assign({}, D.done), granted: Object.assign({}, D.granted), runs: runs
     };
   };
   D.load = function (d) {
@@ -468,33 +606,30 @@ SW.Dungeons = (function () {
       // 0.99.36: geschaffte Dungeons laden auch ohne laufenden Run.
       if (d.done && typeof d.done === 'object') D.done = Object.assign({}, D.done, d.done);
       if (d.granted && typeof d.granted === 'object') D.granted = Object.assign({}, D.granted, d.granted);
-      if (!d.id || !def(d.id)) { D.active = false; return false; }
-      D.start(d.id);
+      if (d.runs && typeof d.runs === 'object' && !Array.isArray(d.runs)) {
+        for (const rid in d.runs) {
+          const run = d.runs[rid];
+          if (!def(rid) || !run || typeof run !== 'object' || Array.isArray(run)) continue;
+          D.runs[rid] = clone(run);
+        }
+      }
+      D.active = false;
+      clearState();
+      if (!d.id || !def(d.id)) {
+        return !!(d.runs && typeof d.runs === 'object' && !Array.isArray(d.runs) && Object.keys(d.runs).length);
+      }
+      D.start(d.id, { fresh: true });
+      applyRun(d);
       // Alte Staende ohne granted-Feld: eine bereits ausgezahlte Belohnung bleibt aus.
       if (d.rewarded) D.granted[d.id] = true;
-      if (Number.isFinite(d.index)) S.index = Math.max(0, Math.min(S.rooms.length - 1, num(d.index)));
-      if (Array.isArray(d.rooms)) for (const q of d.rooms) {
-        const r = S.rooms.find(x => q && x.id === q.id);
-        if (!r) continue;
-        r.cleared = !!q.cleared; r.searched = !!q.searched; r.taken = !!q.taken;
-        if (Number.isFinite(q.enemiesLeft)) r.enemiesLeft = Math.max(0, Math.min(r.enemies, num(q.enemiesLeft)));
-        if (Number.isFinite(q.bossHp)) r.bossHp = Math.max(0, Math.min(r.bossMax, Number(q.bossHp)));
-      }
-      if (d.puzzles && typeof d.puzzles === 'object') for (const id in d.puzzles) {
-        const p = S.puzzles[id], src = d.puzzles[id];
-        if (!p || !src) continue;
-        if (p.restore) p.restore(src.data);
-        p.solved = !!src.solved || !!p.solved;
-        p.failed = !!src.failed;
-      }
-      S.complete = !!d.complete; S.rewarded = !!d.rewarded;
       D.active = true;
       sync();
+      saveRun();
       return true;
     } catch (e) {
       return false;
     }
   };
-  D.resetProgress = function () { D.done = {}; D.granted = {}; D.stop(); };
+  D.resetProgress = function () { D.done = {}; D.granted = {}; D.runs = {}; D.active = false; clearState(); };
   return D;
 })();

@@ -78,12 +78,41 @@ try:
         # Geheimraum und Boss.
         click(pg, '#dg button[data-act="search"]')
         click(pg, '#dg button[data-act="next"]')
-        for _ in range(40):
-            if ev(pg, "() => SW.Dungeons.state().room.cleared"):
-                break
-            click(pg, '#dg button[data-act="boss"]')
+        # 0.99.50: Der Bossraum startet den echten Arenakampf statt Panel-Klicks.
         st = ev(pg, "() => SW.Dungeons.state()")
-        ok(st['room']['type'] == 'boss' and st['room']['cleared'], 'Boss ueber UI besiegt', st['room'])
+        ok(st['room']['type'] == 'boss' and not st['room']['cleared'], 'Bossraum offen', st['room'])
+        ok(not ev(pg, "() => SW.Dungeons.state().room.cleared"), 'Panel oeffnen besiegt den Boss nicht')
+        click(pg, '#dg button[data-act="boss"]')
+        arena = ev(pg, "() => ({ arena: !!(SW.Arena && SW.Arena.active), combat: !!SW.Combat.active, open: !!document.querySelector('#dg.open'), s: SW.Arena.debug() ? { type: SW.Arena.debug().spot.type, title: SW.Arena.debug().spot.title, hp: SW.Arena.debug().hp, max: SW.Arena.debug().max, phases: SW.Arena.debug().def.phases.length } : null })")
+        ok(arena['arena'] and arena['combat'], 'Bosskampf in der Arena gestartet', arena)
+        ok(not arena['open'], 'Dungeon-Panel waehrend des Bosskampfs geschlossen', arena)
+        ok(arena['s'] and arena['s']['type'] == 'boss' and arena['s']['phases'] >= 3 and arena['s']['max'] == 220, 'Boss mit eigenen Lebenspunkten und Phasen', arena['s'])
+        # Echter Kampf: Treffer ueber den Kampfknopf, bis der Boss faellt.
+        dead = ev(pg, """() => {
+          const A = SW.Arena, C = SW.Combat;
+          const s = A.debug(); if (!s) return { error: 'no arena' };
+          s.t = 2; A.update(.01); // Intro beenden
+          let guard = 0, phasesSeen = [s.phase];
+          while (A.active && s.state === 'fight' && guard++ < 600) {
+            s.px = s.boss.x - 1.2; s.py = s.boss.y; s.yaw = 0;
+            s.php = s.pmax; // Testheld haelt durch; Trefferlogik bleibt echt
+            A.press('attack');
+            // kurze Zeit vergehen lassen, Schlag trifft den Boss
+            for (let i = 0; i < 12 && A.active; i++) { A.update(.05); if (s.phase !== phasesSeen[phasesSeen.length - 1]) phasesSeen.push(s.phase); }
+            if (s.hp <= 0) break;
+          }
+          const won = s && s.state === 'win';
+          const res = { won: won, hp: s ? s.hp : -1, phases: phasesSeen, phase: s ? s.phase : -1, door: SW.Dungeons.state().room.cleared, bossHp: SW.Dungeons.state().room.bossHp };
+          if (s && s.state === 'win') { s.t = 99; A.update(.01); } // Siegbild schliessen -> zurueck zur Welt
+          return res;
+        }""")
+        ok(dead.get('won') and dead.get('hp', 1) == 0, 'Boss mit echten Treffern besiegt', dead)
+        ok(len(dead.get('phases', [])) >= 2, 'Boss wechselt im Kampf die Phase', dead)
+        ok(dead.get('door') and dead.get('bossHp') == 0, 'Bossraum nach dem Sieg geschafft', dead)
+        pg.wait_for_timeout(400)
+        st = ev(pg, "() => SW.Dungeons.state()")
+        ok(st['room']['type'] == 'boss' and st['room']['cleared'], 'Bossraum ueber UI geschafft', st['room'])
+        ok(ev(pg, "() => !!document.querySelector('#dg.open')"), 'Dungeon-Panel kehrt nach dem Sieg zurueck')
 
         coins0 = ev(pg, "() => SW.Inv.coins")
         click(pg, '#dg button[data-act="finish"]')

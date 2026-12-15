@@ -61,10 +61,18 @@ SW.Arena = (function () {
 
   // ===================== SIMULATION =====================
   A.start = function (spot) {
-    const def = encounterDef(spot), ps = K.playerStats(), reg = W.regionAt(Math.floor(spot.x), Math.floor(spot.y));
-    const name = def.arena || D.regionArena[reg] || 'clearing';
+    // Dungeon-Bosse (0.99.50): eigener Gegnertyp, eigene HP aus dem Dungeonraum,
+    // Arena aus bosses.json. Welt- und Postgame-Bosse bleiben unveraendert.
+    const def = encounterDef(spot) || D.enemies[spot.type] || D.enemies.bandit, ps = K.playerStats();
+    const sx = Number.isFinite(spot && spot.x) ? spot.x : 0, sy = Number.isFinite(spot && spot.y) ? spot.y : 0;
+    const reg = W.regionAt(Math.floor(sx), Math.floor(sy));
+    const name = (spot && spot.arena) || def.arena || D.regionArena[reg] || 'clearing';
+    const ownHp = spot && Number.isFinite(spot.hp) && spot.hp > 0;
+    const baseHp = ownHp ? spot.hp : def.hp;
+    const hpMul = ownHp ? K.tm(spot).hp : (def.phases ? 1.5 : 1) * K.tm(spot).hp;
+    const hp0 = Math.round(baseHp * hpMul);
     S = {
-      spot, def, ps, ar: D.arenas[name] || D.arenas.clearing, state: 'intro', t: 0, phase: 0, hp: Math.round(def.hp * K.tm(spot).hp * (def.phases ? 1.5 : 1)), max: Math.round(def.hp * K.tm(spot).hp * (def.phases ? 1.5 : 1)),
+      spot, def, ps, ar: D.arenas[name] || D.arenas.clearing, state: 'intro', t: 0, phase: 0, hp: hp0, max: hp0,
       php: ps.hp, pmax: ps.hp, ki: ps.ki, kmax: ps.ki, regenWait: 0, px: -6, py: 0, yaw: 0, lockOn: true, charging: false, chargeT: 0, pm: null, buf: null, chain: 0, chainT: 0, counterT: 0, hist: [], comboCd: 0,
       block: false, blockT: 0, noBlockT: 1, parryOk: false, bl: 0, dodgeT: 0, dodgeCd: 0, dvx: 1, dvy: 0, invT: 0, hurt: 0, shake: 0, spark: 0,
       breath: false, msg: '', msgT: 0, msgCol: '#fff', floats: [], rew: null, fswing: 0, bob: 0,
@@ -91,7 +99,12 @@ SW.Arena = (function () {
   };
   function finish() {
     const won = S.state === 'win';
-    if (!won) { const P = SW.Player; P.x = W.spawn.x; P.y = W.spawn.y; SW.cam.x = P.x; SW.cam.y = P.y; }
+    const dg = S.spot && S.spot.dungeon ? S.spot : null;
+    if (!won) {
+      // 0.99.50: Dungeon-Niederlage pausiert den Dungeonlauf; der Boss bleibt offen.
+      if (dg) { try { if (SW.DungeonRun && SW.DungeonRun.bossLost) SW.DungeonRun.bossLost(dg); } catch (e) { /* egal */ } }
+      const P = SW.Player; P.x = W.spawn.x; P.y = W.spawn.y; SW.cam.x = P.x; SW.cam.y = P.y;
+    }
     if (SW.View3D && SW.View3D.hide) SW.View3D.hide(); // 3D-Bild nur waehrend des Kampfes
     S = null; A.active = false; K.active = false; if (SW.Scenes) SW.Scenes.set('world'); held.block = held.breath = false;
     SW.Input.reset(); document.body.classList.remove('combat');
@@ -185,6 +198,12 @@ SW.Arena = (function () {
 
   function reward() {
     if (S.spot.trial) { const o = SW.Trials.duelWon(S.spot.trial); Object.assign(o, { coins: 0, items: [], karma: 0, secret: null }); S.rew = o; SW.Save.touch(); return; } // Schrein-Duell: nur Prüfungsbelohnung
+    if (S.spot.dungeon) { // 0.99.50: Dungeon-Boss belohnt ueber den Dungeon-Lauf (einmalig)
+      const o = SW.DungeonRun && SW.DungeonRun.bossWon ? SW.DungeonRun.bossWon(S.spot, S.st) : null;
+      S.rew = o || { xp: 0, lv: [], coins: 0, items: [], ess: [], karma: 0, secret: null, yy: { yin: 0, yang: 0 } };
+      if (SW.Save && SW.Save.touch) SW.Save.touch();
+      return;
+    }
     S.rew = K.grant(S.spot, S.st); SW.Save.touch();
   }
   function playerHit(pm) {
@@ -465,7 +484,8 @@ SW.Arena = (function () {
     txt(c, T('hud_ki'), mg, u * 9.4, u * 3, '#f4ecd8', 'left'); bar(c, mg + u * 5, u * 8.1, bw * .75, bh, S.ki / S.kmax, '#4aa3df');
     if (S.charging) { const cw2 = cw * .18, cx2 = (cw - cw2) / 2, cy2 = ch * .79; txt(c, T('combat_charge'), cw / 2, cy2 - u * 1.8, u * 3.2, '#ffe27a'); bar(c, cx2, cy2, cw2, u * 1.3, Math.min(1, S.chargeT / 1.35), '#ffe27a'); }
     const ew = cw * .34, ex = (cw - ew) / 2;
-    txt(c, T('enemy_' + S.spot.type), cw / 2, u * 3.6, u * 3.6, '#f4ecd8');
+    const enemyName = S.spot.title || T('enemy_' + S.spot.type);
+    txt(c, enemyName, cw / 2, u * 3.6, u * 3.6, '#f4ecd8');
     bar(c, ex, u * 6.2, ew, bh, S.hp / S.max, S.phase ? '#e0702a' : '#b5352b');
     if (S.def.phases) for (let i = 1; i < S.def.phases.length; i++) { c.fillStyle = '#f4ecd8'; c.fillRect(ex + ew * S.def.phases[i].at - 1, u * 6.2 - 2, 2, bh + 4); }
     if (S.msgT > 0) { c.globalAlpha = Math.min(1, S.msgT * 3); txt(c, S.msg, cw / 2, ch * .22, u * 7, S.msgCol); c.globalAlpha = 1; }
@@ -473,7 +493,7 @@ SW.Arena = (function () {
     c.globalAlpha = 1;
     if (S.state === 'intro') {
       c.fillStyle = 'rgba(0,0,0,' + clamp(1 - S.t / .7, 0, 1) + ')'; c.fillRect(0, 0, cw, ch);
-      txt(c, T('enemy_' + S.spot.type), cw / 2, ch * .45, u * 9, '#f4ecd8');
+      txt(c, enemyName, cw / 2, ch * .45, u * 9, '#f4ecd8');
     } else if (S.state === 'win' || S.state === 'lose') {
       const win = S.state === 'win', rw = win && S.rew;
       c.fillStyle = 'rgba(0,0,0,' + clamp(S.t / .6, 0, .5) + ')'; c.fillRect(0, 0, cw, ch);
@@ -500,6 +520,7 @@ SW.Arena = (function () {
     const b = S.boss, pm = S.pm;
     return {
       x: S.px, y: S.py, yaw: S.yaw, lockOn: S.lockOn, state: S.state, phase: S.phase, shake: S.shake, kind: modelKind(S.spot),
+      title: S.spot.title || '', dungeon: !!S.spot.dungeon, phaseCount: S.def.phases ? S.def.phases.length : 0, hp: S.hp, maxHp: S.max,
       bl: S.bl, bob: S.bob, hurt: S.hurt, fswing: S.fswing, dodge: S.dodgeT, charge: S.charging ? S.chargeT : 0,
       boss: { x: b.x, y: b.y, st: b.st, t: b.t, dur: b.dur, guarding: b.guarding, flash: b.flash, unblock: !!(b.atk && b.atk.unblock) },
       pm: pm ? { name: pm.name, anim: pm.anim, t: pm.t, wind: pm.m.wind, hitN: pm.hitN, n: pm.n, rec: pm.rec } : null,
