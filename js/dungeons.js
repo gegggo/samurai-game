@@ -484,6 +484,21 @@ SW.Dungeons = (function () {
     sync(); saveRun();
     return { ok: p.solved, solved: p.solved, room: r.id };
   };
+  // 0.99.56: Raumwechsel fuer den begehbaren Dungeon. Der Welt-Dungeon nutzt
+  // denselben Fortschritt wie das Panel, aber mit einem Raumgraphen statt einer
+  // festen Reihenfolge. goto() setzt nur den aktuellen Raum; Tueren und
+  // Raumzustände bleiben in Dungeons.js.
+  D.goto = function (i) {
+    if (!D.active) return { ok: false, reason: 'inactive' };
+    const n = Math.max(0, Math.min(S.rooms.length - 1, num(i)));
+    if (!S.rooms[n]) return { ok: false, reason: 'no_room' };
+    S.index = n; S.msg = ''; saveRun();
+    return { ok: true, room: S.rooms[n].id, type: S.rooms[n].type };
+  };
+  D.roomDef = function (i) {
+    const r = S.rooms[Math.max(0, Math.min(S.rooms.length - 1, num(i)))];
+    return r ? r.def : null;
+  };
   D.next = function () {
     if (!D.active) return { ok: false, reason: 'inactive' };
     const r = curRoom();

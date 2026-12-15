@@ -82,6 +82,7 @@
   };
 
   function maybeAuto() {
+    if (P._suppress) { if (P._visible) P.hide(); return; }
     if (P._auto) { if (!P._visible) P.show(); return; }
     let name = '';
     try { name = SW.Scenes && SW.Scenes.current ? (SW.Scenes.current().name || '') : ''; } catch (e) { /* egal */ }
@@ -319,6 +320,8 @@
     } catch (e) { P.hide(); }
   };
   P.hide = function () { P._visible = false; if (P._box) P._box.style.display = 'none'; };
+  // 0.99.56: Der begehbare Dungeon hat eine eigene HUD; die Welt-FPS-Box bleibt aus.
+  P.suppress = function (on) { P._suppress = !!on; if (on) P.hide(); };
   P.toggle = function () { if (P._visible) P.hide(); else P.show(); };
   P.visible = function () { return P._visible; };
   P.text = function () { return P._lines ? P._lines.textContent : ''; };

@@ -178,7 +178,7 @@ SW.Save = (function () {
     pos: SW.Player ? { x: Math.round(SW.Player.x * 100) / 100, y: Math.round(SW.Player.y * 100) / 100 } : null,
     defeated: SW.Combat.spots.filter(s => s.dead && !s.respawn).map(s => s.id), pt: Math.floor(pt),
     disc: SW.UI ? [...SW.UI.disc] : [], seen: SW.UI ? [...SW.UI.seen] : [], pins: SW.UI ? SW.UI.dumpPins() : [],
-    dungeons: part('Dungeons'), events: part('Events'), wildlife: part('Wildlife'), characters: part('Characters') || part('Schedules'),
+    dungeons: part('Dungeons'), dungeonWorld: part('DungeonWorld'), events: part('Events'), wildlife: part('Wildlife'), characters: part('Characters') || part('Schedules'),
     log: { deaths: LOGV.deaths, wins: LOGV.wins, coins: LOGV.coins }
   });
   V.save = function () {
@@ -337,6 +337,7 @@ SW.Save = (function () {
     if (SW.Gather) step(() => SW.Gather.load(d.gather));
     step(() => (d.defeated || []).forEach(id => { const s = SW.Combat.spot(id); if (s) s.dead = true; }));
     step(() => { if (SW.Dungeons && SW.Dungeons.load) SW.Dungeons.load(d.dungeons); });
+    step(() => { if (SW.DungeonWorld && SW.DungeonWorld.load) SW.DungeonWorld.load(d.dungeonWorld); });
     step(() => { if (SW.Events && SW.Events.load) SW.Events.load(d.events); });
     step(() => { if (SW.Wildlife && SW.Wildlife.load) SW.Wildlife.load(d.wildlife); });
     step(() => { if (SW.Characters && SW.Characters.load) SW.Characters.load(d.characters); else if (SW.Schedules && SW.Schedules.load) SW.Schedules.load(d.characters); });

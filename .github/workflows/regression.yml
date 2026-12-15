@@ -100,6 +100,9 @@ jobs:
       - name: Verify dungeon gate placement
         run: python tests/dungeon_gate.py
 
+      - name: Verify walkable dungeon complex
+        run: python tests/dungeon_world.py
+
       - name: Verify house entry and exterior collision
         run: python tests/house_entry_regression.py
 
