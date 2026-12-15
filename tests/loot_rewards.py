@@ -171,13 +171,14 @@ try:
         if dg.get('loot'):
             item = dg['loot'][0]
             ok(item['item'] == 'tanto_warden' and item['boss'] is True and dg['bag'] == 0, 'Dungeon-Boss-Beute nicht automatisch', str(item))
+            shot(pg, 'loot-dungeon-boss.png')
             got = ev(pg, '''(d) => {
               SW.DungeonWorld.debug.setPos(d.x, d.y);
               SW.DungeonWorld.debug.attack();
               return { bag: SW.Inv.bag.tanto_warden || 0, loot: SW.DungeonWorld.state().loot.length };
             }''', item)
             ok(got['bag'] == 1 and got['loot'] == 0, 'Dungeon-Beute aufgehoben', str(got))
-            shot(pg, 'loot-dungeon-boss.png')
+            shot(pg, 'loot-dungeon-picked.png')
 
         # 8. Alte/defekte Lootdaten laden ohne Fehler.
         old = ev(pg, '''() => {

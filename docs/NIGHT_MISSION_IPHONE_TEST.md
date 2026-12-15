@@ -88,7 +88,8 @@ Chromium-Regression.
 5. **Headless-FPS sind nicht aussagekräftig.** Im Software-Renderer wurden
    3 FPS gemessen; das ist kein iPhone-Wert.
 6. **Alter Performance-PR #49 offen.** Er senkt Draw-Calls im 3D-Modus, hat
-   aber keinen iPhone-Test und wurde in der Nachtmission nicht gemergt.
+   aber keinen iPhone-Test und wurde in der Nachtmission nicht gemergt; inzwischen am
+   15.12.2026 auf `main` integriert (siehe `docs/FINAL_REPORT_09959.md`).
 7. **Boss-Arena allgemein:** Weltbosse in Hallen sind begehbar, aber der
    eigentliche Arenakampf bleibt der vorhandene Pseudo-3D-Pfad.
 
@@ -313,7 +314,7 @@ wachsender Speicher, Fortschritt erhalten.
 Fläche. Wenn offline nicht startet: notieren, ob der Service Worker installiert
 ist.
 
-### 17. Dungeon-Finalisierung 0.99.52 – kurze iPhone-14-Pro-Testliste
+### 17. Dungeon-Finalisierung 0.99.52 – kurze iPhone-14-Pro-Testliste (historisch; aktuelle Liste für 0.99.59: `docs/IPHONE_TEST_CHECKLIST.md`)
 
 Safari, Querformat (852×393). Automatisiert geprüft wurde nur Headless-Chromium,
 kein echtes iPhone.
