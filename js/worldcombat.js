@@ -223,6 +223,8 @@ SW.WCombat = (function () {
     if (SW.Save && SW.Save.bump) SW.Save.bump('deaths');
     P.php = 0;
     P.pm = null; P.buf = null; P.dodgeT = 0; P.hurt = 0; P.block = false; held.block = held.breath = false; X.active = false; P.idle = 99;
+    // 0.99.50: Tod mit aktivem Dungeonlauf pausiert den Lauf; Fortschritt bleibt.
+    if (SW.DungeonRun && SW.DungeonRun.onDeath) { try { SW.DungeonRun.onDeath(); } catch (e) { /* egal */ } }
     if (SW.UI && SW.UI.banner) SW.UI.banner(T('combat_defeat'));
     // Nur mit sichtbarem Rig: sonst sofort wie bisher zuruecksetzen.
     P.deadT = 1.5;   // ganzer Death-Clip (1,4 s) plus ein Frame
