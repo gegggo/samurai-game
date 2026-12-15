@@ -56,5 +56,7 @@ Bestehende Boss-Tests wurden auf die neue Regel umgestellt:
 `tests/dungeon_boss_fight.py` und `tests/dungeon_boss_3d.py` pruefen jetzt
 Bodenbeute statt automatischer Gutschrift.
 
+Screenshots: `docs/screenshots/loot-boss-stage.png`, `loot-boss-world.png`, `loot-dungeon-boss.png`, `loot-dungeon-picked.png`.
+
 Grenzen: kein echtes iPhone/Safari getestet. Die 3D-Darstellung ist ein
 Overlay-Marker, kein eigenes 3D-Modell fuer jedes Beutestueck.
