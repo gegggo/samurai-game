@@ -5,7 +5,7 @@
 // startet den echten Arenakampf (SW.Arena/SW.Combat); kein zweites Kampfsystem.
 // Verlassen pausiert den Lauf und behaelt den Fortschritt. Abbrechen ist getrennt.
 SW.DungeonRun = (function () {
-  const R = { open: false, hintOn: false, msg: '', msgT: 0, confirmAbandon: null, timerTxt: null, timerBar: null };
+  const R = { open: false, hintOn: false, msg: '', msgT: 0, confirmAbandon: null, timerTxt: null, timerBar: null, leaveT: 0 };
   const de = () => (SW.lang === 'de');
   const T = (en, ger) => (de() ? ger : en);
   let root = null, box = null, head = null, body = null, foot = null, hintEl = null;
@@ -401,6 +401,7 @@ SW.DungeonRun = (function () {
     if (root) root.classList.remove('open');
     R.open = false;
     pause(false);
+    R.leaveT = 1.5; // Eingangshinweis kurz aus: nach dem Verlassen ist keine Dungeon-UI zu sehen
     placeAtGate();
     if (SW.Input && SW.Input.reset) SW.Input.reset();
     if (SW.Save) { if (SW.Save.touch) SW.Save.touch(); if (SW.Save.save) SW.Save.save(); }
@@ -409,6 +410,7 @@ SW.DungeonRun = (function () {
   // Wird jeden Frame aus js/main.js gerufen.
   R.update = function (dt) {
     ensure();
+    if (R.leaveT > 0) R.leaveT = Math.max(0, R.leaveT - Math.max(0, dt || 0));
     if (R.msgT > 0) { R.msgT -= Math.max(0, dt || 0); if (R.msgT <= 0) { R.msg = ''; if (R.open) render(); } }
     const st = run();
     // Zeitraetsel laufen nur in der Welt oder im offenen Dungeon-Panel. Nicht
@@ -419,7 +421,7 @@ SW.DungeonRun = (function () {
     if (st && !title && !fighting && (R.open || (world && !SW.paused))) D().tick(dt);
     if (R.open && st) updateTimer(st);
     if (st && world && !title && !R.open && !fighting && !overlayOpen()) show();  // Lauf aus dem Spielstand oder nach dem Bosskampf
-    const showHint = !R.open && !st && !busy() && near() && !overlayOpen();
+    const showHint = !R.open && !st && !busy() && near() && !overlayOpen() && R.leaveT <= 0;
     if (showHint !== R.hintOn) { R.hintOn = showHint; if (hintEl) hintEl.classList.toggle('on', showHint); }
   };
   R.near = near;
