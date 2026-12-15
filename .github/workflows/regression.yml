@@ -118,6 +118,9 @@ jobs:
       - name: Verify dungeon boss fight lifecycle
         run: python tests/dungeon_boss_fight.py
 
+      - name: Verify dungeon boss in 3D
+        run: python tests/dungeon_boss_3d.py
+
       - name: Verify rig animation runtime
         run: python tests/rig_runtime.py
 

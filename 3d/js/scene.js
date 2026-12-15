@@ -157,6 +157,8 @@
     winFade = 0;
     bossMesh = makeBoss(kind);
     bossMesh.position.set((view.boss && view.boss.x) || 0, 0, (view.boss && view.boss.y) || 0);
+    bossLastX = bossMesh.position.x; bossLastZ = bossMesh.position.z; bossMoving = false;
+    bossWasWind = false; bossWasStagger = false;
     scene.add(bossMesh);
   }
 
@@ -222,14 +224,32 @@
   V.hasContext = () => !lost;
   V.canvas = () => canvas;
   // Werte der Ansicht fuer Tests (keine Spiellogik).
-  V.state = () => ({
+  V.state = () => {
+    let inView = false, footY = null;
+    try {
+      if (bossMesh && camera && window.THREE) {
+        const q = new THREE.Vector3(bossMesh.position.x, 1.1, bossMesh.position.z).project(camera);
+        inView = !!(bossMesh.visible && q.z > -1 && q.z < 1 && Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1);
+        const box = new THREE.Box3().setFromObject(bossMesh);
+        if (isFinite(box.min.y)) footY = box.min.y;
+      }
+    } catch (e) { /* Three fehlt in Trockentests */ }
+    return {
     weaponY: weapon ? weapon.position.y : 0, weaponTilt: weapon ? weapon.rotation.z : 0,
     bossSwing: bossClub ? bossClub.rotation.x : 0, roll, fov: camera ? camera.fov : 0,
     bossVisible: !!(bossMesh && bossMesh.visible), bossGlow: bossMats[0] ? bossMats[0].emissiveIntensity : 0,
     bossModel: bossSource, bossKind,
     bossDist: bossMesh ? Math.hypot(bossMesh.position.x - (view.x || 0), bossMesh.position.z - (view.y || 0)) : 0,
+    bossRig: !!(bossMesh && bossMesh.userData && bossMesh.userData.rig),
+    bossAnim: (bossMesh && bossMesh.userData && bossMesh.userData.rig) ? bossMesh.userData.rig.state() : '',
+    bossY: bossMesh ? bossMesh.position.y : 0,
+    bossX: bossMesh ? bossMesh.position.x : 0, bossZ: bossMesh ? bossMesh.position.z : 0,
+    camX: camera ? camera.position.x : 0, camZ: camera ? camera.position.z : 0,
+    camY: camera ? camera.position.y : 0, arenaRadius: RA,
+    bossInView: inView, bossLockOn: !!view.lockOn, bossFootY: footY,
     telegraph: !!(telegraph && telegraph.visible)
-  });
+  };
+  };
 
   V.show = function () {
     if (!ready) return false;
@@ -265,16 +285,25 @@
     const b = view.boss || {}, bx = b.x || 0, by = b.y || 0;
     if (!view.lockOn) return { x: bx, y: by };
     const dx = bx - (view.x || 0), dy = by - (view.y || 0), d = Math.hypot(dx, dy) || 1;
-    if (d >= MIN_LOCK_DIST) return { x: bx, y: by };
-    return { x: (view.x || 0) + dx / d * MIN_LOCK_DIST, y: (view.y || 0) + dy / d * MIN_LOCK_DIST };
+    let px, py;
+    if (d >= MIN_LOCK_DIST) { px = bx; py = by; }
+    else { px = (view.x || 0) + dx / d * MIN_LOCK_DIST; py = (view.y || 0) + dy / d * MIN_LOCK_DIST; }
+    // 0.99.52: Auch die Lock-on-Darstellung bleibt innerhalb der Arenawand.
+    const lim = RA - .6, rr = Math.hypot(px, py);
+    if (rr > lim) { px *= lim / rr; py *= lim / rr; }
+    return { x: px, y: py };
   }
 
+  let bossLastX = 0, bossLastZ = 0, bossMoving = false, bossWasWind = false, bossWasStagger = false;
   function animateBoss(t, dt) {
     const b = view.boss || {}, spot = bossSpot();
     // Nach dem Sieg verschwindet der Boss: in Ego-Naehe wuerde er sonst den Belohnungstext verdecken.
     winFade = view.state === 'win' ? Math.min(1, winFade + (dt || 0) * 1.1) : 0;
     bossMesh.visible = winFade < 1;
-    bossMesh.position.set(spot.x, Math.sin(t * 2.2) * .02, spot.y);
+    const mdx = spot.x - bossLastX, mdz = spot.y - bossLastZ;
+    bossMoving = !!dt && Math.hypot(mdx, mdz) > .004 * Math.max(.016, dt) * 60;
+    bossLastX = spot.x; bossLastZ = spot.y;
+    bossMesh.position.set(spot.x, Math.abs(Math.sin(t * 2.2)) * .02, spot.y);
     if (bossMesh.userData && bossMesh.userData.idle) bossMesh.userData.idle(t, 0);
     bossMesh.rotation.y = Math.atan2((view.x || 0) - spot.x, (view.y || 0) - spot.y);
     const wind = b.st === 'wind' ? Math.min(1, (b.t || 0) / Math.max(.01, b.dur || 1)) : 0;
@@ -282,13 +311,17 @@
     bossMesh.rotation.z = b.st === 'stagger' ? Math.sin(t * 18) * .06 : 0;
     const rig = bossMesh.userData && bossMesh.userData.rig;
     bossMesh.scale.setScalar((bossMesh.userData.rigScale || 1) * (b.st === 'stagger' ? .97 : 1) * (1 - winFade * .92));
+    const attacking = b.st === 'wind' || view.fswing > 0, staggering = b.st === 'stagger';
     if (rig) {
+      // Einmal-Clips nur beim Zustandswechsel neu starten, sonst frieren sie im ersten Bild ein.
       if (view.state === 'win') rig.play('Death', { once: true, clamp: true });
-      else if (b.st === 'stagger') rig.play('Hit', { once: true });
-      else if (b.st === 'wind' || view.fswing > 0) rig.play('Attack', { once: true });
+      else if (staggering) { if (!bossWasStagger) rig.play('Hit', { once: true, restart: true }); }
+      else if (attacking) { if (!bossWasWind) rig.play('Attack', { once: true, restart: true }); }
+      else if (bossMoving) rig.play('Walk');
       else rig.play('Idle');
       rig.update(dt);
     }
+    bossWasWind = attacking; bossWasStagger = staggering;
     // Ausserhalb des Kampfes (Sieg/Niederlage/Einleitung) darf kein Trefferrot stehen bleiben:
     // die Simulation laesst `flash` dort nicht mehr auslaufen.
     const fight = view.state === 'fight';
