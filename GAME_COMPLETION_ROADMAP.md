@@ -1,10 +1,12 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
 **Stand:** 14.12.2026
-**Spielversion:** 0.99.48 (`js/config.js`)
+**Spielversion:** 0.99.49 (`js/config.js`)
 **Basis-Commit:** `be147d9` (Merge PR #61, Branch `main`)
-**Dieser Branch:** `docs/game-completion-roadmap`
+**Branch:** `main`
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Runde 16 (14.12.2026, 0.99.49):** PR 13: Gameplay-E2E und breitere CI. `tests/gameplay_e2e.py` 11/11 deckt NPC-Dialog, Quest, Belohnung, Handel, Handwerk, Ausruestung/Set-Bonus, Faehigkeit und Speichern/Laden ab. Fuenf vorhandene Node-Tests laufen jetzt in CI. `buildings_runtime` laeuft seit PR 9 in CI. Alle fuenf Nacht-PRs #70–#74 sind mit gruener CI gemergt. Naechster Schritt: iPhone-Testliste und offene Punkte.
+
 **Runde 15 (14.12.2026, 0.99.48):** PR 12: 3D-Rigs ueberleben den Wechsel 3D → 2D → 3D, weil `Rig3D.dispose()` nur noch laufende Figuren freigibt und die vier Prototypen behaelt. Die Kamera prueft Gebaeude ueber `Collide3D.block` und wird mit `resolve` aus Waenden geschoben. `World3D.tick` und die eigene RAF zeichnen bei offenem Menue nicht mehr. Tests: `camera_modes` 13/13, `rig_world` 14/14. Naechster Schritt: E2E-Gameplay-Test und CI-Node-Suite.
 
 **Runde 14 (14.12.2026, 0.99.47):** PR 11: NPC-, Quest- und Handwerksfehler behoben. Der allgemeine Haendler uebernimmt die Kräuterkundigen-Rezepte, damit Yamabushi-Robe und -Wickel wieder erreichbar sind. Die Karma-Sperre des Tempelweisen ist entfernt; `sage1` ist nicht mehr blockiert. `S.craft` prueft die Werkstatt und erstattet bei einem Fehlschlag Muenzen und Rohstoffe. `SW.Characters.load` nutzt die volle Standortpruefung fuer draussen und drinnen. Tests: `characters_persist` 25/25, `shop_ui_regression` 13/13, `progression_runtime` 171/171, `dataload_namespaces` 108/108. Naechster Schritt: Rig-, Kamera- und Menue-Fixes.

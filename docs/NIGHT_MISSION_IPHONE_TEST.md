@@ -4,7 +4,7 @@ Status: **automatisch geprüft, auf echtem iPhone nicht geprüft.** Es war kein
 iPhone und kein Safari auf einem Gerät verfügbar. Diese Datei trennt klar
 zwischen automatischen Ergebnissen und manuellen Punkten.
 
-Zielversion nach dem Merge aller Nacht-PRs: **0.99.49**.
+Version nach dem Merge aller Nacht-PRs: **0.99.49**.
 Live: https://gegggo.github.io/samurai-game/
 
 ## 1. Kurzübersicht der Änderungen
@@ -69,8 +69,9 @@ Zusätzlich in der CI: `characters_runtime`, `polish_runtime`,
 `skilltree_runtime_phase24`, `world_life_runtime`, `buildings_runtime`,
 `landmarks_runtime` und die bestehenden Python-Regressionen.
 
-**Wichtig:** Die Zahlen oben sind lokale Läufe. Die vollständige CI lief zum
-Zeitpunkt dieser Datei noch; der letzte Stand jedes PRs steht im PR selbst.
+**Wichtig:** Die Zahlen oben sind lokale Läufe. Alle fünf PRs #70–#74 wurden
+mit grüner CI gemergt; die CI-Läufe enthielten die vollständige Python- und
+Chromium-Regression.
 
 ## 4. Noch offene Probleme
 
@@ -82,12 +83,12 @@ Zeitpunkt dieser Datei noch; der letzte Stand jedes PRs steht im PR selbst.
    nicht „Verlassen“ drücken.
 3. **Kein echtes iPhone/Safari getestet.** Headless-Chromium mit SwiftShader
    ersetzt weder GPU noch Touch noch Safari-Speicherverhalten.
-4. **Live-Pages nach den Merges nicht geprüft.** Die URL wird erst nach dem
-   Merge aller PRs auf 0.99.49 stehen.
+4. **Live-Pages sind kein automatischer Test.** Nach dem Merge muss die URL
+   auf 0.99.49 geprüft werden (Version unten links und keine 404-Fehler).
 5. **Headless-FPS sind nicht aussagekräftig.** Im Software-Renderer wurden
    3 FPS gemessen; das ist kein iPhone-Wert.
-6. **Volle CI noch offen.** Die PRs #70–#74 waren beim Schreiben dieser Datei
-   noch nicht alle grün/gemergt.
+6. **Alter Performance-PR #49 offen.** Er senkt Draw-Calls im 3D-Modus, hat
+   aber keinen iPhone-Test und wurde in der Nachtmission nicht gemergt.
 7. **Boss-Arena allgemein:** Weltbosse in Hallen sind begehbar, aber der
    eigentliche Arenakampf bleibt der vorhandene Pseudo-3D-Pfad.
 
