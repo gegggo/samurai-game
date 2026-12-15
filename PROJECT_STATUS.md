@@ -2,9 +2,23 @@
 
 Pflichtabschnitte nach Spezifikation Kap. 33.7 (Samurai_Prompt v2.4). Der Changelog steht darunter.
 Bericht und iPhone-Testliste der Nachtmission: `docs/NIGHT_MISSION_IPHONE_TEST.md`.
-Stand: 15.12.2026, Version **0.99.49** (`js/config.js`), Welt 8000×5200.
+Stand: 15.12.2026, Version **0.99.52** (`js/config.js`), Welt 8000×5200.
 
 **Phasen 4–9 (14.12.2026):** Sechs aufeinander aufbauende Branches von 0.99.30 bis 0.99.35. Gebaeude und Welt sind verdrahtet, RPG-Daten fertig, Dungeons ohne Einstieg, Politur ohne Geraetetest. Vollstaendige Bestandsaufnahme, Abhaengigkeiten und offene Punkte: `docs/PHASE4-9_REPORT.md`.
+
+## 0.99.50–0.99.52 – PR 1–5: Dungeon-Finalisierung (15.12.2026)
+
+Volle Doku: `docs/DUNGEON_FINALIZATION.md`. Branches `fix/dungeon-boss-combat`, `fix/dungeon-ui-iphone`, `test/dungeon-regression`, `test/dungeon-boss-3d`, `docs/dungeon-finalization`; nicht gemergt.
+
+- **Echter Bosskampf (0.99.50):** Der Bossraum startet ueber `SW.DungeonRun.startBossFight()` den vorhandenen Arenakampf (`SW.Arena`/`SW.Combat`, in 3D `3d/js/scene.js`) mit einem synthetischen Dungeon-Spot (`dg:<dungeon>:<room>`, `hp = room.bossMax`, Arena aus `bosses.json`, Gegner/Phasen aus `combat.json`). Kein Panel-Klick besiegt den Boss mehr; Doppel-Spawn wird abgefangen. Boss-HP, HUD-Balken mit Phasenmarken, Angriffe mit Vorwarnung, Trefferblitz, Stagger beim Phasenwechsel und Sieg/Niederlage laufen ueber die bestehenden Arenaregeln. Bossbelohnung (XP, Muenzen, Item aus `bosses.json`) genau einmal je Boss (`granted['boss:<id>']`), Abschlussbelohnung genau einmal je Dungeon (`granted[<id>]`), auch bei Replay/Neuladen/Tod.
+- **Bossphasen:** echte Phasen aus `combat.json` mit eigenen Angriffslisten und steigendem Tempo; Bandit Chief, Ruin Warden und Mist Guardian je 3 Phasen, Cave Oni 4 Phasen (1 / 0,75 / 0,5 / 0,25).
+- **Ausstieg (0.99.50):** `DungeonRun` speichert Laeufe in `D.runs[id]` (Spielstand v2). „Dungeon verlassen“ pausiert den Lauf, schliesst Panel/UI, setzt den Spieler an einen geprueften freien Platz am Tor (kein Wasser, keine Wand, Kartenrand), setzt Kamera/Eingabe/Pause zurueck und speichert sofort; die Liste bietet „Fortsetzen“. Geschaffte Raeume, geloeste Raetsel und eingesammelte Beute bleiben erhalten. „Abbrechen“ ist eine eigene zweistufige Aktion und loescht nur den Lauf. Nach Verlassen bleibt der Eingangshinweis 1,5 s aus.
+- **Tod/Wiederaufnahme (0.99.50):** Niederlage in der Arena zeigt den Todbildschirm; nach Respawn pausiert `Arena.finish()` → `DungeonRun.bossLost()` den Lauf, Boss bleibt mit vollen HP offen, alte Raeume zu, Belohnung nicht verbraucht. Fortsetzen fuehrt in den Bossraum; erneuter Kampf spawnt den Boss genau einmal. Welt-Tod mit aktivem Lauf pausiert ueber `DungeonRun.onDeath()`. Alte v1/v4-Staende, Staende mit `rewarded` ohne `granted` und kaputte Felder laden weiter (`D.load` toleriert und klemmt).
+- **UI (0.99.51):** Panel mit festem Kopf/Rumpf/Fuss, Raumbuchstaben E/K/?/S/R/B (Bossmarke rot), Raumart-Badge, Bossbalken mit HP und Phase, Timertext + Balken fuer Zeitraetsel, 44-px-Knoepfe, `safe-area`-Raender und Querformat-Regeln (max. Hoehe 430 px). Kein Panel ueber Titel/Dialog/Menue; nach Verlassen UI komplett weg.
+- **3D/Modelle (0.99.52):** Oni-Rig (`pilot_oni.glb`) mit Idle/Walk/Attack/Hit/Death, Einmal-Clips nur je Zustandswechsel, Lock-on in der Arenawand, `V.state()` mit `bossInView`, `bossFootY`, `bossLockOn`, `camY`. Warden/Chief nutzen das prozedurale Waechtermodell, Mist das Schattenmodell (Fallback-Kette Rig → `Models.figure` → Kapsel; fehlende Rigs dokumentiert). 3D↔2D-Wechsel mitten im Kampf erhaelt Boss-HP/Phase.
+- **Tests:** `tests/dungeon_boss_runtime.js` 211/211, `tests/dungeon_boss_fight.py` 238/238 (18 Pflichtablaeufe + alte/kaputte Staende, Mehrfachladen, Doppel-Spawn/-Belohnung, Layout 852×393), `tests/dungeon_boss_3d.py` 61/61, `tests/dungeon_lifecycle.py` 26/26, `tests/dungeons_runtime.js` 240/240. CI (`regression.yml`) ruft die drei neuen Tests auf; Screenshots in `docs/screenshots/01`–`12`.
+- **Entscheidungen:** Dungeon-Boss-HP = `room.hp` (keine 1,5-fache Weltboss-Skalierung); `bosses.json`-Angriffsnamen ohne `combat.json`-Gegenstueck nicht verwendet; `D.hitBoss` bleibt nur fuer alte Node-Tests; Abbrechen getrennt von Verlassen; Oni behaelt seine 4 Datenphasen.
+- **Offen:** kein echtes iPhone 14 Pro/Safari, keine Geraetedrehung/GPU-Messung; normale Dungeonraeume bleiben Panel-Simulation ohne Spielerschaden; kein Rig fuer Warden/Chief/Mist, keine dritte Person in der Arena; GitHub-CI-Volllauf erst nach Push; PRs nicht gemergt (Live-Pages bleibt 0.99.49).
 
 ## 0.99.49 – PR 13: Gameplay-E2E und Node-Suite in CI (14.12.2026)
 

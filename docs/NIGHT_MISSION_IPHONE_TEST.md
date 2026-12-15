@@ -251,32 +251,37 @@ zurück, Bodenhöhe stimmt, keine schwebende Figur.
 - [ ] „Dungeon-Eingang“ antippen, Liste öffnen.
 - [ ] Einen Dungeon **betreten**.
 - [ ] Kampfraum: „Kämpfen“ bis Raum frei.
-- [ ] Rätselraum: Platten, Spiegel, Schalter oder Blöcke nach Anzeige lösen.
+- [ ] Rätselraum: Platten, Spiegel, Schalter oder Blöcke nach Anzeige lösen; Timer und Fehlversuch beobachten.
 - [ ] Geheimraum: „Durchsuchen“.
 - [ ] Belohnungsraum: „Öffnen“, Belohnung notieren.
-- [ ] Bossraum: „Angreifen“ bis Boss besiegt, Phasen beobachten.
-- [ ] Letzten Raum mit „Dungeon abschliessen“ beenden.
-- [ ] Belohnung notieren.
-- [ ] Denselben Dungeon über „Nochmal“ erneut starten und sofort beenden.
-- [ ] Prüfen: keine zweite Abschlussbelohnung.
+- [ ] Bossraum: **„Boss herausfordern“** antippen und den Boss im echten Kampf mit Angriff, Block und Ausweichen besiegen; Angriffe, HP-Balken und Phasen beobachten.
+- [ ] Nach dem Sieg kehrt das Panel zurück; letzten Raum mit „Dungeon abschliessen“ beenden.
+- [ ] Boss- und Abschlussbelohnung notieren.
+- [ ] Denselben Dungeon über „Nochmal (ohne Belohnung)“ erneut starten und sofort beenden.
+- [ ] Prüfen: keine zweite Boss- oder Abschlussbelohnung.
 - [ ] Seite neu laden und Dungeon-Liste öffnen: „geschafft“ bleibt.
-- [ ] Einen laufenden Dungeon über „Verlassen“ abbrechen.
+- [ ] Einen laufenden Dungeon über **„Dungeon verlassen“** verlassen: Panel/UI weg, Spieler frei am Tor, keine Wand/Wasser; Liste bietet „Fortsetzen“.
+- [ ] **„Abbrechen“** zweimal antippen: nur der Lauf verschwindet, Dungeon nicht als geschafft markiert.
 
 **Bestanden:** Timer läuft, Rätsel reagieren, Türen öffnen erst nach Erfolg,
-Belohnung genau einmal, Replay ohne zweite Belohnung, Verlassen bricht den Lauf
-ab (dokumentiertes Verhalten).
+Bosskampf läuft in der echten Arena (kein Panel-Sieg), Belohnungen genau einmal,
+Replay ohne zweite Belohnung, Verlassen behält den Fortschritt,
+Abbrechen löscht nur den Lauf.
 
-**Fehlerbild:** Panel öffnet über dem Titel, Belohnung kommt doppelt, Timer
-steht still, Zeiträtsel springt sofort zurück.
+**Fehlerbild (alt, behoben in 0.99.50):** Panel öffnet über dem Titel, Belohnung
+kommt doppelt, Timer steht still, Zeiträtsel springt sofort zurück, Boss stirbt
+durch Panel-Klicks, Verlassen löscht den Fortschritt.
 
 ### 13. Speichern mitten im Dungeon
 
 - [ ] Dungeon betreten, ersten Raum schaffen.
 - [ ] Seite neu laden.
 - [ ] „Fortsetzen“ antippen.
+- [ ] Im Bosskampf absichtlich sterben, „Respawn“ antippen, Liste öffnen und „Fortsetzen“.
 
 **Bestanden:** Dungeon-Panel öffnet sich mit demselben Raum und Fortschritt,
-keine doppelte Belohnung.
+keine doppelte Belohnung; nach Tod im Bosskampf ist der Boss offen mit vollen HP,
+alte Räume und Rätsel bleiben geschafft, kein doppelter Boss-Spawn.
 
 ### 14. Bildschirmrotation und Safe Areas
 
@@ -307,6 +312,23 @@ wachsender Speicher, Fortschritt erhalten.
 **Bestanden:** App startet aus dem Cache, Spielstand bleibt, keine weiße
 Fläche. Wenn offline nicht startet: notieren, ob der Service Worker installiert
 ist.
+
+### 17. Dungeon-Finalisierung 0.99.52 – kurze iPhone-14-Pro-Testliste
+
+Safari, Querformat (852×393). Automatisiert geprüft wurde nur Headless-Chromium,
+kein echtes iPhone.
+
+- [ ] Version 0.99.52 unten links; Dungeontor-Hinweis antippen: Liste mit 4 Dungeons, Knöpfe frei von Notch/Home-Leiste.
+- [ ] Sunken Shrine: Platten falsch/richtig lösen; Bandit Warren: Timer sinkt sichtbar, Schalter und Blockrätsel lösen.
+- [ ] Bossraum: „Boss herausfordern“ → echter Kampf; Boss greift an, verliert HP, Phasen wechseln sichtbar (schnellere/stärkere Muster).
+- [ ] Sieg: Belohnung erscheint, Panel kehrt zurück, „Dungeon abschliessen“ zahlt genau einmal.
+- [ ] „Nochmal (ohne Belohnung)“, neu laden: keine Doppelbelohnung, Liste zeigt „geschafft“.
+- [ ] „Dungeon verlassen“ mitten im Lauf: keine Dungeon-UI, Spieler steht frei am Tor; neu laden, „Fortsetzen“ setzt mit geschafften Räumen fort.
+- [ ] Tod im Bosskampf: „Respawn“, „Fortsetzen“ → Boss offen mit vollen HP; Sieg zahlt Bossbelohnung nur einmal.
+- [ ] „Abbrechen“ zweimal: Lauf weg, Dungeon nicht geschafft.
+- [ ] 3D: Cave Oni mit Rig-Animationen (Walk/Attack/Hit/Death), Bodenkontakt, Lock-on und freie Kamera; im Kampf 3D→2D→3D: Boss-HP/Phase unverändert.
+- [ ] Gerät im offenen Panel drehen: nichts abgeschnitten, Dialoge schließen, nach Verlassen UI weg.
+- [ ] Notieren: iPhone-Modell, iOS/Safari-Version, Datum, Fehler mit Screenshot/Konsole.
 
 ## 6. Was ich nicht prüfen konnte
 
