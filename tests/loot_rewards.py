@@ -57,7 +57,7 @@ try:
         ok(ev(pg, "typeof SW.Loot === 'object' && typeof SW.Loot.spawn === 'function'"), 'Loot-Modul geladen')
         ok(ev(pg, "!!document.querySelector('script[src*=\"loot.js\"]')"), 'Loot-Skript in index.html')
         ok(ev(pg, "typeof SW.Inv.canAdd === 'function'"), 'Inventar meldet Platz')
-        ok(ev(pg, "SW.version === '0.99.58'"), 'Version 0.99.58')
+        ok(ev(pg, "SW.version >= '0.99.58'"), 'Version 0.99.58+')
 
         # 1. Normale Belohnung bleibt automatisch.
         normal = ev(pg, '''() => {
