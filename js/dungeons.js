@@ -435,11 +435,12 @@ SW.Dungeons = (function () {
   // Bossbelohnung aus data/bosses.json: genau einmal je Boss, auch bei Replay.
   D.bossReward = function (bossId) {
     if (!bossId) return null;
+    const b = D.boss(bossId);
+    if (!b) return null;
     const key = 'boss:' + bossId;
     if (D.granted[key]) return null;
     D.granted[key] = true;
-    const b = D.boss(bossId);
-    return Object.assign({ xp: 0, coins: 0 }, (b && b.rewards) || {});
+    return Object.assign({ xp: 0, coins: 0 }, b.rewards || {});
   };
   D.search = function () {
     const r = curRoom();
@@ -604,20 +605,19 @@ SW.Dungeons = (function () {
     try {
       if (!d || typeof d !== 'object') return false;
       // 0.99.36: geschaffte Dungeons laden auch ohne laufenden Run.
-      if (d.done && typeof d.done === 'object') D.done = Object.assign({}, D.done, d.done);
-      if (d.granted && typeof d.granted === 'object') D.granted = Object.assign({}, D.granted, d.granted);
+      let restored = false;
+      if (d.done && typeof d.done === 'object' && !Array.isArray(d.done)) { D.done = Object.assign({}, D.done, d.done); if (Object.keys(d.done).length) restored = true; }
+      if (d.granted && typeof d.granted === 'object' && !Array.isArray(d.granted)) { D.granted = Object.assign({}, D.granted, d.granted); if (Object.keys(d.granted).length) restored = true; }
       if (d.runs && typeof d.runs === 'object' && !Array.isArray(d.runs)) {
         for (const rid in d.runs) {
           const run = d.runs[rid];
           if (!def(rid) || !run || typeof run !== 'object' || Array.isArray(run)) continue;
-          D.runs[rid] = clone(run);
+          D.runs[rid] = clone(run); restored = true;
         }
       }
       D.active = false;
       clearState();
-      if (!d.id || !def(d.id)) {
-        return !!(d.runs && typeof d.runs === 'object' && !Array.isArray(d.runs) && Object.keys(d.runs).length);
-      }
+      if (!d.id || !def(d.id)) return restored;
       D.start(d.id, { fresh: true });
       applyRun(d);
       // Alte Staende ohne granted-Feld: eine bereits ausgezahlte Belohnung bleibt aus.

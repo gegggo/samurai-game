@@ -52,6 +52,7 @@ jobs:
           node tests/world_life_runtime.js
           node tests/progression_runtime.js
           node tests/dungeons_runtime.js
+          node tests/dungeon_boss_runtime.js
           python tests/progression_hooks.py
 
       - name: Regenerate data bundle and check for stale file
@@ -113,6 +114,9 @@ jobs:
 
       - name: Verify dungeon lifecycle
         run: python tests/dungeon_lifecycle.py
+
+      - name: Verify dungeon boss fight lifecycle
+        run: python tests/dungeon_boss_fight.py
 
       - name: Verify rig animation runtime
         run: python tests/rig_runtime.py
