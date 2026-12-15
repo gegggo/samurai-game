@@ -58,7 +58,10 @@ SW.UI = (function () {
     vitals.appendChild(hearts);
     const stamina = document.createElement('div'); stamina.id = 'world-stamina'; stamina.setAttribute('role', 'img'); stamina.setAttribute('aria-label', SW.t('hud_ki'));
     stamina.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="19"/><circle id="world-stamina-arc" class="ring-fg" cx="24" cy="24" r="19"/></svg>';
-    vitals.appendChild(stamina); document.body.appendChild(vitals);
+    vitals.appendChild(stamina);
+    // 0.99.57: klare Zahlen im Kampfmodus (HP und Ausdauer).
+    const vitNum = document.createElement('div'); vitNum.id = 'vitals-num'; vitals.appendChild(vitNum);
+    document.body.appendChild(vitals);
     const arc = $('world-stamina-arc'); if (arc) { arc.style.strokeDasharray = '119.38'; arc.style.strokeDashoffset = '0'; }
     const sprint = document.createElement('button'); sprint.id = 'world-sprint'; sprint.className = 'world-sprint'; setIcon(sprint, 'sprint', SW.t('sprint'));
     const sprintDown = e => { e.preventDefault(); SW.Input.sprintHeld = true; sprint.classList.add('on'); };
@@ -138,11 +141,17 @@ SW.UI = (function () {
     else if (SW.Menus && SW.Menus[k]) SW.Menus[k](panel);
   }
   // Sprachwechsel: Tab-Beschriftungen neu setzen
-  let hpK = -1, kiK = -1;
+  let hpK = -1, kiK = -1, vitHitT = 0, vitKiT = 0, vitRegenT = 0, vitShownHp = -1, vitShownKi = -1;
   // Leben (0..1) und Ausdauer (0..1): Herzen und Ring. Farbstufen des Rings:
   // gruen, hellgruen, gelb, orange, rot.
   U.setVitals = function (hp, ki, maxHp) {
     const h = Math.max(0, Math.min(1, Number(hp) || 0)), k = Math.max(0, Math.min(1, Number(ki) || 0));
+    const crit = h <= .25;
+    const vit = $('hud-vitals'); if (vit) vit.classList.toggle('crit', crit);
+    // 0.99.57: Treffer- und Ausdauerfeedback fuer den Kampfmodus.
+    if (hpK >= 0 && h < hpK - .004 && vit) { vit.classList.add('hit'); clearTimeout(vitHitT); vitHitT = setTimeout(() => vit.classList.remove('hit'), 220); }
+    if (kiK >= 0 && k < kiK - .01) { const st = $('world-stamina'); if (st) { st.classList.add('ki-hit'); clearTimeout(vitKiT); vitKiT = setTimeout(() => st.classList.remove('ki-hit'), 220); } }
+    if (kiK >= 0 && k > kiK + .003) { const st = $('world-stamina'); if (st) { st.classList.add('regen'); clearTimeout(vitRegenT); vitRegenT = setTimeout(() => st.classList.remove('regen'), 260); } }
     if (Math.abs(h - hpK) > .004 || maxHp !== U._maxHp) {
       hpK = h; U._maxHp = maxHp;
       const hearts = $('world-hearts'); if (hearts) {
@@ -159,6 +168,12 @@ SW.UI = (function () {
         const arc = $('world-stamina-arc'); if (arc) arc.style.strokeDashoffset = (119.38 * (1 - k)).toFixed(2);
         st.dataset.level = k >= .72 ? '1' : k >= .5 ? '2' : k >= .3 ? '3' : k >= .15 ? '4' : '5';
       }
+    }
+    const num = $('vitals-num');
+    const hpNow = Math.round(h * (Number(maxHp) > 1 ? Number(maxHp) : 100)), kiNow = Math.round(k * 100);
+    if (num && (hpNow !== vitShownHp || kiNow !== vitShownKi || crit)) {
+      vitShownHp = hpNow; vitShownKi = kiNow;
+      num.textContent = SW.t('hud_hp') + ' ' + hpNow + (Number(maxHp) > 1 ? '/' + Math.round(maxHp) : '') + '\n' + SW.t('hud_ki') + ' ' + kiNow + (crit ? ' · ' + SW.t('hud_low') : '');
     }
   };
   U.relabel = function () {
@@ -547,7 +562,14 @@ SW.UI = (function () {
 
   U.update = function (dt) {
     const p = SW.Player;
-    try { const H = SW.WCombat && SW.WCombat.hp ? SW.WCombat.hp() : null; U.setVitals(H && H.max > 1 ? H.hp / H.max : 1, p.stamina / (p.maxStamina || 100), H && H.max); } catch (e) { /* Anzeige ist optional */ }
+    try {
+      const H = SW.WCombat && SW.WCombat.hp ? SW.WCombat.hp() : null;
+      // 0.99.57: Im Weltkampf zeigt der Ring die Kampf-Ausdauer (Angriffe, Ausweichen),
+      // ausserhalb die Lauf-Ausdauer.
+      const K = SW.WCombat && SW.WCombat.active && SW.WCombat.ki ? SW.WCombat.ki() : null;
+      const kiFrac = K && K.max > 0 ? K.ki / K.max : p.stamina / (p.maxStamina || 100);
+      U.setVitals(H && H.max > 1 ? H.hp / H.max : 1, kiFrac, H && H.max);
+    } catch (e) { /* Anzeige ist optional */ }
     if (SW.Seasons && SW.Seasons.update) SW.Seasons.update(); // Jahreszeit: Banner + Autosave beim Wechsel
     const three = !!(SW.World3D && SW.World3D.active && SW.World3D.active());
     if (U._three !== three) {

@@ -1,7 +1,7 @@
 'use strict';
 // Globaler Namespace, Konstanten, zentrale Texte (Sprachsystem folgt Phase 6).
 const SW = {
-  version: '0.99.56',
+  version: '0.99.57',
   CFG: { W: 8000, H: 5200, SPEED: 5, OV: 8 }, // Welt wächst nach rechts/unten (Ursprung oben links); neue Regionen als Segment js/layout-<name>.js
   lang: (function () { try { const l = localStorage.getItem('sw_lang'); return l === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } })(),
   paused: false,
@@ -28,7 +28,7 @@ const SW = {
     combat_phase: 'Phase {n}!', combat_parry: 'Parry!', combat_counter: 'Counter!', combat_noki: 'Not enough Stamina',
     combat_lock: 'Lock', lock_on: 'Lock-on: ON', lock_off: 'Lock-on: OFF', lock_on_short: 'Lock', lock_off_short: 'Free', combat_charge: 'CHARGED ATTACK', combat_charge_hint: 'Hold Heavy to charge', combat_dodge_ok: 'Evaded', combat_guard_break: 'Guard broken',
     dir_0: 'N', dir_1: 'NE', dir_2: 'E', dir_3: 'SE', dir_4: 'S', dir_5: 'SW', dir_6: 'W', dir_7: 'NW',
-    hud_hp: 'HP', hud_ki: 'Stamina', coins: 'Ryō', drop_iron: 'Iron ×{n}', fx_rwind: 'Ranged wind-up -{n}%',
+    hud_hp: 'HP', hud_ki: 'Stamina', hud_low: 'CRITICAL', coins: 'Ryō', drop_iron: 'Iron ×{n}', fx_rwind: 'Ranged wind-up -{n}%',
     set_save: 'Save data', set_wipe: 'Delete save', set_wipe_ask: 'Delete all progress? This cannot be undone.', set_wipe_yes: 'Delete', set_wipe_no: 'Cancel',
     set_lang: 'Language', lang_en: 'English', lang_de: 'Deutsch',
     audio_title: 'Audio', audio_sfx_on: 'Sound effects: on', audio_sfx_off: 'Sound effects: off', audio_music_on: 'Music: on', audio_music_off: 'Music: off', audio_volume: 'Volume', title_subtitle: 'A quiet journey through a world in conflict', visual_title: 'Visual style', visual_pixel: '16-bit Pixel Art', visual_lite: 'Lite – current style', visual_3d: '3D (beta) – boss arenas', visual_hint: 'Hand-pixeled 16-bit sprites, textured terrain and detailed world objects. Lite keeps the earlier renderer. 3D loads Three.js only when selected; the open world stays on the Lite renderer.', visual_3d_fail: '3D not available: WebGL is missing or Three.js failed to load. The style stays Pixel.',
