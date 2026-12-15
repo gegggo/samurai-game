@@ -46,8 +46,11 @@ assert index.index('js/visual.js') < index.index('js/render.js')
 for name in EXPECTED:
     assert name in render, f"Renderer does not reference {name}"
     assert name in worker, f"Service worker does not precache {name}"
-assert "['pixel', 'lite', '3d']" in menus and "SW.Visual.set(m)" in menus
-assert "mode: 'pixel'" in visual and "V.set" in visual
+assert "['pixel', 'lite', '3d']" in menus, "Visual mode selector missing"
+assert "SW.Visual.isSwitching()" in menus and "SW.Loader.switchTo(m, refresh)" in menus, "Guarded visual switch path missing"
+assert "b.dataset.visual = m" in menus and "SW.Visual.beginSwitch(m)" in menus and "SW.Visual.endSwitch" in menus, "Visual switch lock and fallback missing"
+assert "SW.Visual.set(m)" not in menus, "Direct visual mode change must not bypass the switch lock"
+assert "mode: 'pixel'" in visual and "V.set" in visual and "beginSwitch" in visual and "isSwitching" in visual
 assert "SW.Visual.isPixel()" in render, "Pixel renderer path missing"
 assert "ART.pickups.src" in render and "drawImage(ART.pickups" in render, "Collectible pickup sprites are not wired into the renderer"
 assert "drawRegionTransitionHalf" in render and "regionTransitionInfo" in render, "Region-transition renderer path missing"

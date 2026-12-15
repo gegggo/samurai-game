@@ -77,7 +77,7 @@ SW.Loader = (function () {
     if (pc) pc.textContent = Math.round(v * 100) + '%';
     if (msg && m) m.textContent = msg;
   }
-  function hide(now) {
+  function hide(now, done) {
     const b = el(); if (!b) return;
     const wait = now ? 0 : Math.max(0, MIN - (performance.now() - t0));
     const myTip = tipT, mySafe = safety, myGen = loadGen;
@@ -88,6 +88,7 @@ SW.Loader = (function () {
       b.classList.remove('on');
       if (SW.Perf) SW.Perf.mark('loader:hidden');
       if (SW.Engine && SW.Engine.resume) SW.Engine.resume('loader'); // Menue/Titel bleiben offen
+      if (typeof done === 'function') { try { done(); } catch (e) { /* Wechsel darf nicht haengen */ } }
     }, wait);
   }
   function frames(n) { return new Promise(r => { let i = 0; const f = () => (++i >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }); }
@@ -123,29 +124,72 @@ SW.Loader = (function () {
     })();
   }
   // Stilwechsel: gleicher Bildschirm, wartet auf die 3D-Dateien. Faellt 3D aus, bleibt Pixel.
+  // 0.99.59: Der Wechsel ist zentral gesperrt. Buttons werden deaktiviert, der
+  // alte Renderer wird vor dem neuen freigegeben, und endSwitch() laeuft immer.
   function switchTo(mode, after) {
-    if (busy) return;
+    // Waehrend Kampf/Arena nicht den Renderer unter dem laufenden Kampf tauschen.
+    if ((SW.Combat && SW.Combat.active) || (SW.Arena && SW.Arena.active)) return false;
+    if (busy || !SW.Visual || !SW.Visual.beginSwitch(mode)) return false;
     busy = true;
+    const prev = SW.Visual.mode;
+    const lock = on => Array.from(document.querySelectorAll('[data-visual]')).forEach(b => {
+      b.disabled = on; b.setAttribute('aria-disabled', on ? 'true' : 'false');
+      b.classList.toggle('busy', on);
+    });
+    lock(true);
     show(mode === '3d' ? msgFor('Loading the 3D world', '3D-Welt wird geladen') : msgFor('Switching style', 'Stil wird gewechselt'));
     const myGen = loadGen;
     set(.08);
-    if (SW.Visual) SW.Visual.set(mode);
-    if (SW.Scenes) SW.Scenes.set('world', { mode: mode });
-    // 3D verlassen: Renderer, Chunks und Canvas freigeben. Der Modell-Cache bleibt.
-    if (mode !== '3d' && SW.Engine && SW.Engine.dispose) SW.Engine.dispose('World3D');
-    if (typeof after === 'function') { try { after(); } catch (e) { /* Menue darf nicht haengen */ } }
-    set(.3);
-    (async () => {
-      if (mode === '3d' && SW.View3D && SW.View3D.ensure) {
-        try { await SW.View3D.ensure(); } catch (e) {
-          if (SW.Visual && SW.Visual.mode === '3d') SW.Visual.set('pixel');
+    let ok = true, err = null;
+    try {
+      SW.Visual.set(mode, { force: true });
+      lock(true); // Visual.set informiert die UI; die neu gebauten Buttons wieder sperren.
+      if (SW.Scenes) SW.Scenes.set('world', { mode: mode });
+      // 3D verlassen: Renderer, Chunks und Canvas freigeben. Der Modell-Cache bleibt.
+      if (mode !== '3d') {
+        if (SW.Engine && SW.Engine.dispose) SW.Engine.dispose('World3D');
+        if (SW.View3D && SW.View3D.hide) SW.View3D.hide(); // Arena-Renderer anhalten, nicht neu laden muessen
+      }
+      set(.3);
+      (async () => {
+        if (mode === '3d' && SW.View3D && SW.View3D.ensure) {
+          try { await SW.View3D.ensure(); } catch (e) { ok = false; err = e; }
+        }
+        // Erst wenn die Welt wirklich aufgebaut ist, gilt der Wechsel als fertig.
+        if (ok && mode === '3d' && SW.World3D && SW.World3D.show) {
+          try { if (!SW.World3D.show()) { ok = false; err = 'world3d-show'; } }
+          catch (e) { ok = false; err = e; }
+        }
+        if (!ok) {
+          // Kein halber 3D-Zustand: Modus zurueck, Renderer freigeben, Meldung.
+          if (SW.Visual.mode === '3d') SW.Visual.set(prev, { force: true });
           if (SW.Engine && SW.Engine.dispose) SW.Engine.dispose('World3D');
           if (SW.UI && SW.UI.banner) SW.UI.banner(SW.t('visual_3d_fail'));
         }
-      }
-      set(.85); await frames(3); set(1, msgFor('Ready', 'Fertig'));
-      setTimeout(() => { hide(); if (myGen === loadGen) busy = false; }, 200);
-    })();
+        set(.85); await frames(3); set(1, msgFor('Ready', 'Fertig'));
+        let finished = false;
+        const finish = () => {
+          if (finished) return; finished = true;
+          if (myGen === loadGen) busy = false;
+          SW.Visual.endSwitch(ok, err); // Wechselstatus und Buttons erst nach dem Ladebildschirm freigeben
+          lock(false);
+          if (typeof after === 'function') { try { after(); } catch (e) { /* Menue darf nicht haengen */ } }
+        };
+        setTimeout(() => { hide(false, finish); }, 200);
+      })();
+    } catch (e) {
+      ok = false; err = e;
+      if (SW.Visual.mode === '3d') SW.Visual.set(prev, { force: true });
+      if (SW.Engine && SW.Engine.dispose) SW.Engine.dispose('World3D');
+      if (SW.UI && SW.UI.banner) SW.UI.banner(SW.t('visual_3d_fail'));
+      hide(false, () => {
+        if (myGen === loadGen) busy = false;
+        SW.Visual.endSwitch(false, e);
+        lock(false);
+        if (typeof after === 'function') { try { after(); } catch (e2) { /* egal */ } }
+      });
+    }
+    return true;
   }
   const root = document.getElementById('boot');
   if (root) root.addEventListener('pointerdown', () => { if (on) hide(true); }); // Tippen nach der Sicherung
