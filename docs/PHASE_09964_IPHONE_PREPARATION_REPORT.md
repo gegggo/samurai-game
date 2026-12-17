@@ -174,9 +174,9 @@ Grenzen, nicht auf einen bekannten Absturz.
 ## 6. CI-Ergebnisse
 
 - Der PR loest bei jedem Push die Workflows „Regression Tests“ und
-  „Graphify Map“ aus. Regression laeuft auf `ubuntu-latest` (Timeout
-  60 Minuten, ein Job mit allen Node-, Python- und Chromium-Schritten);
-  Graphify prueft, ob `graphify-out/` zur Arbeitskopie passt.
+  „Graphify Map“ aus. Regression laeuft auf `ubuntu-latest` (ein Job mit
+  allen Node-, Python- und Chromium-Schritten); Graphify prueft, ob
+  `graphify-out/` zur Arbeitskopie passt.
 
 ### Erster Lauf (Commit `685c364`): rot wegen falscher Testannahme
 
@@ -244,10 +244,17 @@ Grenzen, nicht auf einen bekannten Absturz.
   unveraendert.
 - Er loest „Regression Tests“ (Pull Request und Push) sowie „Graphify
   Map“ erneut aus. Der doppelte Push-Lauf wird beendet, damit der
-  PR-Lauf das volle 60-Minuten-Zeitfenster hat. Das Ergebnis wird vor
-  der Uebergabe im PR #89 unter „Checks“ geprueft; der vollstaendige
+  PR-Lauf das volle Zeitfenster hat. Das Ergebnis wird vor der Uebergabe
+  im PR #89 unter „Checks“ geprueft; der vollstaendige
   Regressionsnachweis fuer den unveraenderten Code bleibt Lauf
   `50016965727` (**success**).
+- **Timeout-Anpassung (17.12.2026):** `.github/workflows/regression.yml`
+  setzt `timeout-minutes` von 60 auf 90. Grund: Der PR-Lauf
+  `50029229569` mit dem finalen Doku-/Graphify-Commit lief allein und
+  erreichte in 60 Minuten nur Regression Teil 4 (alle Schritte gruen);
+  der 60-Minuten-Timeout brach ihn um 11:15 UTC ab. Die Erhoehung ist
+  nur ein Zeitfenster fuer den langsamen Software-Renderer; kein Test
+  wurde geaendert, entfernt oder abgeschwaecht.
 
 ## 7. Offene Probleme
 
@@ -270,11 +277,13 @@ Grenzen, nicht auf einen bekannten Absturz.
    durch einen neuen Stand ersetzt werden. Die Produktionsseite zeigt
    0.99.64 erst nach Merge und Freigabe.
 7. **CI-Dauer:** Die vollstaendige Regression ist lang (lokal Summe
-   4127 s, in CI ca. 52 Minuten). Parallele Push- und PR-Laeufe auf
-   demselben Commit koennen das 60-Minuten-Limit reissen (Lauf
-   `50016977482` wurde dadurch abgebrochen, ohne Testfehler). Fuer den
-   finalen Commit wird der doppelte Push-Lauf beendet; das Ergebnis
-   steht im PR #89 unter Checks.
+   4127 s, in CI ca. 52–65 Minuten je nach Runner-Last). Parallele
+   Push- und PR-Laeufe auf demselben Commit koennen das Zeitlimit
+   reissen (Lauf `50016977482` brach im 60-Minuten-Timeout ab, ohne
+   Testfehler; Lauf `50029229569` erreichte allein in 60 Minuten nur
+   Regression Teil 4). Deshalb steht `timeout-minutes` jetzt auf 90;
+   fuer den finalen Commit wird der doppelte Push-Lauf beendet; das
+   Ergebnis steht im PR #89 unter Checks.
 
 ## 8. Anleitung: Testversion auf dem iPhone 14 Pro oeffnen
 
@@ -311,6 +320,9 @@ Grenzen, nicht auf einen bekannten Absturz.
   `9043f74`) **success** in ca. 52 Minuten; Pull-Request-Lauf
   `50016977482` wurde wegen Parallelbetrieb im 60-Minuten-Timeout
   abgebrochen (alle ausgefuehrten Schritte gruen, kein Testfehler).
+  Lauf `50029229569` (finaler Doku-/Graphify-Commit) wurde im
+  60-Minuten-Timeout bei Regression Teil 4 abgebrochen (alle Schritte
+  gruen); `timeout-minutes` in `regression.yml` steht jetzt auf 90.
   Graphify-Karte lokal mit Graphify 0.9.129 reproduzierbar neu gebaut.
 - Chromium-headless-Audit 852x393: 29/29 gruen, keine JS-Fehler
   (Start, Grafikwechsel, Bewegung/Kamera, Sprung, Klettern, Haus
