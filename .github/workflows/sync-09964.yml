@@ -1,0 +1,27 @@
+name: Sync validated worktree
+
+on:
+  push:
+    branches:
+      - fix/09960-09961-minimap-compass-debug
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/09960-09961-minimap-compass-debug
+      - name: Apply validated archive
+        run: |
+          set -e
+          curl -fsSL "https://samurai-wanderer-preview-0-99-64-niotn8-preview.freebuff.site/sync-09964.zip" -o /tmp/sync.zip
+          unzip -o /tmp/sync.zip -d .
+          git add PROJECT_STATUS.md GAME_COMPLETION_ROADMAP.md docs/PHASE_09964_IPHONE_PREPARATION_REPORT.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: record regression timeout adjustment and final CI notes"
+          git push origin HEAD:fix/09960-09961-minimap-compass-debug
