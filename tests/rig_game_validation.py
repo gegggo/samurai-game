@@ -42,6 +42,20 @@ def burst(page, name, n=3, ms=130):
             page.wait_for_timeout(ms)
 
 
+def wait_clip(page, clip, extra="", timeout=4000):
+    """Auf den Animationszustand warten statt fester Wartezeit.
+
+    Im Software-Rendering (auch in CI) kann ein Bild laenger als 650 ms
+    brauchen; die Erwartungen an Clip und Tempo bleiben unveraendert.
+    """
+    expr = "(c) => { const s = window.SW && SW.World3D && SW.World3D.playerState(); return !!s && s.clip === c" + extra + "; }"
+    try:
+        page.wait_for_function(expr, arg=clip, timeout=timeout)
+        return True
+    except Exception:
+        return False
+
+
 server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     time.sleep(1)
@@ -65,23 +79,45 @@ try:
         check("Spieler Idle bei Stillstand", idle["clip"] == "Idle", idle)
         burst(page, "01_player_idle")
 
+        # Sprint-/Lauf-Test an einem Ort ohne Gegner in Reichweite: In
+        # Gegnernaehe ist Weltkampf aktiv und Sprint absichtlich gesperrt
+        # (js/player.js). Der Startpunkt liegt nahe einem Ronin; beim Laufen
+        # nach Norden wird dieser sonst aggro und der Clip bleibt "Walk".
+        safe = page.evaluate("""() => {
+          const p = SW.Player, bad = [];
+          ((SW.Combat && SW.Combat.spots) || []).forEach(s => { if (!s.dead && !s.trial) bad.push(s); });
+          ((SW.World && SW.World.S) || []).forEach(s => { if (s.type === 'dummy') bad.push(s); });
+          const solid = (x, y) => !SW.World || !SW.World.solid ? false : SW.World.solid(Math.floor(x), Math.floor(y));
+          let best = null, bestD = 0;
+          for (let r = 16; r <= 48; r += 4) for (let a = 0; a < 24; a++) {
+            const x = p.x + Math.cos(a / 24 * 6.2832) * r, y = p.y + Math.sin(a / 24 * 6.2832) * r;
+            if (solid(x, y) || solid(x + 1, y) || solid(x, y + 1) || solid(x + 1, y + 1)) continue;
+            let d = 999;
+            bad.forEach(s => { d = Math.min(d, Math.hypot(s.x - x, s.y - y)); });
+            if (d > bestD) { bestD = d; best = { x: x, y: y }; }
+          }
+          if (best) { p.x = best.x; p.y = best.y; p.z = null; p.sprinting = false; if (SW.cam) { SW.cam.x = p.x; SW.cam.y = p.y; } }
+          return { best: best, dist: +bestD.toFixed(1), active: !!(SW.WCombat && SW.WCombat.active) };
+        }""")
+        check("Sprint-Testort ausserhalb von Gegnernaehe", bool(safe.get("best")) and safe["dist"] >= 12 and not safe["active"], safe)
+
         # Walk: normale Bewegung.
         page.keyboard.down("w")
-        page.wait_for_timeout(700)
+        wait_clip(page, "Walk")
         walk = page.evaluate("SW.World3D.playerState()")
         burst(page, "02_player_walk")
         check("Spieler Walk bei normaler Bewegung", walk["clip"] == "Walk", walk)
         check("Walk-Tempo wird gesetzt", 0 < walk.get("rate", 0) <= 2.4, walk)
         # Sprint: Run waehrend Shift gehalten wird.
         page.keyboard.down("Shift")
-        page.wait_for_timeout(650)
+        wait_clip(page, "Run", " && s.rate > 0")
         run = page.evaluate("SW.World3D.playerState()")
         burst(page, "03_player_run")
         check("Spieler Run beim Sprinten", run["clip"] == "Run", run)
         check("Run-Tempo wird gesetzt", 0 < run.get("rate", 0) <= 2.4, run)
         page.keyboard.up("Shift")
         page.keyboard.up("w")
-        page.wait_for_timeout(900)
+        wait_clip(page, "Idle")
         check("Spieler nach Sprint wieder Idle", page.evaluate("SW.World3D.playerState().clip") == "Idle")
 
         # In die Naehe eines normalen Gegners springen und Kampf ausloesen.
