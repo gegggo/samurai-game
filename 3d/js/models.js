@@ -466,7 +466,7 @@ SW.Models = (function () {
   // Drei Varianten (schlicht, gekreuzt, mit kleinem Ziegeldach) je nach Ortswert.
   function propPalisade(v) {
     const L = [], post = 0x6a4a2e, post2 = 0x7a5836, rail = 0x9a7a4a, rail2 = 0x8a6a3e, stone = 0x8a8578;
-    const variant = Math.floor((v || 0) * 3) % 3, top = 1.28 + (variant === 2 ? .06 : 0);
+    const variant = Math.floor((v || 0) * 3) % 3, top = 1.58 + (variant === 2 ? .06 : 0);
     // Die Welt skaliert den Zaun auf die Segmentlaenge. Pfosten bleiben deshalb duenn:
     // bei 19 Kacheln wird aus .022 rund .13 Breite, Abstand rund 1,2 Kacheln.
     for (let i = 0; i < 17; i++) {

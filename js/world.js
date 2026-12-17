@@ -459,7 +459,11 @@ SW.World = (function () {
   const POI = [];
   function build() {
     const [vx, vy] = CEN[0];                       // Hinode Village
-    [[-18,-11],[-10,-11],[6,-11],[13,-11],[-18,5],[-10,5],[6,5],[13,5]].forEach(o => add('house', vx + o[0], vy + o[1], 6, 5).grp = 'hinode');
+    // 0.99.63 (Phase 7): organisch gewachsene Dorfstelle statt gleicher Reihen.
+    // Feste, unregelmaessige Offsets und verschiedene Hausgroessen; die Anzahl
+    // bleibt gleich (8 Haeuser), damit NPC-Wohnsitze und Dorfstufen erhalten bleiben.
+    [[-21,-12,6,5],[-11,-9,7,5],[5,-13,6,6],[15,-8,5,5],[-23,5,5,5],[-9,7,7,5],[7,3,6,5],[16,8,6,6]]
+      .forEach(o => add('house', vx + o[0], vy + o[1], o[2], o[3]).grp = 'hinode');
     const [bx, by] = CEN[1];                       // Bamboo Forest: verlassene Hütten
     [[-25,-12],[18,8],[-30,10]].forEach(o => add('hut', bx + o[0], by + o[1], 4, 4));
     const [sx, sy] = CEN[2];                       // Mountain Shrine
@@ -497,14 +501,16 @@ SW.World = (function () {
     add('shrine', kx + 5, ky - 14, 10, 6);
     const cave = add('cave', kx + 18, ky - 12, 5, 5); // Höhle: betretbar über die Tür unten, Innenraum wie ein Haus; Truhe innen setzt inventory.js
     [[-8,-8],[8,8],[-8,8],[8,-8]].forEach(o => add('pillar', kx + o[0], ky + o[1], 1, 1));
-    [[-8, -12], [2, -12], [-8, 2], [2, 2]].forEach(o => add('house', K[0] - 40 + o[0], K[1] + o[1], 6, 5).grp = 'peak'); // Bergdorf (Berg 1)
+    [[-12, -13, 6, 5], [2, -10, 5, 5], [-11, 2, 7, 5], [3, 3, 6, 5]].forEach(o => add('house', K[0] - 40 + o[0], K[1] + o[1], o[2], o[3]).grp = 'peak'); // Bergdorf (Berg 1), unregelmaessig
     add('shrine', K[0] + 45, K[1] - 11, 10, 6); // Tempel (Berg 2)
     add('shrine', K[0] - 155, K[1] - 10, 10, 6); // Windturm-Schrein (Berg 3)
     add('tower', K[0] - 46, K[1] - 124, 2, 2); add('hut', K[0] - 34, K[1] - 122, 4, 4); // Wolkenturm (Berg 4)
     add('tower', K[0] - 41, K[1] + 105, 2, 2); add('tower', K[0] + 149, K[1] - 3, 2, 2); // Berg 5 (Süd), Berg 6 (fern im Osten)
     if (CEN[17]) { const [ax, ay] = CEN[17]; add('shrine', ax + 5, ay - 12, 10, 6); add('hut', ax - 26, ay + 10, 4, 4, true, true).grp = 'sakura'; add('hut', ax + 30, ay + 14, 4, 4, true, true).grp = 'sakura'; } // Sakura Grove: Schrein, Gärtnerhütte, Rasthütte
     { // 0.17.0 Phase 16: Sakura-Stadt (Edo-Stil), Hauptstraße West-Ost, 2 Hausreihen + Kaufmannshalle. Gruppe sakuratown (village.js nutzt Gruppen-IDs, kein Index).
-      for (let i = 0; i < 6; i++) { add('house', 4100 + 14 * i, 1478, 6, 5).grp = 'sakuratown'; add('house', 4107 + 14 * i, 1504, 6, 5).grp = 'sakuratown'; }
+      // 0.99.63: Die beiden Reihen sind leicht versetzt und unterschiedlich tief, damit das Dorf nicht wie ein Raster wirkt.
+      const upY = [1474, 1480, 1472, 1477, 1471, 1478], dnY = [1506, 1501, 1510, 1504, 1508, 1502];
+      for (let i = 0; i < 6; i++) { add('house', 4098 + 13 * i + (i % 2), upY[i], 6, 5).grp = 'sakuratown'; add('house', 4107 + 13 * i - (i % 2), dnY[i], 6, 5).grp = 'sakuratown'; }
       add('hall', 4192, 1476, 12, 7);
     }
     if (CEN[19]) { // Phase 25: Pilot-Region – Lager und Dungeon
@@ -534,7 +540,8 @@ SW.World = (function () {
     }
     if (CEN[26]) { // 0.77.0: Fischerdorf an der Abendrot-Kueste, direkt an der Strasse zur Fluesterklamm
       const vx = 5940, vy = 2540;
-      [[-11, -7], [0, -7], [11, -7], [-11, 2], [0, 2], [11, 2]].forEach(o => add('house', vx + o[0], vy + o[1], 6, 5).grp = 'sunsetvillage');
+      [[-13, -8, 6, 5], [-2, -6, 7, 5], [10, -9, 6, 5], [-14, 3, 5, 5], [-2, 4, 6, 5], [12, 2, 7, 5]]
+        .forEach(o => add('house', vx + o[0], vy + o[1], o[2], o[3]).grp = 'sunsetvillage');
       add('hall', vx + 4, vy - 16, 10, 6).grp = 'sunsetvillage';
       add('hut', vx - 24, vy + 12, 4, 4).grp = 'sunsetvillage'; // Netzhaus am Strand
       add('hut', vx + 26, vy + 6, 4, 4).grp = 'sunsetvillage';
@@ -542,7 +549,8 @@ SW.World = (function () {
     }
     if (CEN[27]) { // 0.77.0: Weiler auf den Bernstein-Huegeln, an der Strasse zum Tal der Geister
       const vx = 5100, vy = 4440;
-      [[-11, -7], [0, -7], [11, -7], [-11, 2], [0, 2], [11, 2]].forEach(o => add('house', vx + o[0], vy + o[1], 6, 5).grp = 'ambervillage');
+      [[-12, -8, 6, 5], [-1, -6, 5, 5], [11, -8, 7, 5], [-13, 3, 7, 5], [0, 4, 6, 5], [12, 3, 5, 5]]
+        .forEach(o => add('house', vx + o[0], vy + o[1], o[2], o[3]).grp = 'ambervillage');
       add('hall', vx - 4, vy + 11, 10, 6).grp = 'ambervillage';
       POI.push({ id: 'ambervillage', x: vx + 3, y: vy + 2 });
     }
@@ -660,7 +668,34 @@ SW.World = (function () {
              y0: s.y + s.h - height * ROOM_BODY_TOP, y1: s.y + s.h };
   }
   // Innenraum ist nur aktiv, wenn der Spieler ihn durch die Tür betreten hat (s.entered) und sicher drin steht.
+  // 0.99.64: Baukasten-Gebaeude (Landmarken, Boss-Hallen) werden im 3D-Stil auf die
+  // Grundflaeche des sichtbaren Modells skaliert (world3d.js: min((w-.5)/b.w,
+  // (h-.5)/b.d)). Innenraum, Kollision und Innenraumbox folgen derselben Flaeche wie
+  // das Mesh, statt ueber die sichtbare Aussenwand hinauszuragen.
+  function bmodelRect(s) {
+    if (!s || !s.btype || !SW.Buildings || typeof SW.Buildings.meta !== 'function') return null;
+    const m = SW.Buildings.meta(s.btype);
+    if (!m || !(m.w > 0) || !(m.d > 0)) return null;
+    const k = Math.min((s.w - .5) / m.w, (s.h - .5) / m.d);
+    if (!(k > 0) || !isFinite(k)) return null;
+    const mw = m.w * k, md = m.d * k, cx = s.x + s.w / 2;
+    const x0 = cx - mw / 2, y0 = s.y + s.h - md;
+    return { x0: x0, x1: x0 + mw, y0: y0, y1: s.y + s.h, w: mw, d: md, k: k,
+      doorW: Math.max(1, Math.min(s.w - 2, Math.round((m.doorW || 1) * k))) };
+  }
+  // Tuerbreite des Baukastenmodells schon beim Weltaufbau setzen, damit 2D-Tuerkanal
+  // und 3D-Collider von Anfang an dieselbe Oeffnung nutzen.
+  function syncBModelDoor(s) {
+    const r = bmodelRect(s);
+    if (!r) return;
+    const d0 = Math.floor((s.w - r.doorW) / 2);
+    s.d0 = d0; s.d1 = d0 + r.doorW - 1;
+  }
   function roomInsideBox(s, x, y) {
+    if (!!s && s.btype && in3D()) {
+      const r = bmodelRect(s);
+      if (r) return x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1;
+    }
     // Kleiner Rand als die Wandstaerke: sonst kippt `entered` schon, waehrend der Spieler noch
     // in der unteren Wandzone am Tuerrand steht -> dort ist er dann im Koerper eingesperrt.
     const m = ROOM_INSIDE_MARGIN;
@@ -673,8 +708,26 @@ SW.World = (function () {
   // 3D-Stil durch die hintere Hauswand. 0,45 je Seite = Wand + Pfosten des Modells.
   const in3D = () => !!(SW.World3D && SW.World3D.active && SW.World3D.active());
   function roomFootprint3D(s) {
+    const br = bmodelRect(s);
+    if (br) return br;
     const cx = s.x + s.w / 2, cz = s.y + s.h / 2, hx = s.w * .45, hz = s.h * .45;
     return { x0: cx - hx, x1: cx + hx, y0: cz - hz, y1: cz + hz };
+  }
+  // Grundflaeche eines Innenraums fuer NPC-/Deko-Platzierung: im 3D-Stil bei
+  // Baukastenmodellen die sichtbare Modellflaeche, sonst die volle Struktur.
+  function roomBounds(s) {
+    if (!s) return null;
+    if (in3D() && s.btype) { const r = bmodelRect(s); if (r) return { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 }; }
+    return { x0: s.x, x1: s.x + s.w, y0: s.y, y1: s.y + s.h };
+  }
+  // Möbelrechteck in Weltkoordinaten; im 3D-Stil bei Baukastenmodellen genauso
+  // auf die Modellflaeche abgebildet wie beim Zeichnen in world3d.js.
+  function roomItemRect(s, it) {
+    if (!s || !it) return null;
+    const br = (in3D() && s.btype) ? bmodelRect(s) : null;
+    if (!br) return { x: s.x + it.x, y: s.y + it.y, w: it.w, h: it.h };
+    const sx = br.w / s.w, sz = br.d / s.h;
+    return { x: br.x0 + it.x * sx, y: br.y0 + it.y * sz, w: it.w * sx, h: it.h * sz };
   }
   // Spieler steht im Türkanal (Schwelle): muss vor dem Gebäudesprite gezeichnet werden, sonst unsichtbar.
   function roomInDoorway(s, x, y) { return !!s.door && x >= s.x + s.d0 && x < s.x + s.d1 + 1 && y >= s.y + s.h - ROOM_ENTRY_MARGIN - ROOM_DOOR_DEPTH && y < s.y + s.h; }
@@ -708,6 +761,8 @@ SW.World = (function () {
       // Die volle 2D-Kachelsperre bleibt nur fuer Pixel/Lite.
       if ((s.type === 'fence' || s.type === 'palisade') && in3D()) continue;
       if (!s.door) return true;
+      const br = (in3D() && s.btype) ? bmodelRect(s) : null;
+      if (br && (x < br.x0 || x >= br.x1 || y < br.y0 || y >= br.y1)) continue;
       if (!s.entered) { // Außenansicht: nur sichtbarer Körper, Türkanal bleibt frei
         if (in3D()) { // 3D-Modell: volle Grundflaeche, gleiche Tueroeffnung wie innen
           const fb = roomFootprint3D(s);
@@ -724,15 +779,19 @@ SW.World = (function () {
         if (!inChannel) return true;
         continue;
       }
-      const dx = x - s.x, dy = y - s.y, wall = ROOM_WALL_THICKNESS;
-      const top = dy < wall, left = dx < wall, right = dx >= s.w - wall, bottom = dy >= s.h - wall;
-      const doorway = bottom && dx >= s.d0 && dx < s.d1 + 1;
+      const bx = br ? br.x0 : s.x, by = br ? br.y0 : s.y;
+      const bw = br ? br.w : s.w, bh = br ? br.d : s.h;
+      const dx = x - bx, dy = y - by, wall = ROOM_WALL_THICKNESS;
+      const top = dy < wall, left = dx < wall, right = dx >= bw - wall, bottom = dy >= bh - wall;
+      const dl = s.x + s.d0 - bx, dr = s.x + s.d1 + 1 - bx;
+      const doorway = bottom && dx >= dl && dx < dr;
       if ((top || left || right || bottom) && !doorway) return true;
       if (player && roomInteriorActive(s, player.x, player.y) && Array.isArray(s.roomItems)) {
         for (let j = 0; j < s.roomItems.length; j++) {
           const item = s.roomItems[j];
-          if (item.solid && x >= s.x + item.x && x < s.x + item.x + item.w &&
-              y >= s.y + item.y && y < s.y + item.y + item.h) return true;
+          if (!item.solid) continue;
+          const rr = roomItemRect(s, item);
+          if (x >= rr.x && x < rr.x + rr.w && y >= rr.y && y < rr.y + rr.h) return true;
         }
       }
     }
@@ -889,6 +948,7 @@ SW.World = (function () {
       const s = add(m[0], x, y, w, h, true, true);
       if (!s) continue;
       s.btype = site.type; s.landmark = site.id; s.turn = 0; s.grp = 'landmark';
+      syncBModelDoor(s);
       indexStructure(s); n++;
     }
     return n;
@@ -956,6 +1016,7 @@ SW.World = (function () {
         q.d0 = Math.floor((w - 1) / 2); q.d1 = Math.floor(w / 2); q.roomItems = []; q.in = false;
         spot.x = host.x + w / 2; spot.y = host.y + hh / 2;
         q.btype = def.btype; q.bossHall = def.kind; q.bossSpot = spot.id; q.landmark = 'boss_' + spot.id; q.grp = 'boss'; q.turn = 0;
+        syncBModelDoor(q);
         clearRect(q.x + q.w / 2, q.y + q.h / 2, Math.max(q.w, q.h) / 2 + .5);
         indexStructure(q); n++;
         continue;
@@ -964,6 +1025,7 @@ SW.World = (function () {
       const s = add('hall', at[0], at[1], w, hh, true, true);
       if (!s) { BOSS_HALL_MISSES.push({ id: spot.id, type: spot.type }); continue; }
       s.btype = def.btype; s.bossHall = def.kind; s.bossSpot = spot.id; s.landmark = 'boss_' + spot.id; s.grp = 'boss'; s.turn = 0; s.roomItems = [];
+      syncBModelDoor(s);
       // Baeume und Findlinge im Grundriss entfernen. Die Freihaltezone wirkt beim
       // Objekt-Zugriff, also auch fuer bereits erzeugte Chunks.
       clearRect(s.x + s.w / 2, s.y + s.h / 2, Math.max(s.w, s.h) / 2 + .5);
@@ -972,7 +1034,7 @@ SW.World = (function () {
     return n;
   }
   addBossHalls();
-  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct, bossHallMisses: BOSS_HALL_MISSES, dungeonGate: DUNGEON_GATE, interiorAudit, roomFurnishings, roomBody,
+  return { mtn, WIDTH: WW, HEIGHT: HH, T, O, PAL, S, POI, CEN, roads: ROAD_LINES, roadDist, h, terrain, regionAt, terrainRegionAt, t, o, clearRect, cleared, solid, solidAt, nearStruct, bossHallMisses: BOSS_HALL_MISSES, dungeonGate: DUNGEON_GATE, interiorAudit, roomFurnishings, roomBody, modelRect3D: bmodelRect, roomBounds, roomItemRect,
     roomWallThickness: ROOM_WALL_THICKNESS, roomEntryMargin: ROOM_ENTRY_MARGIN, roomInteriorActive, roomInDoorway, trackRooms, trackRoom,
     buildVillageFence, addProjectStructure, addFixedStructure, removeProjectStructure, spawn: { x: CEN[0][0] + .5, y: CEN[0][1] + 3.5 } };
 })();

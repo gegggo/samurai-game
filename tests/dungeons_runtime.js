@@ -30,7 +30,7 @@ function loadModule() {
 const D = loadModule();
 
 // ---- 1. Daten -------------------------------------------------------------
-eq(dungeons.dungeons.length, 4, 'vier Dungeons');
+eq(dungeons.dungeons.length, 5, 'fuenf Dungeons inkl. Cloudsteppe');
 eq(bosses.bosses.length, 5, 'fünf Bosse');
 const bossIds = new Set(bosses.bosses.map(b => b.id));
 for (const d of dungeons.dungeons) {

@@ -100,3 +100,20 @@ dass das Haus im Spiel unterschiedlich groß wird.
 
 `tests/scale_interiors.py` prüft die Tabelle, die Modellhöhen, die 2D-Gebäudehöhen, die
 GLB-Normalisierung und die Innenraum-Prüfung.
+
+
+## Sprungflaechen (0.99.63)
+
+Baeume und Felsen haben begehbare Oberflaechen, die aus derselben Tabelle kommen wie ihre
+Kollisionskoerper (`SW.SCALE.platforms` in `js/config.js`):
+
+| Flaeche | Wert (2D-Kacheln) | Bedeutung |
+|---|---:|---|
+| `branch` | 2,15 | Hoehe der begehbare Astflaeche ueber dem Baumfuss |
+| `boulder` | 1,0 | Hoehe der niedrigen Felsplatte |
+| `radius` | 0,62 | seitlicher Radius der Plattform |
+
+`js/player.js` (`platformTop`, `onPlatformSurface`) prueft die Plattform nur, wenn der Spieler
+von oben kommt (Sprung); am Boden blockieren Stamm und Fels weiter wie bisher. `ground3D`
+nimmt die hoehere aus Gelaende und Plattform. Hoehen kommen aus der zentralen Tabelle, nicht aus
+festen Zahlen im Player.

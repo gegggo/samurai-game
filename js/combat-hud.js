@@ -22,12 +22,14 @@ SW.CombatHud = (function () {
     const fs = clamp(ch * .026, 9.5 * dpr, 12.5 * dpr);
     const marginX = Math.max(40 * dpr, cw * .035), marginY = Math.max(8 * dpr, ch * .022);
     const gap = Math.max(8 * dpr, ch * .025);
-    const pw = Math.min(cw * .27, 300 * dpr), ph = fs * 6.1;
+    // 0.99.63: gleiche Herz-Reihe wie im Welt-HUD (10 Herzen) plus Ausdauerring.
+    const pw = Math.min(cw * .27, 300 * dpr), ph = fs * 8.2;
     const px = marginX, py = marginY, barH = Math.max(9 * dpr, fs * .9);
     const out = { dpr: dpr, fs: fs, marginX: marginX, marginY: marginY, gap: gap, pw: pw, ph: ph, px: px, py: py, barH: barH,
       player: { x: px, y: py, w: pw, h: ph }, boss: null };
     if (hasBoss) {
-      const bw = Math.max(160 * dpr, Math.min(cw * .40, 420 * dpr)), bph = fs * 4.35;
+      // 0.99.62: Boss-HP nur als Balken, keine LP-Zahl darunter.
+      const bw = Math.max(160 * dpr, Math.min(cw * .40, 420 * dpr)), bph = fs * 3.0;
       let bx = cw - marginX - bw, by = marginY;
       if (bx < px + pw + gap) { bx = marginX; by = py + ph + gap; }
       out.boss = { x: bx, y: by, w: bw, h: bph };
@@ -44,6 +46,16 @@ SW.CombatHud = (function () {
     c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
     c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
     c.closePath();
+  }
+  // Herzform wie im Welt-HUD (SVG-Pfad M12 21.35 ...), gezeichnet auf Canvas.
+  function heart(c, x, y, w, h, fill) {
+    c.save(); c.translate(x, y); c.scale(w / 24, h / 22);
+    c.beginPath(); c.moveTo(12, 21.0);
+    c.bezierCurveTo(5.4, 15.2, 2, 12.1, 2, 8.4); c.bezierCurveTo(2, 5.3, 4.4, 3, 7.5, 3);
+    c.bezierCurveTo(9.3, 3, 11, 3.9, 12, 5.2); c.bezierCurveTo(13, 3.9, 14.7, 3, 16.5, 3);
+    c.bezierCurveTo(19.6, 3, 22, 5.3, 22, 8.4); c.bezierCurveTo(22, 12.1, 18.6, 15.2, 12, 21.0);
+    c.closePath(); c.fillStyle = fill ? '#e2574a' : 'rgba(46,24,22,.92)'; c.fill();
+    c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,226,196,.75)'; c.stroke(); c.restore();
   }
   function txt(c, s, x, y, size, col, align, weight) {
     c.font = (weight || 700) + ' ' + Math.max(8, Math.round(size)) + 'px system-ui,-apple-system,sans-serif';
@@ -94,10 +106,23 @@ SW.CombatHud = (function () {
       rr(c, px, py, pw, ph, fs * .45);
       c.fillStyle = 'rgba(255,80,60,' + ((hitUntil - time) / .18 * .24).toFixed(3) + ')'; c.fill();
     }
-    const hpY = py + fs * .55;
+    // 0.99.63: Herz-Reihe wie im Welt-HUD (zehn Herzen, teilbar).
+    const heartGap = Math.max(1, fs * .16), heartW = Math.min(fs * .9, (inner - heartGap * 9) / 10), heartH = heartW * (22 / 24);
+    const heartY = py + fs * .5;
+    const hpUnits = clamp(hp / hpMax, 0, 1) * 10;
+    for (let i = 0; i < 10; i++) {
+      const fillW = clamp(hpUnits - i, 0, 1) * heartW;
+      const hx = px + padX + i * (heartW + heartGap);
+      heart(c, hx, heartY, heartW, heartH, false);
+      if (fillW > 0.2) {
+        c.save(); c.beginPath(); c.rect(hx, heartY - 1, fillW, heartH + 2); c.clip();
+        heart(c, hx, heartY, heartW, heartH, true); c.restore();
+      }
+    }
+    const hpY = py + fs * 1.75;
     txt(c, SW.t('hud_hp'), px + padX, hpY, fs, crit ? '#ff9a8a' : '#f4ecd8', 'left', 700);
     txt(c, Math.ceil(hp) + ' / ' + Math.round(hpMax), px + pw - padX, hpY, fs, crit ? '#ffb0a0' : '#f4ecd8', 'right', 700);
-    const hy = py + fs * 1.55;
+    const hy = py + fs * 2.6;
     rr(c, px + padX, hy, inner, barH, barH / 2); c.fillStyle = 'rgba(36,12,12,.92)'; c.fill();
     const lagFrac = clamp((lagHp == null ? hp : lagHp) / hpMax, 0, 1), hpFrac = clamp(hp / hpMax, 0, 1);
     if (lagFrac > hpFrac + .002) {
@@ -114,7 +139,12 @@ SW.CombatHud = (function () {
     for (let i = 1; i < 4; i++) c.fillRect(px + padX + inner * i / 4 - .5 * dpr, hy, 1 * dpr, barH);
 
     const ky = hy + barH + fs * .62;
-    txt(c, SW.t('hud_ki'), px + padX, ky, fs * .88, '#d6ecff', 'left', 700);
+    // Ausdauerring (gleiches Symbol wie im Welt-HUD) neben der Beschriftung.
+    const rr0 = fs * .38, ringX = px + padX + rr0, ringY = ky;
+    c.lineWidth = Math.max(1.5, fs * .16);
+    c.strokeStyle = 'rgba(8,20,30,.92)'; c.beginPath(); c.arc(ringX, ringY, rr0, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = '#46a6e0'; c.beginPath(); c.arc(ringX, ringY, rr0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(ki / kiMax, 0, 1)); c.stroke();
+    txt(c, SW.t('hud_ki'), px + padX + fs * 1.15, ky, fs * .88, '#d6ecff', 'left', 700);
     txt(c, Math.ceil(ki) + ' / ' + Math.round(kiMax), px + pw - padX, ky, fs * .80, '#d6ecff', 'right', 600);
     const kbarY = ky + fs * .92, kbarH = Math.max(7 * dpr, fs * .7);
     rr(c, px + padX, kbarY, inner, kbarH, kbarH / 2); c.fillStyle = 'rgba(8,20,30,.92)'; c.fill();
@@ -146,8 +176,11 @@ SW.CombatHud = (function () {
       const phaseW = phaseTxt ? c.measureText(phaseTxt).width : 0;
       const nameMax = Math.max(fs * 4, bin - phaseW - fs * .8);
       let nm = String(name);
-      if (c.measureText(nm).width > nameMax) {
-        while (nm.length > 1 && c.measureText(nm + '…').width > nameMax) nm = nm.slice(0, -1);
+      // 0.99.62: Breite konservativ schaetzen, damit lange Namen auch bei schmaler
+      // Systemschrift (iPhone/Android) sicher gekuerzt werden.
+      const tw = s => Math.max(c.measureText(s).width, s.length * fs * .56);
+      if (tw(nm) > nameMax) {
+        while (nm.length > 1 && tw(nm + '…') > nameMax) nm = nm.slice(0, -1);
         nm += '…';
       }
       txt(c, nm, bx + bp, by + fs * .55, fs, '#f4ecd8', 'left', 700);
@@ -165,7 +198,6 @@ SW.CombatHud = (function () {
         c.fillStyle = 'rgba(244,236,216,.88)';
         c.fillRect(bx + bp + bin * at - 1 * dpr, bhy - 2 * dpr, 2 * dpr, bh + 4 * dpr);
       }
-      txt(c, SW.t('hud_hp') + ' ' + Math.ceil(bHp) + ' / ' + Math.round(bMax), bx + bp, bhy + bh + fs * .78, fs * .78, '#ffd6a0', 'left', 600);
     }
     last = { hp: hp, hpMax: hpMax, ki: ki, kiMax: kiMax, crit: crit, lagHp: lagHp, lagUntil: lagUntil,
       regenUntil: regenUntil, hitUntil: hitUntil, kiHitUntil: kiHitUntil, time: time };

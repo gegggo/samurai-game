@@ -187,7 +187,10 @@ SW.Rig3D = (function () {
     if (!p) return null;
     try {
       const root = cloneRig(p.scene);
-      return makeRig(root, p.clips, SCALE[k] || .75);
+      // 0.99.63: optionale Zielgroesse fuer wiederverwendete Boss-Rigs. Die
+      // vier geladenen Pilotmodelle und ihre Standardgroessen bleiben gleich.
+      const sc = opt && Number(opt.scale) > 0 ? Number(opt.scale) : (SCALE[k] || .75);
+      return makeRig(root, p.clips, sc);
     } catch (e) { warn('Kopie fehlgeschlagen: ' + k, e); return null; }
   };
   R.tick = function (dt) {

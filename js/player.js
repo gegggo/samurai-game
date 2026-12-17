@@ -10,11 +10,34 @@ SW.Player = (function () {
   const JUMP2D = { hopV: 6.6, cost: 8, max: 1 };
   const V3 = () => (SW.WorldQuery && SW.WorldQuery.active3D && SW.WorldQuery.active3D()) ? SW.WorldQuery
     : ((SW.World3D && SW.World3D.heightAt && SW.World3D.active && SW.World3D.active()) ? SW.World3D : null);
+  // 0.99.63 (Phase 4): Sprungflaechen auf Baeumen (Ast) und Felsen. Die Platte
+  // liegt ueber dem Gelaende und zaehlt nur, wenn die Figur aus dem Sprung hoch
+  // genug ist. Im Laufen bleibt der Stamm/Fels ein Hindernis.
+  function platformTop(V, x, y) {
+    const O = W.O;
+    if (!O || !W.o || !V || !V.heightAt) return 0;
+    const tx = Math.floor(x), ty = Math.floor(y);
+    let o = 0; try { o = W.o(tx, ty); } catch (e) { return 0; }
+    const P = (SW.SCALE && SW.SCALE.platforms) || {};
+    const r = P.radius || .62, dx = x - (tx + .5), dy = y - (ty + .5);
+    if (dx * dx + dy * dy > r * r) return 0;
+    let h = 0;
+    if (o === O.TREE) h = P.branch || 2.15;
+    else if (o === O.BOULDER) h = P.boulder || 1.0;
+    return h > 0 ? V.heightAt(x, y) + h : 0;
+  }
+  function onPlatformSurface(x, y) {
+    const V = V3(); if (!V) return false;
+    const top = platformTop(V, x, y);
+    return top > 0 && ((p.z || 0) + (p.hopY || 0)) >= top - .3;
+  }
   // Boden in der 3D-Ansicht: zuerst die Jolt-Physikflaeche (3d/js/phys3d.js), sonst die
   // Welthoehe aus der Anzeige. Fehlt Jolt, ist das Ergebnis exakt wie vorher.
   function ground3D(V, x, y) {
-    if (SW.Physics && SW.Physics.groundAt) return SW.Physics.groundAt(x, y, p.z, RAD);
-    let h = V.heightAt(x, y);
+    const viaQuery = !!(SW.Physics && SW.Physics.groundAt);
+    let h = viaQuery ? SW.Physics.groundAt(x, y, p.z, RAD) : V.heightAt(x, y);
+    if (!(typeof h === 'number' && isFinite(h))) h = V.heightAt(x, y);
+    if (!viaQuery) {
     // Offener Innenraum: die sichtbare Bodenplatte liegt ueber dem Gelaende (Hanglage).
     // Ohne das steht die Figur im Haus bis zu einer halben Kachel unter dem Fussboden.
     const rf = V.roomFloorAt ? V.roomFloorAt(x, y) : null;
@@ -27,6 +50,13 @@ SW.Player = (function () {
       // das Gelaende. Der hoehere Wert ist der Boden - sonst steht die Figur in der Pagode
       // auf dem Fels unter der Plattform oder sinkt unter die sichtbare Flaeche.
       if (typeof g === 'number' && isFinite(g)) h = Math.max(h, g);
+    }
+    }
+    // Sprungflaeche (Ast/Fels) nur aus der Hoehe betreten, nicht im Laufen.
+    const top = platformTop(V, x, y);
+    if (top > h) {
+      const feet = (p.z === null ? h : p.z) + (p.hopY || 0);
+      if (p.z !== null && feet >= top - .3) h = top;
     }
     // Zentrale 3D-Kollision: gemeldete Etagen, Plattformen und Bruecken tragen die Figur.
     // Nur ausdrueckliche Bodenflaechen (Tag floor/platform/deck) kommen hier zurueck.
@@ -90,7 +120,9 @@ SW.Player = (function () {
     const solid = W.solidAt || ((sx, sy) => W.solid(Math.floor(sx), Math.floor(sy)));
     for (let i = 0; i < BODY_POINTS.length; i++) {
       const point = BODY_POINTS[i];
-      if (solid(x + point[0] * RAD, y + point[1] * RAD)) return true;
+      const px = x + point[0] * RAD, py = y + point[1] * RAD;
+      // Auf einer Ast-/Felsplatte blockiert der Stamm/Fels darunter nicht.
+      if (!onPlatformSurface(px, py) && solid(px, py)) return true;
     }
     // Turmwaende (js/towers.js): nur in der 3D-Welt, auf Kniehoehe geprueft.
     const TW = SW.Towers;
@@ -200,10 +232,13 @@ SW.Player = (function () {
       // 0,7 Einheiten voraus mehr als 0,5 Hoehenunterschied lagen.
       const TW = SW.Towers;
       const onTowerStair = !!(TW && TW.groundAt && TW.groundAt(p.x, p.y) != null);
+      // 0.99.62 (Phase 4): Automatisches Klettern. Ein steiler Hang (mehr als 0,5
+      // Hoehenunterschied auf 0,7 Kacheln) startet das Klettern ohne Knopf/Taste;
+      // kleine Huegel bleiben begehbar. Wer mitten am Hang steht, klettert von dort
+      // weiter. Klettern kostet Ausdauer; ohne Ausdauer geht es nicht weiter.
       if (dh > .5 && !onTowerStair) {
-        // Springen ersetzt kein Klettern: nur die Klettertaste bringt den Hang hoch.
-        const can = SW.Input.climbHeld && p.stamina > 0;
-        if (!can) { p.anim = 0; p.stepT = 0; return; } // Wand ohne Klettern: kein Schritt
+        const needSt = CLIMB_COST * Math.max(dt, 1 / 60);
+        if (p.stamina < needSt) { p.anim = 0; p.stepT = 0; return; }
         p.climbing = true; sp *= CLIMB_SLOW;
         if (p.jumpT <= 0) p.stamina = Math.max(0, p.stamina - CLIMB_COST * dt);
       }

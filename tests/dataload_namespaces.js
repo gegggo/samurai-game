@@ -103,7 +103,7 @@ function check(label, SW) {
   ok(label + ': quests', D.quests.length === 89);
   ok(label + ': dialogs', D.dialogs && typeof D.dialogs === 'object' && Object.keys(D.dialogs).length === DLG);
   ok(label + ': bosses', Array.isArray(D.bosses) && D.bosses.length === 5);
-  ok(label + ': dungeons', Array.isArray(D.dungeons) && D.dungeons.length === 4);
+  ok(label + ': dungeons', Array.isArray(D.dungeons) && D.dungeons.length === 5);
   ok(label + ': wildlife ausgepackt', !!(D.wildlife && D.wildlife.species));
   ok(label + ': events ausgepackt', !!(D.events && D.events.kinds && typeof D.events.kinds === 'object'));
 

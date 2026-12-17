@@ -93,13 +93,17 @@ SW.Shop = (function () {
     return out;
   }
   function roomFree(s, x, y, pad) {
-    if (x < s.x + .55 || x > s.x + s.w - .55 || y < s.y + .55 || y > s.y + s.h - .55) return false;
+    // 0.99.64: Gleiche Flaeche wie der sichtbare Raum (3D-Baukastenmodelle sind kleiner
+    // als ihr Welt-Grundriss); im 2D-Stil bleibt der volle Grundriss.
+    const bb = SW.World && SW.World.roomBounds ? SW.World.roomBounds(s) : { x0: s.x, x1: s.x + s.w, y0: s.y, y1: s.y + s.h };
+    if (x < bb.x0 + .55 || x > bb.x1 - .55 || y < bb.y0 + .55 || y > bb.y1 - .55) return false;
     // Tuerkanal bleibt frei, damit der Spieler hinein und hinaus kommt.
     if (x > s.x + s.d0 - .3 && x < s.x + s.d1 + 1.3 && y > s.y + s.h - 1.7) return false;
     if (Array.isArray(s.roomItems)) for (let i = 0; i < s.roomItems.length; i++) {
       const it = s.roomItems[i];
       if (!it.solid) continue;
-      if (x > s.x + it.x - pad && x < s.x + it.x + it.w + pad && y > s.y + it.y - pad && y < s.y + it.y + it.h + pad) return false;
+      const rr = SW.World && SW.World.roomItemRect ? SW.World.roomItemRect(s, it) : { x: s.x + it.x, y: s.y + it.y, w: it.w, h: it.h };
+      if (x > rr.x - pad && x < rr.x + rr.w + pad && y > rr.y - pad && y < rr.y + rr.h + pad) return false;
     }
     return true;
   }
@@ -186,6 +190,8 @@ SW.Shop = (function () {
     for (let i = 0; i < S.npcs.length; i++) {
       const n = S.npcs[i];
       if (!n.home) {
+        // Ereignis-Haendler (0.99.62) stehen fest am Ereignisort und wandern nicht.
+        if (n.ev) continue;
         // Ohne Haus gibt es keinen Innenweg. Der Zeitplan bewegt den NPC trotzdem
         // ein Stueck um seinen festen Platz (Arbeit, Wache, Wanderung).
         let sc0 = null;

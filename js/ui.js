@@ -18,7 +18,7 @@ SW.UI = (function () {
     });
   }
   const U = { disc: new Set(), seen: new Set(), sel: null, pins: [], pin: null, view: { z: 1, x: WW / 2, y: HH / 2 } };
-  let cmp, posEl, seasonEl, seasonK = '', posK = '', cmpK = -1, mini, mc, ov, oc, ov2, oc2, ovRow = 0, reg = -1, banner, bt = 0, menu, panel, mapC, mapT = 0, mt = 0, tab = 'map', open = false, menuClose = null;
+  let posEl, seasonEl, seasonK = '', posK = '', mini, mc, ov, oc, ov2, oc2, ovRow = 0, reg = -1, banner, bt = 0, menu, panel, mapC, mapT = 0, mt = 0, tab = 'map', open = false, menuClose = null, miniFace = null;
   // Karte sitzt innerhalb des Rahmens: oben Platz fuer Holzstab und Schliessen-Knopf,
   // unten Platz fuer den zweiten Stab. Die Karte wird dafuer kleiner skaliert,
   // das Fenster selbst waechst nicht.
@@ -38,7 +38,6 @@ SW.UI = (function () {
   }
 
   U.init = function () {
-    cmp = $('compass');
     posEl = document.createElement('div'); posEl.id = 'pos'; document.body.appendChild(posEl); // Koordinaten unter der Minikarte
     seasonEl = document.createElement('div'); seasonEl.id = 'season'; document.body.appendChild(seasonEl); // Jahreszeit + Tageszeit darunter
     mini = $('mini'); mc = mini.getContext('2d'); banner = $('banner'); menu = $('menu'); panel = $('menu-panel');
@@ -68,15 +67,11 @@ SW.UI = (function () {
     const sprintUp = e => { e.preventDefault(); SW.Input.sprintHeld = false; sprint.classList.remove('on'); };
     sprint.addEventListener('pointerdown', sprintDown); sprint.addEventListener('pointerup', sprintUp); sprint.addEventListener('pointercancel', sprintUp); sprint.addEventListener('pointerleave', sprintUp);
     sprint.addEventListener('contextmenu', e => e.preventDefault()); document.body.appendChild(sprint);
-    // 3D: Springen und Klettern (nur sichtbar, wenn die 3D-Welt laeuft)
+    // 3D: Springen (nur sichtbar, wenn die 3D-Welt laeuft).
+    // 0.99.62 (Phase 4): Kein manueller Kletterknopf mehr; Klettern startet automatisch.
     const jump = document.createElement('button'); jump.id = 'world-jump'; jump.className = 'world-aux world-jump'; setIcon(jump, 'jump', SW.t('jump'));
     jump.addEventListener('pointerdown', e => { e.preventDefault(); if (SW.Player && SW.Player.jump) SW.Player.jump(); });
     jump.addEventListener('contextmenu', e => e.preventDefault()); jump.style.display = 'none'; document.body.appendChild(jump);
-    const climb = document.createElement('button'); climb.id = 'world-climb'; climb.className = 'world-aux world-climb'; setIcon(climb, 'climb', SW.t('climb'));
-    const cDown = e => { e.preventDefault(); SW.Input.climbHeld = true; climb.classList.add('on'); };
-    const cUp = e => { e.preventDefault(); SW.Input.climbHeld = false; climb.classList.remove('on'); };
-    climb.addEventListener('pointerdown', cDown); climb.addEventListener('pointerup', cUp); climb.addEventListener('pointercancel', cUp); climb.addEventListener('pointerleave', cUp);
-    climb.addEventListener('contextmenu', e => e.preventDefault()); climb.style.display = 'none'; document.body.appendChild(climb);
     resizeMini();
     window.addEventListener('resize', resizeMini);
     window.addEventListener('resize', () => { fitMenu(); mapLater(); });
@@ -117,6 +112,16 @@ SW.UI = (function () {
     requestAnimationFrame(() => { if (open && tab === 'map' && mapC) { sizeMap(); drawMap(); } });
   }
   function resizeMini() { const d = SW.dpr || 1; mini.width = mini.height = Math.round(mini.clientWidth * d) || 104; }
+  // 0.99.60: Minimap dreht mit der Blickrichtung. rot = -(face + PI/2) legt die
+  // Blickrichtung (cos face, sin face) nach oben (0,-1). Die Karte dreht sich,
+  // nicht das Spielersymbol.
+  U.miniRot = face => -(face + Math.PI / 2);
+  U.angleStep = (cur, target, k) => cur + Math.atan2(Math.sin(target - cur), Math.cos(target - cur)) * k;
+  // Himmelsrichtung, die nach der Drehung oben liegt (N, O/E, S, W).
+  U.compassAt = function (face) {
+    const q = ((Math.round((face + Math.PI / 2) / (Math.PI / 2)) % 4) + 4) % 4;
+    return ['dir_0', 'dir_2', 'dir_4', 'dir_6'][q];
+  };
   function toggle(on) {
     open = on;
     if (on) { if (SW.Engine && SW.Engine.pause) SW.Engine.pause('menu'); }
@@ -180,7 +185,7 @@ SW.UI = (function () {
     const sb = $('world-sprint'); if (sb) setIcon(sb, 'sprint', SW.t('sprint'));
     const he = $('world-hearts'); if (he) he.setAttribute('aria-label', SW.t('hud_hp'));
     const st = $('world-stamina'); if (st) st.setAttribute('aria-label', SW.t('hud_ki'));
-    const jb = $('world-jump'); if (jb) setIcon(jb, 'jump', SW.t('jump')); const cb = $('world-climb'); if (cb) setIcon(cb, 'climb', SW.t('climb'));
+    const jb = $('world-jump'); if (jb) setIcon(jb, 'jump', SW.t('jump'));
     rebuildTabs();
   };
   // Nach Tabwechsel/Screenshot: iOS kann Offscreen-Canvas leeren -> Übersichtsbild neu aufbauen
@@ -388,45 +393,63 @@ SW.UI = (function () {
   }
 
   function drawMini(p) {
-    const w = mini.width, sp = 60, k = w / sp, sx = p.x / OV - sp / 2, sy = p.y / OV - sp / 2;
+    const w = mini.width, sp = 60, k = w / sp, sx = p.x / OV * k, sy = p.y / OV * k;
+    const face = miniFace == null ? (p.face || 0) : miniFace;
+    const rot = U.miniRot(face), cr = Math.cos(rot), sr = Math.sin(rot);
     mc.fillStyle = '#0b0b0f'; mc.fillRect(0, 0, w, w);
-    mc.drawImage(ov, -sx * k, -sy * k, OSW * k, OSH * k);
+    // Karte, Gebaeude, Gegner und Orte drehen mit; der Spieler bleibt in der Mitte.
+    mc.save();
+    mc.translate(w / 2, w / 2); mc.rotate(rot);
+    mc.drawImage(ov, -sx, -sy, OSW * k, OSH * k);
     mc.fillStyle = '#f2c14e';
     W.POI.forEach(o => {
       if (!U.disc.has(o.id)) return;
-      const x = (o.x / OV - sx) * k, y = (o.y / OV - sy) * k, r = w * .035;
+      const x = o.x / OV * k - sx, y = o.y / OV * k - sy, r = w * .035;
       mc.beginPath(); mc.moveTo(x, y - r); mc.lineTo(x + r, y); mc.lineTo(x, y + r); mc.lineTo(x - r, y); mc.fill();
     });
     SW.Shrines.list.forEach(o => {
       if (!SW.Shrines.isFound(o.id)) return;
-      const x = (o.x / OV - sx) * k, y = (o.y / OV - sy) * k, r = w * .03;
+      const x = o.x / OV * k - sx, y = o.y / OV * k - sy, r = w * .03;
       mc.fillStyle = SW.Shrines.isOn(o.id) ? '#e0452f' : '#8a8f9c'; mc.fillRect(x - r, y - r, r * 2, r * 2);
     });
     if (SW.Towers && SW.Towers.list.length) SW.Towers.list.forEach(t => { // Wachtuerme: goldene Turmspitze, entdeckte kraeftiger
-      const x = (t.x / OV - sx) * k, y = (t.y / OV - sy) * k, r = w * .034;
+      const x = t.x / OV * k - sx, y = t.y / OV * k - sy, r = w * .034;
       mc.fillStyle = SW.Towers.isFound(t.id) ? '#d8ae35' : 'rgba(216,174,53,.55)'; mc.strokeStyle = '#20160a'; mc.lineWidth = 1;
       mc.beginPath(); mc.moveTo(x, y - r * 1.7); mc.lineTo(x + r, y - r * .3); mc.lineTo(x + r * .5, y + r * 1.3); mc.lineTo(x - r * .5, y + r * 1.3); mc.lineTo(x - r, y - r * .3); mc.closePath(); mc.fill(); mc.stroke();
     });
-    if(SW.Inscriptions&&SW.Inscriptions.gateVisible()){const g=SW.Inscriptions.gate,x=(g.x/OV-sx)*k,y=(g.y/OV-sy)*k,r=w*.045;mc.strokeStyle='#d9bd79';mc.lineWidth=Math.max(1,w*.018);mc.strokeRect(x-r,y-r,r*2,r*2);mc.fillStyle='#d9bd79';mc.fillRect(x-r*.55,y-r*.8,r*.22,r*1.6);mc.fillRect(x+r*.33,y-r*.8,r*.22,r*1.6);mc.fillRect(x-r*.65,y-r*.9,r*1.3,r*.2);}
+    if(SW.Inscriptions&&SW.Inscriptions.gateVisible()){const g=SW.Inscriptions.gate,x=g.x/OV*k-sx,y=g.y/OV*k-sy,r=w*.045;mc.strokeStyle='#d9bd79';mc.lineWidth=Math.max(1,w*.018);mc.strokeRect(x-r,y-r,r*2,r*2);mc.fillStyle='#d9bd79';mc.fillRect(x-r*.55,y-r*.8,r*.22,r*1.6);mc.fillRect(x+r*.33,y-r*.8,r*.22,r*1.6);mc.fillRect(x-r*.65,y-r*.9,r*1.3,r*.2);}
     if (SW.Quests) SW.Quests.targets().forEach(o => {
-      const x = (o.x / OV - sx) * k, y = (o.y / OV - sy) * k, r = w * .04;
+      const x = o.x / OV * k - sx, y = o.y / OV * k - sy, r = w * .04;
       mc.fillStyle = '#6fd36f'; mc.strokeStyle = '#000'; mc.lineWidth = 1.5; mc.beginPath(); mc.arc(x, y, r, 0, 6.2832); mc.fill(); mc.stroke();
     });
-    U.pins.forEach((q, i) => { // Markierung wie auf der Karte (gelb, Nummer)
-      const x = (q.x / OV - sx) * k, y = (q.y / OV - sy) * k, r = w * .05;
+    U.pins.forEach((q, i) => { // Markierung wie auf der Karte (gelb, Nummer, Zahl bleibt lesbar)
+      const x = q.x / OV * k - sx, y = q.y / OV * k - sy, r = w * .05;
       mc.fillStyle = '#f2c14e'; mc.strokeStyle = '#000'; mc.lineWidth = 1.5; mc.beginPath(); mc.arc(x, y, r, 0, 6.2832); mc.fill(); mc.stroke();
-      mc.font = '700 ' + Math.round(r * 1.5) + 'px sans-serif'; mc.textAlign = 'center'; mc.textBaseline = 'middle'; mc.fillStyle = '#000'; mc.fillText(String(i + 1), x, y + 1);
+      mc.save(); mc.translate(x, y); mc.rotate(-rot);
+      mc.font = '700 ' + Math.round(r * 1.5) + 'px sans-serif'; mc.textAlign = 'center'; mc.textBaseline = 'middle'; mc.fillStyle = '#000'; mc.fillText(String(i + 1), 0, 1);
+      mc.restore();
     });
-    // 0.98.0: keine N/S/W/E-Buchstaben mehr auf der Karte (sie lagen auf Markern und
-    // doppelten die Kompassanzeige). Stattdessen ein Randring und ein roter Nordzeiger.
+    mc.restore();
+    // Randring; die Himmelsrichtungen sitzen drehbar am Kartenrand (0.98.0: kein
+    // separates Richtungsquadrat mehr, die aktuelle Richtung liegt oben und ist Gold).
     mc.save();
     mc.strokeStyle = 'rgba(0,0,0,.55)'; mc.lineWidth = Math.max(2, w * .022);
     mc.beginPath(); mc.arc(w / 2, w / 2, w * .47, 0, 6.2832); mc.stroke();
-    mc.fillStyle = '#ff5a4a'; mc.strokeStyle = '#000'; mc.lineWidth = Math.max(1, w * .015);
-    mc.beginPath(); mc.moveTo(w / 2, w * .015); mc.lineTo(w / 2 - w * .045, w * .105); mc.lineTo(w / 2 + w * .045, w * .105); mc.closePath();
-    mc.fill(); mc.stroke(); mc.restore();
+    mc.restore();
+    const topKey = U.compassAt(face);
+    mc.textAlign = 'center'; mc.textBaseline = 'middle';
+    [[0, 'dir_0'], [2, 'dir_2'], [4, 'dir_4'], [6, 'dir_6']].forEach(([q, key]) => {
+      const a0 = -Math.PI / 2 + q * Math.PI / 4, vx = Math.cos(a0), vy = Math.sin(a0);
+      const rx = vx * cr - vy * sr, ry = vx * sr + vy * cr;
+      const x = w / 2 + rx * w * .385, y = w / 2 + ry * w * .385, on = key === topKey;
+      mc.font = (on ? '800 ' : '700 ') + Math.round(w * (on ? .135 : .11)) + 'px Georgia, serif';
+      mc.lineJoin = 'round'; mc.lineWidth = Math.max(2, w * .035); mc.strokeStyle = 'rgba(0,0,0,.85)';
+      mc.strokeText(SW.t(key), x, y);
+      mc.fillStyle = on ? '#ffd66b' : '#f4ecd8'; mc.fillText(SW.t(key), x, y);
+    });
     const edge = (X, Y, col, num) => { // Ziel außerhalb des Kreises: Pfeil am Rand in Richtung Ziel
-      const dx = (X / OV - sx) * k - w / 2, dy = (Y / OV - sy) * k - w / 2;
+      const dx0 = (X - p.x) / OV * k, dy0 = (Y - p.y) / OV * k;
+      const dx = dx0 * cr - dy0 * sr, dy = dx0 * sr + dy0 * cr;
       if (Math.hypot(dx, dy) <= w * .43) return;
       const a = Math.atan2(dy, dx), rr = w * .4, s = w * .07, ca = Math.cos(a), sa = Math.sin(a);
       mc.save(); mc.translate(w / 2 + ca * rr, w / 2 + sa * rr); mc.rotate(a);
@@ -436,7 +459,8 @@ SW.UI = (function () {
     };
     if (SW.Quests) SW.Quests.targets().forEach(o => edge(o.x, o.y, '#6fd36f'));
     U.pins.forEach((q, i) => edge(q.x, q.y, '#f2c14e', String(i + 1)));
-    mc.save(); mc.translate(w / 2, w / 2); mc.rotate(p.face + Math.PI / 2);
+    // Spielersymbol zeigt immer nach oben, weil die Karte mit der Blickrichtung dreht.
+    mc.save(); mc.translate(w / 2, w / 2);
     mc.fillStyle = '#fff'; mc.strokeStyle = '#000'; mc.lineWidth = 2;
     mc.beginPath(); mc.moveTo(0, -w * .07); mc.lineTo(w * .045, w * .05); mc.lineTo(-w * .045, w * .05); mc.closePath(); mc.fill(); mc.stroke();
     mc.restore();
@@ -541,9 +565,10 @@ SW.UI = (function () {
       if (U.pin === i) { c.strokeStyle = '#fff'; c.lineWidth = 2.5 * d; c.beginPath(); c.arc(x, y - r * 1.5, r * 1.6, 0, 6.2832); c.stroke(); }
     });
     c.fillStyle = '#e0452f'; c.strokeStyle = '#fff'; c.lineWidth = 2 * d; c.beginPath(); c.arc(X(p.x), Y(p.y), 5 * d, 0, 6.2832); c.fill(); c.stroke();
-    // eigene Position als Koordinaten (Kacheln, Weltmaß CFG.W x CFG.H)
+    // eigene Position als Koordinaten (Kacheln, Weltmaß CFG.W x CFG.H): weisse Schrift
+    // mit Kontur, kein dunkles Rechteck dahinter (0.99.60).
     const pt = 'X ' + Math.floor(p.x) + ' · Y ' + Math.floor(p.y); c.font = (13 * d) + 'px sans-serif'; c.textAlign = 'left';
-    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(16 * d, 22 * d, c.measureText(pt).width + 12 * d, 22 * d); c.fillStyle = '#fff'; c.fillText(pt, 22 * d, 38 * d); c.textAlign = 'center';
+    c.lineJoin = 'round'; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(pt, 22 * d, 38 * d); c.fillStyle = '#fff'; c.fillText(pt, 22 * d, 38 * d); c.textAlign = 'center';
     // Legende unten links (ueber dem Holzstab und dem Papierrand)
     c.font = (11 * d) + 'px sans-serif'; c.textAlign = 'left'; let lx = 20 * d; const ly = hh - 30 * d;
     [['v', 'leg_village'], ['t', 'leg_temple'], ['c', 'leg_camp'], ['n', 'leg_place']].forEach(e => {
@@ -577,17 +602,6 @@ SW.UI = (function () {
       const jb = $('world-jump');
       if (jb) jb.style.display = '';              // Sprung gibt es in 2D (einmal) und 3D (dreimal)
     }
-    // Klettern nur in der 3D-Welt und nur, wenn vor der Figur ein steiler Hang liegt
-    // (gleiche Schwelle wie js/player.js) und Ausdauer da ist.
-    const cb = $('world-climb');
-    if (cb) {
-      let need = false;
-      if (three && p.stamina > 0 && !(SW.Combat && SW.Combat.active) && SW.World3D.heightAt) {
-        try { need = SW.World3D.heightAt(p.x + Math.cos(p.face) * .8, p.y + Math.sin(p.face) * .8) - SW.World3D.heightAt(p.x, p.y) > .5; }
-        catch (e) { need = false; }
-      }
-      if (U._climb !== need) { U._climb = need; cb.style.display = need ? '' : 'none'; if (!need && SW.Input) SW.Input.climbHeld = false; }
-    }
     stepOverview();
     const r = W.regionAt(Math.floor(p.x), Math.floor(p.y));
     if (r !== reg) {
@@ -598,14 +612,16 @@ SW.UI = (function () {
       if (!U.disc.has(o.id) && Math.hypot(o.x - p.x, o.y - p.y) < 40) { U.disc.add(o.id); showBanner(SW.t('discovered', SW.t('poi_' + o.id))); explore(XP_POI); SW.Save.touch(); }
     });
     if (bt > 0) { bt -= dt; if (bt <= 0) banner.style.opacity = 0; }
-    const hd = Math.round((((p.face * 180 / Math.PI + 90) % 360) + 360) % 360 / 45) % 8;
-    if (hd !== cmpK) { cmpK = hd; cmp.textContent = SW.t('dir_' + hd); }
     const zh = three && SW.World3D && SW.World3D.heightAt ? Math.round(SW.World3D.heightAt(p.x, p.y)) : 0; // Hoehe (Z) zwischen X und Y
     const pk = 'X ' + Math.floor(p.x) + ' · Z ' + zh + ' · Y ' + Math.floor(p.y);
     if (pk !== posK) { posK = pk; posEl.textContent = pk; }
     const sk = SW.Seasons ? SW.Seasons.name() + ' · ' + SW.t('time_' + SW.Time.period()) : '';
     if (sk !== seasonK) { seasonK = sk; seasonEl.textContent = sk; }
-    mt -= dt; if (mt <= 0) { mt = .1; drawMini(p); }
+    // Blickrichtung der Karte weich nachziehen (kein Sprung bei Richtungswechsel).
+    const faceNow = p.face || 0;
+    if (miniFace == null) miniFace = faceNow;
+    miniFace = U.angleStep(miniFace, faceNow, Math.min(1, Math.max(0, dt) * 12));
+    mt -= dt; if (mt <= 0) { mt = .05; drawMini(p); }
     if (open) { mapT -= dt; if (mapT <= 0) { mapT = .3; drawMap(); } }
   };
   return U;

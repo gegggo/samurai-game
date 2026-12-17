@@ -11,7 +11,9 @@ try:
         page = browser.new_page(viewport={"width": 852, "height": 393})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto("http://127.0.0.1:8129/index.html", wait_until="networkidle")
+        # Software-Rendering in der VM kann den ersten Seitenaufbau ueber 30 s ziehen;
+        # 90 s wie in tests/regression.py, alle Pruefungen bleiben unveraendert.
+        page.goto("http://127.0.0.1:8129/index.html", wait_until="networkidle", timeout=90000)
         page.wait_for_timeout(500)
         page.get_by_text("New game").click()
         page.wait_for_timeout(500)
