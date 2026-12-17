@@ -53,6 +53,13 @@ jobs:
           node tests/progression_runtime.js
           node tests/dungeons_runtime.js
           node tests/dungeon_boss_runtime.js
+          node tests/minimap_compass_runtime.js
+          node tests/debug_overlay_runtime.js
+          node tests/climb_runtime.js
+          node tests/quest_unlock_runtime.js
+          node tests/merchant_event_runtime.js
+          node tests/platform_runtime.js
+          node tests/dungeon_cloudsteppe.js
           python tests/progression_hooks.py
 
       - name: Regenerate data bundle and check for stale file
@@ -90,6 +97,15 @@ jobs:
 
       - name: Verify house interiors and regional tile variants
         run: python tests/room_tiles_regression.py
+
+      - name: Verify minimap rotation, compass and coordinates
+        run: python tests/minimap_compass.py
+
+      - name: Verify quest unlock and road merchant (0.99.62)
+        run: python tests/phase_09962.py
+
+      - name: Verify Cloudsteppe dungeon, HUD symbols, villages and jump platforms (0.99.63)
+        run: python tests/phase_09963.py
 
       - name: Verify scale reference and interior audit
         run: python tests/scale_interiors.py
@@ -188,6 +204,9 @@ jobs:
       - name: Verify generated region layouts
         run: python tools/make_region_layout.py --check
 
+      - name: Validate game data references
+        run: python tools/validate_data.py
+
       - name: Verify building sites and landmarks
         run: |
           node tests/buildings_runtime.js
@@ -216,6 +235,12 @@ jobs:
 
       - name: Regression Teil 8 - 3D-Welt, Klettern/Springen, Berg-Wachen, 2D/2,5D-Rueckfall
         run: python tests/regression.py 8
+
+      - name: Regression Teil 9 - Wetter, Tuerme, Spruenge, Fall ohne Stufen, Hoehe Z
+        run: python tests/regression.py 9
+
+      - name: Regression Teil 10 - Partikel, Truemmer, Schatten, Tag/Nacht, Groessen
+        run: python tests/regression.py 10
 
       - name: Run Phase 29 presentation regression
         run: python tests/presentation_phase29.py
