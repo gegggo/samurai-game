@@ -884,14 +884,18 @@ SW.World3D = (function () {
       // Die 2D-Box bleibt als Fallback fuer Gebaeude ohne GLB-Klon (GLB_CAP).
       // Eigene GLB-Collider kommen zusaetzlich aus flushGlb und liefern die
       // feineren Waende, Treppen und Boeden.
-      const spec = modelSpec(kind, s), cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+      const spec = modelSpec(kind, s);
+      // 0.99.64: Baukastenmodelle werden auf ihre sichtbare Flaeche skaliert; die
+      // 3D-Collider muessen dieselbe Flaeche nutzen (sonst unsichtbare Wand im Norden).
+      const br = (s.btype && SW.World && SW.World.modelRect3D) ? SW.World.modelRect3D(s) : null;
+      const cx = br ? (br.x0 + br.x1) / 2 : s.x + s.w / 2, cz = br ? (br.y0 + br.y1) / 2 : s.y + s.h / 2;
       // Mit eigenem GLB steht das Gebaeude auf dem hoechsten Punkt (groundTop).
       // Die 2D-Waende bleiben trotzdem ab dem tiefsten Punkt stehen: sonst koennte
       // der Spieler unter dem angehobenen Haus durchlaufen. Das Dach kommt aus dem GLB.
       const useGlb = !!(A3 && A3.glb && A3.glb(kind));
       // Der Holz-Zaun ist rund 1,35 Einheiten hoch; der Collider muss dazu passen.
-      const y0 = groundUnder(s) - .3, y1 = y0 + (kind === 'palisade' ? 1.35 : Math.max(1.2, spec.sy));
-      const hx = Math.max(.6, s.w * .96) / 2, hz = Math.max(.6, s.h * .96) / 2;
+      const y0 = groundUnder(s) - .3, y1 = y0 + (kind === 'palisade' ? 1.62 : Math.max(1.2, spec.sy));
+      const hx = br ? br.w / 2 : Math.max(.6, s.w * .96) / 2, hz = br ? br.d / 2 : Math.max(.6, s.h * .96) / 2;
       if (kind === 'pillar') { C.addBox(cx, cz, .8, .8, 0, y0, y1, 'world'); n++; continue; }
       if (!s.door) {
         C.addBox(cx, cz, hx * 2, hz * 2, 0, y0, y1, 'world'); n++;
@@ -2005,15 +2009,21 @@ SW.World3D = (function () {
     const T = window.THREE; if (!T) return;
     disposeRoom();
     const v = Math.floor((s.v || 0) * 3.99), kind = buildingKind(s, v), spec = modelSpec(kind, s);
-    const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+    // 0.99.64: Bei Baukasten-Gebaeuden (Landmarken, Boss-Hallen) ist das sichtbare Mesh
+    // kleiner als der Welt-Grundriss (world3d.js skaliert auf min((w-.5)/b.w, (h-.5)/b.d)
+    // und richtet es an der Suedwand aus). Der offene Innenraum liegt vollstaendig in
+    // dieser sichtbaren Flaeche; Moebel werden mit abgebildet.
+    const br = (s.btype && SW.World && SW.World.modelRect3D) ? SW.World.modelRect3D(s) : null;
+    const roomW = br ? br.w : s.w, roomD = br ? br.d : s.h;
+    const cx = br ? (br.x0 + br.x1) / 2 : s.x + s.w / 2, cz = br ? (br.y0 + br.y1) / 2 : s.y + s.h / 2;
     // Fussboden ueber den HOECHSTEN Gelaendepunkt unter dem Raum legen: sonst sticht am
     // Hang die Wiese durch den Boden (und der tiefste Punkt lag sogar unter der Erde).
     let by = Math.max(groundUnder(s), heightAt(cx, cz));
     for (const q of [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4], [0, .45], [0, -.45]])
-      by = Math.max(by, heightAt(cx + q[0] * s.w, cz + q[1] * s.h));
+      by = Math.max(by, heightAt(cx + q[0] * roomW, cz + q[1] * roomD));
     // Nur knapp innerhalb der Aussenwand: so bleiben die Ecken geschlossen (Aussenwaende
     // sind von innen weggecullt, Luecken wuerden sonst den Hof durchscheinen lassen).
-    const bw = Math.max(1, s.w * .96 - .12), bd = Math.max(1, s.h * .96 - .12);
+    const bw = Math.max(1, roomW * .96 - .12), bd = Math.max(1, roomD * .96 - .12);
     // Editor-Gebaeude: Die sichtbare Bodenplatte des GLB kann ueber dem Gelaende liegen.
     // Dann richtet sich der Innenraum nach ihr, sonst stehen Moebel und Fueße darunter.
     const C3 = SW.Collide3D;
@@ -2088,9 +2098,14 @@ SW.World3D = (function () {
     roomMats.push(glowM);
     const boxAt = (mat, w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); return m; };
     const cylAt = (mat, r, h, x, y, z) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, h, 10), mat); m.position.set(x, y, z); g.add(m); return m; };
-    for (const it of items) {
-      if (!it || !(it.w > 0) || !(it.h > 0)) continue;
-      const x = s.x + it.x + it.w / 2, z = s.y + it.y + it.h / 2;
+    for (const raw of items) {
+      if (!raw || !(raw.w > 0) || !(raw.h > 0)) continue;
+      // Bei Baukastenmodellen dieselbe Flaeche wie Aussenmodell und Innenraumwaende.
+      const it = br ? Object.assign({}, raw, {
+        x: raw.x * br.w / s.w, y: raw.y * br.d / s.h,
+        w: raw.w * br.w / s.w, h: raw.h * br.d / s.h
+      }) : raw;
+      const x = (br ? br.x0 : s.x) + it.x + it.w / 2, z = (br ? br.y0 : s.y) + it.y + it.h / 2;
       const w = Math.max(.2, it.w * .7), d = Math.max(.2, it.h * .7);
       switch (it.kind) {
         case 'rug': case 'runner':
@@ -2187,7 +2202,8 @@ SW.World3D = (function () {
   V.roomFloorAt = function (x, y) {
     const s = roomGrp && roomGrp.userData && roomGrp.userData.room;
     if (!s) return null;
-    if (x < s.x || x > s.x + s.w || y < s.y || y > s.y + s.h) return null;
+    const br = (s.btype && SW.World && SW.World.modelRect3D) ? SW.World.modelRect3D(s) : null;
+    if (br ? (x < br.x0 || x > br.x1 || y < br.y0 || y > br.y1) : (x < s.x || x > s.x + s.w || y < s.y || y > s.y + s.h)) return null;
     return typeof roomGrp.userData.floorY === 'number' ? roomGrp.userData.floorY : null;
   };
   // Weicher Uebergang: kurzer dunkler Schleier deckt den Wechsel zwischen

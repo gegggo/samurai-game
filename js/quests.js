@@ -3,7 +3,13 @@
 // Fortschritt wird aus der Welt abgeleitet (Gegner besiegt, Schrein erweckt, Beutel-Inhalt), damit nichts doppelt gespeichert wird.
 // Braucht SW.Menus.h (menus.js). SW.Shop, SW.Combat, SW.Shrines werden erst zur Laufzeit benutzt.
 SW.Quests = (function () {
-  const D = SW.Data, Q = { st: {}, ch: {} }, T = (k, n) => SW.t(k, n);
+  const D = SW.Data, Q = { st: {}, ch: {}, seen: {}, ev: {}, legacy: false }, T = (k, n) => SW.t(k, n);
+  // 0.99.62 (Phase 11): Freischaltung. Neue Quests erscheinen nicht mehr alle am
+  // Anfang. Eine Quest wird ueber ein Gespraech mit dem Geber freigeschaltet
+  // (Q.seen), optional zusaetzlich/per Daten ueber Region (unlock.region in
+  // SW.UI.seen), Ereignis (unlock.event in Q.ev) oder Voraussetzungen (req).
+  // Alte Spielstaende ohne seen-Feld gelten als voll freigeschaltet (legacy),
+  // damit bereits sichtbare/erledigte Quests erhalten bleiben.
   const get = id => D.quests.find(q => q.id === id) || null;
   Q.get = get;
   const npc = id => SW.Shop.npcs.find(n => n.id === id) || null;
@@ -36,6 +42,40 @@ SW.Quests = (function () {
     if (o.type === 'seals') return !!(SW.Seals && SW.Seals.count() >= o.n);
     if (o.type === 'altar') return !!(SW.Seals && SW.Seals.isDeposited());
     return false;
+  };
+  Q.unlocked = function (q) {
+    if (!q) return false;
+    if (Q.legacy) return true;
+    if (Q.seen[q.giver]) return true;
+    const u = q.unlock || {};
+    if (u.talk && Q.seen[u.talk]) return true;
+    if (u.region !== undefined && u.region !== null && SW.UI && SW.UI.seen && SW.UI.seen.has(Number(u.region))) return true;
+    if (u.event && Q.ev[u.event]) return true;
+    return false;
+  };
+  Q.talk = function (npcId) {
+    if (!npcId) return false;
+    if (Q.seen[npcId]) return false;
+    Q.seen[npcId] = 1;
+    if (SW.Save && SW.Save.touch) SW.Save.touch();
+    return true;
+  };
+  Q.noteEvent = function (id) {
+    if (!id || Q.ev[id]) return false;
+    Q.ev[id] = 1;
+    if (SW.Save && SW.Save.touch) SW.Save.touch();
+    return true;
+  };
+  // Sichtbar in der normalen Questliste: laufende/abschliessbare/erledigte Quests
+  // und freigeschaltete Angebote. Versteckte Quests (q.hidden) stehen nicht in
+  // der normalen Liste; Questmarker setzt Q.mark erst nach der Freischaltung.
+  Q.visible = function (q) {
+    if (!q) return false;
+    const s = Q.status(q.id);
+    if (q.hidden) return s === 'done'; // versteckte Quests erst nach Abschluss in der normalen Liste
+    if (s === 'done' || s === 'active' || s === 'ready') return true;
+    if (s !== 'avail') return false;
+    return Q.unlocked(q);
   };
   Q.status = function (id) {
     const q = get(id); if (!q) return 'locked';
@@ -99,7 +139,7 @@ SW.Quests = (function () {
       const q = D.quests[i]; if (q.giver !== npcId) continue;
       const s = Q.status(q.id);
       if (s === 'ready') return 2;
-      if (s === 'avail' && (!Q.refuses(q.giver) || q.category === 'main')) best = 1;
+      if (s === 'avail' && !q.hidden && Q.unlocked(q) && (!Q.refuses(q.giver) || q.category === 'main')) best = 1;
     }
     return best;
   };
@@ -118,10 +158,18 @@ SW.Quests = (function () {
     });
     return out;
   };
-  Q.dump = () => ({ st: Object.assign({}, Q.st), ch: Object.assign({}, Q.ch), ins: SW.Inscriptions ? SW.Inscriptions.dump() : null, seals: SW.Seals ? SW.Seals.dump() : null });
+  Q.dump = () => ({ st: Object.assign({}, Q.st), ch: Object.assign({}, Q.ch),
+    seen: Object.assign({}, Q.seen), ev: Object.assign({}, Q.ev), legacy: !!Q.legacy,
+    ins: SW.Inscriptions ? SW.Inscriptions.dump() : null, seals: SW.Seals ? SW.Seals.dump() : null });
   Q.load = function (d) {
     if (!d || typeof d !== 'object') return;
     const st = d.st || {}, ch = d.ch || {};
+    Q.seen = {}; Q.ev = {}; Q.legacy = false;
+    if (d.seen && typeof d.seen === 'object' && !Array.isArray(d.seen)) Object.keys(d.seen).forEach(k => { if (d.seen[k]) Q.seen[k] = 1; });
+    else if (d.legacy) Q.legacy = true;
+    else if (Object.keys(st).length || Object.keys(ch).length) Q.legacy = true; // alter Spielstand ohne seen-Feld
+    if (d.ev && typeof d.ev === 'object' && !Array.isArray(d.ev)) Object.keys(d.ev).forEach(k => { if (d.ev[k]) Q.ev[k] = 1; });
+    if (d.legacy === true) Q.legacy = true;
     D.quests.forEach(q => {
       if (st[q.id] === 'active' || st[q.id] === 'done') Q.st[q.id] = st[q.id];
       if (q.choice && typeof ch[q.id] === 'string' && q.choice.some(c => c.id === ch[q.id])) Q.ch[q.id] = ch[q.id];
@@ -193,6 +241,7 @@ SW.Quests = (function () {
   }
   Q.open = function (n, skipScene) {
     if (!n || SW.paused || SW.Combat.active) return false;
+    Q.talk(n.id); // Gespraech schaltet die Quests dieses Gebers frei
     const sc = !skipScene && SW.Dialog && SW.Dialog.find(n); if (sc) { SW.Dialog.play(sc, n, () => Q.open(n, true)); return true; } // Story-Szene beim ersten Ansprechen
     ensure(); cur = n; view = null;
     if (SW.Engine && SW.Engine.pause) SW.Engine.pause('quests'); SW.Input.reset(); root.classList.add('open'); render(); return true;
@@ -209,7 +258,7 @@ SW.Quests = (function () {
     const root2 = H.page(p, T('tab_quests')), rank = { ready: 0, active: 1, avail: 2, done: 3 };
     // Neue Hauptquests erhalten in data/quests.json category: 'main'; ohne Angabe gelten sie als Nebenquest.
     const questType = q => q.category === 'main' ? 'main' : 'side';
-    const all = D.quests.filter(q => rank[Q.status(q.id)] !== undefined).sort((a, b) => rank[Q.status(a.id)] - rank[Q.status(b.id)] || a.id.localeCompare(b.id));
+    const all = D.quests.filter(q => rank[Q.status(q.id)] !== undefined && Q.visible(q)).sort((a, b) => rank[Q.status(a.id)] - rank[Q.status(b.id)] || a.id.localeCompare(b.id));
     const filters = [['all','Alle'],['main','Hauptquests'],['side','Nebenquests'],['open','Offen'],['done','Abgeschlossen']];
     const filterBar = el('div','row quest-filters');
     filters.forEach(([key,label]) => add(filterBar,btn(label,qfilter===key?'pri':'',()=>{qfilter=key;SW.UI.refresh();})));

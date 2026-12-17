@@ -70,9 +70,28 @@ SW.Events = (function () {
     for (const o of ok) { r -= o.w; if (r <= 0) return o.k; }
     return ok[ok.length - 1].k;
   }
+  // 0.99.62 (Phase 8): Der Haendler auf der Strasse ist ein echter NPC in der
+  // Welt (gleiche Liste SW.Shop.npcs wie alle anderen, 2D + 3D + Dialog + Laden).
+  // Der Hinweis erscheint nur, wenn der NPC wirklich gesetzt werden konnte.
+  function spawnMerchant(x, y) {
+    if (!SW.Shop || !Array.isArray(SW.Shop.npcs)) return null;
+    let m = SW.Shop.npcs.find(n => n && n.id === 'ev_merchant');
+    if (!m) {
+      m = { id: 'ev_merchant', role: 'general', x: x, y: y, hx: x, hy: y, robe: '#8a5a2a', hat: '#5a3a1a', ev: true, rad: .3 };
+      SW.Shop.npcs.push(m);
+    } else { m.x = x; m.y = y; m.hx = x; m.hy = y; m.in = false; }
+    return m;
+  }
+  function removeMerchant() {
+    if (!SW.Shop || !Array.isArray(SW.Shop.npcs)) return;
+    const i = SW.Shop.npcs.findIndex(n => n && n.id === 'ev_merchant');
+    if (i >= 0) SW.Shop.npcs.splice(i, 1);
+  }
   function make(k, x, y, d) {
     const spot = freeSpot(x, y);
     if (!spot) return null;
+    if (k.kind === 'merchant_travel' && !spawnMerchant(spot.x, spot.y)) return null;
+    if (SW.Quests && SW.Quests.noteEvent) { try { SW.Quests.noteEvent(k.id); } catch (e) { /* optional */ } }
     const id = k.kind + ':' + d + ':' + (E.count++);
     E.cur = {
       id: id, kind: k.kind, defId: k.id, x: spot.x, y: spot.y,
@@ -130,11 +149,12 @@ SW.Events = (function () {
       if (got && SW.Save && SW.Save.touch) SW.Save.touch();
     }
     E.cur = null;
+    removeMerchant();
     E.timer = Math.max(E.timer, 6);
     if (SW.Audio) { try { SW.Audio.play(got ? 'coin' : 'interact'); } catch (e) { /* Ton optional */ } }
     return { ok: true, reward: got };
   };
-  E.reset = function () { E.cur = null; E.seen = {}; E.timer = 4; E.count = 0; E.lastDay = -1; init(); return true; };
+  E.reset = function () { E.cur = null; removeMerchant(); E.seen = {}; E.timer = 4; E.count = 0; E.lastDay = -1; init(); return true; };
   E.dump = function () {
     return { v: 1, day: E.lastDay, seen: Object.assign({}, E.seen), cur: E.cur ? Object.assign({}, E.cur) : null };
   };
@@ -147,6 +167,9 @@ SW.Events = (function () {
       ? { id: c.id, kind: c.kind, defId: c.defId || '', x: c.x, y: c.y, textKey: c.textKey || 'ev_random_encounter',
         npcIds: Array.isArray(c.npcIds) ? c.npcIds.slice(0, 3) : [], ttl: Number.isFinite(c.ttl) ? Math.max(1, c.ttl) : 20, t: 0, day: c.day, reward: c.reward || null }
       : null;
+    if (E.cur && E.cur.kind === 'merchant_travel') {
+      if (!spawnMerchant(E.cur.x, E.cur.y)) { E.cur = null; }
+    } else removeMerchant();
     return true;
   };
   E.debug = function () { return { kinds: E.kinds.length, cur: E.cur ? E.cur.kind : null, seen: Object.keys(E.seen).length, timer: Math.round(E.timer * 10) / 10 }; };

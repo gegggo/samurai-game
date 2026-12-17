@@ -582,7 +582,7 @@ try:
         pg.wait_for_timeout(700)
         st = ev(pg, "() => ({ active: SW.Dungeons.active, s: SW.Dungeons.state(), open: !!document.querySelector('#dg.open'), list: SW.Dungeons.list().length })")
         ok(st['active'] and st['s']['id'] == 'sunken_shrine' and st['s']['index'] <= st['s']['total'] - 1, 'Kaputter Index wird begrenzt', st['s']['index'])
-        ok(st['list'] == 4 and st['open'], 'Kaputter Stand: Liste bleibt benutzbar', st)
+        ok(st['list'] == 5 and st['open'], 'Kaputter Stand: Liste bleibt benutzbar', st)
         click(pg, '#dg button[data-act="leave"]')
         pg.wait_for_timeout(250)
         safe_after_exit(pg, 'Kaputte-Daten-Verlassen')

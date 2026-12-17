@@ -14,7 +14,7 @@
   let torchFlames = [], emberPts = null, emberData = null, fireLight = null;
   // Punkt 7 (0.98.0): der Boss kommt aus den echten Modellen (js/models.js). Die Kapsel aus
   // placeholders.js bleibt nur Rueckfall, wenn models.js fehlt oder figure() einen Fehler wirft.
-  let bossKind = '', bossSource = '';
+  let bossKind = '', bossSource = '', bossLastPhase = -1;
   const view = { x: -6, y: 0, yaw: 0, boss: { x: 3, y: 0 }, sky: null, gnd: null };
   const onFrame = [];
 
@@ -112,12 +112,28 @@
 
   // Boss-Figur bauen: erst SW.Models.figure, sonst die Kapsel. Keule immer dazu, sie zeigt
   // Ausholen und Schlag (auch in den Tests).
+  // 0.99.63 (Phase 8): Alle Bosse nutzen ein geladenes, wiederverwendbares Rig.
+  // Oni behaelt sein eigenes Rig; Warden, Chief, Mist und Monk verwenden das
+  // Banditen-Rig mit ihrer Groesse aus SW.SCALE.enemies. So bleiben genau vier
+  // Pilotdateien geladen, aber kein Boss faellt mehr auf ein prozedurales Modell
+  // zurueck. Drehen uebernimmt die Blickausrichtung, Ducken/Blocken die Neigung,
+  // schwere Angriffe laufen langsamer, Phasen nutzen einen kurzen Angriffs-Clip.
+  function bossRigSpec(kind, fk) {
+    const R3 = SW.Rig3D, E = (SW.SCALE && SW.SCALE.enemies) || {};
+    if (fk === 'oni' && R3 && R3.has('oni')) return { k: 'oni', scale: 0 };
+    if (!R3 || !R3.has('bandit')) return null;
+    const s = String(kind || '');
+    const key = /oni/i.test(s) ? 'boss_oni' : /mist|shadow/i.test(s) ? 'boss_warden' :
+      /chief/i.test(s) || /(^|_)boss($|_)/.test(s) || /monk/i.test(s) ? 'boss' : 'boss_warden';
+    return { k: 'bandit', scale: .75 * (+E[key] > 0 ? +E[key] : 1.45) };
+  }
   function makeBoss(kind) {
     let g = null;
-    // Animations-Pilot: geriggte Figur zuerst (Oni), sonst das prozedurale Modell.
+    // Animations-Pilot: geriggte Figur zuerst (alle Bosse), sonst das prozedurale Modell.
     try {
       const fk = SW.Models && SW.Models.figureKind ? SW.Models.figureKind(kind || 'boss') : kind;
-      if (SW.Rig3D && SW.Rig3D.has && SW.Rig3D.has(fk)) g = SW.Rig3D.figure(fk);
+      const rs = bossRigSpec(kind, fk);
+      if (rs) g = SW.Rig3D.figure(rs.k, rs.scale > 0 ? { scale: rs.scale } : undefined);
     } catch (e) { g = null; }
     if (!g) try { if (SW.Models && SW.Models.figure) g = SW.Models.figure(kind || 'boss'); } catch (e) { g = null; }
     bossSource = g ? (g.userData && g.userData.pilot ? 'rig' : 'models') : 'placeholder';
@@ -312,15 +328,22 @@
     const rig = bossMesh.userData && bossMesh.userData.rig;
     bossMesh.scale.setScalar((bossMesh.userData.rigScale || 1) * (b.st === 'stagger' ? .97 : 1) * (1 - winFade * .92));
     const attacking = b.st === 'wind' || view.fswing > 0, staggering = b.st === 'stagger';
+    const guarding = view.state === 'fight' && !!b.guarding && !attacking && !staggering;
+    const phase = view.phase | 0;
+    const phaseChanged = phase !== bossLastPhase;
+    bossLastPhase = phase;
     if (rig) {
       // Einmal-Clips nur beim Zustandswechsel neu starten, sonst frieren sie im ersten Bild ein.
       if (view.state === 'win') rig.play('Death', { once: true, clamp: true });
       else if (staggering) { if (!bossWasStagger) rig.play('Hit', { once: true, restart: true }); }
-      else if (attacking) { if (!bossWasWind) rig.play('Attack', { once: true, restart: true }); }
+      else if (attacking) { if (!bossWasWind || phaseChanged) rig.play('Attack', { once: true, restart: true, speed: (b.heavy || phaseChanged) ? .55 : 1 }); }
+      else if (guarding) rig.play('Idle', { speed: .55 });
       else if (bossMoving) rig.play('Walk');
       else rig.play('Idle');
       rig.update(dt);
     }
+    // Blockhaltung: Oberkoerper leicht nach vorn, Waffe dichter am Koerper.
+    if (guarding) bossMesh.rotation.x = Math.min(bossMesh.rotation.x + .08, .12);
     bossWasWind = attacking; bossWasStagger = staggering;
     // Ausserhalb des Kampfes (Sieg/Niederlage/Einleitung) darf kein Trefferrot stehen bleiben:
     // die Simulation laesst `flash` dort nicht mehr auslaufen.

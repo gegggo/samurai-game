@@ -1609,11 +1609,12 @@ try:
         SW.paused = false; p.stamina = 100; p.jumpT = 0; p.x = out.x; p.y = out.y;
         SW.Input.climbHeld = false;
         const x0 = p.x;
-        p.update(.1, { x: 1, y: 0 });
-        out.blocked = Math.abs(p.x - x0) < 1e-6;
-        p.x = x0; p.stamina = 100; SW.Input.climbHeld = true;
+        // 0.99.62: Klettern startet automatisch am Steilhang (ohne Taste/Knopf).
         p.update(.1, { x: 1, y: 0 });
         out.climbed = p.x > x0; out.climbing = p.climbing; out.cost = Math.round((100 - p.stamina) * 10) / 10;
+        p.stamina = 0; p.x = x0;
+        p.update(.1, { x: 1, y: 0 });
+        out.blocked = Math.abs(p.x - x0) < 1e-6;
         SW.Input.climbHeld = false;
         p.x = x0; p.stamina = 100; p.jumpT = 0; p.jumpY = 0;
         out.jump = p.jump(); p.update(.05, { x: 0, y: 0 });
@@ -1622,7 +1623,7 @@ try:
         p.stamina = 100; p.jumpT = 0; p.x = W.spawn.x; p.y = W.spawn.y;
         return out;
       }""")
-      rec('3D: Steilhang sperrt ohne Klettern; Klettern kostet Ausdauer, Springen 10 Ausdauer und hebt das Modell',
+      rec('3D: Steilhang klettert automatisch (kostet Ausdauer, ohne Ausdauer gesperrt); Springen 10 Ausdauer und hebt das Modell',
           r['found'] and r['blocked'] and r['climbed'] and r['climbing'] and 1 <= r['cost'] <= 6
           and r['jump'] and 0 < r['jumpY'] <= 2.4 and 90 <= r['after'] <= 91 and r['jumpLow'] is False, json.dumps(r))
       # 6 Berg-Wachen stehen auf hohem Fels, nicht im Flachland
@@ -1649,7 +1650,7 @@ try:
       # 0.88: Springen gibt es auch in 2D (genau ein Sprung), Klettern bleibt 3D-only.
       rec('2D: Pixel-Stil laesst den 3D-Boden aus, zeigt den Sprungknopf (Klettern weg) und zeichnet die Welt weiter',
           r['mode'] == 'pixel' and not r['active'] and r['disp'] == 'none' and r['colors'] >= 8
-          and r['jump'] != 'none' and r['climb'] == 'none', json.dumps(r))
+          and r['jump'] != 'none' and r['climb'] in (None, 'none'), json.dumps(r))
       # 8 2,5D (Lite) unveraendert: Berge bleiben ohne Klettern begehbar, Welt zeichnet
       r = ev(pg, """async () => {
         SW.Visual.set('lite');
@@ -1788,6 +1789,9 @@ try:
       # 8 Jahreszeit im HUD: eigene Zeile unter den Koordinaten, Baumarten wechseln die Farbe
       r = ev(pg, """async () => {
         const S = SW.Seasons, T = SW.Time, d0 = T.day, hud = document.getElementById('season');
+        // Fuer die Dach-Schneehauben muss der Spieler bei Gebaeuden stehen (Dorf), nicht am Berg.
+        const P0 = SW.Player, ox = P0 ? P0.x : 0, oy = P0 ? P0.y : 0;
+        if (P0 && SW.World && SW.World.spawn) { P0.x = SW.World.spawn.x; P0.y = SW.World.spawn.y; }
         const wait = ms => new Promise(r => setTimeout(r, ms));
         const col = k => (SW.World3D && typeof SW.World3D.propColor === 'function') ? SW.World3D.propColor(k) : null;
         const cnt = k => (SW.World3D && typeof SW.World3D.propCount === 'function') ? SW.World3D.propCount(k) : -1;
@@ -1799,6 +1803,7 @@ try:
         const d = hud ? hud.textContent : null, c4 = [col('broad'), col('pine')], wi = [cnt('blossom'), cnt('snowcap'), cnt('petal'), cnt('snowpatch')];
         const pp = SW.Player || { x: 0, y: 0 };
         const near = (SW.World && SW.World.S ? SW.World.S : []).filter(S2 => Math.abs(S2.x - pp.x) < 45 && Math.abs(S2.y - pp.y) < 45).length;
+        if (P0) { P0.x = ox; P0.y = oy; }
         T.day = d0; S.update(); SW.UI.update && SW.UI.update(0);
         return { a, b, d, c3, c4, sp, wi, near, styled: hud ? getComputedStyle(hud).position : null };
       }""")
@@ -1853,17 +1858,18 @@ try:
       }""")
       rec('Berge/Boden (0.89): Gipfel ueber 180, Fuesse nie unter der Flaeche, keine Naht an der Chunkkante',
           r['peak'] > 180 and abs(r['snap'] - r['k']) < .01 and r['seam'] < .05, json.dumps(r))
-      # 12 HUD in einer Spalte am linken Rand unter der Minimap (0.98: Pillen mit Schatten)
+      # 12 HUD in einer Spalte am linken Rand unter der Minimap (0.99.60: Himmelsrichtungen
+      # am Rand der Minimap, kein separates Richtungsquadrat mehr)
       r = ev(pg, """() => {
         const g = id => { const e = document.getElementById(id); if (!e) return null; const s = getComputedStyle(e), b = e.getBoundingClientRect();
           return { width: Math.round(b.width), left: Math.round(b.left), top: Math.round(b.top), bottom: Math.round(b.bottom), pos: s.position }; };
         return { pos: g('pos'), season: g('season'), compass: g('compass'), mini: g('mini') };
       }""")
-      rec('HUD (0.98): Kompass, Koordinaten und Jahreszeit stehen in einer Spalte unter der Minimap',
-          bool(r['pos'] and r['season'] and r['compass'] and r['mini'])
-          and all(r[k]['pos'] == 'fixed' for k in ('pos', 'season', 'compass'))
-          and all(abs(r[k]['left'] - r['mini']['left']) <= 3 for k in ('pos', 'season', 'compass'))
-          and r['compass']['top'] > r['mini']['bottom'] - 4 and r['pos']['top'] > r['compass']['top']
+      rec('HUD (0.99.60): Koordinaten und Jahreszeit stehen unter der Minimap, kein separates Kompassquadrat',
+          bool(r['pos'] and r['season'] and r['mini']) and r['compass'] is None
+          and all(r[k]['pos'] == 'fixed' for k in ('pos', 'season'))
+          and all(abs(r[k]['left'] - r['mini']['left']) <= 3 for k in ('pos', 'season'))
+          and r['pos']['top'] > r['mini']['bottom'] - 4
           and r['season']['top'] > r['pos']['top'], json.dumps(r))
       # 13 Wasser/Schaum/Wolken und Draw-Budget (0.89)
       r = ev(pg, """() => { const V = SW.World3D, d = V.sceneDebug(), ri = V.renderInfo ? V.renderInfo() : null;
@@ -1937,7 +1943,13 @@ try:
           r['sway'] >= 3 and r['tint'] >= 3 and r['wind'] > 0, json.dumps(r))
       # 3b 0.97: Mittag wie vorher, die Nachtwerte sind am Tag aus
       r = ev(pg, """async () => {
-        SW.Time.h = 12; await new Promise(res => setTimeout(res, 1200));
+        // Ladebildschirm pauseiert die Engine (bis 4,5 s); vor der Zeitpruefung warten,
+        // sonst bleibt der Himmel auf dem Startwert 8 Uhr stehen.
+        for (let i = 0; i < 100 && (SW.Loader.isOn() || SW.paused); i++) await new Promise(res => setTimeout(res, 100));
+        SW.Time.h = 12;
+        // Software-Rendering braucht bis zum naechsten Bild ggf. ueber 1,2 s: auf den
+        // tatsaechlichen Himmelswert warten, statt eine feste Wartezeit anzunehmen.
+        for (let i = 0; i < 80; i++) { await new Promise(res => setTimeout(res, 100)); const x = SW.World3D.fxInfo(); if (x.light && x.light.sun >= 1.1 && x.night <= .05) break; }
         const f = SW.World3D.fxInfo();
         return { sun: f.light && f.light.sun, hemi: f.light && f.light.hemi, exp: f.light && f.light.exposure,
                  night: f.night, moon: f.moon, stars: !!SW.World3D.scene().children.length };
@@ -1957,7 +1969,9 @@ try:
           r['house'] >= 5.0 and r['house'] <= 8.0 and abs(r['tree'] - 9.0) < .05 and 27 <= r['tower'] <= 45 and r['towers'] >= 20, json.dumps(r))
       # 4 Nacht: dunkel und Mond sichtbar
       r = ev(pg, """async () => {
-        SW.Time.h = 22; await new Promise(res => setTimeout(res, 1200));
+        for (let i = 0; i < 100 && (SW.Loader.isOn() || SW.paused); i++) await new Promise(res => setTimeout(res, 100));
+        SW.Time.h = 22;
+        for (let i = 0; i < 80; i++) { await new Promise(res => setTimeout(res, 100)); const x = SW.World3D.fxInfo(); if (x.night > .6 && x.moon > .4) break; }
         const f = SW.World3D.fxInfo(); return { night: f.night, moon: f.moon, sun: f.light.sun, hemi: f.light.hemi };
       }""")
       rec('Nacht (0.97): heller als vorher (Mondlicht auf der Karte), Mond erscheint',

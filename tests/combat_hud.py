@@ -114,8 +114,10 @@ try:
         ok(res['kiHit']['kiHitUntil'] > 1.8, 'Ausdauerverbrauch markiert', str(res['kiHit']))
         ok(abs(res['regen']['lagHp'] - 40) < .01 and res['regen']['regenUntil'] > 2.0, 'Schadensrest laeuft ab, Regen-Puls gesetzt', str(res['regen']))
         ok(res['crit']['crit'] is True and res['crit']['lagHp'] == 18, 'Kritischer Zustand erkannt', str(res['crit']))
-        for s in ['HP', '18 / 100', 'Stamina', '42 / 100', 'CRITICAL', 'Bandit Chief', 'Phase 2/3', 'HP 780 / 780']:
+        for s in ['HP', '18 / 100', 'Stamina', '42 / 100', 'CRITICAL', 'Bandit Chief', 'Phase 2/3']:
             ok(s in res['en'], 'EN-Text gezeichnet: ' + s, res['en'])
+        # 0.99.62 (Punkt 25): Boss-HP steht nur noch als Balken da, keine Zahlen.
+        ok('780' not in res['en'] and 'HP 780' not in res['en'], 'Boss-HP ohne Zahl im HUD', res['en'])
         for s in ['LP', 'Ausdauer', 'KRITISCH']:
             ok(s in res['de'], 'DE-Text gezeichnet: ' + s, res['de'])
         ok('…' in res['longName'], 'Langer Bossname wird gekuerzt', res['longName'])

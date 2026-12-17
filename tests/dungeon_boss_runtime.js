@@ -24,7 +24,7 @@ const dlist = dungeons.dungeons;
 const bossOfDungeon = d => d.rooms[d.rooms.length - 1].boss;
 
 // ---- 1. Bossdaten und echte Phasen ---------------------------------------
-eq(dlist.length, 4, 'vier Dungeon-Dungeons');
+eq(dlist.length, 5, 'fuenf Dungeon-Dungeons inkl. Cloudsteppe');
 for (const d of dlist) {
   const bid = bossOfDungeon(d), info = D.bossInfo(bid), b = D.boss(bid), enemy = combat.enemies[b.enemy || bid];
   ok(!!info, d.id + ': Bossinfo vorhanden');

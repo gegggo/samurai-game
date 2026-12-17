@@ -31,9 +31,9 @@ aus `THEMES` in `js/dungeon-world.js`.
 | Bandit Warren | Abandoned Fortress | Alte Kaserne, Banner, vergitterte Zellen, Braun- und Ockertoene | Zeitliche Schalterfolge, Bloecke schieben | Banditen | Versteckter Schluessel im Nebenraum | Bandit Chief | 200 Muenzen, 280 XP, Eisen |
 | Oni Depths | Jade Highlands | Bergtempel, Jadestatuen, Lavarisse, Rot- und Jadetoene | Platten, Kombinationsraetsel | Oni, Schatten | Schatzkammer mit Schluessel | Cave Oni | 240 Muenzen, 320 XP, Stein |
 | Frost Vault | Mirror Lake | Gefrorene Spiegel, Eispools, blaue Kristalle, kalte Blautoene | Spiegel, Bloecke schieben | Gepanzerte, Speertraeger | Vereister Sockel mit Schluessel | Mist Guardian | 260 Muenzen, 340 XP, Eisen |
+| Skybound Sanctum | Cloudsteppe | Wolkenband, Windspiele, helle Steinplattformen, Saeulen mit Feuerbecken | Platten, kombiniertes Zeit-/Spiegelraetsel | Ronin, Speertraeger | Geheimraum Cloud Cache mit Schluessel | Mist Guardian | 300 Muenzen, 380 XP, Heilkraut |
 
-Cloudsteppe ist als moegliche fuenfte Region vorgemerkt, hat aber noch keinen eigenen
-Dungeon in `data/dungeons.json`. Das ist offen und wird nicht als umgesetzt behauptet.
+Damit sind fuenf Dungeons in `data/dungeons.json` umgesetzt.
 
 ## Aufgaben in der Welt
 
@@ -76,7 +76,7 @@ Der Dungeon ist zuerst fuer die Browser-Stile Lite und Pixel gebaut:
 - `js/dungeon-world.js` nutzt nur Canvas 2D und `SW.Renderer.pixelPass`.
 - Beim Betreten wird `SW.World3D.hide()` gerufen; der normale 3D-Renderer laeuft nicht
   parallel. Der Hauptzweig in `js/main.js` ueberspringt Welt-, Kampf- und 3D-Update.
-- Die Welt-HUD (`hud-vitals`, `mini`, `compass`, `world-sprint`, `perf3d` usw.) wird
+- Die Welt-HUD (`hud-vitals`, `mini`, `pos`, `season`, `world-sprint`, `perf3d` usw.) wird
   waehrend des Dungeons ausgeblendet und beim Verlassen wiederhergestellt.
 - 3D-Code und Modelle bleiben unveraendert erhalten. Der Dungeon nutzt keine
   GLB-Dateien und laedt keine 3D-Ressourcen nach.
@@ -105,3 +105,39 @@ kompatibel geblieben sind.
 - Angreifen / Benutzen: `J`, `E`, Leertaste oder der runde Angriffsknopf rechts unten
 - Dungeon verlassen: `Esc` oder der Knopf oben rechts
 - Tueren: in den sichtbaren Durchgang laufen; verschlossene Tueren zeigen ihre Sperre
+
+
+## Nachtrag 0.99.63: Cloudsteppe und Architektur
+
+- **Fuenfter Dungeon `skybound_sanctum`** (Cloudsteppe, Region 23): sechs Raeume vom
+  Eingang (`Cloud Gate`) ueber Plattenraetsel, zwei Kampfraeume, ein kombiniertes
+  Zeit-/Spiegelraetsel und einen Geheimraum bis zum Bossraum (`Throne of Clouds`,
+  Boss `mist_guardian`, danach Ausgang). Daten in `data/dungeons.json`, Bundle neu gebaut.
+- **Regionales Thema `Cloudsteppe`:** `js/dungeon-world.js` zeichnet Wolkenband, Windspiele,
+  helle Steinplattformen und Saeulen mit Feuerbecken; bestehende Themen (Sun Coast, Jade
+  Highlands, Abandoned Fortress, Mirror Lake) bleiben unveraendert.
+- **Architektur:** grosse Raeume erhalten Saeulenreihen (`column`, begehbar umlaufend) und
+  Feuerbecken (`brazier`, nicht blockierend); Schatz-, Geheim- und Bossraum haben Plateaus.
+  Die Darstellung bleibt 2D-Canvas mit isometrischer Architektur; ein echtes 3D-Dungeon-Mesh
+  ist damit nicht umgesetzt (Grenze).
+- **Boss-Rigs:** `3d/js/rig3d.js` akzeptiert `opt.scale`; `3d/js/scene.js` mappt alle Bosse auf
+  vorhandene Rigs (Bandit/Ronin/Spearman/Warden/Oni) mit Idle, Walk, Turn, Attack, Heavy,
+  Hit, Knockback, Block, Phase und Death ueber `3d/js/rigvariants.js`. Die vier Pilot-GLB
+  bleiben unveraendert; kein neues Asset noetig.
+- **Pruefung:** `node tests/dungeon_cloudsteppe.js` 26/26, `node tests/dungeons_runtime.js`,
+  `node tests/dungeon_boss_runtime.js`, `tests/phase_09963.py` (Browser) und die bestehenden
+  Dungeon-Browser-Tests.
+
+## Nachtrag 0.99.64: Stabilisierung, 2D bleibt, 3D-Plan
+
+- Die fuenf 2D-Dungeons bleiben unveraendert in Betrieb und wurden im
+  Browser-Audit erneut geprueft: alle fuenf startbar, mit Raeumen, Props und Boss,
+  Daten mit Eingang, Raetsel, Boss, Schatz/Geheimraum; `Skybound Sanctum` ist
+  vollstaendig erreichbar (`dungeon_cloudsteppe.js` 26/26, `dungeon_world.py`,
+  `dungeon_lifecycle.py`, `dungeon_boss_fight.py`, `dungeon_boss_3d.py`).
+- Der technische Umsetzungsplan fuer echte begehbare 3D-Dungeons steht in
+  `GAME_COMPLETION_ROADMAP.md` (Abschnitt „3D-Dungeons – technischer
+  Umsetzungsplan“). In 0.99.64 ist kein 3D-Dungeon implementiert.
+- Bautyp-Gebaeude (auch Dungeon-Tempel und Boss-Hallen) halten Innenraum, Moebel
+  und Collider jetzt innerhalb der sichtbaren Modellflaeche; Einzelheiten im
+  Stabilisierungsbericht `docs/PHASE_09963_STABILIZATION_REPORT.md`.

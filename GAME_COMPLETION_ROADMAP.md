@@ -1,10 +1,15 @@
 # Samurai Wanderer – Game-Completion-Audit und Roadmap
 
-**Stand:** 15.12.2026
-**Spielversion:** 0.99.59 (`js/config.js`)
-**Basis-Commit:** `main` (Endstand 0.99.59, PR #88)
-**Branch:** `main` (alle PRs #80–#88 integriert)
+**Stand:** 17.12.2026
+**Spielversion:** 0.99.64 (`js/config.js`)
+**Basis-Commit:** `main` (Endstand 0.99.59, PR #88) plus Aenderungen 0.99.60–0.99.64
+**Branch:** `main` (alle PRs #80–#88 integriert); Feature-Branch `fix/09960-09961-minimap-compass-debug` (0.99.64, auf GitHub veroeffentlicht, PR gegen `main` offen, nicht gemergt)
 **Art:** Analyse und Planung. Kein Spielcode, keine Daten und keine Assets geändert.
+**Runde 24 (17.12.2026, 0.99.64, iPhone-Testvorbereitung):** Getrennte, oeffentliche Preview fuer 0.99.64 unter https://samurai-wanderer-preview-0-99-64-niotn8-preview.freebuff.site/ eingerichtet (eigene Domain, eigener Service Worker/Cache, Produktionsumgebung unveroeffentlicht, keine Aenderung an GitHub Pages). Produktionsseite https://gegggo.github.io/samurai-game/ liefert unveraendert 0.99.59. Feature-Branch ueber die verbundene GitHub-App veroeffentlicht und PR gegen `main` geoeffnet, nicht gemergt; `main` unveraendert. `docs/IPHONE_TEST_CHECKLIST.md` fuer iPhone 14 Pro/Safari/iOS 18.6.2 ueberarbeitet, `docs/PHASE_09964_IPHONE_PREPARATION_REPORT.md` neu. Kein Spielcode, Daten oder Assets geaendert; einzige Codeanpassung ist der CI-Fix in `tests/rig_game_validation.py` (Sprint-Testort ausserhalb von Gegnernaehe, Warten auf Animationszustand; gleiche Erwartungen), da der erste CI-Lauf am Sprint-Check rot war; Graphify-Karte `graphify-out/` neu gebaut (2399 Knoten, 4931 Kanten, 168 Gruppen); CI-Timeout in `.github/workflows/regression.yml` von 60 auf 90 Minuten erhoeht (nur Zeitfenster fuer den langsamen Software-Renderer, keine Testaenderung). UI-Redesign und 3D-Dungeons bleiben unberuehrt. Echter iPhone-Test offen, CI-Status im PR/Bericht. Details: `docs/PHASE_09964_IPHONE_PREPARATION_REPORT.md`.
+**Runde 23 (16.12.2026, 0.99.64, Stabilisierung):** Vollstaendige Suite erneut ausgefuehrt (alle 68 Testdateien + 3 Werkzeuge = 80 ausfuehrbare Laeufe, inkl. `regression.py` Teile 1–10; die Zaehlung 81 entsteht mit `regression.py` als zusaetzlichem Skript); Basislauf 78/80, Abschlusslauf **80/80 gruen**. Ursachen geklaert und in den Tests behoben, ohne Erwartungen zu aendern (`regression_10`: Himmel-Pruefung wartete nicht auf Loader-Ende/naechstes Bild; `shop_ui_regression`: `goto`-Timeout 30 s im Software-Rendering; `minimap_compass`: las die Karte mitten in der weichen Drehung). Technischer Fix fuer Bautyp-Gebaeude: Innenraum, 3D-Collider, Moebel und 3D-Kollision folgen jetzt der sichtbaren Modellflaeche statt dem vollen Welt-Grundriss (`js/world.js`, `js/shops.js`, `3d/js/world3d.js`); Pruefung mit `boss_halls`, `boss_halls_3d` 108/108, `scale_interiors`, `house_entry_regression`, `room_tiles_regression`, `world099_regression` 26/26 und Browser-Audit 29/29. Version 0.99.64, `?v=` synchronisiert, CI um `validate_data` und Regression Teil 9/10 ergaenzt, Graphify neu gebaut. 3D-Dungeon-Umsetzungsplan als eigener Abschnitt unten. Offen: echte Hausdrehung (weiterhin achsparallel), 3D-Dungeons (nur Plan), Bilddateien fehlen, kein echtes iPhone/Safari, kein Push/PR/Remote-CI. Details: `docs/PHASE_09963_STABILIZATION_REPORT.md`.
+**Runde 22 (16.12.2026, 0.99.63, Teilumsetzung):** Fuenfter Cloudsteppe-Dungeon `skybound_sanctum` mit regionalem Thema, Saeulen/Feuerbecken/Plateaus in der 2D-Dungeon-Welt (`data/dungeons.json`, `data/bundle.js`, `js/dungeon-world.js`); begehbare Baumast-/Felsplattformen aus `SW.SCALE.platforms` (`js/player.js`, `js/config.js`); organisch versetzte Dorfstellen (`js/world.js`); alle Bosse auf vorhandenen Rigs mit Skalierung/Animationszustand (`3d/js/rig3d.js`, `3d/js/scene.js`, `js/arena3d.js`); Kampf-HUD mit 10-Herzen-Reihe und Ausdauerring (`js/combat-hud.js`); Eingangshinweis-Sperre zeitbasiert (`js/dungeon-run.js`). Tests: `platform_runtime.js` 5/5, `dungeon_cloudsteppe.js` 26/26, `phase_09963.py` 15/15, `combat_hud.py` 61/61, `dungeon_world.py` 20/20, `dungeon_boss_fight.py` 238/238, `dungeon_lifecycle.py` 26/26, `dungeon_boss_3d.py` 61/61, `rig_world.py`, `rig_visual.py`, `rig_game_validation.py`, `world099_regression.py` 26/26; volle Suite siehe `docs/PHASE_09963_REPORT.md`. Offen: 3D-Dungeon-Mesh, echte Hausdrehung, Bilddateien (Screenshots/IMG_6875/IMG_6853), getrennte Lite/Pixel-Geraetetests, echtes iPhone, Remote-CI/PR. Details: `docs/PHASE_09963_REPORT.md`.
+**Runde 21 (16.12.2026, 0.99.62, Teilumsetzung):** Automatisches Klettern ohne Knopf/Taste (`js/player.js`, `js/ui.js`, `css/main.css`), Boss-HP nur als Balken mit robuster Namenskürzung (`js/combat-hud.js`), Quest-Freischaltung ueber Gespraeche/Region/Ereignis mit `hidden` und Altstand-Migration (`js/quests.js`), Strassenhaendler als echter NPC (`js/events.js`, `js/shops.js`). Tests: `climb_runtime.js` 5/5, `quest_unlock_runtime.js` 9/9, `merchant_event_runtime.js` 4/4, `phase_09962.py` 14/14, `combat_hud.py` 61/61, `visual_switch.py` 27/27 (Punkte 1/2 erneut geprueft), `minimap_compass.py` 28/28, `gameplay_e2e.py` 11/11. Offen: Phasen 2, 3, 4 (Sprung auf Objekte), 5, 6 (3D-Dungeons, Cloudsteppe), 7 (Gerätetest), 8 (Dorf/Teehaeuser), 9 (Boss-Rigs, HUD-Vereinheitlichung), 10 (Punkt 30), 12; Screenshots/Referenzbild fehlten; kein PR, kein iPhone-Test. Details: `docs/PHASE_09962_REPORT.md`.
+**Runde 20 (16.12.2026, 0.99.60–0.99.61, Teilumsetzung):** Phase 1 des grossen Auftrags umgesetzt: Minimap dreht mit der Blickrichtung, Himmelsrichtungen am Kartenrand (aktueller Richtung oben, gold), separates Richtungsquadrat `#compass` entfernt, Koordinatenanzeige ohne Hintergrund (weiss, Schatten, unter der Minimap). Punkt 29: Debug-Box startet eingeklappt und ist per Pfeil aufklappbar. Tests: `minimap_compass_runtime.js` 11/11, `minimap_compass.py` 28/28, `debug_overlay_runtime.js` 6/6, `polish_runtime.js` 20/20. Offen: Phasen 2–9, 10 (Punkte 28, 30), 12; Screenshots und Referenzbild fehlten; kein PR und kein iPhone-Test. Details: `docs/PHASE_09960_09961_REPORT.md`.
 **Runde 19 (15.12.2026, 0.99.59, PR-Integration):** PRs #80, #76, #79, #77, #78 und #81–#88 wurden in Abhaengigkeitsreihenfolge auf `main` integriert (Merge-Commits statt Squash wegen gestapelter Branches, keine direkten `main`-Commits). Behobene CI-Probleme: veralteter Boss-HUD-Test in Regression Teil 6 (Phase 0.52), veralteter Pixel-Art-Smoke-Test fuer direkte `Visual.set`-Aufrufe, veralteter Shop-UI-Overlay-Test (2,5 s/`#loading`) und ein echter Loader-Fehler (Wechselstatus/Buttons wurden bereits nach ca. 200 ms freigegeben, obwohl die Ladeueberlagerung 4,5 s sichtbar blieb). Endstand: `main`-CI gruen, `shop_ui_regression` 13/13, `visual_switch` 27/27, `regression` Teil 6 33/33. Details: `docs/FINAL_REPORT_09959.md`; neue iPhone-14-Pro-Testliste: `docs/IPHONE_TEST_CHECKLIST.md`. Offen: fuenfter Cloudsteppe-Dungeon, FPS-Box ueber 3D-Einstellungsmenue, 3D-Beute als Overlay-Marker, kein echtes iPhone/Safari, `Pictures.zip` fehlt.
 
 **Runde 18 (15.12.2026, 0.99.53–0.99.59):** Grosse Welt- und Gameplay-Ueberarbeitung in gestapelten PRs: zentrale Groessentabelle und Innenraum-Audit (0.99.53), echte Wendeltreppe (0.99.54), Dungeon-Tor ausserhalb des Dorfes (0.99.55), begehbarer Dungeon-Komplex mit regionalen Themen, Tueren/Schluesseln, Raetseln in der Welt, Gegnern, Bossarena, Speicherung und Lite/Pixel-Zweig (0.99.56, `docs/DUNGEON_WORLD.md`), Kampf-HUD mit Zahlen, Schadensrest, Bossbalken und Weltkampf-Ausdauer (0.99.57, `docs/COMBAT_HUD.md`), physische Waffen-/Ruestungsbeute mit Aufheben, Speicherung und Boss-Inszenierung (0.99.58, `docs/LOOT_REWARDS.md`), zentraler Grafikwechsel mit Buttonsperre und sauberem 3D-Rueckfall (0.99.59, `docs/VISUAL_SWITCH.md`). Screenshot-Audit, Rueckmeldungs-Abgleich, iPhone-Testliste und Abschlussbericht (PR H: `docs/SCREENSHOT_AUDIT.md`, `docs/IPHONE_09952_FEEDBACK.md`, `docs/IPHONE_TEST_CHECKLIST.md`, `docs/FINAL_REPORT_09959.md`). Am 15.12.2026 auf `main` integriert (Runde 19); offen bleiben Live-Pages-Test und manueller iPhone-Test.
@@ -1249,6 +1254,246 @@ Diese Punkte brauchen eine Nutzerentscheidung, bevor die jeweilige Phase beginnt
 
 ---
 
+## 3D-Dungeons – technischer Umsetzungsplan (Stand 0.99.64, nicht implementiert)
+
+Die Dungeons bleiben vorerst 2D-Canvas (`js/dungeon-world.js`, `SW.Dungeons`).
+Dieser Plan beschreibt, wie echte begehbare 3D-Dungeons spaeter gebaut werden,
+ohne die laufenden 2D-Dungeons zu beschaedigen. **In 0.99.64 ist nichts davon
+implementiert**; die 2D-Dungeons bleiben bis zur vollstaendigen Abloesung
+spielbar und sind der Rueckfallpfad fuer Lite/Pixel und schwache Geraete.
+
+### Leitplanken und Abloesung
+
+- **Eine Quelle fuer den Fortschritt:** `SW.Dungeons` (`js/dungeons.js`) bleibt
+  fuer Raumzustand, Raetsel, Schluessel, Boss, Belohnungen und Speicherung
+  zustaendig. Die 3D-Darstellung ist eine zweite Ansicht auf denselben Zustand,
+  keine zweite Dungeon-Logik.
+- **Feature-Schalter je Dungeon:** neues optionales Feld `render3d: true` in
+  `data/dungeons.json` (oder Einstellung „Dungeon-Darstellung: 2D/3D“). Solange
+  ein Dungeon nicht umgestellt ist, laeuft er unveraendert in 2D. Lite und Pixel
+  behalten 2D fest; im 3D-Modus kann der Spieler auf 2D zurueckfallen.
+- **Paritaetsregel:** Ein Dungeon wird erst auf 3D umgeschaltet, wenn alle seine
+  Raeume, Tueren, Raetsel, Gegner, Beute, Speicher- und Rueckkehrwege in 3D
+  getestet sind. Die bestehenden Browser-Tests (`dungeon_world.py`,
+  `dungeon_lifecycle.py`, `dungeon_boss_fight.py`, `dungeon_boss_3d.py`,
+  `dungeon_cloudsteppe.js`, `dungeons_runtime.js`) bleiben als Regressionsnetz
+  erhalten; 3D bekommt eigene Tests, die dieselben Zustaende pruefen.
+- **Schrittweise Einfuehrung:** zuerst ein Pilot-Dungeon (Vorschlag:
+  `bandit_warren`, klare Raumformen), dann `sunken_shrine`, danach die uebrigen
+  drei; jeder Schritt einzeln abschaltbar.
+
+### Bausteine und Datenmodell
+
+- **Neues Modul `3d/js/dungeon3d.js`:** baut und aktualisiert die 3D-Szene eines
+  Dungeons (Three.js ueber `THREE`-Global wie `3d/js/world3d.js`), nutzt
+  `SW.Collide3D` fuer Kollision und `SW.Rig3D`/`3d/js/scene.js` fuer Figuren.
+  Keine neue Engine, keine neue Bibliothek.
+- **Neues Modul `js/dungeon3d-state.js` (oder Erweiterung von
+  `js/dungeon-run.js`):** uebersetzt den 2D-Raumgraphen in 3D-Raumdaten und
+  verwaltet Ebene, Tuerzustaende und laufende Mechanismen. `SW.Dungeons` bleibt
+  die Autoritaet; das Modul liest/schreibt nur ueber dessen API.
+- **Modulare Raumdaten:** `data/dungeons.json` erhaelt pro Raum optionale
+  `size3d` (z. B. 12×10×4 m), `level` (Etage), `doors3d` (Seite, Position,
+  Typ, Schluessel-ID), `props3d` (Boden, Waende, Architektur, Beleuchtung) und
+  `theme`. Fehlen sie, werden Standardwerte aus `rooms`, `type` und Region
+  abgeleitet. Die 2D-Daten bleiben unveraendert gueltig.
+- **Raum-/Korridor-Baukasten:** Raummodule werden an ein Raster von 4×4 m
+  gebunden (Wandsegmente, Ecken, Tuerrahmen, Boden- und Deckplatten).
+  Korridore sind gerade, L-, T- und Kreuzstuecke sowie Treppenmodule mit
+  passenden Anschlussbuchsen (Nord/Ost/Sued/West, Hoehe 0). Jede Buchse hat
+  einen Typ (`open`, `door`, `locked`, `boss_gate`, `secret`) und eine ID;
+  beim Verbinden werden Position und Ausrichtung der Module exakt gesetzt.
+- **Wiederverwendung:** `buildInterior` aus `3d/js/world3d.js` liefert bereits
+  Wände, Tueren, Bodenplatte und Moebelabbildung; `bmodelRect`, `roomBounds`
+  und `roomItemRect` aus `js/world.js` halten Innenraeume innerhalb der
+  sichtbaren Gebaeudeflaeche. Fuer Dungeons werden dieselben Wand-/Tuer-/
+  Moebelbausteine und Materialien zu Modulen verallgemeinert. Vorhandene
+  Gebaeude-GLB aus `3d/js/models.js`/`3d/assets/models` (z. B. Tempel, Torii,
+  Steinbogen, Saeulen, Feuerschalen) werden als Raumdekoration und Eingaenge
+  eingesetzt, ebenso die vier Figuren-GLB ueber `SW.Rig3D`.
+
+### Raeume, Korridore und Etagen
+
+- **Raumgraph:** Jeder Dungeon ist ein Graph aus Raumknoten und Korridor-/Tuer-
+  kanten. Tueren verbinden zwei Buchsen; der Graph wird beim Betreten aus
+  `data/dungeons.json` und dem gespeicherten Raumzustand gebaut.
+- **Mehrere Ebenen:** Jeder Raum/Korridor hat ein Hoehenniveau `y = Etage ×
+  Geschosshoehe` (z. B. 4 m). Treppen, Rampen, Leitern und Aufzugsplattformen
+  verbinden Ebenen. Der Spieler wird beim Uebergang an die Zielhoehe gesetzt,
+  ohne zu springen oder durch den Boden zu fallen. Raeume anderer Ebenen
+  werden nur geladen, wenn sie sichtbar sind; die Decke der Ebene darueber
+  dient als harte Kollisionsgrenze.
+- **Sicht und Streaming:** Nur der aktuelle Raum plus direkt verbundene Raeume
+  (und sichtbare Nachbarn) sind als Meshes aktiv. Beim Tuerwechsel wird der
+  alte Raum ausgeblendet, der neue aufgebaut; `requestAnimationFrame` bleibt
+  der einzige Renderloop. Das haelt Draw-Calls und Speicher auf dem iPhone
+  tragbar (Ziel: unter den Werten der offenen 3D-Welt).
+- **Kamera:** Die vorhandene 3D-Kamera mit Kollisionsabstand bleibt; in engen
+  Raeumen wird die Distanz an Waende/Decke geklemmt, damit die Kamera nicht
+  hinter Wandmeshes schaut. Innenraum-Erkennung nutzt die Raumgrenzen statt
+  eines globalen Strahl-Tests.
+
+### Treppen, Plattformen und Hoehenunterschiede
+
+- **Treppen als Funktion:** Wie die Wendeltreppe in `js/towers.js` liefert jede
+  Treppe eine analytische Bodenhoehe `y(x,z)` entlang der Stufen (gerade Rampe,
+  Wendelstufe, Podest). Der Spieler folgt ihr mit einer maximalen Steig-/
+  Fallgeschwindigkeit; ein Absatz > 0,45 m blockiert, kleine Stufen nicht.
+- **Plattformen:** Bewegliche Plattformen (Zeit-/Gewichtsmechanik) laufen ueber
+  eine feste Tick-Funktion mit deterministischem Zeitstempel; der Spieler wird
+  mitbewegt und faellt an der Kante herunter. Schmale Balken, Vorspruenge und
+  Luecken sind echte Sprungstellen mit Landung von oben (dieselbe Logik wie
+  `platformTop`/`onPlatformSurface` aus `js/player.js`).
+- **Kanten und Gelaender:** Waende/Raender sind endliche Collider mit realer
+  Hoehe; keine unendlich hohen Waende. Decken sind eigene Collider nach oben,
+  damit die Kamera und Sprunge nicht durch das Mesh schlagen. Fallen in den
+  Abgrund (Cloudsteppe) setzt auf den letzten sicheren Boden zurueck und kostet
+  nur die vorgesehene Strafe.
+
+### Tueren, Schluessel und Mechanismen
+
+- **Tuerzustaende:** `open`, `closed`, `locked`, `boss_gate`, `secret` liegen in
+  `SW.Dungeons`/`dungeonWorld`. Ein geschlossener Tuerrahmen ist ein Collider;
+  beim Oeffnen wird nur dieser Collider entfernt und das Tuerblatt animiert.
+  Doppeltes Oeffnen oder Entfernen ist idempotent.
+- **Schluessel:** Der Schluessel aus dem Nebenraum ist ein sichtbares Objekt im
+  Raum; Aufnehmen ueber den Interaktionsknopf (`SW.Input`/`E`). Er oeffnet nur
+  die passende Tuer (ID-Vergleich), wird genau einmal verbraucht und bleibt
+  nach Verlassen/Neuladen erhalten. Die Boss-Tuer prueft weiterhin
+  `D.hasKey()`.
+- **Mechanismen:** Schalter, Druckplatten, Hebel, Spiegel, bewegliche Bloecke
+  und Zeitfenster werden als 3D-Objekte mit Interaktions-/Kollisionsflaeche
+  gebaut. Ihre Logik bleibt in den bestehenden Raetsel-Zustandsautomaten aus
+  `SW.Dungeons`; die 3D-Ansicht liest nur Zustaende und zeigt Rueckmeldung
+  (Leuchten, Klick, Tuerbewegung). Deterministisch, kein Zufall.
+
+### Raetsel und Fallen
+
+- **Raetsel:** Die fuenf vorhandenen Arten (Plattenfolge, Zeitschalter,
+  Spiegel, Bloecke schieben, Kombination) werden 1:1 auf 3D-Objekte abgebildet.
+  Die Platten sind begehbare Bodenplatten mit sichtbarem Zustand; Spiegel
+  drehen sich beim Benutzen; Bloecke lassen sich mit `SW.Collide3D` schieben,
+  blockieren aber Waende und andere Bloecke. Reset bei Fehlfolge sichtbar und
+  ohne Softlock.
+- **Fallen:** Neue optionale Datenfelder `traps` pro Raum (Typ, Position,
+  Zeitmuster, Schaden, Ausloeser). Typen: Stacheln (Bodenplatten), Feuerstoss
+  (Saeulen), Pfeile (Wand), einstuerzende Platten, Dampf/Eis (verlangsamt).
+  Jede Falle hat eine sichtbare Vorwarnung und ein festes Zeitmuster; Schaden
+  laeuft ueber die bestehende Spielerschaden-/Ausdauerlogik, Tod ueber die
+  vorhandene Respawn-Logik. Fallen sind nicht in Raetsel gebaut, die nur durch
+  Zwangs-Tod loesbar waeren; ein Raetsel muss ohne Treffer loesbar sein.
+
+### Gegner und Bossraeume
+
+- **Gegner:** Raumgegner werden aus `rooms[].enemies` gespawnt, sobald der
+  Spieler den Raum betritt (Tuer schliesst/verriegelt optional). Sie nutzen
+  `SW.Rig3D` mit den vorhandenen Rig-Varianten und Skalierung aus
+  `SW.SCALE.enemies`; Animationen Idle/Walk/Attack/Hit/Death wie im Weltkampf.
+  Ein einmal besiegter Gegner bleibt ueber Speichern/Neuladen besiegt.
+- **Navigation:** `3d/js/nav3d.js` wird um Dungeon-Innenraeume erweitert: ein
+  Raster der begehbaren Zellen pro Raum mit Links fuer Tueren, Treppen und
+  Plattformen. Dynamische Blocker (geschlossene Tueren, verschobene Bloecke)
+  aktualisieren das Raster; Gegner nutzen Pfadfindung/Flow-Feld und bleiben
+  innerhalb der Raumkollision. Kein Schwimmen durch Waende, kein Spawn in
+  Props.
+- **Bossraum:** Der Bossraum ist eine eigene Arena mit geschlossener Tuer,
+  `SW.Arena`/`3d/js/arena3d.js`-Kampflogik, Phasen aus `combat.json`, Rig,
+  Treffer-/Ausweichlogik und dem bestehenden Boss-HUD (Balken ohne Zahl,
+  Herzen/Ausdauerring wie im Weltkampf). Der Boss spawnt genau einmal pro
+  Versuch; Tod setzt den Lauf auf den Bossraum-Eingang zurueck, Boss volle HP,
+  kein Belohnungsverlust. Nach dem Sieg oeffnet sich das Ausgangsportal.
+- **Kollision:** Statische Collider (Waende, Pfeiler, Props, geschlossene Tueren,
+  Deckel), dynamische Collider (Spieler, Gegner, bewegte Bloecke/Plattformen)
+  und Bodenabfragen (Raycast nach unten gegen Boden-/Treppenmodule) liegen in
+  `SW.Collide3D`/`3d/js/dungeon3d.js`. Der Spieler bleibt eine Kapsel/ein
+  Zylinder wie in der Welt; die Trefferpruefung nutzt die vorhandene
+  Kampf-/Schadenslogik, und Trefferflaechen sind nicht groesser als ihre
+  Collider.
+
+### Schatzkammern und optionale Geheimraeume
+
+- **Schatzkammern:** Belohnungsraeume (`reward`/`secret`) liegen wie in 2D als
+  Nebenraum am Hauptweg. Truhen und Reliquarsockel sind echte 3D-Objekte mit
+  Interaktionsflaeche; Inhalt und Einmalvergabe kommen aus `SW.Dungeons`
+  (`D.search`/`D.take`/`D.bossReward`), damit doppelte Belohnungen ausgeschlossen
+  bleiben. Optionale Geheimraeume sind ueber einen versteckten Schalter, eine
+  einsturzgefaehrdete Wand oder ein Raetsel erreichbar; sie sind nie Pflicht
+  fuer den Bossweg.
+- **Beute:** Die vorhandene physische Beute (`SW.Loot`) bleibt die Quelle; im
+  3D-Dungeon wird sie als Marker/Overlay oder spaeter als kleines 3D-Objekt
+  dargestellt. Das Aufheben, Inventar und die Einzigartigkeit bleiben wie im
+  Weltspiel.
+
+### Speichern und Wiederaufnehmen
+
+- **Speicherfelder:** Der vorhandene Lauf in `dungeonWorld` wird additiv
+  erweitert: `version`, `room`, Ebene `level`, Spielerposition/-blickrichtung,
+  besuchte Raeume, Tueren/Schluessel, geloeste Raetsel, besiegte Gegner,
+  geoeffnete Truhen, Bosszustand, `done`/`rewarded`. Die 2D-Felder bleiben
+  gueltig und werden von alten Spielstaenden weiter gelesen.
+- **Migration:** Beim Laden eines 2D-Laufs in 3D wird der Spieler auf den
+  Eingang des gespeicherten Raums gesetzt; Raumzustand, Schluessel und bereits
+  erhaltene Belohnungen bleiben. Unbekannte/fehlende 3D-Positionen blockieren
+  das Laden nicht. Ein 3D-Lauf, der in 2D geoeffnet wird, setzt analog am
+  Raumeingang fort.
+- **Sicherungspunkte:** Speichern automatisch beim Raumwechsel, beim Verlassen,
+  beim Tod und nach Bossen; zusaetzlich normales Speichern wie in der Welt.
+  Raeume ohne Raetselfortschritt sind beim Neuladen sauber neu aufgebaut;
+  einmalige Belohnungen werden nie doppelt vergeben.
+
+### Regionale Architektur und Themen
+
+| Dungeon | Region | 3D-Thema und Bausteine |
+| --- | --- | --- |
+| Sunken Shrine | Sun Coast | Versunkener Steintempel, gruenblaue Waende, Korallen, Wasserbecken als Deko, niedrige Gewoelbe |
+| Bandit Warren | Abandoned Fortress | Holz/Stein-Kasernen, Banner, Zellengitter, Fackeln, enge Korridore |
+| Oni Depths | Jade Highlands | Bergtempel, Jadestatuen, Lavakanaele mit Gluhen, rote Saeulen |
+| Frost Vault | Mirror Lake | Eisblaue Kristalle, gefrorene Spiegel, kalte Lichtquellen, glatte Steinboeden |
+| Skybound Sanctum | Cloudsteppe | Helle Marmorplattformen, Wolkenabgrund, Windspiele, Saeulen mit Feuerbecken |
+
+- Jedes Thema hat einen eigenen Material-/Farb- und Lichtsatz, ein
+  Raum-Baukasten-Set und eigene Deko-Listen (wiederverwendete GLB/Prozedural-
+  Modelle). Die Raumformen und Aufgaben bleiben deterministisch; Themen
+  aendern nur Architektur, Beleuchtung und Atmosphaere.
+- Performance-Ziel: pro Raum wenige materially zusammengefasste Meshes,
+  Instancing fuer Saeulen/Feuerschalen, Schatten nur fuer die Hauptlichtquelle
+  und eine niedrige Sichtweite (Fog/Deckenblende). LOD fuer grosse Raeume.
+
+### Umsetzungsreihenfolge (Vorschlag)
+
+1. **D0 – Daten und Plan:** Datenfelder (`size3d`, `level`, `doors3d`,
+   `traps`, `render3d`) spezifizieren, Validator/Tests dafuer ergaenzen; 2D
+   bleibt unveraendert.
+2. **D1 – Raum-Baukasten:** `3d/js/dungeon3d.js` mit Raum-/Korridor-Modulen,
+   Wand-/Tuer-/Boden-Collidern und Platzhalter-Theme; ein Testraum im Browser.
+3. **D2 – Kollision und Steuerung:** Spieler im Raum, Treppen/Plattformen,
+   Sprung/Landung, Kamera-Innenraumkollision, Tueren und Raumwechsel.
+4. **D3 – Raetsel, Fallen, Schluessel:** Bestehende Raetsel-Zustandsautomaten
+   visualisieren, Schluessel/Tueren, Truhen/Beute, Fallen.
+5. **D4 – Gegner und Boss:** Nav-Raster, Rig-Gegner, Bossarena mit
+   `Arena3D`, Phasen, Tod/Respawn.
+6. **D5 – Speichern und Migration:** `dungeonWorld`-Erweiterung, Altstand-,
+   2D↔3D-Wechsel, automatische Sicherung, Tests.
+7. **D6 – Themen und Rollout:** fuenf Themen-Baukasten-Sets, Pilot
+   `bandit_warren`, dann die uebrigen vier; 2D bleibt als Fallback und wird
+   erst nach vollstaendiger Paritaet und Geraetetest abgeloest.
+
+### Risiken und offene Entscheidungen
+
+- **Aufwand/Performance auf dem iPhone:** 3D-Dungeons sind der teuerste
+  Ausbauschritt; Software-Rendering in Chromium ist kein Massstab. Vor dem
+  Rollout ist ein echter Geraetetest notwendig.
+- **Kollisionstreue:** Tueren, Treppen und bewegliche Bloecke muessen dieselbe
+  Logik wie 2D nutzen (`SW.Dungeons`), sonst entstehen Softlocks. Jeder
+  Mechanismus braucht einen Reset-/Rettungsweg.
+- **Kamera in engen Raeumen:** Wandabstand, Deckenhoehe und Untergrund muessen
+  pro Raum getestet werden; Notfallsicht von oben ist eine Option.
+- **Offene Entscheidung:** Soll die Steuerung im 3D-Dungeon dieselbe Kamera/
+  Touch-Belegung wie die Welt nutzen (empfohlen), oder eine feste
+  Raumkamera? Soll der Pilot `bandit_warren` sein?
+
+---
+
 ## Anhang: Graphify-Karte
 
 Einmal installieren:
@@ -1271,7 +1516,7 @@ graphify god-nodes --graph graphify-out/graph.json --top 15
 graphify path "World3D" "Collide3D" --graph graphify-out/graph.json
 ```
 
-Ergebnis: 197 geprüfte Code-Dateien (186 mit Knoten), 1.448 Knoten, 3.310 Kanten, 125 Gruppen, 97 % `EXTRACTED`, 3 % `INFERRED`.
+Ergebnis (0.99.64): 269 Code-Dateien gescannt, 2.397 Knoten, 4.929 Kanten, 170 Gruppen, 97 % `EXTRACTED`, 3 % `INFERRED`.
 
 Gepflegt:
 

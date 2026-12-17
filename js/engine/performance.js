@@ -261,30 +261,56 @@
   };
 
   // ---------- Anzeige ----------------------------------------------------
+  // 0.99.61: Die Box startet zusammengeklappt (eine Zeile) und belegt nur einen
+  // schmalen Streifen. Die Pfeil-Schaltflaeche klappt alle Werte auf,
+  // der JSON-Knopf bleibt erreichbar. Kein neues UI-System.
   function ensureBox() {
     if (P._box) return;
     const box = document.createElement('div');
     box.id = 'perf3d';
-    box.style.cssText = 'position:fixed;right:8px;top:calc(78px + env(safe-area-inset-top,0px));z-index:6;' +
-      'pointer-events:none;font:11px/1.35 ui-monospace,Menlo,monospace;color:#e8f4ff;' +
-      'background:rgba(8,10,14,.74);border:1px solid rgba(160,200,255,.25);border-radius:5px;' +
-      'padding:6px;text-shadow:0 1px 2px #000;display:none;min-width:210px';
+    box.style.cssText = 'position:fixed;right:8px;top:calc(72px + env(safe-area-inset-top,0px));z-index:6;' +
+      'pointer-events:none;font:10px/1.3 ui-monospace,Menlo,monospace;color:#e8f4ff;' +
+      'background:rgba(8,10,14,.62);border:1px solid rgba(160,200,255,.22);border-radius:5px;' +
+      'padding:3px 4px;text-shadow:0 1px 2px #000;display:none;max-width:calc(100vw - 16px)';
     const lines = document.createElement('div');
     lines.id = 'perf-lines';
-    lines.style.cssText = 'white-space:pre;pointer-events:none';
+    lines.style.cssText = 'white-space:pre;pointer-events:none;overflow:hidden;max-height:1.35em';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:3px;margin-top:3px;justify-content:flex-end';
+    const more = document.createElement('button');
+    more.id = 'perf-more'; more.type = 'button'; more.textContent = '\u25be';
+    more.setAttribute('aria-label', 'Show all metrics'); more.setAttribute('aria-expanded', 'false');
+    more.style.cssText = 'pointer-events:auto;height:22px;min-width:26px;padding:0 6px;' +
+      'border:1px solid rgba(160,200,255,.3);border-radius:4px;background:rgba(14,20,28,.8);' +
+      'color:#e8f4ff;font:10px ui-monospace,Menlo,monospace;touch-action:manipulation';
     const btn = document.createElement('button');
     btn.id = 'perf-export'; btn.type = 'button'; btn.textContent = 'JSON';
     btn.setAttribute('aria-label', 'Export metrics as JSON');
-    btn.style.cssText = 'display:block;width:100%;height:32px;margin-top:3px;padding:0;pointer-events:auto;' +
-      'border:1px solid rgba(160,200,255,.3);border-radius:4px;background:rgba(40,60,82,.7);' +
-      'color:#e8f4ff;font:11px ui-monospace,Menlo,monospace;touch-action:manipulation';
+    btn.style.cssText = 'height:22px;padding:0 6px;pointer-events:auto;' +
+      'border:1px solid rgba(160,200,255,.3);border-radius:4px;background:rgba(14,20,28,.8);' +
+      'color:#e8f4ff;font:10px ui-monospace,Menlo,monospace;touch-action:manipulation';
     const stop = e => { e.stopPropagation(); };
     btn.addEventListener('pointerdown', stop);
     btn.addEventListener('click', e => { e.preventDefault(); stop(e); P.download(); });
-    box.appendChild(lines); box.appendChild(btn);
+    more.addEventListener('pointerdown', stop);
+    more.addEventListener('click', e => { e.preventDefault(); stop(e); P.setOpen(!P._open); });
+    row.appendChild(more); row.appendChild(btn);
+    box.appendChild(lines); box.appendChild(row);
     document.body.appendChild(box);
-    P._box = box; P._lines = lines; P._btn = btn;
+    P._box = box; P._lines = lines; P._btn = btn; P._more = more;
   }
+
+  P._open = false;
+  P.setOpen = function (on) {
+    P._open = !!on;
+    if (P._lines) P._lines.style.maxHeight = P._open ? 'none' : '1.35em';
+    if (P._more) {
+      P._more.textContent = P._open ? '\u25b4' : '\u25be';
+      P._more.setAttribute('aria-expanded', P._open ? 'true' : 'false');
+      P._more.setAttribute('aria-label', P._open ? 'Collapse metrics' : 'Show all metrics');
+    }
+    return P._open;
+  };
 
   function paint() {
     if (!P._box) return;
@@ -300,10 +326,11 @@
       const load = s.load.loader.durationMs === null ? 'load ?' : 'load ' + (s.load.loader.durationMs / 1000).toFixed(1) + 's';
       const load3 = s.load.three.durationMs === null ? '' : ' 3D ' + (s.load.three.durationMs / 1000).toFixed(1) + 's';
       const touch = s.touch.available ? 'touch ' + s.touch.avgMs + 'ms' : 'touch n/a';
-      P._lines.textContent = 'FPS ' + s.fps + '  ' + s.frameMs.toFixed(1) + ' ms  max ' + s.worstMs.toFixed(0) + '  p95 ' + s.p95Ms.toFixed(0) + '\n' +
-        draw + '  ' + tri + '  heap ' + heap + '\n' +
-        '2D dpr ' + (q ? q.dpr : '?') + '  tier ' + (q ? q.tier : '?') + '  ' + three + '\n' +
-        chunks + '  ' + load + load3 + '  ' + touch;
+      // Erste Zeile bewusst kurz: sie ist die eingeklappte Anzeige.
+      P._lines.textContent = 'FPS ' + s.fps + ' \u00b7 ' + s.frameMs.toFixed(1) + ' ms \u00b7 max ' + s.worstMs.toFixed(0) + '\n' +
+        'p95 ' + s.p95Ms.toFixed(0) + ' \u00b7 ' + draw + ' \u00b7 ' + tri + ' \u00b7 heap ' + heap + '\n' +
+        '2D dpr ' + (q ? q.dpr : '?') + ' \u00b7 tier ' + (q ? q.tier : '?') + ' \u00b7 ' + three + '\n' +
+        chunks + ' \u00b7 ' + load + load3 + ' \u00b7 ' + touch;
       P._boxAt = nowMs();
     } finally {
       const d = nowMs() - t0;

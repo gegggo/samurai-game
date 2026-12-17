@@ -1,7 +1,7 @@
 'use strict';
 // Globaler Namespace, Konstanten, zentrale Texte (Sprachsystem folgt Phase 6).
 const SW = {
-  version: '0.99.59',
+  version: '0.99.64',
   CFG: { W: 8000, H: 5200, SPEED: 5, OV: 8 }, // Welt wächst nach rechts/unten (Ursprung oben links); neue Regionen als Segment js/layout-<name>.js
   lang: (function () { try { const l = localStorage.getItem('sw_lang'); return l === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } })(),
   paused: false,
@@ -84,6 +84,9 @@ const SW = {
       warden: 1.7, oni: 1.55, wolf: .58
     },
     interior: { wallThickness: .18, doorLane: 1.35, wallMargin: .18, ceilingMin: 2.6, ceilingMax: 3.6 },
+    // 0.99.63 (Phase 4): begehbare Sprungflaechen. Ast- und Felsplatten liegen als
+    // Aufsatz ueber dem Gelaende; erreichbar nur aus dem Sprung, nicht im Laufen.
+    platforms: { branch: 2.15, boulder: 1.0, radius: .62 },
     rock2d: { boulder: .7, pillar: 1.15, bush: .5, flower: .25 }
   },
   t(k, n) {

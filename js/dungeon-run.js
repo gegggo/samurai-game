@@ -6,7 +6,8 @@
 // startet den echten Arenakampf (SW.Arena/SW.Combat); kein zweites Kampfsystem.
 // Verlassen pausiert den Lauf und behaelt den Fortschritt. Abbrechen ist getrennt.
 SW.DungeonRun = (function () {
-  const R = { open: false, hintOn: false, msg: '', msgT: 0, confirmAbandon: null, timerTxt: null, timerBar: null, leaveT: 0 };
+  const R = { open: false, hintOn: false, msg: '', msgT: 0, confirmAbandon: null, timerTxt: null, timerBar: null, leaveT: 0, leaveUntil: 0 };
+  const nowMs = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   const de = () => (SW.lang === 'de');
   const T = (en, ger) => (de() ? ger : en);
   let root = null, box = null, head = null, body = null, foot = null, hintEl = null;
@@ -425,6 +426,7 @@ SW.DungeonRun = (function () {
     R.open = false;
     pause(false);
     R.leaveT = 1.5; // Eingangshinweis kurz aus: nach dem Verlassen ist keine Dungeon-UI zu sehen
+    R.leaveUntil = nowMs() + 1500; // echte Zeit, damit die Sperre auch bei niedriger Bildrate 1,5 s bleibt
     placeAtGate();
     if (SW.Input && SW.Input.reset) SW.Input.reset();
     if (SW.Save) { if (SW.Save.touch) SW.Save.touch(); if (SW.Save.save) SW.Save.save(); }
@@ -433,7 +435,7 @@ SW.DungeonRun = (function () {
   // Wird jeden Frame aus js/main.js gerufen.
   R.update = function (dt) {
     ensure();
-    if (R.leaveT > 0) R.leaveT = Math.max(0, R.leaveT - Math.max(0, dt || 0));
+    if (R.leaveT > 0) R.leaveT = Math.max(0, (R.leaveUntil - nowMs()) / 1000);
     if (R.msgT > 0) { R.msgT -= Math.max(0, dt || 0); if (R.msgT <= 0) { R.msg = ''; if (R.open) render(); } }
     const st = run();
     const worldActive = !!(SW.DungeonWorld && SW.DungeonWorld.active && SW.DungeonWorld.active());

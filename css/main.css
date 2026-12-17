@@ -302,7 +302,6 @@ body.combat #world-sprint, body.wcombat #world-sprint, body.trial #world-sprint 
 /* 3D: Springen und Klettern */
 .world-aux { position: fixed; width: 76px; height: 54px; border: 2px solid rgba(232,224,208,.65); border-radius: 14px; background: rgba(11,11,15,.62); color: #f4ecd8; font: 700 14px Georgia,serif; z-index: 6; touch-action: none; }
 .world-jump { right: calc(198px + env(safe-area-inset-right, 0px)); bottom: calc(166px + env(safe-area-inset-bottom, 0px)); }
-.world-climb { right: calc(114px + env(safe-area-inset-right, 0px)); bottom: calc(166px + env(safe-area-inset-bottom, 0px)); }
 .world-aux.on { background: rgba(58,122,74,.78); border-color: #fff; }
 body.combat .world-aux, body.wcombat .world-aux, body.trial .world-aux { display: none !important; }
 
@@ -451,7 +450,6 @@ body.combat #cb-lock { display: block; }
 .world-sprint, .world-aux { width: 72px; height: 48px; border: 1.5px solid rgba(232,224,208,.6); border-radius: 12px; background: rgba(11,11,15,.68); color: #f4ecd8; font: 700 13px Georgia, serif; letter-spacing: .02em; text-shadow: 0 1px 3px #000; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
 .world-sprint { right: calc(24px + env(safe-area-inset-right, 0px)); }
 .world-jump { right: calc(172px + env(safe-area-inset-right, 0px)); }
-.world-climb { right: calc(98px + env(safe-area-inset-right, 0px)); }
 .world-sprint.on, .world-aux.on { background: rgba(58,122,74,.8); border-color: #fff; }
 #world-stamina { right: calc(24px + env(safe-area-inset-right, 0px)); width: 72px; }
 #act-btn { width: 88px; height: 88px; border: 2px solid #f2c14e; background: rgba(11,11,15,.68); color: #f4ecd8; font: 700 14px Georgia, serif; text-shadow: 0 1px 3px #000; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
@@ -1317,11 +1315,6 @@ body:has(#shop.open) #menu-btn { display: none !important; }
   bottom: calc(26px + env(safe-area-inset-bottom, 0px));
   width: 74px; height: 74px;
 }
-.world-climb {
-  right: calc(18px + env(safe-area-inset-right, 0px));
-  bottom: calc(120px + env(safe-area-inset-bottom, 0px));
-  width: 64px; height: 52px;
-}
 .world-sprint {
   right: calc(126px + env(safe-area-inset-right, 0px));
   bottom: calc(110px + env(safe-area-inset-bottom, 0px));
@@ -1487,4 +1480,40 @@ body.wcombat #season { top: calc(245px + env(safe-area-inset-top, 0px)); }
   body.wcombat #compass { top: calc(198px + env(safe-area-inset-top, 0px)); }
   body.wcombat #pos { top: calc(218px + env(safe-area-inset-top, 0px)); }
   body.wcombat #season { top: calc(235px + env(safe-area-inset-top, 0px)); }
+}
+
+/* 0.99.60: Himmelsrichtungen sitzen am Rand der Minimap, das separate Richtungsquadrat
+   entfaellt. Koordinaten nur als weisse Schrift mit Schatten, ohne Flaeche dahinter. */
+/* Minimap: oben 58 px, 92 px hoch, 2 px Rand -> Unterkante 154 px (schmale
+   Displays 88 px hoch, 56/58 px oben). Die Koordinaten sitzen direkt darunter. */
+#pos {
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  top: calc(156px + env(safe-area-inset-top, 0px));
+  width: auto;
+  max-width: none;
+  padding: 0 0 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  text-align: left;
+  font: 600 11px/1.35 Georgia, serif;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 5px rgba(0, 0, 0, .55);
+  overflow: visible;
+}
+#season { top: calc(172px + env(safe-area-inset-top, 0px)); }
+body.wcombat #pos { top: calc(208px + env(safe-area-inset-top, 0px)); }
+body.wcombat #season { top: calc(224px + env(safe-area-inset-top, 0px)); }
+@media (max-width: 520px) {
+  #pos { top: calc(152px + env(safe-area-inset-top, 0px)); }
+  #season { top: calc(168px + env(safe-area-inset-top, 0px)); }
+  body.wcombat #pos { top: calc(204px + env(safe-area-inset-top, 0px)); }
+  body.wcombat #season { top: calc(220px + env(safe-area-inset-top, 0px)); }
+}
+@media (max-width: 480px) {
+  #pos { top: calc(150px + env(safe-area-inset-top, 0px)); }
+  #season { top: calc(166px + env(safe-area-inset-top, 0px)); }
+  body.wcombat #pos { top: calc(198px + env(safe-area-inset-top, 0px)); }
+  body.wcombat #season { top: calc(214px + env(safe-area-inset-top, 0px)); }
 }

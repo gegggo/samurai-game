@@ -73,3 +73,13 @@ auf dem Desktop-Chromium mit den genannten Viewportgroessen geprueft.
 ## Nachtrag 0.99.59
 
 Die FPS-Box wird jetzt auch im Weltkampf ausgeblendet (`SW.WCombat.sync` -> `SW.Perf.suppress`), damit sie die Blocken-/Spezial-Knoepfe nicht verdeckt. Sie erscheint nach dem Kampf wieder, sofern die Anzeige nicht manuell versteckt wurde.
+
+
+## Nachtrag 0.99.63: gleiche Herz- und Ausdauerzeichen
+
+Das Kampf-HUD zeichnet im Spielerpanel dieselbe 10-Herzen-Reihe wie das Welt-HUD (volle,
+halbe und leere Herzen aus `hp/maxHp`) und einen Ausdauerring um das Ausdauerzeichen; die
+Zahlenzeilen `HP` und `Stamina` bleiben fuer bestehende Tests und Lesbarkeit erhalten. Die
+Panelhoehe ist `fs * 8.2`, damit Herzreihe, Ring und Texte nicht ueberlappen; das Layout
+bleibt in allen getesteten Groessen (bis 360 px Breite) im Bild. Keine Neugestaltung, keine
+neuen Menues. Geprueft durch `tests/combat_hud.py` (61/61) und `tests/phase_09963.py`.

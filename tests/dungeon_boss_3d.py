@@ -3,7 +3,7 @@
 
 Prueft mit WebGL (Stil 3d) den Oni-Rig (Idle, Walk, Attack, Hit, Death),
 Bodenkontakt, Arenagrenzen, lock-on und freie Kamera, 3D<->2D-Wechsel
-ohne Bosszustandsverlust sowie den prozeduralen Waechter-Fallback.
+ohne Bosszustandsverlust sowie den wiederverwendeten Rig fuer den Waechter (ohne neues GLB).
 """
 import os, subprocess, sys, time
 from pathlib import Path
@@ -90,7 +90,7 @@ try:
             hasOni: SW.Rig3D.has('oni'), hasWarden: SW.Rig3D.has('warden') };
         }""")
         ok(rig_ready and init.get('hasOni') is True, 'Oni-Rig (pilot_oni.glb) geladen', init.get('kinds'))
-        ok(init.get('hasWarden') is False, 'Waechter hat kein Rig und braucht den Modell-Fallback', init.get('kinds'))
+        ok(init.get('hasWarden') is False, 'kein eigenes Waechter-GLB; Waechter nutzt wiederverwendbares Rig', init.get('kinds'))
         ok(init.get('oniClips') == ['Idle', 'Walk', 'Run', 'Attack', 'Hit', 'Death'], 'Oni-Clips Idle/Walk/Run/Attack/Hit/Death vorhanden', init.get('oniClips'))
         ok(not init['rig'].get('failed'), 'keine Rig-Ladefehler', init['rig'].get('failed'))
         trace('3d ready')
@@ -260,11 +260,11 @@ try:
         shot(pg, '11_boss_3d_cleared_panel.png')
         trace('oni 3d done')
 
-        # ---- Prozeduraler Waechter-Fallback (kein Rig fuer warden) -----------------
+        # ---- Waechter mit wiederverwendetem Rig (kein eigenes Warden-GLB) ----------
         click(pg, '#dg button[data-act="leave"]')
         pg.wait_for_timeout(300)
         ev(pg, "() => { SW.Arena.start({ id: 'test_warden_3d', type: 'boss_warden', title: 'Ruin Warden', arena: 'ruins', hp: 320 }); }")
-        wait_for(pg, "() => { const s = SW.Arena.debug(); const v = SW.View3D.state(); if (s) s.php = s.pmax; return !!(s && SW.Arena.active && SW.Combat.active && (v.bossModel === 'models' || v.bossModel === 'placeholder') && v.bossVisible && v.bossInView); }", 8)
+        wait_for(pg, "() => { const s = SW.Arena.debug(); const v = SW.View3D.state(); if (s) s.php = s.pmax; return !!(s && SW.Arena.active && SW.Combat.active && v.bossModel === 'rig' && v.bossKind === 'warden' && v.bossVisible && v.bossInView); }", 8)
         w = ev(pg, """() => {
           const s = SW.Arena.debug(), v = SW.View3D.state();
           if (s) s.php = s.pmax;
@@ -273,12 +273,12 @@ try:
         }""")
         wv = w.get('v') or {}
         ok(w.get('active') and w.get('combat') and w.get('max') == 320, 'Waechter-Kampf in 3D gestartet', w)
-        ok(wv.get('bossModel') in ('models', 'placeholder'), 'Waechter nutzt prozedurales Modell (Fallback ohne Rig)', wv.get('bossModel'))
-        ok(wv.get('bossKind') == 'warden' and wv.get('bossRig') is False, 'Waechter-Modellart ohne Rig', (wv.get('bossKind'), wv.get('bossRig')))
+        ok(wv.get('bossModel') == 'rig', 'Waechter nutzt wiederverwendeten Rig (Bandit-Rig, kein neues GLB)', wv.get('bossModel'))
+        ok(wv.get('bossKind') == 'warden' and wv.get('bossRig') is True, 'Waechter-Modellart mit Rig', (wv.get('bossKind'), wv.get('bossRig')))
         ok(wv.get('bossVisible') and wv.get('bossInView') and w.get('canvas') == 'block', 'Waechter in 3D sichtbar', {'inView': wv.get('bossInView'), 'vis': wv.get('bossVisible')})
         ok(finite(wv.get('bossFootY')) and -.12 <= wv.get('bossFootY') <= .12 and 0 <= wv.get('bossY') <= .03, 'Waechter steht auf dem Boden', (wv.get('bossFootY'), wv.get('bossY')))
         ok(finite(wv.get('bossX')) and (wv.get('bossX') ** 2 + wv.get('bossZ') ** 2) ** .5 <= wv.get('arenaRadius', 12) - .7, 'Waechter innerhalb der Arenawand', (wv.get('bossX'), wv.get('bossZ')))
-        shot(pg, '12_boss_3d_warden_fallback.png')
+        shot(pg, '12_boss_3d_warden_rig.png')
         trace('warden checked')
 
         ok(not errs, 'keine Laufzeitfehler in 3D', errs[:5])

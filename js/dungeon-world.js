@@ -46,6 +46,14 @@ SW.DungeonWorld = (function () {
       floor: '#293f52', floor2: '#314b60', wall: '#172a39', wall2: '#20394b',
       accent: '#a8dcff', dark: '#0b1721', water: '#3b6f8c', glow: '#d8f4ff',
       decor: 'mirror', hint: T('Frozen mirrors, still water and a pale blue light.', 'Gefrorene Spiegel, stilles Wasser und blasses blaues Licht.')
+    },
+    // 0.99.63 (Phase 5): Cloudsteppe. Himmelssanctuar mit Windmechanik, schwebenden
+    // Plattformen, Wolkenbruenden und kuehlen Blautoenen.
+    skybound_sanctum: {
+      region: 'Cloudsteppe', name: T('Skybound Sanctum', 'Himmelsheiligtum'),
+      floor: '#3b6079', floor2: '#456e88', wall: '#213b52', wall2: '#2d4f68',
+      accent: '#bfe8ff', dark: '#122333', water: '#6fb4cc', glow: '#e8f8ff',
+      decor: 'sky', hint: T('Wind chimes, floating slabs and a temple above the clouds.', 'Windspiele, schwebende Platten und ein Tempel ueber den Wolken.')
     }
   };
   function theme() { return THEMES[R.id] || THEMES.sunken_shrine; }
@@ -291,10 +299,24 @@ SW.DungeonWorld = (function () {
     } else if (th.decor === 'jade') {
       R.props.push({ kind: 'statue', x: 1.4, y: 1.4, solid: true });
       R.props.push({ kind: 'lava', x: w - 1.4, y: h - 1.4, solid: false });
+    } else if (th.decor === 'sky') {
+      R.props.push({ kind: 'cloud', x: 1.5, y: h - 1.3, solid: false });
+      R.props.push({ kind: 'windchime', x: w - 1.5, y: 1.3, solid: false });
+      R.props.push({ kind: 'cloud', x: w - 2.4, y: h - 1.4, solid: false });
+    } else if (th.decor === 'mirror') {
+      R.props.push({ kind: 'crystal', x: 1.4, y: 1.4, solid: false });
+      R.props.push({ kind: 'mirrorpool', x: w - 1.4, y: h - 1.4, solid: false });
     } else {
       R.props.push({ kind: 'crystal', x: 1.4, y: 1.4, solid: false });
       R.props.push({ kind: 'mirrorpool', x: w - 1.4, y: h - 1.4, solid: false });
     }
+    // 0.99.63: Architektur in jedem Raum. Hohe Saeulen an der Nordwand und
+    // Feuerbecken rahmen den Raum; sie sind reine Darstellung und blockieren nicht.
+    if (w >= 6) {
+      R.props.push({ kind: 'column', x: 2.1, y: 1.12, solid: false });
+      R.props.push({ kind: 'column', x: w - 2.1, y: 1.12, solid: false });
+    }
+    if (w >= 9) R.props.push({ kind: 'brazier', x: w / 2, y: 1.25, solid: false });
     // Fackeln an den Ecken (nur Darstellung).
     R.props.push({ kind: 'torch', x: 1.1, y: 1.1, solid: false });
     R.props.push({ kind: 'torch', x: w - 1.1, y: 1.1, solid: false });
@@ -568,7 +590,7 @@ SW.DungeonWorld = (function () {
     document.body.appendChild(root);
     R.ui = root; R.btnAttack = atk; R.btnLeave = leave;
   }
-  const HUD_IDS = ['hud-vitals', 'mini', 'compass', 'pos', 'season', 'world-sprint', 'world-jump', 'world-climb', 'menu-btn', 'perf3d', 'cbt', 'banner', 'act-btn'];
+  const HUD_IDS = ['hud-vitals', 'mini', 'compass', 'pos', 'season', 'world-sprint', 'world-jump', 'menu-btn', 'perf3d', 'cbt', 'banner', 'act-btn'];
   function setWorldHud(on) {
     if (typeof document === 'undefined') return;
     if (on) {
@@ -701,6 +723,18 @@ SW.DungeonWorld = (function () {
       if (th.decor === 'coast' && (x + y) % 5 === 0) { c.fillStyle = 'rgba(120,220,210,.12)'; c.fillRect(X(x) + u * .2, Y(y) + u * .2, u * .6, u * .6); }
       if (th.decor === 'mirror' && (x * 3 + y) % 7 === 0) { c.strokeStyle = 'rgba(190,235,255,.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(x) + u * .2, Y(y) + u * .8); c.lineTo(X(x) + u * .8, Y(y) + u * .2); c.stroke(); }
       if (th.decor === 'jade' && (x * 5 + y) % 9 === 0) { c.fillStyle = 'rgba(220,100,60,.18)'; c.fillRect(X(x) + u * .3, Y(y) + u * .3, u * .4, u * .12); }
+      if (th.decor === 'sky') {
+        if ((x * 3 + y) % 6 === 0) { c.strokeStyle = 'rgba(225,246,255,.18)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(X(x) + u * .15, Y(y) + u * .62); c.quadraticCurveTo(X(x) + u * .5, Y(y) + u * .38, X(x) + u * .85, Y(y) + u * .5); c.stroke(); }
+        if ((x * 7 + y) % 13 === 0) { c.fillStyle = 'rgba(210,240,255,.10)'; c.fillRect(X(x) + u * .2, Y(y) + u * .2, u * .6, u * .6); }
+      }
+    }
+    // 0.99.63: erhoehte Steinplattform in Boss-, Schatz- und Geheimraeumen.
+    if (rd.type === 'boss' || rd.type === 'reward' || rd.type === 'secret') {
+      const cx0 = X(rd.w / 2), cy0 = Y(rd.h / 2), rw = (rd.type === 'boss' ? 3.1 : 1.9) * u;
+      c.fillStyle = 'rgba(8,16,26,.28)';
+      c.beginPath(); c.ellipse(cx0, cy0 + u * .12, rw, rw * .55, 0, 0, TAU); c.fill();
+      c.fillStyle = th.floor2; c.beginPath(); c.ellipse(cx0, cy0, rw, rw * .55, 0, 0, TAU); c.fill();
+      c.strokeStyle = th.accent; c.lineWidth = Math.max(1, u * .05); c.globalAlpha = .55; c.stroke(); c.globalAlpha = 1;
     }
     // Waende mit sichtbaren Tuerluecken.
     const wall = u * .42;
@@ -801,6 +835,22 @@ SW.DungeonWorld = (function () {
     } else if (p.kind === 'torch') {
       c.fillStyle = '#5a3a22'; c.fillRect(x - u * .04, y - u * .1, u * .08, u * .35);
       c.fillStyle = th.glow; c.globalAlpha = .8; c.beginPath(); c.arc(x, y - u * .18, u * .1 + Math.sin(time * 8 + p.x) * u * .015, 0, TAU); c.fill(); c.globalAlpha = 1;
+    } else if (p.kind === 'column') {
+      c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x, y + u * .1, u * .34, u * .12, 0, 0, TAU); c.fill();
+      c.fillStyle = th.wall2; c.fillRect(x - u * .22, y - u * .95, u * .44, u * 1.05);
+      c.fillStyle = th.floor2; c.fillRect(x - u * .16, y - u * .88, u * .08, u * .95);
+      c.fillStyle = th.accent; c.fillRect(x - u * .28, y - u * 1.02, u * .56, u * .1); c.fillRect(x - u * .28, y - u * .02, u * .56, u * .1);
+    } else if (p.kind === 'brazier') {
+      c.fillStyle = '#3a2a22'; c.fillRect(x - u * .18, y - u * .05, u * .36, u * .22);
+      c.fillStyle = th.glow; c.globalAlpha = .75 + .2 * Math.sin(time * 7 + p.x); c.beginPath(); c.arc(x, y - u * .12, u * .13, 0, TAU); c.fill(); c.globalAlpha = 1;
+    } else if (p.kind === 'cloud') {
+      c.fillStyle = 'rgba(225,245,255,.38)'; c.beginPath();
+      c.ellipse(x - u * .2, y, u * .25, u * .3, 0, 0, TAU); c.ellipse(x + u * .12, y - u * .08, u * .3, u * .34, 0, 0, TAU); c.ellipse(x + u * .35, y + u * .08, u * .22, u * .24, 0, 0, TAU); c.fill();
+    } else if (p.kind === 'windchime') {
+      c.strokeStyle = th.accent; c.lineWidth = Math.max(1.5, u * .04);
+      c.beginPath(); c.moveTo(x, y - u * .5); c.lineTo(x, y - u * .15); c.stroke();
+      for (let k = -1; k <= 1; k++) { const sw = Math.sin(time * 3 + k) * u * .05; c.beginPath(); c.moveTo(x + k * u * .12, y - u * .15); c.lineTo(x + k * u * .12 + sw, y + u * .22); c.stroke(); }
+      c.fillStyle = th.glow; c.beginPath(); c.arc(x, y - u * .52, u * .08, 0, TAU); c.fill();
     }
   }
   function drawEnemy(c, e, X, Y, u, th, time) {
