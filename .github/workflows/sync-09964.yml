@@ -22,9 +22,11 @@ jobs:
           curl -fsSL -o /tmp/sync-09964.tar.gz https://samurai-wanderer-preview-0-99-64-niotn8-preview.freebuff.site/sync/09964-files.tar.gz
           tar -xzf /tmp/sync-09964.tar.gz -C .
 
-      - name: Commit branch content and remove transfer workflow
+      - name: Restore workflow file that GITHUB_TOKEN cannot change
+        run: git checkout HEAD -- .github/workflows/regression.yml
+
+      - name: Commit branch content
         run: |
-          git rm -f .github/workflows/sync-09964.yml
           git add -A
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
